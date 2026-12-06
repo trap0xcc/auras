@@ -6,13 +6,18 @@ forgetting a buff can end the run: it tells you what you are low on before you
 leave town, shows a buff that is missing with a click to put it up, and keeps
 the things that save your life in a fight in one fixed place on the screen.
 
-It is pre-alpha and written for the character it grew up on: an undead mage with
-mining and engineering (the best professions for hardcore). An aura's name
-starts with who it is for. `General - ...` is for everyone. `Mage - ...` and
-`Undead - ...` only load for that class and race. `Engineering - ...` and
-`Mining - ...` are for anyone with that profession and stay hidden without it.
-Other classes, races and professions get the general auras today and nothing of
-their own yet.
+## Getting started
+
+1. Install [ForeverAuras].
+2. Optionally install Auctionator.
+3. Download the [latest release], copy all of `TrapAuras-<version>.txt`, then in
+   the game open `/fa`, choose Import and paste.
+4. Optional, for the [bar macros]: paste this into chat, then open `/macro` and
+   drag the ones you want to your bars.
+
+```
+/run local i="INV_MISC_QUESTIONMARK" for n,b,x in TrapAurasMacros.changes() do if x<1 then CreateMacro(n,i,b) else EditMacro(x,n,i,b) end print("TrapAuras: "..(x<1 and "created" or "updated").." macro "..n) end
+```
 
 ## What is in it
 
@@ -38,9 +43,26 @@ shopping list beside the auction window, which at a vendor lists what that
 vendor sells of it with a click to buy, and lists beside the mailbox.
 Ctrl+Shift+click on any icon hides it for a few minutes.
 
-Controls also stands behind macros for your action bars: regen (eat and drink),
-a healing potion, a mana potion, and for those who have them conjure,
-Cannibalize and Comprehend Scroll. Setting them up is part of [installing].
+### Bar macros
+
+Macros for your action bars and keybinds that always use the best item in your
+bags, so a bar is never left on an outgrown rank.
+
+| Macro             | For            | A press                                                |
+| ----------------- | -------------- | ------------------------------------------------------ |
+| `Regen-Trap`      | Mana classes   | Drinks; eats too with Shift or right click.            |
+| `Regen-Trap`      | Warrior, rogue | Eats, on any click.                                    |
+| `HealthPot-Trap`  | Everyone       | Drinks the best healing potion you can use.            |
+| `ManaPot-Trap`    | Mana classes   | Drinks the best mana potion you can use.               |
+| `Bandage-Trap`    | Everyone       | Best bandage you can use, on a friendly target or you. |
+| `Conjure-Trap`    | Mages          | Conjures water; food with Shift or right click.        |
+| `Comprehend-Trap` | Mages          | One click comprehend scrolls in your bags.             |
+| `Cannibal-Trap`   | Undead         | Cannibalize simultaneously with drinking and eating.   |
+
+- **You never edit them.** The pack keeps each macro's item, icon and tooltip
+  current.
+- **Updating.** When a macro is missing or out of date, an icon appears among
+  the buffs, click it to update your macros.
 
 ## Design goals
 
@@ -62,62 +84,24 @@ Cannibalize and Comprehend Scroll. Setting them up is part of [installing].
   caution: it warns you before you run out, not after, and its default stock
   levels are generous.
 
-Known limits: it targets ForeverAuras 1.4.0 on the WoW Forever client and has
-only been used on an English client (several macros and buff checks use English
-names). Auctionator is optional: with it installed the tooltips gain auction
-prices and the shopping list can search the auction house for you; without it
-everything else works the same.
+## From source
 
-Key bindings are not a goal for now: the icons are made to be clicked. Binding
-keys to them may be supported later.
+To build the import string yourself, for instance from the latest source rather
+than a release.
 
-## Installing
+Dependencies:
 
-The pack lives at [github.com/trap0xcc/auras]. You need the ForeverAuras addon.
+1. GNU Make
+2. Rootless Podman (Linux)
 
-**1. Import the pack.** Each tagged release on the [releases page] comes with
-the whole pack as one import string. Copy it, open `/fa` in the game, choose
-Import and paste.
-
-**2. Make the bar macros (optional).** An aura may not create a macro, but the
-pack knows what its macros are, so one line pasted into chat makes them all.
-Then open `/macro` and drag the ones you want to a bar. You paste it once: it
-also makes a macro `Macros-Trap` that does the same, and when a macro is missing
-or out of date (a new character, an update) an icon appears among the buffs;
-click it, or press `Macros-Trap`. Each run says in chat which macros it made or
-updated.
-
-```
-/run local i="INV_MISC_QUESTIONMARK" for n,b,x in TrapAurasMacros.changes() do if x<1 then CreateMacro(n,i,b) else EditMacro(x,n,i,b) end print("TrapAuras: "..(x<1 and "created" or "updated").." macro "..n) end
-```
-
-It makes the macros the character you are on can use (macros are shared by all
-your characters):
-
-| Macro             | For            | A press                                                |
-| ----------------- | -------------- | ------------------------------------------------------ |
-| `Regen-Trap`      | Mana classes   | Drinks; eats too with Shift or right click.            |
-| `Regen-Trap`      | Warrior, rogue | Eats, on any click.                                    |
-| `HealthPot-Trap`  | Everyone       | Drinks the best healing potion you can use.            |
-| `ManaPot-Trap`    | Mana classes   | Drinks the best mana potion you can use.               |
-| `Bandage-Trap`    | Everyone       | Best bandage you can use, on a friendly target or you. |
-| `Conjure-Trap`    | Mages          | Conjures water; food with Shift or right click.        |
-| `Comprehend-Trap` | Mages          | Comprehend Scroll on the next scroll in bags.          |
-| `Cannibal-Trap`   | Undead         | Cannibalize, then the icon's "Also consume".           |
-
-The pack keeps each macro's item, icon and tooltip current; you never edit them.
-Their names all end in `-Trap`, to stay clear of macros of your own; the word
-that tells them apart comes first because a bar button shows only the start.
-
-### From source
-
-Before the first release, or to try the latest source, build the import string
-yourself. You need Linux with GNU Make and rootless Podman.
+Run:
 
 ```sh
 make image    # once: builds the tooling container
 make export   # writes build/exports/trap-<id>.txt
 ```
+
+Then import `build/exports/trap-<id>.txt` as in [Getting started].
 
 ## Working on it
 
@@ -150,17 +134,17 @@ More detail:
 - [ARCHITECTURE.md]: how the build, the libraries and AuraSync work, and what
   has been verified in the client.
 - [TODO.md]: what is open, including what has only been tested against mocks.
-  [IDEAS.md] holds ideas nobody has committed to.
+- [IDEAS.md]: ideas nobody has committed to.
 - [AGENTS.md]: the rules for changing the code.
 
 Licensed under the [MIT licence].
 
-[installing]: #installing
-[github.com/trap0xcc/auras]: https://github.com/trap0xcc/auras
-[releases page]: https://github.com/trap0xcc/auras/releases
+[ForeverAuras]: https://github.com/Tulkas22/ForeverAuras
+[latest release]: https://github.com/trap0xcc/auras/releases/latest
+[bar macros]: #bar-macros
+[Getting started]: #getting-started
 [TODO.md]: TODO.md
 [IDEAS.md]: IDEAS.md
-[ForeverAuras]: https://github.com/Tulkas22/ForeverAuras
 [DEVELOPING.md]: DEVELOPING.md
 [ARCHITECTURE.md]: ARCHITECTURE.md
 [AGENTS.md]: AGENTS.md

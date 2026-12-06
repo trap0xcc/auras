@@ -65,8 +65,28 @@ jobs:
         run: |
           # A version with a suffix (v1.2.3-rc1) is a pre-release.
           case "$TAG" in *-*) pre=--prerelease ;; *) pre= ;; esac
+          # The macro line comes from the README, so the two never differ.
+          line=$(grep -m 1 '^/run .*TrapAurasMacros' README.md)
+          test -n "$line"
+          cat > dist/notes.md <<EOF
+          ## Install
+
+          1. Open \`TrapAuras-$TAG.txt\`, copy all of it, then in the game open \`/fa\`,
+             choose Import and paste.
+          2. Optional, for the bar macros (regen, potions, bandage, conjure, Cannibalize,
+             Comprehend Scroll): paste this line into chat once, then drag the macros
+             from \`/macro\` to your bars.
+
+          \`\`\`
+          $line
+          \`\`\`
+
+          It also makes \`Macros-Trap\`. After an update an icon appears among the buffs
+          when a macro is out of date; click it (or press \`Macros-Trap\`) to update them.
+          See the README for what each macro does.
+          EOF
           gh release create "$TAG" "dist/TrapAuras-$TAG.txt" $pre \
             --target "$GITHUB_SHA" \
             --title "TrapAuras $TAG" \
-            --notes "To install: open TrapAuras-$TAG.txt, copy all of it, then in the game open /fa, choose Import and paste." \
+            --notes-file dist/notes.md \
             --generate-notes
