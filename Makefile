@@ -1,0 +1,170 @@
+.PHONY: help image backup recover logs import pull install validate size export test clean docs gamedata consumable-lines uids release
+.DEFAULT_GOAL := help
+IMAGE ?= localhost/aurasync:dev
+PODMAN ?= podman
+BACKUP_DIR ?= backups
+export AURA SELECT PICK STDOUT DRY_RUN DEBUG BACKUP LINES WOW_SAVEDVARIABLES WOW_ADDONS GAMEDATA Q VERSION
+
+# The rule for every target: anything that is not completely trivial runs in the tools container
+# (Lua, $(run)), with no network and only the mounts it needs (read-only where it only reads). The
+# host does only what the container cannot: plain file copies, and git where your identity,
+# credentials or the network are needed (make release).
+
+# With an init process in the container Ctrl+C can stop a run: the tool would otherwise be process 1,
+# which the kernel does not let a signal kill. Used only where this podman has one (catatonit).
+# Asked once per make run, the first time a recipe needs it.
+init = $(eval init := $(shell $(PODMAN) run --rm --init --pull=never --network=none $(IMAGE) -e '' >/dev/null 2>&1 && echo --init))$(init)
+# VERSION=v1.2.3 (given by the release workflow from the git tag) makes a release build; without it
+# the build says "develop" (the file VERSION).
+run = $(PODMAN) run --rm $(init) --pull=never --network=none --userns=keep-id --security-opt label=disable --env VERSION
+ro = --mount "type=bind,source=$$(pwd),target=/work,ro"
+rw = --mount "type=bind,source=$$(pwd),target=/work,rw"
+saved = --mount "type=bind,source=$$WOW_SAVEDVARIABLES,target=/game-saved,ro"
+fa = --mount "type=bind,source=$$WOW_ADDONS/ForeverAuras,target=/game-fa,ro"
+dest = --mount "type=bind,source=$$WOW_ADDONS/AuraSync,target=/game-aurasync,rw"
+selectors = --env AURA --env SELECT
+debugenv = --env DEBUG --env RESET_CONFIG
+check_saved = case "$$WOW_SAVEDVARIABLES" in /*) test -d "$$WOW_SAVEDVARIABLES" || { echo 'WOW_SAVEDVARIABLES is not a directory' >&2; exit 2; };; *) echo 'Set WOW_SAVEDVARIABLES to an absolute directory' >&2; exit 2;; esac
+check_fa = case "$$WOW_ADDONS" in /*) test -d "$$WOW_ADDONS/ForeverAuras" || { echo 'ForeverAuras not found under WOW_ADDONS' >&2; exit 2; };; *) echo 'Set WOW_ADDONS to an absolute directory' >&2; exit 2;; esac
+pick_tty = tty=; if [ -z "$$AURA$$SELECT" ]; then [ -t 0 ] || { echo 'Interactive selection requires a terminal; use AURA or SELECT' >&2; exit 2; }; tty='--interactive --tty'; fi
+
+help:
+	@printf '%s\n' \
+	  'make image                      Build the rootless Podman tools image (once)' \
+	  'make backup                     Copy game SavedVariables to backups/<timestamp>/ (install does this first)' \
+	  'make recover [BACKUP=<name>]    Print commands to point make pull at a backup (newest by default)' \
+	  'make logs [LINES=100]           Show AuraSync status and the debug log saved by the game' \
+	  'make import [AURA=UID]          Discover and enroll persisted game auras' \
+	  'make pull                       Update enrolled source from persisted game auras' \
+	  'make install [DRY_RUN=1] [DEBUG=0] [RESET_CONFIG=1]  Stage complete source (debug logging on unless DEBUG=0)' \
+	  'make export [AURA=path] [PICK=1] [STDOUT=1]  Export everything (or AURA, or pick from a list) to build/exports' \
+	  'make validate                   Validate source definitions and dependencies' \
+	  'make size                       Show how much code each built aura carries, and the export size' \
+	  'make uids                       Give new auras their UID (do this before committing one)' \
+	  'make docs                       Reformat the Markdown files (80 columns, links at the bottom)' \
+	  'make gamedata GAMEDATA=dir Q=ids  Look items up in game data tables (CSV exports)' \
+	  'make consumable-lines GAMEDATA=dir  Regenerate the elixir, scroll and flask table' \
+	  'make test                       Run Lua host and mocked game tests' \
+	  'make clean                      Remove generated build/ only' \
+	  'make release [SHA=commit] [VERSION=v1.2.3] [REMOTE=origin]  Tag a commit and push the tag (GitHub builds the release)' \
+	  'AURA selects one UID, display name or path; SELECT is newline-separated.' \
+	  'Set WOW_SAVEDVARIABLES and WOW_ADDONS externally; see DEVELOPING.md.'
+
+image:
+	$(PODMAN) build -t $(IMAGE) .
+
+# Plain host copy of the game-owned files; log out first so they are current.
+backup:
+	@$(check_saved); \
+	  test -f "$$WOW_SAVEDVARIABLES/ForeverAuras.lua" || { echo 'ForeverAuras.lua not found in WOW_SAVEDVARIABLES' >&2; exit 2; }; \
+	  dir="$(BACKUP_DIR)/$$(date +%Y%m%d-%H%M%S)"; mkdir -p -- "$$dir" || exit $$?; \
+	  for f in ForeverAuras.lua ForeverAuras.lua.bak AuraSync.lua AuraSync.lua.bak; do \
+	    if [ -f "$$WOW_SAVEDVARIABLES/$$f" ]; then cp -p -- "$$WOW_SAVEDVARIABLES/$$f" "$$dir/" || exit $$?; fi; \
+	  done; \
+	  echo "Backed up to $$dir (the game's last saved state; /reload or log out first for newer):"; ls -l -- "$$dir"
+
+# Print two commands for a backup: an export for this shell, and a one-off
+# make pull with the variable inline. Nothing is run or written.
+recover:
+	@b="$$BACKUP"; \
+	  if [ -z "$$b" ]; then b=$$(ls -1d -- "$(BACKUP_DIR)"/*/ 2>/dev/null | sort | tail -n 1); fi; \
+	  b=$${b%/}; \
+	  case "$$b" in /*|"$(BACKUP_DIR)"/*) ;; *) b="$(BACKUP_DIR)/$$b";; esac; \
+	  test -n "$$b" && test -f "$$b/ForeverAuras.lua" || { echo 'No such backup; run make backup first' >&2; exit 2; }; \
+	  p=$$(cd "$$b" && pwd); \
+	  case "$$p" in *\'*) echo 'backup path contains a quote' >&2; exit 2;; esac; \
+	  { echo 'Backups:'; ls -1 -- "$(BACKUP_DIR)"; echo "Using $$b. Run ONE of these (do not eval both):"; } >&2; \
+	  printf "export WOW_SAVEDVARIABLES='%s'\n" "$$p"; \
+	  printf "WOW_SAVEDVARIABLES='%s' make pull\n" "$$p"
+
+# Read-only: what the game last saved for AuraSync (after /reload or logout).
+logs:
+	@$(check_saved); $(run) --env LINES $(ro) $(saved) $(IMAGE) tools/main.lua log
+
+import:
+	@$(check_saved); $(pick_tty); \
+	  $(run) $$tty $(selectors) $(rw) $(saved) $(IMAGE) tools/main.lua import
+
+pull:
+	@$(check_saved); $(run) $(rw) $(saved) $(IMAGE) tools/main.lua pull
+
+install:
+	@$(check_saved); $(check_fa); \
+	  if [ "$$DRY_RUN" = 1 ]; then \
+	    $(run) $(debugenv) $(ro) $(saved) $(fa) $(IMAGE) tools/main.lua install dry; \
+	  else \
+	    $(MAKE) --no-print-directory backup || { echo 'Backup failed; nothing was installed' >&2; exit 2; }; \
+	    test ! -L "$$WOW_ADDONS/AuraSync" || { echo 'AuraSync destination is a symlink' >&2; exit 2; }; \
+	    if [ ! -d "$$WOW_ADDONS/AuraSync" ]; then \
+	      $(run) $(debugenv) $(ro) $(saved) $(fa) $(IMAGE) tools/main.lua install check && \
+	      mkdir -p -- "$$WOW_ADDONS/AuraSync" || exit $$?; \
+	    fi; \
+	    $(run) $(debugenv) $(rw) $(saved) $(fa) $(dest) $(IMAGE) tools/main.lua install; \
+	  fi
+
+validate:
+	@$(run) $(ro) $(IMAGE) tools/validate.lua
+
+size:
+	@$(run) $(ro) $(IMAGE) tools/main.lua size
+
+# Give new auras their UID in the source, so they can be committed complete.
+uids:
+	@$(run) $(rw) $(IMAGE) tools/main.lua uids
+
+# Reformat the Markdown at the top of the repository (80 columns, links at the bottom; tools/mdfmt.lua).
+docs:
+	@$(run) $(rw) $(IMAGE) tools/mdfmt.lua $(wildcard *.md)
+
+# Developer aids over the game data tables (CSV exports in the directory GAMEDATA; see tools/gamedata).
+gamedata_mount = --mount "type=bind,source=$$GAMEDATA,target=/gamedata,ro" --env GAMEDATA=/gamedata
+check_gamedata = test -d "$$GAMEDATA" || { echo 'Set GAMEDATA to the directory of the CSV tables' >&2; exit 2; }
+gamedata:
+	@$(check_gamedata); $(run) $(ro) $(gamedata_mount) --env Q $(IMAGE) tools/gamedata/q.lua
+
+consumable-lines:
+	@$(check_gamedata); $(run) $(ro) $(gamedata_mount) $(IMAGE) tools/gamedata/consumable-lines.lua
+
+export:
+	@if [ "$$STDOUT" = 1 ]; then \
+	    test -n "$$AURA$$SELECT" || { echo 'STDOUT=1 requires an explicit selection' >&2; exit 2; }; \
+	    $(run) $(selectors) --env STDOUT $(ro) $(IMAGE) tools/main.lua export; \
+	  elif [ "$$PICK" = 1 ]; then \
+	    $(pick_tty); $(run) $$tty $(selectors) --env PICK --env STDOUT $(rw) $(IMAGE) tools/main.lua export; \
+	  else \
+	    $(run) $(selectors) --env STDOUT $(rw) $(IMAGE) tools/main.lua export; \
+	  fi
+
+# Quiet on success: output appears only when something fails.
+test:
+	@out=$$($(run) $(ro) $(IMAGE) tests/test.lua 2>&1) || { printf '%s\n' "$$out" >&2; exit 1; }
+
+# Tag a commit (SHA, default HEAD) and push the tag; .github/workflows/release.yml then builds and
+# publishes the release. The version is chosen in the container (tools/release.lua: it suggests the
+# next patch release, takes VERSION=v1.2.3 or a pre-release like v1.2.3-rc1, and asks before going
+# ahead), which sees only the tools, read-only, and build/ for its answer. git runs here on the
+# host, before and after: tagging needs your git identity, and pushing your credentials and the
+# network, none of which the container has.
+SHA ?= HEAD
+REMOTE ?= origin
+release:
+	@set -e; \
+	commit=$$(git rev-parse --verify --quiet "$(SHA)^{commit}") || { echo "No such commit: $(SHA)" >&2; exit 2; }; \
+	url=$$(git remote get-url "$(REMOTE)" 2>/dev/null) || { echo "No remote '$(REMOTE)' (set REMOTE=name; see git remote -v)" >&2; exit 2; }; \
+	RELEASE_TAGS=$$(git tag -l 'v*'); RELEASE_COMMIT=$$(git log -1 --format='%h %s' "$$commit"); \
+	RELEASE_REMOTE="$(REMOTE) ($$url)"; RELEASE_PUSHED=$$(git branch -r --contains "$$commit" | grep -q . && echo 1 || echo 0); \
+	export RELEASE_TAGS RELEASE_COMMIT RELEASE_REMOTE RELEASE_PUSHED; \
+	tty=--interactive; [ -t 0 ] && tty='--interactive --tty'; \
+	mkdir -p build; rm -f build/release-tag; \
+	$(run) $$tty --env RELEASE_TAGS --env RELEASE_COMMIT --env RELEASE_REMOTE --env RELEASE_PUSHED \
+	  --mount "type=bind,source=$$(pwd)/tools,target=/work/tools,ro" \
+	  --mount "type=bind,source=$$(pwd)/build,target=/work/build,rw" $(IMAGE) tools/release.lua; \
+	version=$$(cat build/release-tag); rm -f build/release-tag; \
+	if git ls-remote --exit-code --tags "$(REMOTE)" "refs/tags/$$version" >/dev/null 2>&1; then \
+	    echo "The tag $$version already exists on $(REMOTE)" >&2; exit 2; fi; \
+	git tag -a "$$version" -m "TrapAuras $$version" "$$commit"; \
+	git push "$(REMOTE)" "refs/tags/$$version" || { echo "The push failed; the tag is still local. Remove it with: git tag -d $$version" >&2; exit 1; }; \
+	echo "Pushed $$version. GitHub Actions now builds the release."
+
+clean:
+	@$(run) $(rw) --entrypoint /bin/sh $(IMAGE) -ec 'rm -rf -- build'

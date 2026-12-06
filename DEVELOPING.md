@@ -1,0 +1,276 @@
+# Developing TrapAuras
+
+How to set up the tooling, what each command does, and the day-to-day workflow
+of editing auras in files and in the game. [README.md] has the overview;
+[ARCHITECTURE.md] explains how the build and the companion addon work.
+
+**Compatibility:** reviewed against [ForeverAuras `83ab020`] (WoW Forever
+interface `16001`, internal DB version `90`) and used daily on ForeverAuras
+1.4.0 (`91`). Back up with `make backup`, and use the smoke test below in a
+disposable client before trusting anything the other documents do not list as
+verified.
+
+**Use `make export` for distribution.** The pinned addon's native `/fa` and chat
+exporters can leak the installed `_fa_sync` ownership marker, even on duplicates
+where the copied marker no longer confers ownership.
+
+## Setup and commands
+
+Use GNU Make and rootless Podman on Linux. Run `make image` once to build the
+pinned tooling image; normal runs use no network. Set the following variables in
+your environment. The committed `.envrc` loads them with [direnv] from a
+gitignored `.env.local`; Make and the tools only read the environment:
+
+```sh
+cp .env.example .env.local   # then edit the paths
+direnv allow
+```
+
+Without direnv, export the variables however you like.
+
+- `WOW_SAVEDVARIABLES`: Absolute account directory at
+  `WTF/Account/<account>/SavedVariables`, containing `ForeverAuras.lua`. Import,
+  pull, and install mount this directory read-only.
+- `WOW_ADDONS`: Absolute game `Interface/AddOns` directory. Only install uses
+  it; it reads `ForeverAuras/` and writes to `AuraSync/`. Paths with spaces
+  work, but Podman's comma-separated mount syntax does not support commas in
+  these paths.
+
+| Command                       | Behavior                                                           |
+| ----------------------------- | ------------------------------------------------------------------ |
+| `make image`                  | Build the pinned tooling image.                                    |
+| `make help`                   | List commands; no game or container needed.                        |
+| `make backup`                 | Copy game SavedVariables to `backups/`.                            |
+| `make recover`                | Print commands to `make pull` from a backup.                       |
+| `make logs`                   | Show AuraSync status and the saved debug log.                      |
+| `make import`                 | Browse, preview, and enroll displays.                              |
+| `make pull`                   | Update source from persisted game data.                            |
+| `make validate`               | Check source, dependencies, and Lua 5.1 syntax.                    |
+| `make size`                   | Show the code each built aura carries, and the export size.        |
+| `make install DRY_RUN=1`      | Preview a deployment without writing files.                        |
+| `make install DEBUG=0`        | Stage a release build: no debug code at all.                       |
+| `make install`                | Stage the complete desired set.                                    |
+| `make install RESET_CONFIG=1` | Also reset every aura's `config` to the repo values.               |
+| `make export`                 | Export the whole pack (`AURA=` one, `PICK=1` choose).              |
+| `make test`                   | Run host and mocked addon tests with fixtures.                     |
+| `make clean`                  | Remove generated `build/` only.                                    |
+| `make uids`                   | Give new auras their UID in the source; run before committing one. |
+| `make docs`                   | Reformat the Markdown files (see `AGENTS.md`).                     |
+| `make gamedata`               | Look items up in game data tables (`GAMEDATA=<dir> Q=<ids>`).      |
+| `make consumable-lines`       | Regenerate the elixir, scroll and flask table from game data.      |
+
+Validation checks definitions, hierarchy, and source paths. Validation and
+export do not need a game client. Export writes to
+`build/exports/<slug>-<uid>.txt` by default. Cleaning `build/` does not
+uninstall AuraSync or remove a staged deployment.
+
+### Selecting displays
+
+Without selectors, `make export` writes the whole pack (each top-level group as
+one string) and `make import` requires a terminal, as does `make export PICK=1`.
+Import lets you browse by ancestry, filter, select multiple auras or groups, and
+preview your choices. Selecting a group enrolls its descendants recursively.
+
+Pass `AURA` for one UID, exact display name, or exact path. For multiple
+selections, pass `SELECT` with one selector per line. Import paths use native
+display names; export paths are relative to `auras/`:
+
+```sh
+make import AURA='Trap/Items/General - Pots'
+make export AURA=trap/items/general-pots
+```
+
+If a selector is ambiguous, use the `uid:` prefix to match only the UID. To
+print exactly one encoded string, add `STDOUT=1`:
+
+```sh
+make export AURA=trap/items/general-pots STDOUT=1
+```
+
+If using `make -C`, add `--no-print-directory` to keep Make's directory notices
+out of redirected output.
+
+## Workflow
+
+Two things to keep in mind throughout. The tooling only ever sees what the game
+has saved to disk, which happens on `/reload` or logout, never your live
+session. And it never writes either addon's SavedVariables: the game applies a
+staged deployment itself, through AuraSync.
+
+### From files to the game
+
+1. Edit `auras/` and `lib/`, then run `make validate`.
+2. Optionally preview with `make install DRY_RUN=1`. It shows the whole
+   deployment against the game's saved state, writes nothing and assigns no
+   UIDs.
+3. Run `make install`. It backs up first (and stops if that fails), validates
+   the source, gives new auras their UIDs once, and stages the complete set.
+4. `/reload` in the game. AuraSync applies the staged set, replacing any edits
+   made in `/fa` to managed auras since the last pull.
+5. `/reload` once more, or log out, to save the result: the first reload saved
+   the state from before the deployment was applied.
+
+The first install needs AuraSync enabled in the client's AddOns list, and a
+client restart if it is not listed yet.
+
+**An empty `auras/` is still a valid deployment: applying it deletes every aura
+AuraSync manages on that client.** Auras it does not manage are never deleted;
+those inside a deleted group move to the nearest surviving ancestor, or to the
+top level.
+
+### From the game to files
+
+After editing in `/fa`, `/reload` (or log out) and run `make pull`. It updates
+every enrolled aura by UID, including code, names and directory moves, and
+reports UIDs it could not find without removing them. Review the result with
+`git diff` and commit it yourself.
+
+To bring in auras that are not in the repository yet, `/reload` and run
+`make import`. It enrolls only what you select, adding references for ancestor
+groups that stay unmanaged.
+
+### Backups and recovery
+
+`make install` runs `make backup` first, which also works on its own. It copies
+`ForeverAuras.lua`, `AuraSync.lua` and the game's `.bak` copies of each into a
+new, gitignored `backups/<timestamp>/` (`BACKUP_DIR` changes the place). The
+copy is the game's last saved state, so `/reload` first if recent edits should
+be in it. A dry run makes no backup, and `make clean` never removes one.
+
+- **To restore the game:** close it and copy the files back into
+  `$WOW_SAVEDVARIABLES`.
+- **To restore the repository from a backup:** `make recover` (the newest, or
+  `make recover BACKUP=<timestamp>`) runs nothing; it prints two commands, an
+  `export WOW_SAVEDVARIABLES=...` for the current shell and a one-off
+  `WOW_SAVEDVARIABLES=... make pull`. Run one of them, not both, and review the
+  result with `git diff`.
+
+### When something goes wrong
+
+- `/aurasync status` and `/aurasync list` show what was applied;
+  `/aurasync help` lists the commands.
+- After a failed apply: leave combat, close `/fa`, read `/aurasync errors`, fix
+  the cause and run `/aurasync retry`. A deployment that succeeded is skipped on
+  later reloads, and retry never applies it again.
+- If the preview reports an invalid saved database or UID, log in with the
+  compatible ForeverAuras version and `/reload` once after a clean session. Fix
+  any remaining name or hierarchy conflicts in `/fa`.
+
+### Accounts and repositories
+
+Each game account keeps its own state, but the AddOns folder is shared by every
+account of one installation, so any account there that enables AuraSync applies
+the same staged deployment. Use separate installations for separate sets of
+auras, and never stage from two repositories into one AddOns folder. To point
+the tooling at another installation, change the two environment variables and
+preview again.
+
+## Disposable-client smoke test
+
+1. Use a separate compatible client and account. Create a static group with a
+   future managed child and an unmanaged sibling. Create an unrelated top-level
+   aura. Flush and import only the managed child. Preview, install, reload, and
+   inspect status and the group. Verify that an external group with the same UID
+   but a different name resolves correctly.
+2. In `/fa`, duplicate the managed aura. The duplicate must not appear in
+   `/aurasync list`. Edit the original's code, move it, and rename it. Reload
+   without installing again. Check that edits survived and that `make pull`
+   preserved the UID, explicit paths, and unrelated files.
+3. Change a managed trigger or event in source and stage a new deployment. Make
+   an intervening live edit before reloading. Verify that source wins, the new
+   trigger fires, the old event is no longer registered for it, and unrelated
+   auras still work. Check reload persistence, markers, and group ordering.
+4. Enroll a group, then create or move some unenrolled auras into it in `/fa`.
+   Remove the managed group from disposable source. Preview, stage, and reload.
+   Check that unmanaged descendants survive at the nearest surviving parent.
+   Also test a conflicting name: preflight should fail without mutation. For an
+   apply failure, check that the successful ID did not advance and that explicit
+   retry works once corrected.
+5. Export a leaf and a nested managed group with `make export`. Import them into
+   a disposable ForeverAuras client **without AuraSync**. Exercise bundled code,
+   two auras sharing one library version, and a different version side by side.
+   Verify marker-free metadata, hierarchy, triggers, animations, and group
+   behavior.
+
+## Debug logging and release builds
+
+Debug-only code sits between `--@debug@` and `--@end-debug@` lines:
+
+```lua
+--@debug@
+require("log").print("tag", "message", value)
+--@end-debug@
+```
+
+- **`make install`** (the default) keeps those blocks, so the aura prints
+  `[TrapAuras tag] message value` to chat. Every button press is logged as
+  `[TrapAuras secure-button] click LeftButton down ...`.
+- **`make install DEBUG=0` and every `make export`** remove the blocks, and a
+  module only they used (such as `log`) is left out of the built code. Release
+  builds also drop comments and indentation from library code.
+- **Either way**, library functions and data an aura does not use are pruned
+  from it, so an aura carries only what it uses.
+
+In a debug build each logged line is also kept in `TrapAurasLog`, a saved
+variable AuraSync declares (the last 500 lines). After a `/reload` or logout the
+game writes it to disk, and `make logs` (`LINES=n`, default 100) prints
+AuraSync's last result and error plus the newest lines, so nothing needs copying
+from chat. It reads the file and never writes it. Without AuraSync nothing is
+stored.
+
+`make pull` after a `DEBUG=0` install does not remove the debug blocks from your
+files.
+
+## Versions and releases
+
+The source never states a version. A build shows the one it is given, and
+anything else is `develop`:
+
+```sh
+make export                   # the auras say "develop"
+make export VERSION=v1.2.3    # the auras say "v1.2.3"
+```
+
+The file `VERSION` holds the word `develop` and is what a build uses when it is
+given nothing. The version appears on every aura's options card and in the
+import window.
+
+A release is made by the workflow in `.github/workflows/release.yml`. It runs
+the tests, builds the import string with the version from the tag, and attaches
+it to a GitHub release as `TrapAuras-v1.2.3.txt`. Start it either way:
+
+- On GitHub: Actions, Release, Run workflow, and enter the version (`1.2.3`).
+  The workflow creates the tag `v1.2.3` on the commit it runs from.
+- From a checkout, `make release`: it asks which version (suggesting the next
+  patch after the newest release), shows the commit and remote, asks once more,
+  then tags and pushes. `SHA=` picks another commit than `HEAD`,
+  `VERSION=v0.1.0` skips the question, and `REMOTE=` names the remote that is
+  GitHub (`origin` by default). A pre-release such as `v0.1.1-rc3` or
+  `v2.3.1-alpha1` is allowed, and GitHub marks it a pre-release. The choice is
+  made in the container; git runs on the host, since tagging and pushing need
+  your identity and credentials.
+
+An export needs every aura to have its UID. `make uids` assigns one to any new
+aura, and a test fails while one is missing, so a release never trips on it.
+
+## Config defaults
+
+An aura's `config` table in the repo holds defaults only. `make install` keeps
+the value already set in the game for every key the repo still declares (same
+type), and uses the repo value for new keys. `make install RESET_CONFIG=1`
+overwrites the game's values. `make pull` never overwrites repo defaults with
+game values; an option that exists only in the game is added with its current
+value. To change a default, edit `aura.lua` and install with `RESET_CONFIG=1`.
+
+Settings of your own that should survive all of that (which tier of an elixir to
+stock, say) go in `config.local.lua` at the top of the repository, which git
+ignores; copy `config.local.example.lua` to start. It maps an aura's name to
+config values shaped like that aura's `config`, and every install applies them
+last: over the defaults, over the game's values, and with `RESET_CONFIG=1` too.
+They never reach the repo's defaults or an export. A name or setting that does
+not exist stops the install with a message.
+
+[README.md]: README.md
+[ARCHITECTURE.md]: ARCHITECTURE.md
+[ForeverAuras `83ab020`]: https://github.com/Tulkas22/ForeverAuras/tree/83ab0205cc8725fc5f635f97e04d06dbc80ea181
+[direnv]: https://direnv.net/

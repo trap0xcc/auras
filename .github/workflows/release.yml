@@ -1,0 +1,72 @@
+# Release the pack: build the import string with the version from the tag and attach it to a GitHub
+# release.
+#
+# Two ways to start it:
+#   - Actions > Release > Run workflow, with a version like 1.2.3. The tag v1.2.3 is created on the
+#     commit the workflow runs from.
+#   - Push a tag from a checkout: make release (see DEVELOPING.md).
+#
+# Either way the build is given VERSION=v1.2.3, which is what the auras then show; a build without it
+# says "develop" (the file VERSION). A version with a suffix (v1.2.3-rc1) is published as a
+# pre-release.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, like 1.2.3 or 1.2.3-rc1 (the tag will be v1.2.3)"
+        required: true
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      INPUT_VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; else tag="v${INPUT_VERSION#v}"; fi
+          if ! printf '%s' "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?$'; then
+            echo "Expected a version like 1.2.3 or 1.2.3-rc1, got: $tag" >&2
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" != tag ] && git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "The tag $tag already exists." >&2
+            exit 1
+          fi
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+
+      - name: Build the tooling image
+        run: make image
+
+      - name: Test
+        run: make test && make validate
+
+      - name: Build the import string
+        run: |
+          make export VERSION="$TAG"
+          mkdir dist
+          cp build/exports/trap-*.txt "dist/TrapAuras-$TAG.txt"
+          wc -c "dist/TrapAuras-$TAG.txt"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A version with a suffix (v1.2.3-rc1) is a pre-release.
+          case "$TAG" in *-*) pre=--prerelease ;; *) pre= ;; esac
+          gh release create "$TAG" "dist/TrapAuras-$TAG.txt" $pre \
+            --target "$GITHUB_SHA" \
+            --title "TrapAuras $TAG" \
+            --notes "To install: open TrapAuras-$TAG.txt, copy all of it, then in the game open /fa, choose Import and paste." \
+            --generate-notes

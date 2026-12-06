@@ -1,0 +1,4 @@
+return {
+    "craft-tiers",
+    "stock",
+}

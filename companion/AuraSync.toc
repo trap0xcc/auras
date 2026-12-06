@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: AuraSync
+## Notes: Apply staged TrapAuras deployments once.
+## Dependencies: ForeverAuras
+## SavedVariables: AuraSyncSaved, TrapAurasLog
+
+Model.lua
+Reconcile.lua
+Deployment.lua
+AuraSync.lua

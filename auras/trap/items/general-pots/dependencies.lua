@@ -1,0 +1,4 @@
+return {
+    "potion-tiers",
+    "stock",
+}

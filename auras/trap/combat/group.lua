@@ -1,0 +1,83 @@
+return {
+  actions = {
+    finish = {},
+    init = {},
+    start = {},
+  },
+  alpha = 1,
+  anchorFrameType = "SCREEN",
+  anchorPoint = "CENTER",
+  animation = {
+    finish = {
+      duration_type = "seconds",
+      easeStrength = 3,
+      easeType = "none",
+      type = "none",
+    },
+    main = {
+      duration_type = "seconds",
+      easeStrength = 3,
+      easeType = "none",
+      type = "none",
+    },
+    start = {
+      duration_type = "seconds",
+      easeStrength = 3,
+      easeType = "none",
+      type = "none",
+    },
+  },
+  authorOptions = {},
+  backdropColor = {1, 1, 1, 0.5},
+  border = false,
+  borderBackdrop = "Blizzard Tooltip",
+  borderColor = {0, 0, 0, 1},
+  borderEdge = "Square Full White",
+  borderInset = 1,
+  borderOffset = 4,
+  borderSize = 2,
+  conditions = {},
+  config = {},
+  desc = "Click icons for use in a fight.",
+  frameStrata = 1,
+  id = "Combat",
+  information = {},
+  internalVersion = 91,
+  load = {
+    class = {
+      multi = {},
+    },
+    size = {
+      multi = {},
+    },
+    spec = {
+      multi = {},
+    },
+    talent = {
+      multi = {},
+    },
+  },
+  preferToUpdate = false,
+  regionType = "group",
+  scale = 1,
+  selfPoint = "CENTER",
+  tocversion = 11509,
+  triggers = {
+    [1] = {
+      trigger = {
+        debuffType = "HELPFUL",
+        event = "Health",
+        names = {},
+        spellIds = {},
+        subeventPrefix = "SPELL",
+        subeventSuffix = "_CAST_START",
+        type = "aura2",
+        unit = "player",
+      },
+      untrigger = {},
+    },
+  },
+  uid = "V1l)Su3awhV",
+  xOffset = 0,
+  yOffset = 0,
+}

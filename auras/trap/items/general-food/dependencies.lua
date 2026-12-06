@@ -1,0 +1,5 @@
+return {
+    "foods",
+    "stock",
+    "tiers",
+}

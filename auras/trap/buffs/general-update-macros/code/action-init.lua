@@ -1,0 +1,16 @@
+-- The icon shows when a bar macro of the pack is missing or no longer what the pack offers (a new
+-- character, an update); see bar-macro. A click runs `Macros-Trap`, the macro the line in the README
+-- made, which puts them all right. Aura code may not make or edit a macro itself.
+require("bar-macro").offer()
+require("secure-button").attachTo(aura_env, "button", {
+    attributes = { type = "macro", macro = require("bar-macro").updater },
+    label = "update the TrapAuras macros",
+    -- Hovering says what a click does, and which macros it is about.
+    tooltipNote = function()
+        local _, names = require("bar-macro").stale()
+
+        return "Update TrapAuras macros\n|cffffffffClick to make or rewrite these (it runs your Macros-Trap macro):\n"
+            .. table.concat(names or {}, "\n") .. "|r"
+    end,
+    hideInCombat = true,
+})

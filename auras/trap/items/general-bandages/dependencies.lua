@@ -1,0 +1,4 @@
+return {
+    "log",
+    "stock",
+}

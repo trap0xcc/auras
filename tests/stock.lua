@@ -1,0 +1,2991 @@
+-- potion-tiers and stock, then the real Pots aura against a mocked game.
+local data = require('tools.data')
+local repo = require('tools.repo')
+local bundle = require('tools.bundle')
+local sandbox = require('tests.sandbox')
+
+local modules = bundle.modules('.')
+local function load(name, env, cache)
+  cache = cache or {}
+  env = env or setmetatable({C_Item = {GetItemCount = function() return 0 end}}, {__index = _G})
+  if cache[name] then return cache[name] end
+  local d = data.evaluate(modules[name].source, name)
+  cache[name] = setfenv(d.init, env)(function(dep) return load(dep, env, cache) end, {debug = false})
+  return cache[name]
+end
+
+-- Options live in sections (a topic section with the numbers in groups inside it); these walk the
+-- options of an aura, read a value from its config, and flatten a config the way the code does.
+local function leaves(options, path, out)
+  out, path = out or {}, path or {}
+  for _, o in ipairs(options or {}) do
+    if o.type == 'group' then
+      local deeper = {unpack(path)}
+      deeper[#deeper + 1] = o.key
+      leaves(o.subOptions, deeper, out)
+    elseif o.type == 'description' then
+      -- text only: no key, no value
+    else
+      out[#out + 1] = {option = o, path = path, group = path[#path]}
+    end
+  end
+  return out
+end
+local function value(d, leaf)
+  local t = d.config
+  for _, k in ipairs(leaf.path) do t = t[k] end
+  return t[leaf.option.key]
+end
+local function flat(config, out)
+  out = out or {}
+  for k, v in pairs(config) do if type(v) == 'table' then flat(v, out) else out[k] = v end end
+  return out
+end
+-- Set an option wherever it sits in a config (its section, or a group inside it).
+local function set(config, key, v)
+  for k, inner in pairs(config) do
+    if k == key and type(inner) ~= 'table' then config[k] = v; return true end
+    if type(inner) == 'table' and set(inner, key, v) then return true end
+  end
+  return false
+end
+local function paths(config, prefix, out)
+  out = out or {}
+  for k, v in pairs(config) do
+    if type(v) == 'table' then paths(v, prefix .. k .. '.', out) else out[prefix .. k] = true end
+  end
+  return out
+end
+
+-- Grace: most levels at the bottom, none by 60.
+local items = {}
+local env = setmetatable({C_Item = {GetItemCount = function(id) return items[id] or 0 end, GetItemIconByID = function(id) return id == 1710 and 134835 or 134400 end}}, {__index = _G})
+local T = load('potion-tiers', env)
+local TT = load('tiers', env)
+for level, want in pairs({[1] = 6, [3] = 6, [12] = 5, [20] = 4, [35] = 3, [40] = 2, [49] = 1, [60] = 0, [70] = 0}) do
+  assert(TT.grace(level, 6, 60) == want, 'grace(' .. level .. ') = ' .. TT.grace(level, 6, 60))
+end
+assert(TT.grace(20, 0, 60) == 0)
+
+-- Which tiers count at a level.
+local function names(line, level, grace)
+  local out = {}
+  for _, t in ipairs(TT.active(T.lines[line], level, grace or 6, 60)) do out[#out + 1] = t.name end
+  return table.concat(out, ',')
+end
+assert(names('healing', 1) == 'Minor Healing Potion')
+assert(names('healing', 5) == 'Minor Healing Potion,Lesser Healing Potion')            -- Lesser opened at 3, grace 6
+assert(names('healing', 9) == 'Lesser Healing Potion')                                -- Minor's grace is over
+assert(names('healing', 13) == 'Lesser Healing Potion,Healing Potion')                -- Healing opened at 12, grace 5
+assert(names('healing', 17) == 'Healing Potion')
+assert(names('healing', 21) == 'Healing Potion,Greater Healing Potion')
+assert(names('healing', 24) == 'Healing Potion,Greater Healing Potion')
+assert(names('healing', 26) == 'Greater Healing Potion')
+assert(names('healing', 36) == 'Greater Healing Potion,Superior Healing Potion')
+assert(names('healing', 43) == 'Superior Healing Potion')                             -- Major needs 45
+assert(names('healing', 46) == 'Superior Healing Potion,Major Healing Potion')
+assert(names('healing', 47) == 'Major Healing Potion')                                -- two levels of grace at 45
+assert(names('healing', 60) == 'Major Healing Potion')                                -- only the top tier at 60
+assert(names('mana', 22) == 'Lesser Mana Potion,Mana Potion')
+assert(names('mana', 60) == 'Major Mana Potion')
+-- The tooltip note lists every tier: the one wanted, the others that count, and the rest (grey when
+-- you cannot use them yet).
+do
+  local note = TT.describe(T.lines.healing, 43, 6, 60)
+  local lines = {}
+  for line in note:gmatch('[^\n]+') do lines[#lines + 1] = line end
+  assert(lines[1] == 'Tiers (> wanted, + also counts):' and #lines == #T.lines.healing + 1, note)
+  assert(note:find('\n> Superior Healing Potion (level 35)', 1, true), 'the best you can use is the one wanted: ' .. note)
+  assert(note:find('\n   Minor Healing Potion (level 1)', 1, true), 'a tier that no longer counts is listed plainly')
+  assert(note:find('\n|cff808080   Major Healing Potion (level 45)|r', 1, true), 'a tier you cannot use yet is grey')
+  assert(TT.describe(T.lines.healing, 36, 6, 60):find('\n+ Greater Healing Potion (level 21)', 1, true), 'the previous tier, while its grace lasts, also counts')
+  assert(not TT.describe(T.lines.healing, 0, 6, 60):find('\n[>+]'), 'nothing counts before the first tier opens')
+end
+assert(names('healing', 21, 0) == 'Greater Healing Potion')                           -- no grace configured
+
+-- Counting adds every id of every tier that counts, and reports the best tier's name and icon.
+items[929], items[1710], items[223914], items[3928] = 3, 4, 1, 100
+local total, name, icon = T.count('healing', 21, 6)
+assert(total == 8 and name == 'Greater Healing Potion' and icon == 134835)           -- 3 Healing + 4 + 1 Greater; Superior not usable yet
+local _, _, unknown = T.count('healing', 36, 6)
+assert(unknown == 134833, 'an unloaded item gets its tier\'s own icon (Superior Healing Potion), never the question mark: ' .. tostring(unknown))
+
+-- stock: the three numbers drive everything.
+local S = load('stock')
+local r = S.read({rate = 2, urgent = 1, supply = 2.5})
+assert(r.critical == 2 and r.town == 5 and r.max == 5 and r.grace == 6, 'the red maximum is the town stock (a stack of 1 until the size is known)')
+local th = {critical = 2, town = 5, max = 20, grace = 6}                        -- hand-built: the counts themselves
+assert(S.read({rate = '3', urgent = 1}).critical == 3 and S.read(nil).max == 8, 'defaults: 2 an hour, 4 hours in town')
+local function ev(count, resting) local show, over = S.evaluate(th, count, resting); return show, over end
+assert(select(1, ev(2, false)) == true and select(1, ev(3, false)) == false)           -- out of town: only at or below critical
+assert(select(1, ev(4, true)) == true and select(1, ev(5, true)) == false)             -- in town: below the minimum
+assert(select(1, ev(21, true)) == true and select(2, ev(21, true)) == true)            -- in town: over the max, red
+assert(select(1, ev(21, false)) == false)                                              -- out of town, too many: quiet
+assert(S.range(th, false) == '(3-20)' and S.range(th, true) == '(5-20)')               -- both ends are counts that need no reminder
+assert(S.range({critical = 2, town = 10, max = 10}, true) == '(10)')
+do -- -1 hours turns a warning off, 0 warns only when you have none
+  local none = S.read({rate = 2, urgent = 0, supply = 0})
+  assert(none.critical == 0 and none.town == 1)
+  assert(select(1, S.evaluate(none, 0, false)) == true and select(1, S.evaluate(none, 1, false)) == false, 'out of town: only at none')
+  assert(select(1, S.evaluate(none, 0, true)) == true and select(1, S.evaluate(none, 1, true)) == false, 'in town: only at none')
+  local off = S.read({rate = 2, urgent = -1, supply = -1})
+  assert(off.critical == -1 and off.town == 0 and off.max == math.huge)
+  assert(select(1, S.evaluate(off, 0, false)) == false and select(1, S.evaluate(off, 0, true)) == false, 'nothing is low when both warnings are off')
+  assert(select(1, S.evaluate(off, 500, true)) == false, 'with the in-town warning off nothing is too many')
+  assert(S.range(off, true) == '(0+)')
+  local only = S.read({rate = 2, urgent = -1, supply = 5})
+  assert(select(1, S.evaluate(only, 0, false)) == false and select(1, S.evaluate(only, 9, true)) == true, 'only the town warning')
+end                   -- same ends: one number
+do -- the maximum is whole stacks of the item shown
+  local cfg = {rate = 1, urgent = 1, supply = 2}
+  local t, shown = S.read(cfg), {}
+  _G.GetItemInfo = function() return 'x', 'l', 1, 1, 1, 't', 's', 5 end
+  S.update(shown, t, 1, true, 'n', 1, {itemId = 17})
+  assert(t.max == 5 and shown[''].range == '(2-5)', 'rounded up to a stack of 5; the state carries the text')
+  assert(S.read(cfg, 17).max == 5 and S.read(cfg).max == 2, 'a caller that knows the item can ask for whole stacks up front')
+  _G.GetItemInfo = nil
+end
+
+-- update(): one state, changed only when something did.
+local all = {}
+assert(S.update(all, th, 3, false, 'x', 1) == false and all[''] == nil)                -- hidden: nothing to do
+assert(S.update(all, th, 2, false, 'x', 1, {itemId = 1}) == true and all[''].show and all[''].stacks == 2 and all[''].over == false)
+assert(S.update(all, th, 2, false, 'x', 1, {itemId = 1}) == false)                                   -- unchanged
+assert(S.update(all, th, 2, true, 'x', 1, {itemId = 1}) == true and all[''].resting == true)         -- walking into town changes it
+assert(S.update(all, th, 30, true, 'x', 1, {itemId = 1}) == true and all[''].over == true)
+assert(S.update(all, th, 12, false, 'x', 1, {itemId = 1}) == true and all[''].show == false and all[''].changed)
+-- With no item to name there is nothing to remind about (a mana potion at level 1: no tier is open
+-- yet, and the icon would have no tooltip to say what it is).
+do
+  local none = {}
+  assert(S.update(none, th, 0, false, nil, nil, {}) == false and none[''] == nil, 'no item: hidden, even at a count of 0')
+  assert(S.update(none, th, 0, false, 'x', 1, {itemId = 1}) == true and none[''].show)
+  assert(S.update(none, th, 0, false, nil, nil, {}) == true and none[''].show == false, 'and it goes when the item does')
+end
+
+-- The real Pots aura, built for release, against a mocked game.
+local entry
+for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == 'General - Pots' then entry = e end end
+assert(entry, 'Pots is missing')
+local def = bundle.build(entry, modules, false)
+local state = {level = 30, resting = false}
+local owned = {}
+local game = sandbox(setmetatable({
+  UnitLevel = function() return state.level end,
+  IsResting = function() return state.resting end,
+  C_Item = {GetItemCount = function(id) return owned[id] or 0 end, GetItemIconByID = function() return 134835 end},
+  aura_env = {config = {rate = 2, urgent = 1, supply = 10, grace = 6}},
+}, {__index = _G}))
+game._G = game
+local trigger = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), game)()
+assert(def.customText == nil, 'the text comes from the state (%range), not from a custom text function')
+local variables = setfenv(data.compile('return ' .. def.triggers[1].trigger.customVariables, 'variables'), game)()
+assert(variables.over == 'bool')
+owned[1710] = 3                                                                        -- level 30: Greater Healing is the best tier
+local states = {}
+assert(trigger(states) == false and states[''] == nil)                                 -- 3 > critical, out of town
+state.resting = true
+assert(trigger(states) == true and states[''].stacks == 3 and states[''].icon == 134835)
+assert(states[''].range == '(20)')
+owned[1710] = 21
+assert(trigger(states) == true and states[''].over == true)                            -- too many
+-- The numbers are the aura's own config: change them and everything follows.
+game.aura_env.config.supply = 10.5
+assert(trigger(states) == true and states[''].show == false)                         -- 21 is exactly the stock now: no reminder
+owned[1710] = 20
+assert(trigger(states) == true and states[''].show and states[''].range == '(21)')    -- one short: the text follows the config
+owned[1710] = 21
+-- The old tier counts while its grace lasts, then stops.
+owned[1710], owned[929], state.level = 0, 4, 22                                        -- Healing is a tier below Greater (opened at 20, grace 4)
+assert(trigger(states) == true and states[''].stacks == 4 and states[''].show)
+state.level = 25
+assert(trigger(states) == true and states[''].show and states[''].stacks == 0)           -- the 4 Healing potions no longer count: restock
+
+-- Every aura that uses stock behaves the same from its own config: the text, the colour and
+-- the logic all come from the three numbers, and the Custom Options defaults are that config.
+local checked, ran, ranges = 0, 0, 0
+local function rangeText(d)
+  for _, sub in ipairs(d.subRegions or {}) do
+    if sub.type == 'subtext' and type(sub.text_text) == 'string' and sub.text_text:find('%range', 1, true) then return true end
+  end
+  return false
+end
+local waterSpell = {}
+for _, rank in ipairs(load('mage-spells', env).water) do
+  for _, id in ipairs(rank.spells) do waterSpell[id] = true end
+end
+for _, e in ipairs(repo.scan('auras').entries) do
+  local d = not e.ref and e.data
+  local t = d and d.triggers and d.triggers[1] and d.triggers[1].trigger
+  assert(not d or not d.customText or not rangeText(d), (d and d.id or '') .. ': a custom text and %range together')
+  if t and t.custom_type == 'stateupdate' and rangeText(d) then
+    local def = bundle.build(e, modules, false)
+    assert(d.iconSource == -1, d.id .. ': the icon comes from the trigger state, so iconSource must be -1 (a manual icon would ignore the item)')
+    local seen = {}
+    for _, leaf in ipairs(leaves(d.authorOptions)) do
+      assert(leaf.group, d.id .. ': option ' .. leaf.option.key .. ' is not in a section')
+      seen[table.concat(leaf.path, '.') .. '.' .. leaf.option.key] = true
+      assert(value(d, leaf) == leaf.option.default, d.id .. ': option ' .. leaf.option.key .. ' default differs from config')
+    end
+    for path in pairs(paths(d.config, '')) do assert(seen[path], d.id .. ': config ' .. path .. ' has no option') end
+    local cfg = flat(d.config)
+    assert(cfg.rate > 0 and cfg.urgent <= cfg.supply, d.id .. ': hours out of order')
+    -- The counts follow from the hours; the stack size is not known in this mock (a stack of 1).
+    local c = {critical = cfg.urgent < 0 and -1 or math.ceil(cfg.rate * cfg.urgent),
+      town = cfg.supply < 0 and 0 or math.max(1, math.ceil(cfg.rate * cfg.supply))}
+    local unit = d.id == 'General - Weapon Oils' and 5 or 1          -- an oil is 5 charges
+    c.max = math.ceil(c.town / unit) * unit
+    assert(c.critical <= c.town and c.town <= c.max + 1, d.id .. ': thresholds out of order')
+    local shown, resting = {}, false
+    local game = sandbox(setmetatable({
+      UnitLevel = function() return 60 end, IsResting = function() return resting end,
+      -- Only the first id asked about holds the stack (an aura may count several ids of one item).
+      C_Item = {GetItemCount = function(id) shown.first = shown.first or id; return id == shown.first and shown.count or 0 end, GetItemIconByID = function() return 1 end,
+        GetItemNameByID = function() return 'x' end},
+      -- You know every spell except conjured water (so the evocation scroll is still worth it).
+      IsSpellKnown = function(id) return not waterSpell[id] end, IsPlayerSpell = function() return true end,
+      GetTime = function() return 0 end,
+      ForeverAuras = {GetData = function() return {config = {stat = 4}} end},
+      aura_env = {config = cfg},
+    }, {__index = _G}))
+    game._G = game
+    local trigger = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), game)()
+    assert(d.customText == nil and def.customText == nil, d.id .. ': no custom text function')
+    local last
+    local function run(count, rest)
+      shown.count, shown.first, resting = count, nil, rest
+      local states = {}
+      trigger(states)
+      last = states['']
+      return states[''] and states[''].show or false
+    end
+    -- The text under the count is in the state whenever the reminder shows.
+    if not t.custom:find('aura_env.bandage', 1, true) and run(0, false) then
+      ranges = ranges + 1
+      local want = c.critical + 1 >= c.max and '(' .. c.max .. ')' or '(' .. c.critical + 1 .. '-' .. c.max .. ')'
+      assert(last.range == want, d.id .. ' ' .. tostring(last.range) .. ' ~= ' .. want)
+      assert(run(0, true) and last.range == (c.town == c.max and '(' .. c.max .. ')' or '(' .. c.town .. '-' .. c.max .. ')'), d.id .. ' in town ' .. tostring(last.range))
+    end
+    if t.custom:find('stock.items', 1, true) and not t.custom:find('aura_env.bandage', 1, true) then
+      ran = ran + 1
+      assert(run(c.critical, false) and not run(c.critical + 1, false), d.id .. ': out of town')
+      assert(run(c.town - 1, true) and not run(c.town, true) and run(c.max + 1, true) and not run(c.max, true), d.id .. ': in town')
+    end
+    checked = checked + 1
+  end
+end
+assert(ran >= 3, 'item-count auras exercised: ' .. ran)
+assert(ranges >= 10, 'range texts checked: ' .. ranges)
+assert(checked >= 4, 'expected converted stock auras, found ' .. checked)
+
+-- Buff food: the dropdown choice picks the stat; the level picks the tiers.
+local F = load('food-tiers', env)
+local function foods(choice, level, grace)
+  local out = {}
+  for _, t in ipairs(F.active(choice, level, grace or 6)) do out[#out + 1] = t.level end
+  return table.concat(out, ',')
+end
+local STAMINA, SPELL = 1, 4
+assert(F.names()[SPELL] == 'Spell Damage' and F.names()[STAMINA] == 'Stamina')
+assert(foods(SPELL, 12) == '5,10')            -- Smoked Sagefish opened at 10; Rainbow Fin keeps counting (grace 5)
+assert(foods(SPELL, 15) == '10')
+assert(foods(SPELL, 4) == '')                  -- nothing usable yet: the first tier opens at 5
+assert(foods(STAMINA, 15) == '5,15' and foods(STAMINA, 20) == '15')  -- Goblin Deviled Clams at 15
+assert(foods(STAMINA, 36) == '25,35' and foods(STAMINA, 60) == '45')  -- Spider Sausage at 35
+items[21072], items[5095], items[17222] = 3, 2, 9
+local n, name = F.count(SPELL, 12, 6)
+assert(n == 5, n)
+assert(F.count(STAMINA, 36, 6) >= 9)
+for _, e in ipairs(repo.scan('auras').entries) do
+  if not e.ref and e.data.authorOptions then
+    for _, leaf in ipairs(leaves(e.data.authorOptions)) do
+      local o = leaf.option
+      if o.key == 'stat' then
+        local want = F.names()
+        assert(#o.values == #want, e.data.id)
+        for i, v in ipairs(want) do assert(o.values[i] == v, e.data.id .. ': dropdown value ' .. i) end
+      end
+    end
+  end
+end
+
+-- Skill-gated lines: bombs, dummies, camp items. The rank decides what counts.
+local skillList = {}
+local skillIds = {['First Aid'] = 129, Blacksmithing = 164, Leatherworking = 165, Alchemy = 171, Herbalism = 182, Cooking = 185,
+  Mining = 186, Tailoring = 197, Engineering = 202, Enchanting = 333, Fishing = 356, Skinning = 393}
+-- The game's profession list, from the rows of skillList ({name, isHeader, rank}).
+local sk = setmetatable({
+  GetProfessions = function()
+    local out = {}
+    for i, r in ipairs(skillList) do if not r[2] and #out < 6 then out[#out + 1] = i end end
+    return unpack(out)
+  end,
+  GetProfessionInfo = function(i) local r = skillList[i]; return r[1], 0, r[3], 300, 0, 0, skillIds[r[1]] end}, {__index = env})
+sk.C_Item = env.C_Item
+local K = load('skills', sk)
+local CT = load('craft-tiers', sk)
+skillList = {{'Professions', true}, {'Engineering', false, 190}, {'Cooking', false, 40}, {'Fishing', false, 0}}
+assert(K.rank(202) == 190 and K.rank(185) == 40 and K.rank(129) == 0, 'a skill you lack reads as 0')
+assert(load('skills', setmetatable({}, {__index = env})).rank(202) == nil, 'no skill list: unknown')
+local function tn(line, rank, grace)
+  local out = {}
+  for _, t in ipairs(load('tiers', sk).active(line.tiers, rank, grace or 40, 300)) do out[#out + 1] = t.name end
+  return table.concat(out, ',')
+end
+assert(not CT.usable(CT.lines.bombs, nil) and not CT.usable(CT.lines.bombs, 29) and CT.usable(CT.lines.bombs, 30), 'an unknown rank is not usable')
+assert(tn(CT.lines.bombs, 30) == 'Rough Copper Bomb')
+assert(tn(CT.campfire, 250, 100) == 'Expert Campfire Kit', tn(CT.campfire, 250, 100))
+assert(tn(CT.campfire, 250, true) == 'Basic Campfire Kit,Journeyman Campfire Kit,Expert Campfire Kit', 'always count lower tiers')
+assert(tn(CT.campfire, 153, true) == 'Basic Campfire Kit,Journeyman Campfire Kit')
+assert(load('stock', sk).read({general = {tiers = {grace = 40, allTiers = true}}}).grace == true)
+assert(load('stock', sk).read({general = {tiers = {grace = 40, allTiers = false}}}).grace == 40)
+assert(tn(CT.lines.bombs, 190) == 'Big Bronze Bomb,Iron Grenade,Big Iron Bomb')  -- grace 15 at 190, 17 at 175
+assert(tn(CT.lines.bombs, 205) == 'Big Iron Bomb,Mithril Frag Bomb')
+do -- bombs: the best one by stun (default), damage or blast radius
+  local function names(line) local o = {} for _, t in ipairs(line.tiers) do o[#o + 1] = t.name end return table.concat(o, ',') end
+  assert(names(CT.bombs(1)) == 'Rough Copper Bomb,Large Copper Bomb,Small Bronze Bomb,Big Bronze Bomb,Iron Grenade,Big Iron Bomb,The Big One', names(CT.bombs(1)))
+  assert(names(CT.bombs(2)) == 'Rough Copper Bomb,Large Copper Bomb,Small Bronze Bomb,Big Bronze Bomb,Iron Grenade,Big Iron Bomb,Mithril Frag Bomb,The Big One,Thorium Grenade,Dark Iron Bomb', 'by damage: ' .. names(CT.bombs(2)))
+  assert(names(CT.bombs(3)) == 'Rough Copper Bomb,Large Copper Bomb,Big Bronze Bomb,Big Iron Bomb,Mithril Frag Bomb,The Big One', 'by blast radius: ' .. names(CT.bombs(3)))
+  assert(names(CT.bombs(nil)) == names(CT.bombs(1)) and names(CT.bombs(9)) == names(CT.bombs(1)), 'stun is the default')
+  assert(tn(CT.bombs(3), 221, 0) == 'Mithril Frag Bomb' and tn(CT.bombs(2), 300, 0) == 'Dark Iron Bomb' and tn(CT.bombs(3), 300, 0) == 'The Big One')
+  assert(tn(CT.bombs(1), 221, 0) == 'Big Iron Bomb', 'at 221 the longest stun is the Big Iron Bomb, not the Mithril Frag Bomb: ' .. tn(CT.bombs(1), 221, 0))
+  assert(tn(CT.bombs(2), 221, 0) == 'Mithril Frag Bomb')
+  assert(tn(CT.bombs(1), 230, 0) == 'The Big One')
+  for _, e in ipairs(repo.scan('auras').entries) do
+    for _, leaf in ipairs(leaves(not e.ref and e.data.authorOptions or {})) do
+      local o = leaf.option
+      if o.key == 'focus' then
+        assert(#o.values == #CT.bombFocus and o.values[1] == CT.bombFocus[1] and o.values[2] == CT.bombFocus[2] and o.values[3] == CT.bombFocus[3], e.data.id)
+      end
+    end
+  end
+end
+assert(tn(CT.lines.dummies, 190) == 'Target Dummy,Advanced Target Dummy' and tn(CT.lines.dummies, 200) == 'Advanced Target Dummy')
+assert(tn(CT.lines.dummies, 300) == 'Masterwork Target Dummy')
+local fishBowl = CT.campLine(1)
+assert(fishBowl.name == 'Fish Bowl' and not CT.usable(fishBowl, 0) and CT.usable(fishBowl, 20), 'Fish Bowl is the default choice')
+assert(CT.campfire.name == 'Campfire' and CT.usable(CT.campfire, 1) and not CT.usable(CT.campfire, 0))
+assert(CT.campLine(999).name == 'Fish Bowl' and CT.campNames()[1] == 'Fish Bowl' and CT.campNames()[2] ~= 'Campfire')
+for _, name in ipairs(CT.campNames()) do assert(name ~= 'Campfire', 'a campfire is not a choice') end
+for _, line in ipairs({CT.campfire, table.unpack and nil or unpack(CT.camp)}) do
+  assert(K.names[line.skill], line.name .. ': unknown skill ' .. line.skill)
+end
+for _, e in ipairs(repo.scan('auras').entries) do
+  if not e.ref and e.data.authorOptions then
+    for _, leaf in ipairs(leaves(e.data.authorOptions)) do
+      local o = leaf.option
+      if o.key == 'camp' then
+        local want = CT.campLabels()
+        assert(#o.values == #want, e.data.id)
+        for i, v in ipairs(want) do assert(o.values[i] == v, e.data.id .. ': dropdown value ' .. i) end
+      end
+    end
+  end
+end
+
+-- The real skill-gated auras against a mocked game.
+local function built(id)
+  for _, e in ipairs(repo.scan('auras').entries) do
+    if not e.ref and e.data.id == id then return bundle.build(e, modules, false), e.data end
+  end
+  error('missing aura ' .. id)
+end
+local counts = {}
+local function skillGame(config)
+  local g = sandbox(setmetatable({
+    GetProfessions = sk.GetProfessions, GetProfessionInfo = sk.GetProfessionInfo,
+    IsResting = function() return false end, UnitLevel = function() return 60 end,
+    C_Item = {GetItemCount = function(id) return counts[id] or 0 end, GetItemIconByID = function() return 7 end,
+      GetItemNameByID = function() return 'item' end},
+    GetTime = function() return 0 end,
+    ForeverAuras = {GetData = function() return {config = {camp = 1, stat = 4}} end},
+    aura_env = {config = config},
+  }, {__index = _G}))
+  g._G = g
+  return g
+end
+local function trigger(def, g) return setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), g)() end
+for _, id in ipairs({'Engineering - Bombs', 'Engineering - Target Dummies', 'General - Camp Items'}) do
+  local def, d = built(id)
+  local g = skillGame(data.copy(d.config))
+  local run = trigger(def, g)
+  counts = {}
+  skillList = {{'Engineering', false, 0}, {'Cooking', false, 0}, {'Fishing', false, 0}}
+  local states = {}
+  run(states)
+  assert(states[''] == nil or not states[''].show, id .. ': shown without the skill')
+  skillList = {{'Engineering', false, 300}, {'Cooking', false, 300}, {'Fishing', false, 300}}
+  run(states)
+  assert(states[''] and states[''].show and states[''].stacks == 0, id .. ': empty stock must remind')
+  counts[4394], counts[10586], counts[16005], counts[16023], counts[279967], counts[279981] = 9, 9, 9, 9, 9, 9
+  assert(set(g.aura_env.config, 'rate', 2))
+  run(states)
+  assert(states[''].show == false, id .. ': stocked, out of town')
+  g.GetProfessions, g.GetProfessionInfo = nil, nil -- no profession list at all: unknown rank, nothing to offer
+  counts = {}
+  states = {}
+  run(states)
+  assert(states[''] == nil, id .. ': an unreadable skill hides the reminder')
+end
+
+-- Level- and spell-gated auras against a mocked game.
+local known, level, mouse, attrs = {}, 60, nil, {}
+local clock, getCalls, groupStat, groupCamp, groupImbue, groupOil = 0, 0, 4, 1, 2, 1
+local function worldGame(config)
+  local g = sandbox(setmetatable({
+    UnitLevel = function() return level end, IsResting = function() return false end,
+    InCombatLockdown = function() return false end,
+    IsSpellKnown = function(id) return known[id] == true end,
+    C_Item = {GetItemCount = function(id) return counts[id] or 0 end, GetItemIconByID = function() return 7 end,
+      GetItemNameByID = function() return 'item' end},
+    GetTime = function() return clock end,
+    ForeverAuras = {GetData = function() getCalls = getCalls + 1; return {config = {stat = groupStat, imbue = {imbue = groupImbue}, oil = {oil = groupOil}}} end},
+    aura_env = {config = config, button = {EnableMouse = function(_, on) mouse = on end, SetAttribute = function(_, k, v) attrs[k] = v end}},
+  }, {__index = _G}))
+  g._G = g
+  return g
+end
+local function shows(id, setup)
+  local def, d = built(id)
+  local g = worldGame(data.copy(d.config))
+  local run = trigger(def, g)
+  counts, known, level = {}, {}, 60
+  local config = setup and setup(g.aura_env.config)
+  local states = {}
+  run(states)
+  return states[''] and states[''].show and states[''] or nil, g, run, states
+end
+-- familiar scrolls: Rat 5, Frog 16, Cat 25, the previous one counting for a while
+assert(not shows('Mage - Familiar Scrolls', function() level = 4 end))
+level = 10
+local st = shows('Mage - Familiar Scrolls', function() level = 10 end)
+assert(st and st.stacks == 0, 'level 10 can use a Rat scroll; none in the bags is a reminder')
+counts[275069] = 9
+local _, g, run, states = shows('Mage - Familiar Scrolls', function() level = 18; counts[275069] = 9 end)
+assert(states[''] == nil, 'at 18 the 9 Rat scrolls still count (grace): nothing to remind')
+level, counts[277483] = 20, 1
+run(states)
+assert(states[''].show and states[''].stacks == 1, 'at 20 only Frog counts')
+-- imbue: the dropdown picks the line
+assert(not shows('Mage - Imbue Scrolls', function() level = 15 end), 'Imbue Frost opens at 16')
+assert(shows('Mage - Imbue Scrolls', function() level = 16 end))
+local _, g2, run2, s2 = shows('Mage - Imbue Scrolls', function(c) level = 16; assert(set(c, 'imbue', 1)) end)
+assert(s2[''] and s2[''].show, 'Lesser Flame (5) is usable at 16 with none: remind')
+-- evocation: stops once a good enough water is known
+assert(shows('Mage - Evocation Scrolls', function() known[6127] = true end), 'Spring Water (rank 4) is not enough to stop')
+assert(not shows('Mage - Evocation Scrolls', function() known[10138] = true end), 'Mineral Water (rank 5) is')
+-- rune auras need a spell that uses them
+assert(not shows('Mage - Portal Runes') and not shows('Mage - Teleport Runes'))
+assert(shows('Mage - Portal Runes', function() known[10059] = true end))
+assert(shows('Mage - Teleport Runes', function() known[3561] = true end))
+assert(not shows('Mage - Portal Runes', function() known[3561] = true end), 'a teleport spell does not make you need portal runes')
+-- conjured food and water follow the best rank you know; the button only takes clicks when there is room
+assert(not shows('Mage - Conjured Water'))
+local w = shows('Mage - Conjured Water', function() known[5504], known[10138] = true, true end)
+assert(w and w.stacks == 0 and mouse == true)
+local _, gw, runw, sw = shows('Mage - Conjured Water', function() known[10138] = true; counts[8077] = 3; counts[5350] = 100 end)
+assert(sw[''].stacks == 3, 'only the best rank counts, not Conjured Water')
+assert(attrs.macrotext == '/cast Conjure Water(Rank 5)', 'the click casts the rank by number: ' .. tostring(attrs.macrotext))
+counts[8077] = 80
+runw(sw)
+assert(mouse == false and not sw[''].show, 'at the limit no click is offered')
+-- A rank just trained makes 2 a cast and 2 more a level: the one before is conjured until the new one makes 8.
+do
+  local function both() known[6127], known[10138] = true, true end
+  local st = shows('Mage - Conjured Water', function() both(); level = 41; counts[3772], counts[8077] = 5, 2 end)
+  assert(attrs.macrotext == '/cast Conjure Water(Rank 4)' and st.itemId == 3772, 'level 41: Mineral Water makes 4, so Spring Water is conjured')
+  assert(st.stacks == 7, 'the rank conjured and the better one both count')
+  assert(st.note:find('> Conjured Spring Water (level 30): a cast makes 20', 1, true) and st.note:find('+ Conjured Mineral Water (level 40): a cast makes 4', 1, true), st.note)
+  assert(st.note:find('   Conjured Purified Water (level 20): not trained', 1, true) and st.note:find('|cff808080+ Conjured Sparkling Water (level 50)', 1, true), st.note)
+  st = shows('Mage - Conjured Water', function() both(); level = 43; counts[3772], counts[8077] = 5, 2 end)
+  assert(attrs.macrotext == '/cast Conjure Water(Rank 5)' and st.stacks == 2, 'level 43: it makes 8, so the new rank, and the old water no longer counts')
+  st = shows('Mage - Conjured Water', function(c) both(); level = 41; assert(set(c, 'least', 1)) end)
+  assert(attrs.macrotext == '/cast Conjure Water(Rank 5)', '"Switch rank at" 1: always the newest')
+  st = shows('Mage - Conjured Water', function() known[5504] = true; level = 4 end)
+  assert(attrs.macrotext == '/cast Conjure Water(Rank 1)', 'nothing makes 8 yet: the one that makes the most')
+  st = shows('Mage - Conjured Food', function() known[10145], known[10144] = true, true; level = 54 end)
+  assert(attrs.macrotext == '/cast Conjure Food(Rank 5)' and st.itemId == 8075, 'Sweet Roll makes 6 at 54 (2.25 a level): Sourdough still')
+  local M = load('conjured', env)
+  assert(M.makes(M.kinds.water.ranks[7], 60) == 10 and M.makes(M.kinds.water.ranks[8], 60) == 20 and M.makes(M.kinds.food.ranks[6], 60) == 20 and M.makes(M.kinds.water.ranks[1], 60) == 20)
+end
+assert(not shows('Mage - Conjured Food'))
+assert(shows('Mage - Conjured Food', function() known[587] = true end))
+-- Hovering shows the standard tooltip of the item that counts (the best tier).
+local fam = shows('Mage - Familiar Scrolls', function() level = 18 end)
+assert(fam.itemId == 277483 and fam.tooltip == nil, 'standard item tooltip: ' .. tostring(fam.tooltip))
+local feather = shows('Mage - Light Feathers')
+assert(feather.itemId == 17056 and feather.tooltip == nil)
+assert(not shows('Mage - Light Feathers', function() level = 11 end), 'not before Slow Fall can be learned (level 12)')
+-- The food stat is chosen once on the Buff Food aura; the Food buff reads it from there.
+do
+  local bf
+  for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == 'General - Buff Food' then bf = e end end
+  local stat
+  for _, leaf in ipairs(leaves(bf.data.authorOptions)) do if leaf.option.key == 'stat' then stat = leaf end end
+  assert(stat and value(bf.data, stat) == stat.option.default and stat.group == 'food', 'the stat is in the Food section')
+  -- Buff Food counts the food of its stat (4 = Spell Damage: Smoked Sagefish at 10).
+  level = 12
+  local low = shows('General - Buff Food', function() counts[21072] = 0 end)
+  assert(low and low.stacks == 0, 'no spell damage food: remind')
+  local _, gl, runl, sl = shows('General - Buff Food', function() counts[21072] = 3 end)
+  assert(sl[''].stacks == 3 and not sl[''].show == false or sl[''].show, 'counted its stat')
+  assert(set(gl.aura_env.config, 'stat', 1))                               -- Stamina: no Sagefish in that list
+  runl(sl)
+  assert(sl[''].stacks == 0, 'changing the stat changes what is counted')
+
+  -- Food: the best food you carry for the stat, nothing when there is none.
+  local def, d = built('General - Stat Food')
+  local macros = {}
+  local g = worldGame({})
+  g.aura_env.foodBuffButton = {SetAttribute = function(_, k, v) macros[#macros + 1] = tostring(k) .. '=' .. tostring(v) end}
+  local run = setfenv(data.compile('return ' .. def.triggers[3].trigger.custom, 'trigger'), g)()
+  counts, level, groupStat, clock = {}, 12, 4, 100
+  local states = {}
+  run(states)
+  assert(states[''] == nil and macros[#macros] == 'macrotext=nil', 'no food: nothing shows')
+  -- Reads of another aura's options are cached: many events, few GetData calls.
+  getCalls = 0
+  for i = 1, 50 do run(states) end
+  assert(getCalls <= 1, 'GetData is slow and must be cached, calls: ' .. getCalls)
+  clock = 120
+  run(states)
+  assert(getCalls <= 2)
+  counts[21072], counts[5095] = 2, 9
+  clock = 110
+  assert(run(states) == true and states[''].show and states[''].itemId == 21072, 'Smoked Sagefish (level 10) beats Rainbow Fin (level 5)')
+  assert(macros[#macros] == 'macrotext=/use item', 'the macro uses the food\'s name')
+  assert(run(states) == false, 'nothing changed')
+  level = 8
+  assert(run(states) == true and states[''].itemId == 5095, 'at level 8 only the Albacore is usable')
+  counts[5095] = 0
+  assert(run(states) == true and states[''].show == false and macros[#macros] == 'macrotext=nil', 'eaten the last one: stop')
+  assert(d.triggers[1].trigger.type == 'aura2' and d.iconSource == 3)
+end
+-- Camp Item: no campfire nearby -> a campfire kit; campfire nearby -> your camp item, else any other you
+-- carry; nothing when the items are on cooldown (and Camp Benefits hides it through its own trigger).
+do
+  local def = built('General - Camp Item')
+  local buffs, ready = {}, true
+  local macros = {}
+  local g = worldGame({camp = 1})
+  g.aura_env.campButton = {SetAttribute = function(_, k, v) macros[#macros + 1] = tostring(k) .. '=' .. tostring(v) end}
+  g.UnitAura = function(unit, i)
+    local names = {}
+    for name in pairs(buffs) do names[#names + 1] = name end
+    table.sort(names)
+    return names[i]
+  end
+  g.C_Container = {GetItemCooldown = function(id) return ready[id] == false and 100 or 0, ready[id] == false and 15 or 0 end}
+  g.math = setmetatable({random = function(n) return n end}, {__index = math})   -- always the last candidate
+  local run = setfenv(data.compile('return ' .. def.triggers[3].trigger.custom, 'trigger'), g)()
+  local function go(camp, setup)
+    g.aura_env.config = {campfire = {camp = camp}}
+    g.aura_env.campPick = nil
+    buffs, ready, counts = {}, {}, {}
+    setup()
+    local states = {}
+    run(states)
+    return states[''] and states[''].show and states[''].itemId or nil
+  end
+  local KIT, BASIC, BOWL, ANVIL, LODE = 279961, 279981, 279967, 279988, 279960
+  local FISH, ANV = 1, 0
+  for i, n in ipairs(load('craft-tiers', sk).campNames()) do if n == 'Anvil' then ANV = i end end
+  assert(not go(FISH, function() end), 'nothing carried: nothing to do')
+  -- 1. No campfire nearby: the best kit you carry (whatever else you carry).
+  assert(go(FISH, function() counts[BASIC], counts[KIT] = 3, 2 end) == KIT, 'the best kit')
+  assert(macros[#macros] == 'macrotext=/use item')
+  assert(go(FISH, function() counts[KIT] = 1; ready[KIT] = false end) == nil, 'the kit is on cooldown')
+  assert(not go(FISH, function() counts[BOWL] = 1 end), 'camp items but no kit: nothing to put down yet')
+  -- 3. A campfire is nearby: the camp item you chose.
+  assert(go(FISH, function() counts[KIT], counts[BOWL] = 1, 1; buffs['Campfire Nearby'] = true end) == BOWL, 'the chosen item')
+  -- 5. Not carried: any other camp item you carry; the same one while it stays usable.
+  local other = go(FISH, function() counts[ANVIL], counts[LODE] = 1, 1; buffs['Campfire Nearby'] = true end)
+  assert(other == ANVIL or other == LODE, 'another camp item')
+  assert(go(ANV, function() counts[ANVIL], counts[BOWL] = 1, 1; buffs['Campfire Nearby'] = true end) == ANVIL, 'the chosen one wins over others')
+  -- 6. All on cooldown: nothing.
+  assert(not go(FISH, function() counts[BOWL], counts[ANVIL] = 1, 1; ready[BOWL], ready[ANVIL] = false, false; buffs['Campfire Nearby'] = true end))
+  -- The Fish Bowl does not stack with Blessing of Kings: another item is offered instead.
+  assert(go(FISH, function() counts[BOWL], counts[ANVIL] = 1, 1; buffs['Campfire Nearby'], buffs['Blessing of Kings'] = true, true end) == ANVIL)
+  assert(not go(FISH, function() counts[BOWL] = 1; buffs['Campfire Nearby'], buffs['Blessing of Kings'] = true, true end), 'only the bowl, blocked')
+  assert(macros[#macros] == 'macrotext=nil')
+end
+print('stock and potion tier tests passed')
+
+-- Buffs row order: Blink at the left end, swiftness and swim speed at the right end.
+do
+  local group
+  for _, e in ipairs(repo.scan('auras').entries) do
+    if not e.ref and e.data.id == 'Buffs' then group = e end
+  end
+  assert(group and group.data.sort == 'custom', 'Buffs must sort by its own function')
+  local sort = setfenv(data.compile('return ' .. bundle.build(group, modules, false).customSort, 'sort'), {})()
+  local ids = {'General - Stat Food', 'General - Swim Speed Pot', 'Mage - Use Blink', 'General - Pet', 'General - Swiftness Pot', 'Mage - Arcane Intellect'}
+  local items = {}
+  for i, id in ipairs(ids) do items[i] = {id = id, dataIndex = i} end
+  table.sort(items, sort)
+  local order = {}
+  for i, item in ipairs(items) do order[i] = item.id end
+  assert(table.concat(order, ',') == 'Mage - Use Blink,General - Stat Food,General - Pet,Mage - Arcane Intellect,General - Swiftness Pot,General - Swim Speed Pot', table.concat(order, ','))
+end
+
+-- CDs are laid out like Items (centred column, left centre anchor, no change from the start). A
+-- centred vertical grid builds each column from the bottom up, so sorting the longest remaining
+-- first puts the shortest remaining at the top.
+for _, e in ipairs(repo.scan('auras').entries) do
+  if not e.ref and e.data.id == 'CDs' then
+    assert(e.data.sort == 'descending' and e.data.gridType == 'VR' and e.data.selfPoint == 'LEFT',
+      'CDs: centred column, longest remaining at the bottom')
+  end
+end
+
+-- Find Minerals only for miners; the Pet aura follows the scroll you carry, then the default pet.
+do
+  -- Find Minerals has no code in its triggers: it loads only for someone who knows the spell (a miner).
+  do
+    local _, d = built('Mining - Find Minerals')
+    assert(d.load.use_spellknown and d.load.spellknown == 2580 and #d.triggers == 2 and d.triggers[1].trigger.type == 'aura2' and d.triggers[2].trigger.events == 'TRAP_CHILL')
+  end
+
+  local pet = built('General - Pet')
+  local macro, icon, scripts = nil, nil, {}
+  local btn = setmetatable({SetAttribute = function(_, k, v) if k == 'macrotext' then macro = v end end,
+    SetScript = function(_, n, f) scripts[n] = f end}, {__index = function() return function() end end})
+  local config = {pet = ''}
+  local petResting = false
+  local game = sandbox(setmetatable({
+    IsResting = function() return petResting end,
+    CreateFrame = function() return btn end, UIParent = {GetEffectiveScale = function() return 1 end}, RegisterStateDriver = function() end,
+    InCombatLockdown = function() return false end, UnitLevel = function() return level end,
+    C_Item = {GetItemCount = function(id) return counts[id] or 0 end},
+    C_Spell = {GetSpellTexture = function(id) return 'spell' .. id end},
+    C_PetJournal = {GetNumPets = function() return 2 end, GetPetInfoByIndex = function(i)
+      if i == 1 then return 'g1', 1, true, 'Sparky', 5, false, false, 'Mini Diablo', 'icon_diablo' end
+      return 'g2', 2, false, nil, 1, false, false, 'Cat', 'icon_cat'
+    end},
+    aura_env = {config = config, region = setmetatable({SetIcon = function(_, i) icon = i end, GetFrameLevel = function() return 1 end,
+      IsVisible = function() return true end}, {__index = function() return function() end end})},
+  }, {__index = _G}))
+  game._G = game
+  local init = data.compile(pet.actions.init.custom, 'init')
+  counts, level = {}, 60
+  setfenv(init, game)()
+  assert(macro == '/dismount\n/randompet' and icon:find('Ability_Hunter_BeastCall'), 'no scroll, no default pet: a random pet, a pet icon')
+  config.pet = 'Mini Diablo'
+  scripts.OnEvent()
+  assert(macro == '/dismount\n/summonpet Mini Diablo' and icon == 'icon_diablo', 'the default pet from the options, with its own icon')
+  config.pet = 'mini diablo'; scripts.OnEvent()
+  assert(macro == '/dismount\n/summonpet mini diablo' and icon == 'icon_diablo', 'any case')
+  config.pet = 'Sparky'; scripts.OnEvent()
+  assert(macro == '/dismount\n/summonpet Sparky' and icon == 'icon_diablo', 'the name you gave it')
+  config.pet = 'Cat'; scripts.OnEvent()
+  assert(macro == '/dismount\n/randompet' and icon:find('Ability_Hunter_BeastCall'), 'a pet you do not own: a random pet')
+  config.pet = 'Nothing Like It'; scripts.OnEvent()
+  assert(macro == '/dismount\n/randompet', 'not a pet at all: a random pet')
+  config.pet = 'Mini Diablo'; scripts.OnEvent()
+  config.plain = false; scripts.OnEvent()
+  assert(macro == nil, 'pets with no bonus switched off: nothing to summon')
+  counts[277483] = 1; scripts.OnEvent()
+  assert(macro == '/dismount\n/use item:277483', 'a familiar scroll still works (it has a bonus)')
+  counts[277483] = nil; config.plain = nil; scripts.OnEvent()
+  -- In town a familiar scroll is not spent: the click summons a plain pet there.
+  counts[277483], petResting = 1, true; scripts.OnEvent()
+  assert(macro == '/dismount\n/summonpet Mini Diablo' and icon == 'icon_diablo', 'resting: the default pet, not the scroll')
+  petResting = false; scripts.OnEvent()
+  assert(macro == '/dismount\n/use item:277483', 'out of town again: the scroll')
+  counts[277483] = nil; scripts.OnEvent()
+  counts[277483] = 1                            -- a Frog scroll
+  scripts.OnEvent()
+  assert(macro == '/dismount\n/use item:277483' and icon == 'spell1302285', 'a familiar scroll comes first, with its own icon')
+  counts[277493] = 1
+  scripts.OnEvent()
+  assert(macro == '/dismount\n/use item:277493' and icon == 'spell1302303', 'Cat beats Frog')
+  level = 20
+  scripts.OnEvent()
+  assert(macro == '/dismount\n/use item:277483', 'at level 20 the Cat scroll is not usable yet')
+end
+
+-- Imbue Scroll with Spell crit chosen: Precision opens at level 46, never before.
+do
+  local crit
+  for i, n in ipairs(load('scroll-tiers', env).imbueNames()) do if n:find('Spell crit', 1, true) then crit = i end end
+  assert(crit and not shows('Mage - Imbue Scrolls', function(c) level = 45; assert(set(c, 'imbue', crit)) end), 'level 45 cannot use Precision')
+  local st = shows('Mage - Imbue Scrolls', function(c) level = 46; assert(set(c, 'imbue', crit)) end)
+  assert(st and st.stacks == 0 and st.itemId == 277502, 'level 46: remind for Scroll of Imbue Precision')
+end
+
+-- The Imbue dropdown says which scrolls each choice uses and the level that opens them.
+do
+  local labels = load('scroll-tiers', env).imbueLabels()
+  for _, e in ipairs(repo.scan('auras').entries) do
+    if not e.ref and e.data.id == 'Mage - Imbue Scrolls' then
+      local top = e.data.authorOptions[5]
+      assert(#e.data.authorOptions == 5 and top.key == 'mage' and top.name == 'Mage', 'everything of a mage aura is under Mage')
+      local section = top.subOptions[1]
+      assert(section.key == 'imbue' and section.name == '    - Imbue', 'the Imbue section comes first, as the buff has it too (indented: it is inside Mage)')
+      assert(section.subOptions[1].name == 'Preferred imbue' and #section.subOptions == 2, 'one setting: the preferred imbue')
+      for _, o in ipairs(section.subOptions) do
+        if o.key == 'imbue' then
+          assert(#o.values == #labels and o.width == 2)
+          for i, v in ipairs(labels) do assert(o.values[i] == v, 'dropdown value ' .. i) end
+          assert(labels[6] == 'Spell crit (staff): Precision 46' and #o.values[1] <= 62)
+        end
+      end
+    end
+  end
+end
+
+-- An item the game has not loaded gets requested, and meanwhile the aura keeps its own icon.
+do
+  local asked = {}
+  local e2 = setmetatable({C_Item = {GetItemCount = function() return 0 end, GetItemIconByID = function() return 134400 end,
+    RequestLoadItemDataByID = function(id) asked[#asked + 1] = id end}}, {__index = _G})
+  local T2 = load('potion-tiers', e2)
+  local _, _, icon = T2.count('mana', 50, 6)
+  assert(icon == 134856 and asked[#asked] == 13444, 'Major Mana Potion is requested, and its own icon stands in: ' .. tostring(icon))
+  local _, mname, superior = T2.count('mana', 41, 6)
+  assert(superior == 134854, 'level 41 shows the Superior Mana Potion icon, not the fixed Greater one: ' .. tostring(superior))
+  local S2 = load('stock', e2)
+  local _, _, icon2 = S2.items({17056})
+  assert(icon2 == nil and asked[#asked] == 17056)
+end
+
+-- Mana Gems: the best gem you have learned, only while you do not carry one.
+do
+  local def = built('Mage - Mana Gems')
+  local g = worldGame({})
+  local macro
+  g.aura_env.manaGemButton = {SetAttribute = function(_, k, v) if k == 'macrotext' then macro = v end end}
+  local run = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), g)()
+  local states = {}
+  counts, known = {}, {}
+  run(states)
+  assert(states[''] == nil and macro == nil, 'no gem spell learned: nothing')
+  known[759], known[3552] = true, true
+  assert(run(states) == true and states[''].itemId == 5513 and macro == '/cast Conjure Mana Jade', 'Jade is the best learned: ' .. tostring(macro))
+  counts[5513] = 1
+  assert(run(states) == true and states[''].show == false and macro == nil, 'carrying it: no reminder')
+  known[10053] = true                                   -- learn Citrine; the Jade in the bag no longer matters
+  counts[5513] = 0
+  assert(run(states) == true and states[''].itemId == 8007 and macro == '/cast Conjure Mana Citrine')
+end
+
+-- Imbue: the scroll of the imbue you prefer (chosen on the Imbue Scroll reminder) unless the main hand already
+-- has it; another scroll that suits the weapon in your hands stands in when you do not carry it.
+do
+  local def = built('Mage - Imbue')
+  local pref = leaves(def.authorOptions)[1]
+  assert(#def.authorOptions == 5 and pref.group == 'imbue' and pref.option.name == 'Preferred imbue', 'the buff has its own preference, for tie-breaking')
+  local g = worldGame({})
+  local attr, enchant, weapon = {}, {false}, 10          -- 10: a staff; 15: a dagger; 7: a sword
+  g.aura_env.imbueButton = {SetAttribute = function(_, k, v) attr[k] = v end}
+  g.GetWeaponEnchantInfo = function() return enchant[1], 100, 0, enchant[2] end
+  g.GetInventoryItemID = function() return weapon and 4242 or nil end
+  g.C_Item.GetItemInfoInstant = function() return 4242, 'Weapon', 'Weapon', 'INVTYPE', 1, 2, weapon end
+  local chosen = 2                                          -- Frost damage (staff)
+  local run = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), g)()
+  local function go(setup)
+    counts, level, clock = {}, 60, clock + 10
+    enchant, weapon = {false}, 10
+    g.aura_env.config = {imbue = {imbue = chosen}}   -- the values sit in the option group
+    setup()
+    local states = {}
+    run(states)
+    return states[''] and states[''].show and states[''].itemId or nil, states['']
+  end
+  assert(not go(function() end), 'no scroll carried')
+  assert(go(function() counts[277485], counts[277501] = 2, 1 end) == 277501, 'Greater Frost is the best usable at 60')
+  assert(attr.item == 'Scroll of Imbue Greater Frost' and attr['target-slot'] == 16)
+  assert(go(function() counts[277485] = 2; level = 20 end) == 277485, 'at 20 only the first Frost scroll is usable')
+  assert(not go(function() counts[277485] = 1; enchant = {true, 8709} end), 'already frost imbued')
+  assert(go(function() counts[277485] = 1; enchant = {true, 8700} end) == 277485, 'another imbue (Lesser Flame) is replaced by the preferred one')
+  assert(not go(function() counts[277485] = 1; enchant = {true, nil} end), 'an enchant with no id: assume it is the one')
+  assert(not go(function() counts[277485] = 1; weapon = nil end), 'no weapon in hand')
+  -- You prefer Fire (staff) but carry only Frost: it stands in on a bare weapon, never over another imbue.
+  chosen = 1
+  assert(go(function() counts[277485] = 1 end) == 277485 and attr.item == 'Scroll of Imbue Frost', 'a stand-in for the preferred imbue')
+  assert(not go(function() counts[277485] = 1; enchant = {true, 8700} end), 'a stand-in does not replace another imbue')
+  assert(go(function() counts[277497] = 1; counts[277485] = 1 end) == 277497, 'the preferred one first when carried')
+  -- A dagger in your hands: the staff scroll does not suit it, a dagger scroll does.
+  chosen = 2
+  assert(not go(function() counts[277485] = 1; weapon = 15 end), 'a staff imbue does not go on a dagger')
+  assert(go(function() counts[277485] = 1; counts[275067] = 1; weapon = 15 end) == 275067 and attr.item == 'Scroll of Imbue Chillknife', 'a dagger scroll for the dagger')
+  assert(not go(function() counts[275067] = 1; counts[277485] = 1; weapon = 15; enchant = {true, 8709} end), 'but not over an imbue it already has')
+  -- Preferring a dagger imbue while holding a staff offers nothing that does not suit it.
+  chosen = 11
+  assert(not go(function() counts[277498] = 1 end), 'a dagger scroll does not go on a staff')
+  assert(go(function() counts[277498] = 1; counts[277485] = 1 end) == 277485, 'the staff scroll suits the staff')
+  assert(def.iconSource == -1)
+end
+
+-- Shift over a reminder's tooltip: the price lines times what it takes to top off.
+do
+  local shift, hooks, onEvent, queued = true, 0, nil, {}
+  local owner = {state = {itemId = 17056, need = 7}}
+  local fonts, added, shown = {}, {}, 0
+  local function font(text) local f = {text = text}; function f:GetText() return self.text end; function f:SetText(t) self.text = t end; function f:SetTextColor(r, g, b) self.color = r .. g .. b end; return f end
+  local g
+  local tooltip
+  tooltip = {HookScript = function(_, name, fn) hooks = hooks + 1; tooltip.hooked = fn end,
+    GetName = function() return 'GameTooltip' end, NumLines = function() return #fonts end,
+    GetOwner = function() return owner end,
+    AddLine = function(_, text) added[#added + 1] = text end,
+    AddDoubleLine = function(_, a, b) added[#added + 1] = a .. '=' .. b end,
+    Show = function() shown = shown + 1 end,
+    IsShown = function() return true end, GetItem = function() return 'Light Feather', 'link' end,
+    SetHyperlink = function(_, link) added[#added + 1] = 'redraw ' .. link end}
+  local frame = {RegisterEvent = function() end, SetScript = function(_, _, fn) onEvent = fn end}
+  g = setmetatable({GameTooltip = tooltip, IsShiftKeyDown = function() return shift end,
+    CreateFrame = function() return frame end,
+    C_Timer = {After = function(_, fn) queued[#queued + 1] = fn end},
+    GetItemInfo = function() return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 7 end}, {__index = _G})
+  g._G = g
+  local function priceLines()
+    g.GameTooltipTextLeft1, g.GameTooltipTextRight1 = font('Light Feather'), font('')
+    g.GameTooltipTextLeft2, g.GameTooltipTextRight2 = font('Vendor x1'), font('7c')
+    g.GameTooltipTextLeft3, g.GameTooltipTextRight3 = font('Auction x1'), font('24c')
+    fonts = {1, 2, 3}
+  end
+  local function fire() tooltip.hooked(tooltip); for _, fn in ipairs(queued) do fn() end; queued = {} end
+  local R = load('restock-tip', g)
+  R.install(); R.install()
+  assert(hooks == 1, 'the tooltip is hooked once')
+  -- A price addon's lines become totals for what is needed, like "x11" for a stack in the bags.
+  priceLines()
+  g.Auctionator = {API = {v1 = {GetAuctionPriceByItemID = function() return 24 end}}}
+  fire()
+  assert(g.GameTooltipTextLeft2.text == 'Vendor |cffa0b4ffx7|r' and g.GameTooltipTextRight2.text == '49|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t', g.GameTooltipTextRight2.text)
+  assert(g.GameTooltipTextRight2.color == '111', 'amounts are white')
+  assert(g.GameTooltipTextLeft3.text == 'Auction |cffa0b4ffx7|r' and g.GameTooltipTextRight3.text:find('1|TInterface\\MoneyFrame\\UI%-SilverIcon:0:0:2:0|t 68|T'), g.GameTooltipTextRight3.text)
+  assert(#added == 0 and shown > 0, 'nothing is added when the addon already has the lines')
+  -- No price lines: ours are added.
+  fonts = {}
+  fire()
+  assert(added[1]:find('^Vendor |cffa0b4ffx7|r='), table.concat(added, '|'))
+  added = {}
+  -- A line with no price ("unknown") keeps its text and gets the right multiplier, with no extra block.
+  priceLines(); g.Auctionator = nil
+  g.GameTooltipTextRight3.text = 'unknown'
+  fire()
+  assert(g.GameTooltipTextLeft3.text == 'Auction |cffa0b4ffx7|r' and g.GameTooltipTextRight3.text == 'unknown' and #added == 0)
+  g.Auctionator = {API = {v1 = {GetAuctionPriceByItemID = function() return 24 end}}}
+  priceLines(); shift = false
+  fire()
+  assert(g.GameTooltipTextLeft2.text == 'Vendor x1' and #added == 0, 'only while Shift is held')
+  shift, owner.state.need = true, 0
+  fire()
+  assert(g.GameTooltipTextLeft2.text == 'Vendor x1', 'nothing to top off')
+  owner = {trapRegion = {state = {itemId = 17056, need = 2}}}   -- a click button over the icon
+  fire()
+  assert(g.GameTooltipTextLeft2.text == 'Vendor |cffa0b4ffx2|r', 'the button reaches its region\'s state')
+  added = {}
+  onEvent()
+  assert(added[1] == 'redraw link', 'pressing or releasing Shift redraws the tooltip')
+  -- The tier list: one line per tier, with the auction price of one beside it; with Shift, the price of
+  -- as many as you are short (a full town stock when you are short of none).
+  do
+    local prices = {[101] = 250, [102] = 12000}
+    g.Auctionator = {API = {v1 = {GetAuctionPriceByItemID = function(_, id) return prices[id] end}}}
+    local note = 'Tiers (> wanted, + also counts):\n   Small (level 1)\t101\n> Big (level 20)\t102\n|cff808080   Huge (level 40)|r\t103'
+    owner = {state = {itemId = 102, need = 3, want = 8, note = note}}
+    fonts, added, shift = {}, {}, false
+    tooltip.hooked(tooltip)
+    assert(added[1] == 'Tiers (> wanted, + also counts):' and added[2] == '   Small (level 1)=2|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t 50|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t', table.concat(added, ' / '))
+    assert(added[3]:find('^> Big %(level 20%)=1|TInterface\\MoneyFrame\\UI%-GoldIcon') and added[4] == '|cff808080   Huge (level 40)|r', 'a price beside each tier that has one; no tab or id shown: ' .. added[3] .. ' / ' .. added[4])
+    added, shift = {}, true
+    tooltip.hooked(tooltip)
+    assert(added[2]:find('^   Small %(level 1%)=7|T') and added[2]:find('x3|r$'), 'with Shift: for the three you are short: ' .. added[2])
+    owner.state.need = 0; added = {}
+    tooltip.hooked(tooltip)
+    assert(added[2]:find('^   Small %(level 1%)=20|T') and added[2]:find('x8|r$'), 'short of none: for a full town stock: ' .. added[2])
+    owner.state.need, owner.state.per = 8, 5; added = {}
+    tooltip.hooked(tooltip)
+    assert(added[2]:find('x2|r$'), 'counted in charges, five to an item: 8 charges short is 2 items to buy: ' .. added[2])
+    owner.state.per = nil
+    -- Auctioneer is asked by item link
+    g.Auctionator = nil
+    g.AucAdvanced = {API = {GetMarketValue = function(link) return link == 'link:101' and 99 or nil end}}
+    g.GetItemInfo = function(id) return 'name', 'link:' .. id end
+    added, shift = {}, false
+    tooltip.hooked(tooltip)
+    assert(added[2]:find('^   Small %(level 1%)=99|T') and added[3] == '> Big (level 20)', table.concat(added, ' / '))
+    -- Shift-click on a reminder's icon links its item in chat (a new chat box with the link selected, or
+    -- the one already open). The icon gets the click the first time its tooltip shows. No tooltip line
+    -- says so, and the auction house is not involved (the shopping list is for that).
+    do
+      local scripts, chat, highlighted = {}, nil, false
+      local open, inserted, searched = false, nil, nil
+      g.GetItemInfo = function(id) return 'Item ' .. id, 'link:' .. id end
+      owner = {state = {itemId = 102, need = 3, note = 'Tiers:\n> Big (level 20)\t102'}, SetScript = function(_, name, fn) scripts[name] = fn end}
+      g.IsControlKeyDown = function() return false end
+      g.ChatFrame_OpenChat = function(text) chat = text; open = true end
+      g.ChatEdit_GetActiveWindow = function() return open and {HighlightText = function() highlighted = true end} or nil end
+      g.ChatEdit_InsertLink = function(text) inserted = text end
+      added, shift = {}, false
+      tooltip.hooked(tooltip)
+      assert(type(scripts.OnMouseUp) == 'function' and not table.concat(added, ' / '):find('Shift%-click'), table.concat(added, ' / '))
+      scripts.OnMouseUp(owner); assert(chat == nil, 'a plain click does nothing')
+      shift = true; scripts.OnMouseUp(owner)
+      assert(chat == 'link:102' and highlighted and inserted == nil, 'the item link, selected, in a new chat box')
+      scripts.OnMouseUp(owner)
+      assert(inserted == 'link:102', 'a chat box that is already open gets the link added')
+      g.AuctionFrame = {IsShown = function() return true end}
+      g.BrowseName = {SetText = function(_, text) searched = text end}
+      g.AuctionFrameBrowse_Search = function() end
+      inserted = nil; scripts.OnMouseUp(owner)
+      assert(searched == nil and inserted == 'link:102', 'the same at the auction house: no search')
+      assert(R.search(102) == true and searched == 'Item 102', 'the search itself is for the shopping list')
+      g.IsControlKeyDown = function() return true end; inserted = nil
+      scripts.OnMouseUp(owner); assert(inserted == nil, 'Ctrl+Shift+click is Daddy Chill\'s')
+      -- an icon under a click button is not given the click
+      owner = {trapRegion = {state = {itemId = 102}}, SetScript = function() error('must not be set') end}
+      tooltip.hooked(tooltip)
+      g.AuctionFrame, g.BrowseName, g.AuctionFrameBrowse_Search, g.ChatFrame_OpenChat, g.IsControlKeyDown, g.ChatEdit_InsertLink, g.ChatEdit_GetActiveWindow = nil, nil, nil, nil, nil, nil, nil
+      g.GetItemInfo = function(id) return 'name', 'link:' .. id end
+    end
+    -- an item with several uses: one more line with what a single use costs
+    g.AucAdvanced = nil
+    g.Auctionator = {API = {v1 = {GetAuctionPriceByItemID = function() return 1000 end}}}
+    owner = {state = {itemId = 20750, charges = 5}}
+    added, shift = {}, false
+    tooltip.hooked(tooltip)
+    assert(#added == 1 and added[1]:find('^Auction, per charge |cffa0b4ff%(5%)|r=2|T'), 'a fifth of the price: ' .. table.concat(added, ' / '))
+    owner.state.charges = 1; added = {}
+    tooltip.hooked(tooltip); assert(#added == 0, 'a single-use item gets no such line')
+    g.Auctionator = nil
+    g.AucAdvanced, queued, shift = nil, {}, true
+    g.GetItemInfo = function() return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 7 end
+  end
+  -- stock.update puts what the tooltip needs in the state.
+  local S3 = load('stock', setmetatable({C_Item = {}}, {__index = _G}))
+  local all = {}
+  S3.update(all, {critical = 4, town = 11, max = 20, grace = 6}, 3, false, 'Light Feather', 1, {itemId = 17056})
+  assert(all[''].need == 17 and all[''].want == 20 and all[''].itemId == 17056)
+  S3.update(all, {critical = 4, town = 11, max = 30, grace = 6}, 3, false, 'Light Feather', 1, {itemId = 17056})
+  assert(all[''].need == 27, 'changing the maximum changes what it takes to top off')
+end
+
+-- Mining Pick: a low-item reminder (one pick is enough) that only miners see, with the usual hours settings.
+do
+  local def, d = built('Mining - Mining Picks')
+  assert(#def.triggers == 2 and def.triggers[1].trigger.custom_type == 'stateupdate' and d.iconSource == -1)
+  local function run(setup, config)
+    local g = worldGame(config or data.copy(d.config))
+    g.GetProfessions, g.GetProfessionInfo = sk.GetProfessions, sk.GetProfessionInfo
+    local trig = trigger(def, g)
+    counts, known, level, clock = {}, {}, 60, clock + 10
+    setup()
+    local states = {}
+    trig(states)
+    return states[''] and states[''].show and states[''] or nil, g
+  end
+  skillList = {{'Engineering', false, 100}}
+  assert(not run(function() end), 'not a miner: never shows')
+  skillList = {{'Mining', false, 1}}
+  local st = run(function() end)
+  assert(st and st.stacks == 0, 'a miner with no pick is reminded')
+  assert(not run(function() counts[2901] = 1 end), 'one pick is enough')
+  assert(not run(function() counts[2901] = 2 end), 'two are too many only in town (the reminder shows there)')
+  local cfg = data.copy(d.config)
+  assert(set(cfg, 'urgent', -1) and set(cfg, 'supply', -1))
+  assert(not run(function() end, cfg), '-1 hours turns the reminder off')
+end
+
+-- Plain food and water, for everyone: any food or drink of your level counts, the vendor's one is
+-- named when you carry none, and a mage who can conjure has the conjured reminders instead.
+do
+  local st = shows('General - Food', function() level = 1 end)
+  assert(st and st.stacks == 0 and st.itemId == 4540 and st.note:find('level 1', 1, true), 'level 1 with no food: Tough Hunk of Bread is named')
+  st = shows('General - Food', function() level = 1; counts[117], counts[4536] = 3, 2 end)
+  assert(st and st.stacks == 5 and st.itemId == 4540, 'anything of the level counts, but the bread a vendor sells is what is shown')
+  assert(not shows('General - Food', function() level = 1; counts[4540] = 20 end), 'two hours of bread is enough out of town')
+  st = shows('General - Food', function() level = 20; counts[4540] = 40 end)
+  assert(st and st.stacks == 0 and st.itemId == 4542, 'level 20: level 1 bread no longer counts, Moist Cornbread is wanted')
+  st = shows('General - Food', function() level = 60; counts[22895] = 4 end)
+  assert(st and st.stacks == 4 and st.note:find('level 45', 1, true) and not st.note:find('level 55', 1, true), 'a food above the last vendor bread counts in the top tier')
+  assert(not shows('General - Food', function() level = 10; known[587] = true end), 'a mage who can conjure food has Conjured Food instead')
+  st = shows('General - Water', function() level = 1 end)
+  assert(st and st.stacks == 0 and st.itemId == 159, 'level 1 with no water: Refreshing Spring Water is named')
+  st = shows('General - Water', function() level = 60; counts[8766], counts[18300] = 3, 2 end)
+  assert(st and st.stacks == 5 and st.itemId == 8766, 'Hyjal Nectar counts with Morning Glory Dew')
+  assert(not shows('General - Water', function() level = 10; known[5504] = true end), 'a mage who can conjure water has Conjured Water instead')
+  local _, wd = built('General - Water')
+  local _, fd = built('General - Food')
+  assert(wd.load.use_class == false and wd.load.class.multi.MAGE and not wd.load.class.multi.WARRIOR, 'water only for classes with mana')
+  assert(not fd.load.use_class and fd.load.use_class ~= false, 'food for every class')
+end
+
+-- Icons are wider than tall: crop them to fit instead of squashing them.
+for _, e in ipairs(repo.scan('auras').entries) do
+  if not e.ref and e.data.regionType == 'icon' and e.data.width ~= e.data.height then
+    assert(e.data.keepAspectRatio == true, e.data.id .. ': a rectangular icon must crop, not stretch')
+  end
+end
+
+-- Armor: the armor you chose, its best learned rank, only while its buff is missing.
+do
+  local def, d = built('Mage - Armor')
+  local M = load('mage-spells', env)
+  local want = M.armorLabels()
+  local armorLeaf = leaves(d.authorOptions)[1]
+  for i, v in ipairs(armorLeaf.option.values) do assert(v == want[i]) end
+  assert(#armorLeaf.option.values == #want and value(d, armorLeaf) == armorLeaf.option.default and armorLeaf.group == 'armor' and armorLeaf.path[1] == 'mage')
+  local g = worldGame({armor = 1})
+  local macro
+  g.aura_env.armorButton = {SetAttribute = function(_, k, v) if k == 'macrotext' then macro = v end end}
+  local buffs = {}
+  g.AuraUtil = {FindAuraByName = function(name) return buffs[name] and {} or nil end}   -- aura code has no UnitAura in the client
+  g.C_Spell = {GetSpellTexture = function(id) return 'tex' .. id end}
+  local run = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), g)()
+  local function go(cfg, setup)
+    g.aura_env.config = {mage = {armor = cfg}}
+    known, buffs, macro = {}, {}, nil
+    setup()
+    local states = {}
+    run(states)
+    return states[''] and states[''].show and states[''] or nil
+  end
+  assert(not go(1, function() end), 'no armor learned: nothing')
+  local st = go(1, function() known[168], known[7300], known[7302] = true, true, true end)
+  assert(st.spellId == 7302 and macro == '/cast Ice Armor' and st.icon == 'tex7302', 'Ice Armor replaces Frost Armor')
+  assert(go(1, function() known[168], known[7300] = true, true end).spellId == 7300 and macro == '/cast Frost Armor', 'Frost Armor rank 2')
+  assert(not go(1, function() known[7302] = true; buffs['Ice Armor'] = true end), 'the buff is up')
+  assert(go(1, function() known[7302] = true; buffs['Mage Armor'] = true end), 'another armor is up: still not the chosen one')
+  assert(not go(2, function() known[7302] = true end), 'Mage Armor chosen but not learned')
+  assert(go(2, function() known[6117], known[22782] = true, true end).spellId == 22782 and macro == '/cast Mage Armor')
+  assert(go(3, function() known[428741] = true end).spellId == 428741 and macro == '/cast Molten Armor')
+end
+
+-- A debug build of Camp Item says why it is hidden (make logs), once per change.
+do
+  local printed = {}
+  local entry
+  for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == 'General - Camp Item' then entry = e end end
+  local def = bundle.build(entry, modules, true)
+  local g = worldGame({camp = 1})
+  g.print = function(...) printed[#printed + 1] = table.concat({...}, ' ') end
+  g.date = function() return '2026-12-02 00:00:00' end
+  g.UnitAura = function() return nil end
+  g.C_Container = {GetItemCooldown = function() return 0, 0, 1 end}
+  g.TrapAurasLog = {}
+  g.aura_env.campButton = {SetAttribute = function() end}
+  local run = setfenv(data.compile('return ' .. def.triggers[3].trigger.custom, 'trigger'), g)()
+  counts = {}
+  local states = {}
+  run(states); run(states)
+  assert(#printed == 1 and printed[1]:find('hidden: no campfire nearby and no campfire kit', 1, true), table.concat(printed, '|'))
+  counts[279981] = 1
+  run(states)
+  assert(printed[2]:find('offer 279981', 1, true), printed[2])
+end
+
+-- Combat icons: trigger 1 is the game's own Health or Power trigger with a percent filter (the same way
+-- Apply Evocate works, so secret amounts never reach our code); trigger 2 decides whether you have the
+-- item or spell and it is ready, and sets the click.
+do
+  local timers, equipped, spellCd = {}, {}, {0, 0}
+  local function run(id, setup)
+    local def = built(id)
+    local g = worldGame({})
+    local macro
+    g.aura_env.button = {SetAttribute = function(_, k, v) if k == 'macrotext' then macro = v end end}
+    g.C_Container = {GetItemCooldown = function() return cooldown[1], cooldown[2] end}
+    g.C_Item.IsEquippedItem = function(i) return equipped[i] == true end
+    g.C_Spell = {GetSpellCooldown = function() return {startTime = spellCd[1], duration = spellCd[2]} end, GetSpellTexture = function() return 5 end}
+    g.C_Timer = {After = function(t) timers[#timers + 1] = t end}
+    g.WeakAuras = {ScanEvents = function() end}
+    local trigger = setfenv(data.compile('return ' .. def.triggers[def.triggers.activeTriggerMode].trigger.custom, 'trigger'), g)()
+    counts, known, level, clock = {}, {}, 60, 100
+    cooldown, equipped, spellCd = {0, 0}, {}, {0, 0}
+    setup(g)
+    local states = {}
+    trigger(states)
+    return states[''] and states[''].show and states[''], macro
+  end
+  for id, want in pairs({['General - Use Health Potion'] = 'Health', ['General - Use Trinket 1'] = 'Health', ['General - Use Trinket 2'] = 'Health',
+      ['General - Use Mana Potion'] = 'Power', ['Mage - Use Mana Gem'] = 'Power'}) do
+    local def = built(id)
+    local t = def.triggers[1].trigger
+    assert(t.type == 'unit' and t.event == want and def.triggers[def.triggers.activeTriggerMode].trigger.type == 'custom', id .. ': native low-resource trigger first, custom last')
+    assert(def.alpha == 0.3 and def.conditions[1].changes[1].property == 'alpha' and def.conditions[1].check.trigger == 1, id .. ': dim until low (never invisible: its button is always clickable)')
+    assert(def.conditions[1].check.variable == (want == 'Health' and 'percenthealth' or 'percentpower') and def.conditions[1].check.op == '<=', id)
+    assert(#def.authorOptions == 0, id)
+  end
+  cooldown = {0, 0}
+  local st, macro = run('General - Use Health Potion', function() counts[13446], counts[3928] = 4, 9; level = 43 end)
+  assert(st and st.itemId == 3928 and st.stacks == 9 and macro == '/use item:3928', 'the best healing potion at your level (Major needs 45)')
+  assert(run('General - Use Health Potion', function() cooldown = {90, 120} end) == nil, 'nothing carried')
+  st, macro = run('General - Use Health Potion', function() counts[3928] = 2; cooldown = {90, 120} end)
+  assert(st == nil and macro == '/use item:3928', 'on cooldown: the icon is gone, but the button keeps the potion (it cannot be set again in combat, where the cooldown may end)')
+  assert(timers[#timers] == 110.1, 'and asked to look again when the cooldown ends: ' .. tostring(timers[#timers]))
+  st = run('General - Use Mana Potion', function() counts[13444] = 1 end)
+  assert(st and st.itemId == 13444)
+  st = run('Mage - Use Mana Gem', function() known[3552] = true; counts[5513] = 1 end)
+  assert(st and st.itemId == 5513, 'the best learned gem, when carried')
+  assert(run('Mage - Use Mana Gem', function() known[3552] = true end) == nil)
+  st = run('Mage - Use Mana Gem', function() known[759], known[3552] = true, true; counts[5514] = 1 end)
+  assert(st and st.itemId == 5514, 'no gem of the best rank: a lower one you carry')
+  st, macro = run('Mage - Use Mana Gem', function() known[3552] = true; counts[5513] = 1; cooldown = {90, 120} end)
+  assert(st == nil and macro == '/use item:5513', 'gem on cooldown: no icon, and the button still holds the gem')
+  -- Trinkets: whatever is worn in slot 13 or 14, if it has a use; spells must be known. Their
+  -- cooldown is the native trigger's business (trigger 2).
+  local function wear(g, slot, id, enable)
+    g.GetInventoryItemID = function(_, s) return s == slot and id or nil end
+    g.GetInventoryItemCooldown = function(_, s) if s == slot then return cooldown[1], cooldown[2], enable end return 0, 0, 0 end
+  end
+  assert(run('General - Use Trinket 1', function(g) wear(g, 14, 276895, 1) end) == nil, 'nothing in slot 13')
+  assert(run('General - Use Trinket 1', function(g) wear(g, 13, 11111, 0) end) == nil, 'a trinket with nothing to use')
+  st, macro = run('General - Use Trinket 1', function(g) wear(g, 13, 276895, 1) end)
+  assert(st and st.itemId == 276895 and macro == '/use item:276895', 'the trinket worn in slot 13')
+  st, macro = run('General - Use Trinket 2', function(g) wear(g, 14, 999, 1) end)
+  assert(st and st.itemId == 999 and macro == '/use item:999', 'any trinket, not a fixed one')
+  do
+    local hidden = {}
+    st = run('General - Use Trinket 2', function(g) wear(g, 14, 999, hidden); g.issecretvalue = function(v) return v == hidden end end)
+    assert(st and st.itemId == 999, 'a secret answer is never compared')
+  end
+  local before = #timers
+  assert(run('General - Use Trinket 2', function(g) cooldown = {90, 120}; wear(g, 14, 280766, 1) end), 'the custom trigger does not look at the cooldown')
+  assert(#timers == before, 'and sets no timer')
+  -- Ice Block has no code of its own in its triggers: a load condition (spell known), the game's Health
+  -- trigger and alpha condition, the game's cooldown trigger, and a button with a fixed macro.
+  do
+    local def, d = built('Mage - Use Ice Block')
+    assert(d.load.use_spellknown and d.load.spellknown == 11958 and d.load.use_class and d.load.class.single == 'MAGE')
+    assert(#d.triggers == 3 and d.triggers[1].trigger.event == 'Health' and d.triggers[2].trigger.event == 'Cooldown Progress (Spell)' and d.triggers.activeTriggerMode == 2)
+    assert(d.alpha == 0.3 and d.conditions[1].check.variable == 'percenthealth' and d.conditions[1].check.trigger == 1)
+    assert(def.actions.init.custom:find('/cast Ice Block', 1, true))
+    for i = 1, 2 do assert(not def.triggers[i].trigger.custom, 'no custom trigger') end
+  end
+  for id, slot in pairs({['Mage - Use Ice Block'] = false, ['General - Use Trinket 1'] = 13, ['General - Use Trinket 2'] = 14}) do
+    local t = built(id).triggers[2].trigger
+    assert(t.genericShowOn == 'showOnReady' and t.event:find('Cooldown Progress'), id .. ': the game tracks the cooldown (secret in combat)')
+    assert(not slot or (t.event == 'Cooldown Progress (Equipment Slot)' and t.itemSlot == slot and t.use_itemSlot and not t.itemName), id .. ': by equipment slot')
+  end
+  do -- a secret cooldown is never compared
+    local secret = {}
+    st = run('General - Use Health Potion', function(g) counts[3928] = 2; cooldown = {secret, secret}; g.issecretvalue = function(v) return v == secret end end)
+    assert(st and st.itemId == 3928, 'a secret cooldown is never compared')
+  end
+  assert(not pcall(built, 'Use Kiss of the Spider'), 'removed')
+end
+
+-- The Evocation Scroll has no option: it stops being worth stocking once Conjured Mineral Water is trained.
+do
+  local M = load('mage-spells', env)
+  local rank
+  for i, w in ipairs(M.water) do if w.name == 'Conjured Mineral Water' then rank = i end end
+  assert(rank == 5, 'Mineral Water is rank 5')
+  local _, d = built('Mage - Evocation Scrolls')
+  assert(#leaves(d.authorOptions) == 3)
+end
+
+-- Cooldown auras show the icon of what started the cooldown.
+do
+  local names = {[2136] = 'Fire Blast', [400640] = 'Ice Lance', [133] = 'Fireball'}
+  local icons = {[2136] = 'FB', [400640] = 'IL', [133] = 'FBALL'}
+  local genv = setmetatable({
+    C_Spell = {GetSpellName = function(id) return names[id] end, GetSpellTexture = function(id) return icons[id] end},
+    C_Item = {GetItemSpell = function(id) return 'x', id == 5 and 111 or id == 6 and 222 or nil end,
+      GetItemIconByID = function(id) return 'item' .. id end, GetItemNameByID = function() return 'n' end},
+  }, {__index = _G})
+  local C = load('cooldown-cause', genv)
+  local all, env = {}, {}
+  C.spell(all, env, 'PLAYER_ENTERING_WORLD', nil, nil, 2136, {'Ice Lance'})
+  assert(all[''].show and all[''].icon == 'FB', 'its own icon to begin with')
+  C.spell(all, env, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 400640, 2136, {'Ice Lance'})
+  assert(all[''].icon == 'IL', 'the spell that shares the cooldown started it')
+  C.spell(all, env, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 133, 2136, {'Ice Lance'})
+  assert(all[''].icon == 'IL', 'an unrelated cast changes nothing')
+  C.spell(all, env, 'UNIT_SPELLCAST_SUCCEEDED', 'target', 2136, 2136, {'Ice Lance'})
+  assert(all[''].icon == 'IL', 'only your own casts')
+  C.spell(all, env, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 2136, 2136, {'Ice Lance'})
+  assert(all[''].icon == 'FB', 'and back to its own')
+  local items, ienv = {}, {}
+  C.item(items, ienv, 'PLAYER_ENTERING_WORLD', nil, nil, {5, 6})
+  assert(items[''].icon == 'item5')
+  C.item(items, ienv, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 222, {5, 6})
+  assert(items[''].icon == 'item6', 'the item whose spell you cast')
+  -- The item-to-spell lookups are made once, not on every cast; any other event asks again.
+  local asked = 0
+  local real = genv.C_Item.GetItemSpell
+  genv.C_Item.GetItemSpell = function(id) asked = asked + 1; return real(id) end
+  for _ = 1, 5 do C.item(items, ienv, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 111, {5, 6}) end
+  assert(asked == 0 and items[''].icon == 'item5', 'cached from the first cast')
+  C.item(items, ienv, 'GET_ITEM_INFO_RECEIVED', nil, nil, {5, 6})
+  C.item(items, ienv, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 222, {5, 6})
+  assert(asked == 2 and items[''].icon == 'item6', 'asked again after another event')
+  genv.C_Spell.GetSpellName = nil
+  C.spell(all, env, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 400640, 2136, {'Ice Lance'})
+  assert(all[''].icon == 'FB', 'without the spell-name call the icon just stays its own')
+  for _, id in ipairs({'Mage - Fire Blast', 'Engineering - Bomb', 'General - Potion', 'Mage - Mana Gem'}) do
+    local def = built(id)
+    assert(def.iconSource == 2 and def.triggers[2].trigger.type == 'custom', id .. ': icon from the cause trigger')
+  end
+end
+
+-- Every aura file is written the way a pull writes it (sorted keys, short lists inline), so a pull
+-- after an install shows no diff for formatting alone.
+for _, e in ipairs(repo.scan('auras').entries) do
+  if not e.ref then
+    local raw, refs = data.definition(e.path, true)
+    assert(repo.text(raw, refs) == data.read(e.path), e.path .. ': not in the canonical form a pull writes; run make pull and commit it')
+  end
+end
+
+-- Weapon oils: a reminder by level (like potions) and a buff that puts the best oil you carry on a bare weapon.
+do
+  local O = load('oil-tiers', env)
+  local TTo = load('tiers', env)
+  local function best(choice, level, grace)
+    local out = {}
+    for _, t in ipairs(TTo.active(O.line(choice), level, grace, 60)) do out[#out + 1] = t.name end
+    return table.concat(out, ',')
+  end
+  assert(best(1, 4, 6) == '' and best(1, 5, 6) == 'Minor Wizard Oil')
+  assert(best(1, 43, 6) == 'Wizard Oil', 'Brilliant needs 45: ' .. best(1, 43, 6))
+  assert(best(1, 46, 6) == 'Wizard Oil,Brilliant Wizard Oil')
+  assert(best(2, 43, 6) == 'Lesser Mana Oil,Brilliant Mana Oil' or best(2, 43, 6) == 'Lesser Mana Oil', best(2, 43, 6))
+  assert(O.line(nil) == O.lines.wizard and O.line(2) == O.lines.mana and O.line(3) == O.lines.blessed)
+  assert(best(3, 49, 6) == '' and best(3, 50, 6) == 'Blessed Wizard Oil', 'Blessed Wizard Oil opens at 50')
+  -- the reminder
+  local rdef, rd = built('General - Weapon Oils')
+  local oilOpt
+  for _, leaf in ipairs(leaves(rd.authorOptions)) do if leaf.option.key == 'oil' then oilOpt = leaf end end
+  assert(oilOpt and oilOpt.group == 'oil' and #oilOpt.option.values == #O.focus and oilOpt.option.values[3] == O.focus[3], 'the oil choice is on the reminder, first')
+  assert(#leaves(rd.authorOptions) == 6 and oilOpt.option.name == 'Preferred oil' and rd.authorOptions[5].key == 'general' and rd.authorOptions[5].subOptions[1].key == 'oil')
+  local g = worldGame(data.copy(rd.config))
+  local run = trigger(rdef, g)
+  counts, known, level = {}, {}, 43
+  local states = {}
+  run(states)
+  assert(states[''] and states[''].show and states[''].name == 'Wizard Oil' and states[''].stacks == 0, 'no oil: remind')
+  assert(states[''].note and states[''].note:find('\n> Wizard Oil (level 40)', 1, true) and states[''].note:find('|cff808080   Brilliant Wizard Oil (level 45)|r', 1, true), states[''].note)
+  counts[20750] = 20
+  run(states)
+  assert(states[''].show == false, 'plenty of oil: nothing to remind')
+  -- charges, not items: an oil with 2 charges left counts as 2, and a stack is the 5 charges of one oil
+  local usesArg
+  g.C_Item.GetItemCount = function(id, bank, uses) usesArg = uses; return counts[id] or 0 end
+  counts[20750] = 2
+  run(states)
+  assert(usesArg == true, 'the count asks for charges')
+  assert(states[''].show and states[''].stacks == 2 and states[''].need == 8, 'town stock 8 charges, rounded to whole oils: 10, so 8 short: ' .. tostring(states[''].need))
+  assert(O.unit(1) == 5 and O.unit(2) == 5 and O.unit(3) == nil)
+  level = 4; counts = {}
+  run(states)
+  assert(not states[''].show, 'no oil opens before level 5')
+  -- the buff
+  local bdef = built('General - Oil')
+  local bpref = leaves(bdef.authorOptions)[1]
+  assert(bdef.id == 'General - Oil' and #bdef.authorOptions == 5 and bpref.group == 'oil' and bpref.option.name == 'Preferred oil', 'the buff has its own preference')
+  local lines, weapon = {}, 5000
+  local bg = worldGame({})
+  bg.GetInventoryItemID = function() return weapon end
+  -- the hidden tooltip reads the weapon (`lines`) or a bag slot (`bagLines[slot]`); `bagItems[slot]` is
+  -- the item in each slot of the one bag
+  local bagItems, bagLines, reading = {}, {}, nil
+  bg.CreateFrame = function()
+    local tip = {SetOwner = function() end, ClearLines = function() end,
+      SetInventoryItem = function() reading = lines end,
+      SetBagItem = function(_, _, slot) reading = bagLines[slot] or {} end,
+      NumLines = function() return #reading end}
+    return tip
+  end
+  bg.UIParent = {}
+  bg.C_Container = {GetContainerNumSlots = function(bag) return bag == 0 and 6 or 0 end,
+    GetContainerItemInfo = function(_, slot) return bagItems[slot] and {itemID = bagItems[slot]} end}
+  setmetatable(bg, {__index = function(_, k)
+    local n = k:match('^TrapAurasScanTipTextLeft(%d+)$')
+    if n then return {GetText = function() return reading[tonumber(n)] end} end
+    return _G[k]
+  end})
+  local macro = {}
+  bg.aura_env.oilButton = {SetAttribute = function(_, k, v) macro[k] = v end}
+  local brun = trigger(bdef, bg)
+  counts, known, level = {[20750] = 1, [20744] = 3}, {}, 43
+  lines = {'Spine of the Devourer', 'Baleflame (60 min)'}
+  local s = {}
+  brun(s)
+  assert(s[''] and s[''].show and s[''].itemId == 20750, 'the best oil you can use')
+  assert(macro.item == 'item:20750' and macro['target-slot'] == 16, 'the exact oil goes straight onto the main hand')
+  -- A started oil is used up before a full one: the click goes to the bag slot with the fewest charges.
+  bagItems = {[2] = 20750, [3] = 20744, [5] = 20750, [6] = 20750}
+  bagLines = {[2] = {'Wizard Oil', 'Use: ...'}, [5] = {'Wizard Oil', '2 Charges'}, [6] = {'Wizard Oil', '4 Charges'}}
+  brun(s)
+  assert(macro.item == '0 5' and macro['target-slot'] == 16, 'the Wizard Oil with 2 charges left, not the full one or the one with 4: ' .. tostring(macro.item))
+  bagLines[5] = {'Wizard Oil', '1 Charge'}; bagLines[6] = nil
+  clock = clock + 10; brun(s)
+  assert(macro.item == '0 5', 'one charge left reads "1 Charge"')
+  bagItems, bagLines = {}, {}
+  clock = clock + 10; brun(s)
+  assert(macro.item == 'item:20750', 'not found in the bags (not loaded yet): by item id, as before')
+  lines = {'Spine', 'Minor Wizard Oil (30 min)', 'Baleflame (60 min)'}
+  brun(s)
+  assert(s[''].show == false and macro.item == nil, 'an oil is already on the weapon (an imbue does not count)')
+  lines = {}; weapon = nil
+  brun(s)
+  assert(s[''].show == false, 'no weapon in hand')
+  -- The preferred oil first; another oil when you do not carry it (never the undead-only Blessed one unless chosen).
+  weapon, lines = 5000, {'Spine'}
+  bg.aura_env.config = {oil = {oil = 2}}                            -- Mana Oil preferred
+  counts, level = {[20750] = 1}, 43
+  brun(s)
+  assert(s[''].show and s[''].itemId == 20750, 'no Mana Oil carried: the Wizard Oil stands in')
+  counts[20747] = 1
+  clock = clock + 10
+  brun(s)
+  assert(s[''].itemId == 20747, 'the preferred Mana Oil first')
+  bg.aura_env.config = {oil = {oil = 1}}
+  counts, clock = {[23123] = 5}, clock + 10
+  level = 60
+  brun(s)
+  assert(s[''].show == false, 'Blessed Wizard Oil is not a stand-in')
+  bg.aura_env.config = {oil = {oil = 3}}
+  clock = clock + 10
+  brun(s)
+  assert(s[''].show and s[''].itemId == 23123, 'but it is offered when chosen')
+end
+
+-- The options screen merges the options of a group's children the way ForeverAuras' mergeOptions does:
+-- two options are the same when type, name, key, groupType, limitType and size are the same, an aura's
+-- options are walked in order with a cursor that only moves forward (a match is merged, anything else is
+-- appended), and a matching section's options are merged the same way. So an option already listed by an
+-- earlier aura must come before the new ones in a later aura, or it shows up twice. This replays that.
+do
+  local fields = {'type', 'name', 'key', 'groupType', 'limitType', 'size'}
+  local function same(a, b)
+    for _, f in ipairs(fields) do if a[f] ~= b[f] then return false end end
+    return true
+  end
+  local function merge(into, options)
+    local cursor = 0
+    for _, o in ipairs(options) do
+      local at
+      for i = math.max(cursor, 1), #into do if same(into[i], o) then at = i; break end end
+      if at and #into > 0 then
+        cursor = at
+        if o.subOptions then
+          into[at].sub = into[at].sub or {}
+          merge(into[at].sub, o.subOptions)
+        end
+      else
+        local entry = {type = o.type, name = o.name, key = o.key, groupType = o.groupType, limitType = o.limitType, size = o.size, text = o.text}
+        if o.subOptions then entry.sub = {}; merge(entry.sub, o.subOptions) end
+        into[#into + 1] = entry
+        cursor = #into
+      end
+    end
+  end
+  -- the aura tree, children in alphabetical order, leaves visited in tree order
+  local scan = repo.scan('auras')
+  local kids = {}
+  for _, e in ipairs(scan.entries) do
+    if not e.ref then
+      local parent = e.parent or false
+      kids[parent] = kids[parent] or {}
+      table.insert(kids[parent], e)
+    end
+  end
+  local leavesInOrder = {}
+  local function walk(parent)
+    local list = kids[parent] or {}
+    table.sort(list, function(a, b) return a.data.id:lower() < b.data.id:lower() end)
+    for _, e in ipairs(list) do
+      if e.data.regionType == 'group' or e.data.regionType == 'dynamicgroup' then walk(e) else leavesInOrder[#leavesInOrder + 1] = e end
+    end
+  end
+  for _, root in ipairs(kids[false] or {}) do if root.data.id == 'Trap' then walk(root) end end
+  assert(#leavesInOrder > 40, 'the Trap leaves: ' .. #leavesInOrder)
+  local merged = {}
+  for _, e in ipairs(leavesInOrder) do
+    if e.data.authorOptions then merge(merged, e.data.authorOptions) end
+  end
+  -- Nothing is listed twice at any depth; `keys(list)` is the order the screen shows.
+  local function keys(list, path)
+    local seen, order = {}, {}
+    local texts = 0
+    for _, entry in ipairs(list) do
+      if entry.type == 'description' and entry.text ~= ' ' then texts = texts + 1 end   -- blank lines are only spacing
+    end
+    assert(texts <= (path == '' and 3 or 1), 'the options screen would show the description in ' .. path .. ' more than once')
+    for _, entry in ipairs(list) do
+      if entry.key then
+      assert(not seen[entry.key], 'the options screen would list ' .. path .. entry.key .. ' twice')
+      seen[entry.key] = entry
+      order[#order + 1] = entry.key
+      end
+      if entry.sub then keys(entry.sub, path .. entry.key .. '.') end
+    end
+    return table.concat(order, ','), seen
+  end
+  local order, top = keys(merged, '')
+  assert(order == 'general,mage,shenanigans,undead,engineering,mining', 'top level: ' .. order)
+  assert(keys(top.engineering.sub, 'engineering.') == 'items,tiers,bombs', (keys(top.engineering.sub, 'engineering.')))
+  assert(keys(top.mining.sub, 'mining.') == 'items', (keys(top.mining.sub, 'mining.')))
+  assert(keys(top.undead.sub, 'undead.') == 'cannibalize')
+  assert(keys(top.general.sub, 'general.') == 'campfire,flask,oil,pet,chill,items,tiers,food,stock1,stock2,stock3,stock4,stock5,stock6,trinkets', (keys(top.general.sub, 'general.')))
+  assert(keys(top.mage.sub, 'mage.') == 'armor,imbue,items,tiers', (keys(top.mage.sub, 'mage.')))
+  local shen = {}
+  for _, inner in ipairs(top.shenanigans.sub) do shen[#shen + 1] = inner.key end
+  table.sort(shen)
+  assert(table.concat(shen, ',') == 'cannibalizeLines,comprehendLines,quipGap', 'one Shenanigans with all three: ' .. table.concat(shen, ','))
+end
+
+-- A merged option keeps one tooltip only when every aura gives it the same description (otherwise the
+-- options screen lists one line per aura), so the options that several auras share must agree.
+do
+  local desc, shared = {}, {rate = 1, urgent = 1, supply = 1, grace = 1, quipGap = 1}
+  local function visit(list, id)
+    for _, o in ipairs(list) do
+      if o.type == 'group' then visit(o.subOptions, id)
+      elseif shared[o.key] then
+        desc[o.key] = desc[o.key] or o.desc
+        assert(desc[o.key] == o.desc and o.useDesc == true, id .. ': the description of ' .. o.key .. ' differs from the other auras\'')
+      end
+    end
+  end
+  for _, e in ipairs(repo.scan('auras').entries) do
+    if not e.ref and e.data.authorOptions then visit(e.data.authorOptions, e.data.id) end
+  end
+  assert(desc.rate and desc.grace and desc.quipGap)
+end
+
+-- Pet reminder: with "Summon pets with no bonus" off it only shows when you carry a familiar scroll.
+do
+  local def, d = built('General - Pet')
+  local opts = leaves(d.authorOptions)
+  local plain
+  for _, leaf in ipairs(opts) do if leaf.option.key == 'plain' then plain = leaf end end
+  assert(plain and plain.option.type == 'toggle' and value(d, plain) == true and plain.option.default == true, 'a toggle, on by default')
+  local summoned, scrolls = '', {}
+  local function shown(config)
+    local g = worldGame(config)
+    g.C_UnitAuras = {GetPlayerAuraBySpellID = function() return nil end}
+    g.C_Item.GetItemCount = function(id) return scrolls[id] or 0 end
+    g.C_PetJournal = {GetSummonedPetGUID = function() return summoned end}
+    return setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), g)()()
+  end
+  assert(shown(data.copy(d.config)) == true, 'no scroll, no pet out: remind (pets with no bonus on)')
+  local off = data.copy(d.config); assert(set(off, 'plain', false))
+  assert(shown(off) == false, 'nothing with a bonus to summon: nothing to remind')
+  scrolls[277483] = 1
+  assert(shown(off) == true, 'a familiar scroll is always worth a reminder')
+  -- A pet is already out (it gives no bonus): a familiar scroll in the bags still shows the reminder.
+  summoned = 'Pet-0-1234'
+  assert(shown(data.copy(d.config)) == true, 'a pet with no bonus is out but a scroll would give one')
+  assert(shown(off) == true)
+  scrolls = {}
+  assert(shown(data.copy(d.config)) == false, 'a pet is out and no scroll: nothing to remind')
+  -- In town (resting): a reminder for a plain pet only, never for the scroll, and none at all with
+  -- "Summon pets with no bonus" off.
+  local function inTown(config)
+    local g = worldGame(config)
+    g.IsResting = function() return true end
+    g.C_UnitAuras = {GetPlayerAuraBySpellID = function() return nil end}
+    g.C_Item.GetItemCount = function(id) return scrolls[id] or 0 end
+    g.C_PetJournal = {GetSummonedPetGUID = function() return summoned end}
+    return setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), g)()()
+  end
+  summoned, scrolls = '', {}
+  assert(inTown(data.copy(d.config)) == true, 'resting with no pet out: remind to summon one')
+  assert(inTown(off) == false, 'resting with pets with no bonus off: nothing')
+  scrolls[277483] = 1
+  assert(inTown(off) == false, 'a scroll is not a reason to remind in town')
+  summoned = 'Pet-0-1234'
+  assert(inTown(data.copy(d.config)) == false, 'resting with a pet out: nothing, scroll or not')
+  assert(#def.triggers == 2 and def.triggers[2].trigger.events == 'TRAP_CHILL', 'no "not resting" trigger any more (only the pet and the chill switch)')
+end
+
+-- Arcane Intellect: wanted when it is missing, or a lower rank than the best you have learned.
+do
+  local def = built('Mage - Arcane Intellect')
+  assert(def.triggers[1].trigger.custom_type == 'stateupdate' and def.triggers[2].trigger.event == 'Conditions', 'the resting condition stays')
+  local up, byName = {}, false
+  local function wanted(setup)
+    local g = worldGame({})
+    g.C_UnitAuras = {GetPlayerAuraBySpellID = function(id) return up[id] and {} or nil end}
+    g.UnitAura = function(unit, i) if byName and i == 1 then return 'Arcane Intellect' end end
+    g.C_Spell = {GetSpellTexture = function(id) return 'tex' .. id end}
+    known, up, byName = {}, {}, false
+    setup()
+    local states = {}
+    setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), g)()(states)
+    return states[''] and states[''].show and states[''] or nil
+  end
+  assert(not wanted(function() end), 'no rank learned: nothing to cast')
+  local st = wanted(function() known[1459], known[1460], known[1461] = true, true, true end)
+  assert(st and st.spellId == 1461 and st.icon == 'tex1461', 'missing: remind with the best rank')
+  assert(wanted(function() known[1459], known[1460], known[1461] = true, true, true; up[1459] = true end), 'rank 1 is up, rank 3 is learned: cast it again')
+  assert(not wanted(function() known[1459], known[1460], known[1461] = true, true, true; up[1461] = true end), 'the best rank is up')
+  assert(not wanted(function() known[1459], known[1460] = true, true; up[1460] = true end), 'the best rank you have is up')
+  assert(not wanted(function() known[1459], known[1460], known[1461] = true, true, true; byName = true end), 'some Arcane Intellect is up and no rank is recognised: do not nag')
+end
+
+-- Names say who an aura is for, and its load conditions agree: "Mage - " loads for mages only,
+-- "Undead - " for the undead race only, "General - " for anyone. "Engineering - " and "Mining - "
+-- are for anyone with that profession (their own triggers hide them without it; there is no load
+-- condition for a profession). The root group is "Trap".
+do
+  local roots = 0
+  for _, e in ipairs(repo.scan('auras').entries) do
+    if not e.ref then
+      local d, load = e.data, e.data.load or {}
+      if d.regionType == 'group' or d.regionType == 'dynamicgroup' then
+        if not e.parent then roots = roots + 1; assert(d.id == 'Trap', 'the root group is Trap, not ' .. d.id) end
+      else
+        local kind = d.id:match('^(%a+) %- %S')
+        assert(kind == 'Mage' or kind == 'General' or kind == 'Undead' or kind == 'Engineering' or kind == 'Mining',
+          d.id .. ': name must start with "General - ", "Mage - ", "Undead - ", "Engineering - " or "Mining - "')
+        local mage = load.use_class == true and load.class and load.class.single == 'MAGE'
+        local undead = load.use_race == true and load.race and load.race.single == 'Scourge'
+        assert(mage == (kind == 'Mage'), d.id .. ': the mage class load condition must match the name')
+        assert(undead == (kind == 'Undead'), d.id .. ': the undead race load condition must match the name')
+        assert(kind == 'Mage' or not load.use_class, d.id .. ': no class condition unless it is a mage aura')
+      end
+    end
+  end
+  assert(roots == 1)
+end
+
+-- Bandages: the recipe is looked up once (and again when spells or the First Aid window change), and a
+-- click crafts what the trigger worked out: enough to reach the maximum while below the town stock.
+do
+  local def, d = built('General - Bandages')
+  local scripts, asked, crafted, mouse = {}, 0, nil, nil
+  local btn = setmetatable({SetScript = function(_, n, f) scripts[n] = f end, EnableMouse = function(_, on) mouse = on end},
+    {__index = function() return function() end end})
+  local g = worldGame(data.copy(d.config))
+  g.CreateFrame = function() return btn end
+  g.aura_env.region = setmetatable({GetFrameLevel = function() return 1 end}, {__index = function() return function() end end})
+  g.aura_env.button = nil
+  g.C_TradeSkillUI = {
+    GetRecipeInfo = function(spell) asked = asked + 1; return {learned = spell == 3276 or spell == 3275} end,
+    OpenTradeSkill = function() end,
+    CraftRecipe = function(spell, n) crafted = {spell, n} end,
+  }
+  g.C_Item.GetItemInfo = function() return 'x', 'l', 1, 1, 1, 't', 's', 20 end       -- a stack of 20
+  setfenv(data.compile(def.actions.init.custom, 'init'), g)()
+  local run = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), g)()
+  local cfg = flat(d.config)
+  local town = math.ceil(cfg.rate * cfg.supply)
+  local max = math.ceil(town / 20) * 20
+  counts, level = {[2581] = 5}, 60
+  local states = {}
+  run(states, 'PLAYER_ENTERING_WORLD')
+  assert(g.aura_env.bandageID == 2581 and asked > 0, 'the best learned recipe: Heavy Linen')
+  assert(g.aura_env.bandageNeed == max - 5 and mouse == true, 'below the town stock: a click fills up to the maximum')
+  local before = asked
+  for _ = 1, 10 do run(states, 'BAG_UPDATE_DELAYED') end
+  assert(asked == before, 'bag changes do not ask about recipes again')
+  run(states, 'SPELLS_CHANGED')
+  assert(asked > before, 'a spell change does')
+  scripts.OnClick(btn, 'LeftButton')
+  assert(crafted and crafted[1] == 3276 and crafted[2] == max - 5, 'the click crafts that many')
+  counts[2581], crafted = town, nil
+  run(states, 'BAG_UPDATE_DELAYED')
+  scripts.OnClick(btn, 'LeftButton')
+  assert(g.aura_env.bandageNeed == 0 and crafted == nil and mouse == false, 'stocked: nothing to craft')
+  -- the init action no longer carries the stock libraries
+  local release = bundle.build(repo.scan('auras').dirs and (function() for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == 'General - Bandages' then return e end end end)(), modules, false, true)
+  assert(not release.actions.init.custom:find('restock', 1, true), 'the init action brings no libraries')
+end
+
+-- The options screen does not indent a section inside a group, so the name does it: sections inside
+-- General, Mage or Undead start with "    - "; top-level groups do not.
+for _, e in ipairs(repo.scan('auras').entries) do
+  for i, top in ipairs(not e.ref and e.data.authorOptions or {}) do
+    -- The card comes first: the pack's name, version and author and where it lives, the same text on every aura (so the
+    -- merged view shows it once), and its version is the modules' version.
+    if i == 1 then
+      assert(top.type == 'description' and top.text == '|cff69ccf0TrapAuras|r' and top.fontSize == 'large', e.data.id .. ': the card\'s title is the first option')
+    elseif i == 2 then
+      assert(modules.stock.version == data.version() and data.read(e.path):find('text = version("|cff9d9d9d%s   by|r trap0xCC")', 1, true), e.data.id .. ': the version is not typed here, it comes from the VERSION file')
+      assert(top.type == 'description' and top.text == '|cff9d9d9d' .. data.version_text() .. '   by|r trap0xCC' and top.fontSize == 'small', e.data.id .. ': then its version and author line')
+    end
+    if i == 3 then assert(top.type == 'description' and top.text == '|cff9d9d9dgithub.com/trap0xcc/auras|r' and top.fontSize == 'small', e.data.id .. ': then where the pack lives') end
+    if i == 4 then assert(top.type == 'description' and top.text == ' ', e.data.id .. ': a blank line under the card') end
+    assert(i <= 4 or (top.type == 'group' and not top.name:find('^%s')), e.data.id .. ': a top-level group is not indented')
+    for _, inner in ipairs(top.subOptions or {}) do
+      if inner.type == 'group' then
+        assert(inner.name:find('^    %- %S'), e.data.id .. ': section ' .. inner.key .. ' inside ' .. top.key .. ' must be named "    - Name"')
+      end
+    end
+  end
+end
+
+-- Daddy Chill: an event starts it for some minutes, combat or the clock ends it, and every other
+-- aura has a last trigger that is false while it lasts (and true when the flag was never set).
+do
+  local def = built('General - Daddy Chill')
+  local now, later, sent = 100, {}, {}
+  local fighting = false
+  local place
+  local env = setmetatable({
+    GetTime = function() return now end,
+    C_Timer = {After = function(delay, fn) later[#later + 1] = {now + delay, fn} end},
+    WeakAuras = {ScanEvents = function(event) sent[#sent + 1] = event end},
+    tonumber = tonumber, pairs = pairs, InCombatLockdown = function() return fighting end,
+    IsInInstance = function() return place ~= nil, place or 'none' end,
+  }, {})
+  local chill = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'chill'), env)()
+  -- the typed form: /click DaddyChill 10 clicks a named button, whose "mouse button" is the minutes
+  local made, click = {}, nil
+  env.UIParent = {}
+  env.CreateFrame = function(kind, name, parent) made[#made + 1] = {kind, name, parent}; return {SetScript = function(_, script, fn) if script == 'OnClick' then click = fn end end} end
+  local scripts, mouse = {}, false
+  env.aura_env = {id = 'Engineering - Bombs', region = {EnableMouse = function(_, on) mouse = on end, SetScript = function(_, name, fn) scripts[name] = fn end}}
+  local keys = false
+  env.IsControlKeyDown, env.IsShiftKeyDown = function() return keys end, function() return keys end
+  local keys = false
+  env.IsControlKeyDown, env.IsShiftKeyDown = function() return keys end, function() return keys end
+  setfenv(data.compile(def.actions.init.custom, 'init'), env)()
+  local stopped
+  env.WeakAuras.ScanEvents = function(event, minutes) stopped = {event, minutes} end
+  scripts.OnMouseUp(nil, 'RightButton')
+  assert(mouse and stopped[1] == 'DADDYCHILL' and stopped[2] == 0, 'a click on the icon, with any button, stops the chill')
+  keys = true; scripts.OnMouseUp(nil, 'LeftButton'); keys = false
+  assert(stopped[1] == 'DADDYCHILL' and stopped[2] == nil, 'Ctrl+Shift+click on the switch itself hides the whole pack, for the default time')
+  keys = true; scripts.OnMouseUp(nil, 'LeftButton'); keys = false
+  assert(stopped[1] == 'DADDYCHILL' and stopped[2] == nil, 'Ctrl+Shift+click on the switch itself hides the whole pack, for the default time')
+  local _, chillData = built('General - Daddy Chill')
+  assert(chillData.xOffset == 0 and chillData.yOffset < -201, 'centred, below the Combat rows')
+  assert(def.actions.init.do_custom and made[1][1] == 'Button' and made[1][2] == 'DaddyChill' and made[1][3] == env.UIParent)
+  local got = {}
+  env.WeakAuras.ScanEvents = function(event, minutes) got = {event, minutes} end
+  click(nil, '10'); assert(got[1] == 'DADDYCHILL' and got[2] == 10)
+  click(nil, 'LeftButton'); assert(got[1] == 'DADDYCHILL' and got[2] == nil, 'no number: the default')
+  env.WeakAuras.ScanEvents = function(event) sent[#sent + 1] = event end
+  assert(def.triggers[1].trigger.events == 'PLAYER_ENTERING_WORLD PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED MODIFIER_STATE_CHANGED ZONE_CHANGED_NEW_AREA DADDYCHILL TRAP_CHILL' and not def.load.use_combat)
+  local n = 0
+  -- One spelling per set of events: two triggers that listen for the same events list them in the
+  -- same order (the order means nothing to the game, and equal text is smaller in an export).
+  local spelled = {}
+  for _, e in ipairs(repo.scan('auras').entries) do
+    for _, t in ipairs(not e.ref and e.data.triggers or {}) do
+      local words = {}
+      for word in (t.trigger.events or ''):gmatch('%S+') do words[#words + 1] = word end
+      table.sort(words)
+      local key = table.concat(words, ' ')
+      spelled[key] = spelled[key] or t.trigger.events or ''
+      assert(spelled[key] == (t.trigger.events or ''), e.data.id .. ': events in another order than elsewhere: ' .. tostring(spelled[key]))
+    end
+  end
+  for _, e in ipairs(repo.scan('auras').entries) do
+    local kind = e.path:match('/trap/(%a+)/[^/]+/aura%.lua$')
+    if not e.ref and kind and e.data.id ~= 'General - Daddy Chill' then
+      local b = bundle.build(e, modules, false)
+      local last = b.triggers[#b.triggers].trigger
+      assert(last.events == 'TRAP_CHILL' and last.custom_type == 'status' and b.triggers.disjunctive == 'all', e.data.id .. ': the last trigger is "not chilling", and all triggers are needed')
+      assert(#last.custom < 1500 and not last.custom:find('TrapAurasModules', 1, true), e.data.id .. ': the chill trigger carries no library code')
+      n = n + 1
+    end
+  end
+  assert(n == 109, n)
+  local _, anyData = built('Engineering - Bombs')
+  local reader = setfenv(data.compile('return ' .. bundle.build((function()
+    for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == 'Engineering - Bombs' then return e end end
+  end)(), modules, false).triggers[#anyData.triggers].trigger.custom, 'reader'), env)()
+  local all = {}
+  assert(reader() == true and chill(all, 'OPTIONS') == false and all[''] == nil, 'nothing set: reminders work as usual')
+  local armed = 0
+  env.aura_env.armClick = function() armed = armed + 1 end
+  assert(chill(all, 'DADDYCHILL', '10') == true and all[''].show and all[''].expirationTime == 700 and all[''].duration == 600)
+  assert(env.TrapAurasChillUntil == 700 and sent[#sent] == 'TRAP_CHILL' and reader() == false, 'ten minutes of chill')
+  assert(armed >= 1, 'starting a chill makes sure the icon takes the click that stops it')
+  now = 300
+  assert(chill(all, 'DADDYCHILL', '10') == true and all[''].expirationTime == 900 and all[''].duration == 600, 'asked for again: the clock and the swipe both start over (the swipe used to keep the first start)')
+  now = 400
+  assert(chill(all, 'PLAYER_REGEN_DISABLED') == true and not all[''].show and env.TrapAurasChillUntil == nil and reader() == true, 'combat ends it')
+  assert(chill(all, 'PLAYER_REGEN_DISABLED') == false, 'and combat without chill changes nothing')
+  chill(all, 'DADDYCHILL'); assert(env.TrapAurasChillUntil == 700 and all[''].show, 'five minutes when no number is given')
+  chill(all, 'DADDYCHILL', 0); assert(env.TrapAurasChillUntil == nil and not all[''].show and reader() == true, '0 stops it')
+  chill(all, 'DADDYCHILL', 1); local ends = env.TrapAurasChillUntil
+  now = ends + 1; local count = #sent
+  for _, t in ipairs(later) do t[2]() end
+  assert(env.TrapAurasChillUntil == nil and #sent == count + 1 and reader() == true, 'the clock ends it and tells the reminders; stale timers do nothing')
+  -- One aura at a time: Ctrl+Shift+click sends it away until the switch is stopped.
+  assert(env.TrapAurasIcons['Engineering - Bombs'] == env.aura_env.region, 'each aura lists its icon for the switch')
+  env.TrapAurasAway = {['Engineering - Bombs'] = true, ['Mage - Blink'] = true}
+  assert(reader() == false, 'an aura that was sent away stays hidden')
+  env.aura_env.id = 'General - Pots'; assert(reader() == true, 'the others are not touched'); env.aura_env.id = 'Engineering - Bombs'
+  all = {}
+  assert(chill(all, 'TRAP_CHILL') == true and all[''].show and all[''].stacks == 2 and all[''].autoHide == false, 'the switch shows how many are away')
+  assert(all[''].progressType == 'timed' and all[''].duration == 300 and all[''].expirationTime == now + 300, 'on a clock of the default five minutes')
+  assert(chill(all, 'PLAYER_REGEN_DISABLED') == true and all[''].show and reader() == false, 'combat does not bring them back')
+  chill(all, 'DADDYCHILL', 3)
+  assert(all[''].progressType == 'timed' and all[''].stacks == 0 and all[''].autoHide == true and env.TrapAurasAway == nil, 'a chill on top takes them in: the count goes, and everything returns together when it ends')
+  chill(all, 'DADDYCHILL', 0)
+  assert(env.TrapAurasAway == nil and not all[''].show and reader() == true, 'stopping the switch brings everything back')
+  -- The clock of the auras sent away: each one sent starts it afresh, and when it runs out they return.
+  do
+    env.aura_env.config = {general = {chill = {minutes = 2}}}
+    later = {}
+    env.TrapAurasAway = {['Engineering - Bombs'] = true}; chill(all, 'TRAP_CHILL')
+    assert(all[''].duration == 120 and all[''].expirationTime == now + 120, 'the Minutes option sets how long')
+    local first = now
+    now = now + 60
+    env.TrapAurasAway['Mage - Blink'] = true; chill(all, 'TRAP_CHILL')
+    assert(all[''].stacks == 2 and all[''].expirationTime == now + 120 and all[''].duration == 120, 'another one sent away: the clock starts over')
+    later[1][2]()
+    assert(env.TrapAurasAway ~= nil, 'the first clock is stale and does nothing')
+    now = now + 121; later[2][2](); chill(all, 'TRAP_CHILL')
+    assert(env.TrapAurasAway == nil and not all[''].show and reader() == true and first, 'time is up: everything is back')
+    env.aura_env.config = nil
+  end
+  -- In a fight: a chill cannot start; stopping ends the chill at once, and the auras that were sent
+  -- away return when the fight is over (their click buttons cannot be shown before).
+  fighting = true
+  assert(chill(all, 'DADDYCHILL', 5) == false and env.TrapAurasChillUntil == nil, 'no chill starts in a fight')
+  fighting = false
+  env.TrapAurasAway = {['Engineering - Bombs'] = true}; chill(all, 'TRAP_CHILL')
+  fighting = true
+  chill(all, 'DADDYCHILL', 0)
+  assert(env.TrapAurasChillUntil == nil and env.TrapAurasAway and all[''].show and all[''].stacks == 1, 'stopped in a fight: the chill ends, the hidden aura waits')
+  fighting = false
+  chill(all, 'PLAYER_REGEN_ENABLED')
+  assert(env.TrapAurasAway == nil and not all[''].show and reader() == true, 'and comes back after the fight')
+  assert(chill(all, 'PLAYER_REGEN_ENABLED') == false, 'the end of any other fight changes nothing')
+  -- Walking into a dungeon or raid ends a chill (and only the walking in: being inside does not stop one
+  -- started there).
+  chill(all, 'DADDYCHILL', 5); assert(env.TrapAurasChillUntil)
+  assert(chill(all, 'ZONE_CHANGED_NEW_AREA') == false and env.TrapAurasChillUntil, 'another zone outdoors: still chilling')
+  place = 'party'
+  assert(chill(all, 'PLAYER_ENTERING_WORLD') == true and env.TrapAurasChillUntil == nil and not all[''].show and sent[#sent] == 'TRAP_CHILL', 'into a dungeon: the chill is over')
+  chill(all, 'DADDYCHILL', 5)
+  assert(chill(all, 'ZONE_CHANGED_NEW_AREA') == false and env.TrapAurasChillUntil, 'already inside: a chill started there stays')
+  place = nil; chill(all, 'PLAYER_ENTERING_WORLD'); place = 'raid'; chill(all, 'PLAYER_ENTERING_WORLD')
+  assert(env.TrapAurasChillUntil == nil, 'into a raid as well')
+  place = 'pvp'; chill(all, 'DADDYCHILL', 5); place = nil; chill(all, 'PLAYER_ENTERING_WORLD'); place = 'pvp'; chill(all, 'PLAYER_ENTERING_WORLD')
+  assert(env.TrapAurasChillUntil, 'a battleground is not a dungeon'); place = nil
+  chill(all, 'DADDYCHILL', 0)
+  -- While Ctrl and Shift are held the icons take the click; letting go puts them back as they were.
+  do
+    local icon = {mouse = false}
+    function icon:IsMouseEnabled() return self.mouse end
+    function icon:EnableMouse(on) self.mouse = on end
+    function icon:GetScript() return self.up end
+    function icon:SetScript(_, fn) self.up = fn end
+    env.TrapAurasIcons = {['Mage - Blink'] = icon}
+    env.pairs = pairs
+    local mods = {}
+    env.IsControlKeyDown, env.IsShiftKeyDown, env.IsAltKeyDown = function() return mods.ctrl end, function() return mods.shift end, function() return mods.alt end
+    local armIcons
+    env.aura_env.armClick = nil
+    setfenv(data.compile(def.actions.init.custom, 'init'), env)()
+    assert(type(env.aura_env.armIcons) == 'function')
+    mods.ctrl = true
+    assert(chill(all, 'MODIFIER_STATE_CHANGED') == false and icon.mouse == false, 'Ctrl alone does nothing')
+    mods.shift = true; chill(all, 'MODIFIER_STATE_CHANGED')
+    assert(icon.mouse == true and type(icon.up) == 'function', 'both held: the icon takes the mouse')
+    assert(env.TrapAurasSwitch == true, 'the switch says it exists')
+    fighting = true; icon.up(); fighting = false
+    assert(env.TrapAurasAway == nil, 'not in a fight')
+    icon.up()
+    assert(env.TrapAurasAway['Mage - Blink'] == true and sent[#sent] == 'TRAP_CHILL', 'the click sends that aura away')
+    mods.shift = nil; env.TrapAurasAway = nil; icon.up()      -- the keys were let go unseen: an ordinary click
+    assert(env.TrapAurasAway == nil and icon.mouse == false and icon.up == nil, 'a click without the keys puts the icons back')
+    mods.shift = true; chill(all, 'MODIFIER_STATE_CHANGED'); icon.up()
+    mods.shift = nil; chill(all, 'MODIFIER_STATE_CHANGED')
+    assert(icon.mouse == false and icon.up == nil, 'released: as it was')
+    env.TrapAurasAway = nil
+  end
+end
+
+-- The trinket cooldown icons: the game's cooldown for whatever is worn in that slot.
+for id, slot in pairs({['General - Trinket 1'] = 13, ['General - Trinket 2'] = 14}) do
+  local t = built(id).triggers
+  assert(#t == 2 and t.disjunctive == 'all' and t[1].trigger.event == 'Cooldown Progress (Equipment Slot)' and t[1].trigger.itemSlot == slot and t[1].trigger.genericShowOn == 'showOnCooldown', id)
+  assert(t[2].trigger.events == 'TRAP_CHILL', id)
+end
+
+-- Every native trigger names a trigger that this ForeverAuras has (a wrong name is not an error in the
+-- game: the trigger is simply ignored, so the aura shows all the time with a question mark).
+do
+  local known = {}
+  for _, e in ipairs(repo.scan('auras').entries) do
+    if not e.ref then
+      for _, t in ipairs(e.data.triggers or {}) do
+        local trigger = t.trigger
+        if trigger.type == 'item' or trigger.type == 'spell' or trigger.type == 'unit' then known[trigger.event] = e.data.id end
+      end
+    end
+  end
+  local real = {['Cooldown Progress (Item)'] = true, ['Cooldown Progress (Spell)'] = true, ['Cooldown Progress (Equipment Slot)'] = true,
+    ['Health'] = true, ['Power'] = true, ['Conditions'] = true, ['Item Count'] = true}
+  for event, id in pairs(known) do assert(real[event], id .. ': "' .. tostring(event) .. '" is not a trigger name checked against the ForeverAuras source') end
+end
+
+-- Swap Trinket row: one icon per ready on-use trinket in the bags, shown while a worn trinket has more
+-- than 30 seconds of cooldown left; a click equips it into that slot. Out of combat only.
+do
+  local now, combat, timers, sent = 1000, false, {}, {}
+  local worn = {[13] = {id = 501, cd = {0, 0, 1}}, [14] = {id = 502, cd = {0, 0, 1}}}
+  local bags = {}                                   -- [slot] = {id, start, duration, enable}
+  local kinds = {[501] = 'INVTYPE_TRINKET', [502] = 'INVTYPE_TRINKET', [601] = 'INVTYPE_TRINKET', [602] = 'INVTYPE_TRINKET', [603] = 'INVTYPE_TRINKET', [700] = 'INVTYPE_FINGER'}
+  local macro = {}
+  local env = setmetatable({
+    GetTime = function() return now end,
+    InCombatLockdown = function() return combat end,
+    GetInventoryItemID = function(_, slot) return worn[slot] and worn[slot].id end,
+    GetInventoryItemCooldown = function(_, slot) return unpack(worn[slot].cd) end,
+    C_Container = {
+      GetContainerNumSlots = function(bag) return bag == 0 and 8 or 0 end,
+      GetContainerItemInfo = function(_, slot) return bags[slot] and {itemID = bags[slot][1]} end,
+      GetContainerItemCooldown = function(_, slot) return bags[slot][2], bags[slot][3], bags[slot][4] end,
+    },
+    C_Item = {
+      GetItemInfoInstant = function(id) return id, 'Armor', 'Misc', kinds[id], 9 end,
+      GetItemNameByID = function(id) return 'Trinket ' .. id end, GetItemIconByID = function(id) return id end,
+      GetItemInfo = function(id) return 'Trinket ' .. id end, GetItemCount = function() return 1 end,
+    },
+    GetItemInfo = function(id) return 'Trinket ' .. id end, GetItemIcon = function(id) return id end,
+    C_Timer = {After = function(delay, fn) timers[#timers + 1] = {delay, fn} end},
+    WeakAuras = {ScanEvents = function(event) sent[#sent + 1] = event end},
+  }, {__index = _G})
+  local T = load('trinket-swap', env)
+  local function row()
+    local out = {}
+    for i = 1, 4 do
+      local all = {}
+      T.update(all, {SetAttribute = function(_, k, v) if k == 'macrotext' then macro[i] = v end end}, i)
+      out[i] = all[''] and all[''].show and all[''].itemId or '-'
+    end
+    return table.concat(out, ',')
+  end
+  local function tick() now = now + 1 end           -- the plan is worked out once per moment
+  bags[1], bags[2], bags[3] = {601, 0, 0, 1}, {700, 0, 0, 1}, {602, 0, 0, 0}
+  assert(row() == '-,-,-,-', 'both worn trinkets are ready: nothing to swap')
+  tick(); worn[13].cd = {now - 10, 120, 1}          -- used ten seconds ago: 110 left
+  assert(row() == '601,-,-,-', 'the ready on-use spare; not the ring, not the trinket with nothing to use: ' .. row())
+  assert(macro[1] == '/equipslot 13 Trinket 601', tostring(macro[1]))
+  assert(#timers == 1 and math.abs(timers[1][1] - 80.1) < 0.001, 'look again when 30 seconds are left: ' .. tostring(timers[1] and timers[1][1]))
+  tick(); bags[4] = {603, 0, 0, 1}; worn[14].cd = {now - 100, 300, 1}   -- 200 left: the longer wait
+  assert(row() == '601,603,-,-' and macro[1] == '/equipslot 14 Trinket 601' and macro[2] == '/equipslot 13 Trinket 603', 'the first spare goes to the slot with the longest wait, the second to the other: ' .. row())
+  tick(); bags[4] = {603, now - 5, 60, 1}           -- that spare is itself on cooldown
+  assert(row() == '601,-,-,-' and macro[2] == nil, 'a spare on cooldown is not offered, and its button is cleared')
+  tick(); worn[13].cd, worn[14].cd = {now - 95, 120, 1}, {now - 280, 300, 1}   -- 25 and 20 left
+  assert(row() == '-,-,-,-' and macro[1] == nil, 'under 30 seconds left, waiting is faster than the 30 seconds equipping costs')
+  tick(); worn[13] = nil
+  assert(row() == '601,-,-,-' and macro[1] == '/equipslot 13 Trinket 601', 'an empty slot is worth filling')
+  tick(); worn[13] = {id = 501, cd = {now - 10, 120, 1}}; combat = true
+  assert(row() == '-,-,-,-', 'never in combat')
+  combat = false
+  do
+    local hidden = {}
+    env.issecretvalue = function(v) return v == hidden end
+    tick(); worn[13].cd = {hidden, hidden, 1}
+    assert(row() == '-,-,-,-', 'a secret cooldown is never compared: no swap offered')
+    env.issecretvalue = nil
+  end
+  -- Preferred trinkets (set on Swap Trinket 1, read by all four): one that lies in the bags ready to
+  -- wear is offered first, into a slot that holds something else, even when nothing is on cooldown.
+  do
+    local prefer = {}
+    env.ForeverAuras = {GetData = function(name)
+      assert(name == 'General - Swap Trinket 1', name)
+      return {config = {general = {trinkets = prefer}}}
+    end}
+    local P = load('trinket-swap', env)
+    local function offered()
+      local out = {}
+      for i = 1, 4 do
+        local all = {}
+        P.update(all, {SetAttribute = function(_, k, v) if k == 'macrotext' then macro[i] = v end end}, i)
+        out[i] = all[''] and all[''].show and (all[''].itemId .. '>' .. all[''].slot) or '-'
+      end
+      return table.concat(out, ',')
+    end
+    now = now + 10                                    -- past the two seconds the settings are kept for
+    worn[13], worn[14] = {id = 501, cd = {0, 0, 1}}, {id = 502, cd = {0, 0, 1}}
+    bags = {{601, 0, 0, 1}, {603, 0, 0, 1}, {602, 0, 0, 0}}
+    assert(offered() == '-,-,-,-', 'no preference and nothing on cooldown: nothing is offered')
+    now = now + 10; prefer.trinket1 = ' trinket 603 '   -- any case, spaces around it ignored
+    assert(offered() == '603>13,-,-,-' and macro[1] == '/equipslot 13 Trinket 603', 'a preferred trinket in the bags is offered although nothing is on cooldown: ' .. offered())
+    now = now + 10; worn[14].cd = {now - 10, 120, 1}
+    assert(offered() == '603>14,601>13,-,-' or offered() == '603>14,-,-,-', 'it takes the slot with the cooldown; the ordinary spare gets what is left: ' .. offered())
+    now = now + 10; worn[14].cd = {0, 0, 1}; bags[2] = {603, now - 5, 60, 1}
+    assert(offered() == '-,-,-,-', 'a preferred trinket that is itself on cooldown waits')
+    now = now + 10; bags[2] = {603, 0, 0, 1}; prefer.trinket2 = 'Trinket 602'
+    assert(offered() == '603>13,602>14,-,-', 'two preferred trinkets take the two slots (one with nothing to use counts as ready): ' .. offered())
+    now = now + 10; worn[13] = {id = 603, cd = {0, 0, 1}}; bags[2] = {501, 0, 0, 1}
+    assert(offered() == '602>14,-,-,-', 'a slot that already holds a preferred trinket is left alone: ' .. offered())
+    now = now + 10; worn[14] = {id = 602, cd = {0, 0, 0}}; bags[3] = {502, 0, 0, 1}
+    assert(offered() == '-,-,-,-', 'both preferred trinkets worn and ready: nothing to offer')
+    now = now + 10; worn[13].cd = {now - 10, 120, 1}
+    assert(offered():find('^601>13'), 'and the usual rotation still works on a preferred trinket that is on cooldown: ' .. offered())
+    env.ForeverAuras = nil
+  end
+  -- Bag cooldown icons: the trinkets in the bags that are on cooldown, in bag order, as timed states.
+  do
+    local function cds()
+      local out = {}
+      for i = 1, 4 do
+        local all = {}
+        T.cooldown(all, i)
+        out[i] = all[''] and all[''].show and (all[''].itemId .. '@' .. all[''].expirationTime) or '-'
+      end
+      return table.concat(out, ',')
+    end
+    tick(); bags = {{601, 0, 0, 1}, {700, now - 5, 60, 1}, {603, now - 5, 60, 1}, {602, now - 20, 300, 1}}
+    assert(cds() == '603@' .. (now + 55) .. ',602@' .. (now + 280) .. ',-,-', 'trinkets on cooldown only (not the ring, not the ready one): ' .. cds())
+    local all = {}
+    T.cooldown(all, 1); assert(all[''].progressType == 'timed' and all[''].duration == 60 and all[''].autoHide == true)
+    local hidden = {}
+    env.issecretvalue = function(v) return v == hidden end
+    tick(); bags[3] = {603, hidden, hidden, 1}
+    assert(T.cooldown(all, 1) == false and all[''].show and all[''].itemId == 603, 'secret numbers (combat): the icon is left running')
+    env.issecretvalue = nil
+    for i = 1, 4 do
+      local def, d = built('General - Bag Trinket ' .. i)
+      assert(d.triggers[1].trigger.custom_type == 'stateupdate' and d.subRegions[3].border_color[3] == 0 and not d.load.use_combat, 'a CD icon like the others (black border), loaded in combat too')
+    end
+    bags = {}
+  end
+  -- the auras: four icons in a row of their own, loaded out of combat, each with a click button
+  for i = 1, 4 do
+    local def, d = built('General - Swap Trinket ' .. i)
+    assert(d.load.use_combat == false and d.triggers[1].trigger.events:find('TRAP_TRINKETS', 1, true) and d.triggers.activeTriggerMode == 1)
+    assert(def.actions.init.custom:find('hideInCombat', 1, true), 'its button is hidden in combat')
+    -- they are not worn: smaller than the Combat icons, with the word "swap", in the same black border
+    -- and white text as every other icon
+    assert(d.width == 40 and d.height == 32 and d.subRegions[2].border_color[1] + d.subRegions[2].border_color[2] + d.subRegions[2].border_color[3] == 0 and d.subRegions[3].text_text == 'swap' and d.subRegions[3].text_color[1] == 1 and d.subRegions[3].text_color[3] == 1, 'a spare is smaller and says swap, coloured like the rest')
+  end
+end
+
+-- The Combat backdrop: a dark panel that covers the eight fixed icon places, behind them.
+do
+  local _, bg = built('General - Combat Backdrop')
+  assert(bg.regionType == 'texture' and bg.color[1] == 0 and bg.color[4] > 0 and bg.color[4] < 1 and bg.frameStrata == 2)
+  for _, e in ipairs(repo.scan('auras').entries) do
+    if not e.ref and e.path:find('/combat/', 1, true) and e.data.regionType == 'icon' then
+      local d = e.data
+      assert(math.abs(d.xOffset - bg.xOffset) + d.width / 2 <= bg.width / 2 and math.abs(d.yOffset - bg.yOffset) + d.height / 2 <= bg.height / 2, d.id .. ' is inside the backdrop')
+    end
+  end
+  -- It draws a darker well where each icon sits, so an empty place still reads as a button's place,
+  -- with dividers darker still between them (a line lighter than the wells glows around a dim icon).
+  local def = built('General - Combat Backdrop')
+  local drawn = {}
+  local region = {CreateTexture = function()
+    local t = {}
+    function t:SetTexture() end
+    function t:SetVertexColor(r, g, b, alpha) self.dark, self.alpha = r + g + b == 0, alpha end
+    function t:SetSize(w, h) self.w, self.h = w, h end
+    function t:SetPoint(_, _, _, x, y) self.x, self.y = x, y end
+    drawn[#drawn + 1] = t
+    return t
+  end}
+  local run = setfenv(data.compile(def.actions.init.custom, 'init'), setmetatable({aura_env = {region = region}}, {__index = _G}))
+  run(); run()
+  assert(#drawn == 16 and #region.trapWells == 8 and #region.trapLines == 8, 'eight wells and eight dividers, made once however often the code runs: ' .. #drawn)
+  local at = {}
+  for _, well in ipairs(region.trapWells) do
+    at[(well.x + well.w / 2) .. ',' .. (well.y - well.h / 2)] = true   -- placed by its top-left corner
+    assert(well.dark and well.alpha > 0 and well.alpha < 0.6, 'a well is a darker shade of the panel, not a solid block')
+  end
+  for _, line in ipairs(region.trapLines) do
+    assert(line.dark and line.alpha > region.trapWells[1].alpha and math.min(line.w, line.h) == 1, 'a divider is one pixel and darker than the wells')
+  end
+  for _, e in ipairs(repo.scan('auras').entries) do
+    if not e.ref and e.path:find('/combat/', 1, true) and e.data.regionType == 'icon' then
+      local d = e.data
+      assert(at[(d.xOffset - bg.xOffset) .. ',' .. (d.yOffset - bg.yOffset)], d.id .. ' sits on a well')
+      assert(region.trapWells[1].w == d.width and region.trapWells[1].h == d.height, 'a well is the size of its icon')
+    end
+  end
+end
+
+-- Elixirs, scrolls and flasks: six reminders that each stock one elixir or scroll line, four Elixir and
+-- four Scroll buff icons that offer whatever you carry, and a reminder and an icon for the flask.
+do
+  local CL = load('consumable-lines')
+  local where, seen = {}, {}
+  for _, kind in ipairs(CL.kinds) do
+    local labels = CL.labels(kind)
+    assert(labels[1] == 'None' and #labels > 1 and CL.line(kind, 1) == nil and CL.line(kind, nil) == nil and CL.line(kind, 2).label == labels[2])
+    for i, label in ipairs(labels) do where[label] = i end
+  end
+  for _, line in ipairs(CL.lines) do
+    assert(#line.tiers > 0 and not seen[line.label] and where[line.label] and CL.line(line.kind, where[line.label]) == line, line.label); seen[line.label] = true
+    assert(line.label:find(line.kind == 'scroll' and '^Scroll' or line.kind == 'flask' and '^Flask' or '^Elixir'), line.label)
+    for _, tier in ipairs(line.tiers) do
+      assert(tier.level >= 1 and tier.level <= 60 and #tier.ids > 0 and #tier.spells > 0, line.label)
+      assert(type(tier.bonus) == 'string' and tier.minutes > 0 and (line.kind == 'flask' or tier.bonus:find('^%+%d')), line.label .. ': every elixir and scroll says what it gives and for how long')
+      for _, id in ipairs(tier.ids) do assert(not seen[id], 'item ' .. id .. ' is in two lines'); seen[id] = true end
+    end
+  end
+  local spell, intellect, flask = where['Elixir: spell power (Arcane)'], where['Elixir: intellect (not with Scroll of Intellect or Arcane Intellect)'], where['Flask of Supreme Power (spell damage)']
+  assert(spell == 2 and flask == 2 and where['Scroll of Intellect (not with intellect elixirs or Arcane Intellect)'] == 2, 'the first line of each kind keeps its place: a saved choice is a position')
+  -- the reminders: one pool of six for elixirs and scrolls alike, each with a section of its own and a
+  -- dropdown of every elixir and scroll line; the flask has its own pair
+  local pool = {}
+  local either = CL.labels('either')
+  for i, label in ipairs(either) do pool[label] = i end
+  assert(either[1] == 'None' and pool['Elixir: spell power (Arcane)'] == 2 and pool['Scroll of Intellect (not with intellect elixirs or Arcane Intellect)'] and not pool['Flask of Supreme Power (spell damage)'], 'elixirs and scrolls, no flasks')
+  assert(CL.chosen({line = pool['Scroll of Spirit (not with spirit elixirs)']}).label == 'Scroll of Spirit (not with spirit elixirs)' and CL.chosen({flask = flask}).label:find('^Flask') and CL.chosen({line = 1}) == nil)
+  local defaults = {'Elixir: spell power (Arcane)', 'Elixir: mana regeneration (Mageblood)', 'Elixir: health (Fortitude)', 'Elixir: armor (Defense; not with Scroll of Protection)', 'Scroll of Spirit (not with spirit elixirs)', 'Scroll of Stamina'}
+  for n, label in ipairs(defaults) do
+    local _, d = built('General - Elixirs and Scrolls ' .. n)
+    local option
+    for _, leaf in ipairs(leaves(d.authorOptions)) do if leaf.option.key == 'line' then option = leaf end end
+    assert(option and option.group == 'stock' .. n and option.option.default == pool[label] and table.concat(option.option.values, '|') == table.concat(either, '|'), 'reminder ' .. n .. ' stocks ' .. label)
+    assert(flat(d.config).line == pool[label])
+    -- how far below the best each stocks by default: the cheap ones stock the best, the arcane elixirs two lower
+    assert(flat(d.config).tier == ({3, 2, 1, 2, 1, 1})[n], 'reminder ' .. n .. ' tier default')
+  end
+  for i, id in ipairs({'General - Flasks', 'General - Flask'}) do
+    local _, d = built(id)
+    local option
+    for _, leaf in ipairs(leaves(d.authorOptions)) do if leaf.option.key == 'flask' then option = leaf end end
+    assert(option and option.group == 'flask' and option.option.default == flask and table.concat(option.option.values, '|') == table.concat(CL.labels('flask'), '|'), id)
+  end
+  -- the Elixir and Scroll icons offer whatever you carry, and have no options
+  for n = 1, 4 do
+    for _, id in ipairs({'General - Elixir ' .. n, 'General - Scroll ' .. n}) do
+      local _, bd = built(id)
+      assert(#bd.authorOptions == 0 and next(bd.config) == nil, id .. ' has no options')
+    end
+  end
+  spell, intellect = pool['Elixir: spell power (Arcane)'], pool['Elixir: intellect (not with Scroll of Intellect or Arcane Intellect)']
+  -- the reminder
+  local st, g, run, states = shows('General - Elixirs and Scrolls 1', function(config) level = 30; config.general.tiers.tier = 1 end)   -- stocking the best tier
+  assert(st == nil, 'out of town nothing warns by default (warn at -1)')
+  g.IsResting = function() return true end
+  run(states)
+  assert(states[''].show and states[''].stacks == 0 and states[''].itemId == 250342, 'in town: stock the best elixir of the line for your level (Lesser Arcane at 30)')
+  assert(states[''].note:find('\n> item (level 25)', 1, true) and states[''].note:find('(level 37): +20 spell damage, 30 min|r', 1, true), states[''].note)
+  counts[217398] = 4
+  run(states); assert(not states[''].show, 'the other Lesser Arcane Elixir counts too')
+  counts = {}; level = 47
+  run(states); assert(states[''].show and states[''].itemId == 13454, 'Greater Arcane at 47')
+  g.aura_env.config.general.stock1.line = 1
+  run(states); assert(not states[''].show, 'None: the reminder is off')
+  -- "Tier to stock": one tier lower by default, and anything better that you carry still counts
+  do
+    local _, d = built('General - Elixirs and Scrolls 1')
+    local tierOption
+    for _, leaf in ipairs(leaves(d.authorOptions)) do if leaf.option.key == 'tier' then tierOption = leaf.option end end
+    assert(tierOption.default == 3 and table.concat(tierOption.values, '|') == table.concat(load('tiers').stockLabels, '|') and flat(d.config).tier == 3)
+    local function stocked(choice, lvl, carried)
+      counts, level = carried or {}, lvl
+      g.aura_env.config.general.stock1.line, g.aura_env.config.general.tiers.tier = spell, choice
+      run(states)
+      return states[''] and states[''].show and states[''].itemId or '-', states[''] and states[''].stacks
+    end
+    assert(stocked(1, 47) == 13454, 'best: Greater Arcane at 47')
+    assert(stocked(2, 47) == 9155, 'one lower: Arcane Elixir')
+    assert(states[''].note:find('\n> item (level 37): +20 spell damage, 30 min\t9155', 1, true) and states[''].note:find('\n+ item (level 47): +35 spell damage, 60 min', 1, true) and states[''].note:find('\n   item (level 1): +5 spell damage, 30 min', 1, true),
+      'the note marks the tier stocked, the better one that also counts, and lists the rest: ' .. states[''].note)
+    assert(stocked(3, 47) == 250342, 'two lower: Lesser Arcane')
+    assert(stocked(4, 47) == 247754 and stocked(5, 47) == 247754, 'three lower, and lowest: Minor Arcane')
+    assert(stocked(2, 10) == 247754 and stocked(4, 30) == 247754, 'never below the first tier')
+    assert(stocked(nil, 47) == 9155, 'no setting saved yet: one lower')
+    assert(stocked(2, 47, {[13454] = 4}) == '-', 'a better tier that you carry counts toward the stock')
+    assert(stocked(2, 47, {[9155] = 4}) == '-' and stocked(2, 47, {[9155] = 2, [13454] = 2}) == '-', 'so does the stocked tier, alone or mixed')
+    local item, have = stocked(2, 47, {[247754] = 4})
+    assert(item == 9155 and have == 0, 'a tier two below the stocked one does not (grace aside)')
+    g.aura_env.config.general.tiers.tier = 1; counts = {}
+  end
+  -- intellect: the strongest you can use, although a weaker one needs a higher level
+  g.aura_env.config.general.stock1.line = intellect; level = 50
+  run(states); assert(states[''].itemId == 9179, 'Greater Intellect (25, level 37) over Elixir of Intellect (10, level 45)')
+  -- the buff icons: Elixir 1 to 3 show the first, second and third elixir you carry and can use whose
+  -- bonus is not on you, in the order of the lines, whatever the reminders are set to stock
+  local buffs, used = {}, {}
+  local icons = {}
+  for n = 1, 3 do
+    local bdef, bd = built('General - Elixir ' .. n)
+    local bg = worldGame({})
+    bg.C_UnitAuras = {GetPlayerAuraBySpellID = function(id) return buffs[id] end}
+    bg.GetTime = function() return clock end
+    bg.aura_env.button = {SetAttribute = function(_, k, v) if k == 'item' then used[n] = v end end}
+    icons[n] = trigger(bdef, bg)
+    assert(bd.load.use_combat == false and bd.triggers[2].trigger.use_resting == false and bdef.actions.init.custom:find('hideInCombat', 1, true), 'out of combat, out of town, with a click button')
+  end
+  local function row()
+    clock = (clock or 0) + 1                            -- the offers are worked out once per moment
+    local out = {}
+    for n = 1, 3 do
+      local b = {}
+      icons[n](b)
+      out[n] = b[''] and b[''].show and b[''].itemId or '-'
+    end
+    return table.concat(out, ',')
+  end
+  counts, level = {}, 47
+  assert(row() == '-,-,-' and used[1] == nil, 'nothing carried: nothing to offer')
+  counts[9155] = 3
+  assert(row() == '9155,-,-' and used[1] == 'item:9155', 'an elixir you carry is offered: ' .. row())
+  counts[13454] = 1
+  assert(row() == '13454,-,-', 'the best of a line that you carry')
+  counts[250339], counts[1711] = 2, 5                   -- a Minor Mageblood too, and a scroll (another kind)
+  assert(row() == '13454,250339,-' and used[2] == 'item:250339', 'one icon per line you carry something of, scrolls not among the elixirs: ' .. row())
+  buffs[1245244] = {}                                   -- a weaker arcane elixir is still on you
+  assert(row() == '250339,-,-' and used[2] == nil, 'a line whose bonus is up drops out, and the others move up')
+  buffs = {[17628] = {}}                                -- a flask is another line
+  assert(row() == '13454,250339,-', 'another line does not count')
+  counts = {[9179] = 1}; buffs = {[10157] = {}}         -- an intellect elixir under Arcane Intellect
+  assert(row() == '-,-,-', 'not offered under Arcane Intellect')
+  buffs = {}
+  assert(row() == '9179,-,-')
+  -- conflicts: nothing is offered whose bonus is already there from the other kind or from a class buff,
+  -- and of an elixir and a scroll of one family that you both carry, only the elixir is offered
+  do
+    local sdef = built('General - Scroll 1')
+    local sg = worldGame({})
+    sg.C_UnitAuras = {GetPlayerAuraBySpellID = function(id) return buffs[id] end}
+    sg.GetTime = function() return clock end
+    sg.aura_env.button = {SetAttribute = function() end}
+    local srun = trigger(sdef, sg)
+    local function scroll() clock = clock + 1; local b = {}; srun(b); return b[''] and b[''].show and b[''].itemId or '-' end
+    counts, buffs, level = {[1711] = 2}, {}, 30          -- Scroll of Stamina II
+    assert(scroll() == 1711, 'a looted scroll is offered')
+    buffs = {[8100] = {}}; assert(scroll() == '-', 'not when its own buff is up')
+    buffs = {[1244] = {}}; assert(scroll() == '-', 'not under Power Word: Fortitude')
+    buffs = {[2378] = {}}; assert(scroll() == 1711, 'the health elixir is a different bonus')
+    -- a camp's benefits are one buff whose tooltip says what it gave
+    local campText = {'Camp Benefits', 'Gained the following camp benefits:', 'Sharpening Wheel: Strength increased by 20.'}
+    local shownFor
+    sg.TrapAurasScanTip = {SetOwner = function() end, ClearLines = function() end, NumLines = function() return #campText end,
+      SetUnitBuffByAuraInstanceID = function(_, unit, instance) shownFor = unit .. instance end}
+    for i = 1, 4 do sg['TrapAurasScanTipTextLeft' .. i] = {GetText = function() return campText[i] end} end
+    buffs = {[1229741] = {auraInstanceID = 7}}
+    assert(scroll() == 1711 and shownFor == 'player7', 'a camp without stamina: the scroll is still offered')
+    campText[4] = 'First Aid Kit: Stamina increased by 34.'
+    assert(scroll() == '-', 'not while the camp gives more stamina (First Aid Kit, 34 against the scroll\'s 8)')
+    campText[4] = 'First Aid Kit: Stamina increased by 6.'
+    assert(scroll() == 1711, 'a weaker camp: the scroll would replace it, so it is offered')
+    campText[4] = 'First Aid Kit: Stamina increased by 8.'
+    assert(scroll() == '-', 'the same amount: nothing to gain')
+    buffs = {[1229741] = {}}; assert(scroll() == 1711, 'a buff whose tooltip cannot be read hides nothing')
+    counts, buffs = {[1712] = 1}, {[1250974] = {}}        -- Scroll of Spirit II, with the Minor Spirit elixir on you
+    assert(scroll() == '-', 'not when the elixir of the same stat is up')
+    buffs = {[14752] = {}}; assert(scroll() == '-', 'not under Divine Spirit')
+    buffs = {}; assert(scroll() == 1712)
+    counts[250345] = 1                                    -- and an Elixir of Lesser Spirit in the bags
+    assert(scroll() == '-' and row():find('250345', 1, true), 'carrying both: the elixir is offered, the scroll is not')
+  end
+  counts, buffs = {}, {}
+  -- the elixir and the scroll of one stat replace each other: either one is "the bonus is up"
+  do
+    local spiritE, spiritS, stamina, health = CL.line('elixir', where['Elixir: spirit (not with Scroll of Spirit)']), CL.line('scroll', where['Scroll of Spirit (not with spirit elixirs)']), CL.line('scroll', where['Scroll of Stamina']), CL.line('elixir', where['Elixir: health (Fortitude)'])
+    local up = {}
+    local env2 = setmetatable({C_UnitAuras = {GetPlayerAuraBySpellID = function(id) return up[id] end}}, {__index = _G})
+    local C2 = load('consumable-lines', env2)
+    local function line(kind, label) return C2.line(kind, where[label]) end
+    up[8112] = {}                                       -- Scroll of Spirit's buff
+    assert(C2.bonusUp(line('scroll', 'Scroll of Spirit (not with spirit elixirs)')) and C2.bonusUp(line('elixir', 'Elixir: spirit (not with Scroll of Spirit)')), 'a spirit scroll counts for the spirit elixir')
+    assert(not C2.bonusUp(line('elixir', 'Elixir: mana regeneration (Mageblood)')), 'mana regeneration is another bonus')
+    up = {[8099] = {}}                                  -- Scroll of Stamina's buff
+    assert(C2.bonusUp(line('scroll', 'Scroll of Stamina')) and not C2.bonusUp(line('elixir', 'Elixir: health (Fortitude)')), 'stamina and health are different bonuses')
+    up = {[673] = {}}                                   -- Elixir of Minor Defense
+    assert(C2.bonusUp(line('scroll', 'Scroll of Protection (armor; not with Defense elixirs)')), 'an armor elixir counts for the armor scroll')
+  end
+  -- the Flask icon still follows its own choice: nothing is offered for a flask you did not pick
+  do
+    local fdef, fd = built('General - Flask')
+    local fg = worldGame(data.copy(fd.config))
+    local fused
+    fg.C_UnitAuras = {GetPlayerAuraBySpellID = function() return nil end}
+    fg.aura_env.button = {SetAttribute = function(_, k, v) if k == 'item' then fused = v end end}
+    local frun = trigger(fdef, fg)
+    counts, level = {[13510] = 1}, 60                   -- Flask of the Titans carried, Supreme Power chosen
+    local f = {}
+    frun(f); assert(f[''] == nil and fused == nil, 'a flask that was not chosen is not offered')
+    counts[13512] = 1
+    frun(f); assert(f[''].show and f[''].itemId == 13512 and fused == 'item:13512')
+    fg.aura_env.config.general.flask.flask = 1
+    frun(f); assert(not f[''].show, 'None: off')
+    counts = {}
+  end
+  -- a flask needs level 50; a scroll pair is off until a scroll is chosen
+  do
+    local fst, fg, frun, fstates = shows('General - Flasks', function() level = 49 end)
+    fg.IsResting = function() return true end
+    frun(fstates); assert(not (fstates[''] and fstates[''].show), 'a flask needs level 50')
+    level = 50; frun(fstates); assert(fstates[''].show and fstates[''].itemId == 13512)
+    local sst, sg, srun, sstates = shows('General - Elixirs and Scrolls 5', function() level = 30 end)
+    sg.IsResting = function() return true end
+    sg.aura_env.config.general.stock5.line = 1
+    srun(sstates); assert(not (sstates[''] and sstates[''].show), 'nothing chosen: off')
+    sg.aura_env.config.general.stock5.line = pool['Scroll of Stamina']
+    srun(sstates); assert(sstates[''].show and sstates[''].itemId == 1711, 'the scroll reminders stock the best by default: Scroll of Stamina II at level 30')
+    sg.aura_env.config.general.tiers.tier = 2
+    srun(sstates); assert(sstates[''].itemId == 1180, 'Scroll of Stamina (I) when stocking one tier lower')
+  end
+end
+
+-- Buff Food below the level of its stat's first food: nothing to remind about (not a bare "0").
+assert(not shows('General - Buff Food', function() level = 3 end), 'no buff food opens before level 5')
+
+-- Mana reminders load only for the classes that have mana (the one class condition on General auras).
+for _, id in ipairs({'General - Mana Pots', 'General - Use Mana Potion'}) do
+  local _, d = built(id)
+  local classes = {}
+  for class, on in pairs(d.load.class.multi) do if on then classes[#classes + 1] = class end end
+  table.sort(classes)
+  assert(d.load.use_class == false and table.concat(classes, ',') == 'DRUID,HUNTER,MAGE,PALADIN,PRIEST,SHAMAN,WARLOCK', id .. ': ' .. table.concat(classes, ','))
+end
+-- What an aura remembers for its player never reaches the source.
+do
+  local cleaned = repo.clean({id = 'x', information = {saved = 'abc', other = 1}})
+  assert(cleaned.information.saved == nil and cleaned.information.other == 1)
+end
+
+-- The Combat backdrop is one flat colour: a tiny white texture stretched with plain clamping (clamping
+-- "to black" fades it toward the edges, which read as a gradient in the client).
+do
+  local _, bg = built('General - Combat Backdrop')
+  assert(bg.textureWrapMode == 'CLAMP' and bg.texture == 'Interface\\Buttons\\WHITE8X8')
+end
+
+-- The Swap Trinket row sits just below the Combat backdrop. The Daddy Chill icon sits in that same
+-- strip while there is no row, and moves down by the row and one gap while there is, so the three
+-- never touch and the gaps are equal (the switch and the row once overlapped).
+do
+  local _, bg = built('General - Combat Backdrop')
+  local _, chill = built('General - Daddy Chill')
+  local _, swap = built('General - Swap Trinket 1')
+  local row
+  for _, e in ipairs(repo.scan('auras').entries) do if e.data.id == 'Trinkets' then row = e.data end end
+  local bottom = bg.yOffset - bg.height / 2
+  assert(chill.yOffset + chill.height / 2 <= bottom - 4, 'the switch is clear of the backdrop')
+  assert(row.selfPoint == 'BOTTOM' and row.yOffset + swap.height <= bottom - 4, 'so is the trinket row')
+  local gap = bottom - (row.yOffset + swap.height)
+  assert(chill.xOffset == row.xOffset and bottom - (chill.yOffset + chill.height / 2) == gap, 'with no trinket row the switch is as far below the backdrop as the row would be')
+  local def = built('General - Daddy Chill')
+  local icons, shifted, tick = {}, nil, nil
+  local region = {SetYOffsetRelative = function(_, y) shifted = y end, EnableMouse = function() end, SetScript = function() end}
+  local env = setmetatable({aura_env = {region = region}, TrapAurasIcons = icons, WeakAuras = {ScanEvents = function() end}, GetTime = function() return 100 end,
+    CreateFrame = function() return setmetatable({SetScript = function(_, name, fn) if name == 'OnUpdate' then tick = fn end end}, {__index = function() return function() end end}) end,
+  }, {__index = _G})
+  setfenv(data.compile(def.actions.init.custom, 'init'), env)()
+  tick(nil, 0.3); assert(shifted == 0, 'no spare trinket icons at all: it stays up')
+  local spare = {visible = false}
+  function spare:IsVisible() return self.visible end
+  icons['General - Swap Trinket 2'] = spare
+  tick(nil, 0.3); assert(shifted == 0, 'a hidden spare does not move it')
+  spare.visible = true; tick(nil, 0.3)
+  assert(shifted == -(swap.height + gap), 'a spare showing: down by the row and one gap, so it is as far below the row as the row is below the backdrop')
+  env.TrapAurasChillUntil = 1e12; env.aura_env.place()
+  assert(shifted == 0, 'a chill starting: up at once, since the row is about to hide with everything else')
+  env.TrapAurasChillUntil = nil; tick(nil, 0.3); assert(shifted == -(swap.height + gap))
+  spare.visible = false; tick(nil, 0.3); assert(shifted == 0, 'and back up when the row goes')
+end
+
+-- Every icon aura whose first trigger cannot name an icon by itself has a stand-in, so the list in /fa
+-- shows a picture and not a question mark.
+for _, e in ipairs(repo.scan('auras').entries) do
+  if not e.ref and e.data.regionType == 'icon' then
+    local first = e.data.triggers[1].trigger
+    local names = first.type == 'item' or first.type == 'spell' or first.type == 'aura2'
+    assert(names or (e.data.displayIcon ~= nil and e.data.displayIcon ~= ''), e.data.id .. ': no icon for the /fa list (set displayIcon)')
+  end
+end
+
+-- Campfire Kits: "Tier to stock", one tier lower by default; with only the first kit in reach that one
+-- is asked for (never nothing).
+do
+  local def, d = built('General - Campfire Kits')
+  assert(flat(d.config).tier == 2)
+  local g = skillGame(data.copy(d.config))
+  local run = trigger(def, g)
+  local function kit(cooking, choice, carried)
+    counts = carried or {}
+    skillList = {{'Cooking', false, cooking}}
+    g.aura_env.config.general.tiers.tier = choice
+    local states = {}
+    run(states)
+    return states[''] and states[''].show and states[''].itemId or '-', states[''] and states[''].note
+  end
+  assert(kit(250, 2) == 279961, 'cooking 250: Expert is the best, Journeyman is stocked')
+  assert(kit(250, 1) == 279974 and kit(250, 5) == 279981, 'best, and lowest')
+  assert(kit(153, 2) == 279981, 'cooking 153: Journeyman is the best, Basic is stocked')
+  assert(kit(50, 2) == 279981 and kit(50, 4) == 279981, 'only Basic in reach: Basic is still asked for')
+  local item, note = kit(250, 2)
+  assert(note:find('\n> Journeyman Campfire Kit (skill 90)', 1, true) and note:find('\n+ Expert Campfire Kit (skill 220)', 1, true), note)
+  assert(kit(250, 2, {[279974] = 20}) == '-', 'a better kit that you carry counts')
+  counts, skillList = {}, {}
+end
+
+-- No aura of the pack takes a key from the player: buttons are clicked, never bound.
+for _, e in ipairs(repo.scan('auras').entries) do
+  local f = io.open(e.dir .. '/code/action-init.lua', 'rb')
+  if f then
+    local text = f:read('*a'); f:close()
+    assert(not text:find('binding%s*=') and not text:find('SetOverrideBinding', 1, true), e.data.id .. ' binds a key')
+  end
+end
+
+-- Tooltips on the buff icons: the Pet icon shows the familiar scroll a click would use, and the Oil icon
+-- tells the tooltip how many charges the oil has (for the price of one use).
+do
+  local pet = built('General - Pet')
+  assert(pet.actions.init.custom:find('tooltipItem', 1, true) and pet.actions.init.custom:find('env.petItem', 1, true))
+  local O = load('oil-tiers')
+  assert(O.charges(20750) == 5 and O.charges(20748) == 5 and O.charges(23123) == 1, 'five charges, except the single-use Blessed Wizard Oil')
+  assert(built('General - Oil').triggers[1].trigger.custom:find('charges = oils.charges(id)', 1, true))
+end
+
+-- Shopping list: the reminders publish what they are short of, and the panel beside the auction window
+-- lists it, priced, with a click that searches.
+do
+  -- stock.update publishes an entry while the reminder shows and is short, and takes it back otherwise
+  local S = load('stock', setmetatable({C_Item = {}}, {__index = _G}))
+  local a, b = {}, {}
+  _G.TrapAurasShort = nil
+  S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 3, true, 'Pot', 1, {itemId = 929})
+  S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 0, true, 'Oil', 1, {itemId = 20750})
+  assert(_G.TrapAurasShort[a].id == 929 and _G.TrapAurasShort[a].need == 7 and _G.TrapAurasShort[b].need == 10)
+  assert(_G.TrapAurasShort[a].least == 5 and _G.TrapAurasShort[b].least == 8, 'in town the reminder goes away at the town stock of 8')
+  S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 9, true, 'Pot', 1, {itemId = 929})
+  assert(_G.TrapAurasShort[a] == nil, 'stocked up: off the list')
+  S.hide(b); assert(_G.TrapAurasShort[b] == nil, 'a hidden reminder is off the list')
+  do   -- a reminder that counts charges is short of whole items on the lists: 8 charges of a 5-charge oil is 2 oils
+    local o = {}
+    S.update(o, {critical = 4, town = 8, max = 10, grace = 6}, 2, true, 'Wizard Oil', 1, {itemId = 20750, stack = 5})
+    assert(o[''].need == 8 and _G.TrapAurasShort[o].need == 2 and _G.TrapAurasShort[o].least == 2, 'short of 8 charges (6 to clear): 2 oils either way')
+    S.update(o, {critical = 4, town = 8, max = 10, grace = 6}, 6, true, 'Wizard Oil', 1, {itemId = 20750, stack = 5})
+    assert(_G.TrapAurasShort[o].need == 1 and _G.TrapAurasShort[o].least == 1, 'short of 4 charges (2 to clear): 1 oil')
+    S.hide(o)
+  end
+  do   -- what you make yourself is never on the list
+    local c = {}
+    S.update(c, {critical = 4, town = 8, max = 10, grace = 6}, 0, true, 'Conjured Water', 1, {itemId = 8077, made = true})
+    assert(c[''].show and _G.TrapAurasShort[c] == nil, 'conjured: reminded about, not shopped for')
+    for _, id in ipairs({'Mage - Conjured Food', 'Mage - Conjured Water'}) do
+      assert(built(id).triggers[1].trigger.custom:find('made = true', 1, true), id .. ' is marked as made')
+    end
+  end
+  S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 3, false, 'Pot', 1, {itemId = 929})
+  assert(_G.TrapAurasShort[a].least == 2, 'out of town it goes away once past the warning level of 4')
+  S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 3, true, 'Pot', 1, {itemId = 929})
+  S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 6, true, 'Oil', 1, {itemId = 20750})
+  -- the panel
+  local def, d = built('General - Shopping List')
+  assert(d.alpha == 0 and def.actions.init.do_custom, 'the aura itself shows nothing')
+  local function widget()
+    local w = {shown = true, scripts = {}, events = {}}
+    local function quiet() end
+    setmetatable(w, {__index = function(_, k) if type(k) == 'string' and k:match('^%u') then return quiet end end})   -- methods only
+    function w:Show() self.shown = true end
+    function w:Hide() self.shown = false end
+    function w:IsShown() return self.shown end
+    function w:SetText(text) self.text = text end
+    function w:SetTextColor(r, g, b) self.red = g < 0.5 end
+    function w:SetHeight(h) self.height = h end
+    function w:SetPoint(...) self.point = {...} end
+    function w:SetScript(name, fn) self.scripts[name] = fn end
+    function w:RegisterEvent(event) self.events[event] = true end
+    function w:CreateTexture() return widget() end
+    function w:CreateFontString() return widget() end
+    return w
+  end
+  shopClock = 100
+  local frames, later, searched = {}, {}, nil
+  local window = widget(); window.shown = false
+  local env = setmetatable({
+    UIParent = {}, AuctionFrame = window,
+    CreateFrame = function(kind, name) local f = widget(); f.kind = kind; frames[#frames + 1] = f; if name then _G[name] = f end; return f end,
+    C_Timer = {After = function(_, fn) later[#later + 1] = fn end},
+    C_Item = {GetItemNameByID = function(id) return id == 929 and 'Healing Potion' or 'Wizard Oil' end, GetItemIconByID = function(id) return id end},
+    GetItemInfo = function(id) return id == 929 and 'Healing Potion' or 'Wizard Oil', 'link:' .. id end,
+    GetMoney = function() return 43839 end,
+    GetTime = function() return shopClock end,
+    Auctionator = {API = {v1 = {GetAuctionPriceByItemID = function(_, id) return id == 929 and 100 or nil end,
+      MultiSearchExact = function(_, terms) searched = terms[1] end,
+      MultiSearchAdvanced = function(_, terms)
+        local parts = {}
+        for _, term in ipairs(terms) do parts[#parts + 1] = term.searchString .. ' x' .. term.quantity .. (term.isExact and ' exact' or '') end
+        searched = table.concat(parts, ', ')
+      end}}},
+    GameTooltip = widget(), aura_env = {id = 'General - Shopping List'},
+  }, {__index = _G})
+  env._G = env
+  _G.TrapAurasShoppingList = nil
+  setfenv(data.compile(def.actions.init.custom, 'init'), env)()
+  local panel = _G.TrapAurasShoppingList
+  assert(panel and panel.events.AUCTION_HOUSE_SHOW and panel.events.AUCTION_HOUSE_CLOSED and not panel.shown, 'nothing while the auction window is closed')
+  window.shown = true
+  panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
+  assert(panel.shown and #panel.rows == 2, 'two things short: two lines')
+  local potion, oil = panel.rows[1], panel.rows[2]
+  assert(potion.item == 929 and potion.text.text == 'Healing Potion' and oil.item == 20750 and oil.text.text == 'Wizard Oil')
+  assert(potion.least.count == 5 and potion.least.qty.text == '5x' and potion.least.text.text:find('^5|T') and potion.full.qty.text == '7x' and potion.full.text.text:find('^7|T'),
+    'two amounts, each a count and a cost in columns of their own: the least that clears the reminder, and a full stock: ' .. tostring(potion.least.text.text))
+  assert(oil.least.qty.text == '2x' and oil.least.text.text == '' and oil.full.qty.text == '4x', 'no price known: just the counts')
+  assert(not potion.full.text.red and not panel.sumFull.text.red, 'affordable sums are white')
+  assert(panel.sumLeast.text.text:find('^5|T') and panel.sumFull.text.text:find('^7|T') and panel.gold.text:find('^4|T'), 'the two totals, and the gold you have (4g 38s 39c)')
+  assert(panel.point[2] == window and panel.point[3] == 'TOPRIGHT', 'docked to the right of the auction window')
+  potion.full.scripts.OnClick(potion.full); assert(searched == 'Healing Potion x7 exact', 'the full amount: ' .. tostring(searched))
+  potion.least.scripts.OnClick(potion.least); assert(searched == 'Healing Potion x7 exact', 'a second click within two seconds starts no second search')
+  shopClock = shopClock + 3
+  potion.least.scripts.OnClick(potion.least); assert(searched == 'Healing Potion x5 exact', 'the least amount: ' .. tostring(searched))
+  -- a click on the name is the smaller amount; a click on a total searches for everything in that column
+  shopClock = shopClock + 3; searched = nil
+  potion.scripts.OnClick(potion); assert(searched == 'Healing Potion x5 exact', 'the name: the least amount')
+  shopClock = shopClock + 3
+  panel.sumFull.scripts.OnClick(panel.sumFull); assert(searched == 'Healing Potion x7 exact, Wizard Oil x4 exact', 'the full-stock total: every item, full amounts: ' .. tostring(searched))
+  shopClock = shopClock + 3
+  panel.sumLeast.scripts.OnClick(panel.sumLeast); assert(searched == 'Healing Potion x5 exact, Wizard Oil x2 exact', 'the to-clear total: every item, least amounts')
+  -- a sum that is more than the gold you have is red, totals included
+  env.GetMoney = function() return 600 end
+  panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
+  assert(not potion.least.text.red and potion.full.text.red and not panel.sumLeast.text.red and panel.sumFull.text.red, '5s is affordable with 6s, 7s is not')
+  env.GetMoney = function() return 43839 end
+  S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 10, true, 'Oil', 1, {itemId = 20750})
+  panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
+  assert(panel.rows[2].shown == false and panel.rows[1].shown, 'bought: that line goes')
+  window.shown = false
+  panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end
+  assert(not panel.shown, 'the auction window closed: the list goes')
+  -- at a vendor: only what it sells, at its price, and a click buys
+  do
+    later = {}
+    local rune, water = setmetatable({}, {__mode = 'k'}), {}
+    S.update(rune, {critical = 4, town = 8, max = 30, grace = 6}, 3, true, 'Rune', 1, {itemId = 17031})
+    S.update(water, {critical = 4, town = 8, max = 20, grace = 6}, 3, true, 'Water', 1, {itemId = 159})
+    local shop = widget()
+    local bought = {}
+    env.MerchantFrame = shop
+    env.GetMerchantNumItems = function() return 3 end
+    env.GetMerchantItemID = function(i) return ({17031, 159, 4540})[i] end
+    env.GetMerchantItemInfo = function(i) return 'x', 1, ({1000, 125, 25})[i], ({1, 5, 1})[i], -1 end
+    env.GetMerchantItemMaxStack = function(i) return ({20, 1, 20})[i] end
+    env.BuyMerchantItem = function(i, n) bought[#bought + 1] = i .. 'x' .. n end
+    panel.scripts.OnEvent(nil, 'MERCHANT_SHOW'); for _, fn in ipairs(later) do fn() end; later = {}
+    assert(panel.events.MERCHANT_SHOW and panel.events.MERCHANT_CLOSED)
+    local shownRows = {}
+    for _, r in ipairs(panel.rows) do if r.shown then shownRows[#shownRows + 1] = r end end
+    assert(panel.shown and #shownRows == 2 and panel.point[2] == shop, 'beside the vendor window: the rune and the water it sells, not the potion it does not: ' .. #shownRows)
+    local byItem = {}
+    for _, r in ipairs(shownRows) do byItem[r.item] = r end
+    assert(byItem[17031].full.count == 27 and byItem[17031].least.count == 5 and byItem[17031].full.text.text:find('^2|T'), 'the vendor price: 27 runes at 10s are 2g 70s: ' .. tostring(byItem[17031].full.text.text))
+    shopClock = shopClock + 3
+    byItem[17031].full.scripts.OnClick(byItem[17031].full)
+    assert(table.concat(bought, ' ') == '1x20 1x7', 'a click buys the amount, a stack at a time: ' .. table.concat(bought, ' '))
+    bought = {}; shopClock = shopClock + 1
+    byItem[17031].full.scripts.OnClick(byItem[17031].full); assert(#bought == 0, 'a second click straight after buys nothing')
+    shopClock = shopClock + 3
+    byItem[159].least.scripts.OnClick(byItem[159].least)
+    assert(table.concat(bought, ' ') == '2x1', 'sold five at a time: 5 waters are one purchase: ' .. table.concat(bought, ' '))
+    bought = {}; shopClock = shopClock + 3
+    panel.sumLeast.scripts.OnClick(panel.sumLeast)
+    table.sort(bought); assert(table.concat(bought, ' ') == '1x5 2x1', 'a total buys the column')
+    shop.shown = false
+    panel.scripts.OnEvent(nil, 'MERCHANT_CLOSED'); for _, fn in ipairs(later) do fn() end
+    assert(not panel.shown)
+    env.MerchantFrame = nil
+  end
+  _G.TrapAurasShort, _G.TrapAurasShoppingList = nil, nil
+end
+
+-- Nothing in Combat loads while you are on a flight path (ForeverAuras' "On Taxi" load condition, which
+-- is `vehicle`): the icons and their backdrop are of no use in the air.
+for _, e in ipairs(repo.scan('auras').entries) do
+  if not e.ref and e.path:find('/combat/', 1, true) and e.path:match('aura%.lua$') then
+    assert(e.data.load.use_vehicle == false, e.data.id .. ' loads on a flight path')
+  end
+end
+
+-- Combat is one set: the icons share a size and a zoom (Evocation's art has a wide border, so that one
+-- is zoomed in as its cooldown icon is), and everything in it, the backdrop too, loads
+-- on the same terms (alive, not on a flight path, and also in a boss fight).
+do
+  local zoom, width, height
+  for _, e in ipairs(repo.scan('auras').entries) do
+    if not e.ref and e.path:find('/combat/', 1, true) and e.path:match('aura%.lua$') then
+      local d = e.data
+      assert(d.load.use_alive == true and d.load.use_vehicle == false and d.load.use_encounter == nil, d.id .. ': load conditions differ from the rest of Combat')
+      if d.regionType == 'icon' then
+        local own = d.id == 'Mage - Apply Evocate' and 0.35
+        zoom, width, height = zoom or (not own and d.zoom) or nil, width or d.width, height or d.height
+        assert(d.zoom == (own or zoom or d.zoom) and d.width == width and d.height == height, d.id .. ': size or zoom differs from the other Combat icons')
+      end
+    end
+  end
+end
+
+-- Comprehend Scrolls shows the picture of the scrolls it looks for (its trigger names no icon, so the
+-- stand-in is the icon you see in play); a stand-in icon that an aura already had must not be replaced.
+do
+  local _, d = built('Mage - Comprehend Scrolls')
+  assert(tostring(d.displayIcon) == '237446', 'the comprehension scroll icon: ' .. tostring(d.displayIcon))
+  local _, i = built('Mage - Imbue Scrolls')
+  assert(tostring(i.displayIcon) == '4549168')
+end
+
+-- Mail list: beside the mailbox, what the reminders are short of that is in the mail. It only lists.
+do
+  local def, d = built('General - Mail List')
+  assert(d.alpha == 0 and def.actions.init.do_custom)
+  local code = def.actions.init.custom
+  assert(not code:find('AutoLootMail', 1, true) and not code:find('MailFrame', 1, true) and not code:find('DeleteInboxItem', 1, true), 'nothing is deleted, and the mail window is not touched')
+  local function widget()
+    local w = {shown = true, scripts = {}, events = {}}
+    local function quiet() end
+    setmetatable(w, {__index = function(_, k) if type(k) == 'string' and k:match('^%u') then return quiet end end})
+    function w:Show() self.shown = true end
+    function w:Hide() self.shown = false end
+    function w:IsShown() return self.shown end
+    function w:SetText(text) self.text = text end
+    function w:SetPoint(...) self.point = {...} end
+    function w:SetScript(name, fn) self.scripts[name] = fn end
+    function w:RegisterEvent(event) self.events[event] = true end
+    function w:CreateTexture() return widget() end
+    function w:CreateFontString() return widget() end
+    return w
+  end
+  local later, taken, blocked = {}, {}, false
+  local took, full = {}, false
+  -- three mails: two Healing Potions, a stack that asks for payment, and something nobody is short of
+  local mails = {{cod = 0, {929, 5}, {929, 3}}, {cod = 500, {929, 20}}, {cod = 0, {4306, 20}, {20750, 1}}}
+  local inbox = widget()
+  function inbox:IsVisible() return self.visible end
+  local env = setmetatable({
+    UIParent = {}, InboxFrame = inbox,
+    CreateFrame = function(kind, name) local f = widget(); if name then _G[name] = f end; return f end,
+    C_Timer = {After = function(_, fn) later[#later + 1] = fn end},
+    C_Item = {GetItemNameByID = function(id) return id == 929 and 'Healing Potion' or 'Wizard Oil' end, GetItemIconByID = function(id) return id end},
+    GetInboxNumItems = function() return #mails, #mails end,
+    GetInboxHeaderInfo = function(i) return nil, nil, 'sender', 'subject', mails[i].money or 0, mails[i].cod end,
+    GetInboxInvoiceInfo = function(i) return mails[i].invoice end,
+    TakeInboxMoney = function(i) taken[#taken + 1] = i; if not blocked then mails[i].money = 0 end end,
+    TakeInboxItem = function(i, slot) took[#took + 1] = mails[i][slot][1] .. 'x' .. mails[i][slot][2]; if not full then mails[i][slot] = nil end end,
+    GetInboxItem = function(i, slot) local a = mails[i][slot]; if a then return 'name', a[1], 1, a[2] end end,
+    GameTooltip = widget(), aura_env = {id = 'General - Mail List'},
+  }, {__index = _G})
+  env._G = env
+  local a, b = {}, {}
+  _G.TrapAurasShort = setmetatable({[a] = {id = 929, need = 7, least = 5}, [b] = {id = 20750, need = 4, least = 2}}, {__mode = 'k'})
+  _G.TrapAurasMailList = nil
+  setfenv(data.compile(code, 'init'), env)()
+  local panel = _G.TrapAurasMailList
+  local function fire(event) panel.scripts.OnEvent(panel, event); for _, fn in ipairs(later) do fn() end; later = {} end
+  assert(panel.events.MAIL_SHOW and panel.events.MAIL_CLOSED and panel.events.MAIL_INBOX_UPDATE and not panel.shown, 'nothing until the mailbox opens')
+  inbox.visible = true
+  fire('MAIL_SHOW')
+  assert(panel.shown and #panel.rows == 2 and panel.point[2] == inbox, 'two wanted items are in the mail; beside the inbox')
+  assert(panel.rows[1].text.text == 'Healing Potion' and panel.rows[1].mail.text == '8x' and panel.rows[1].short.text == '7x', 'eight in free mail (the cash-on-delivery stack is not counted), short of seven: ' .. tostring(panel.rows[1].mail.text))
+  assert(panel.rows[2].text.text == 'Wizard Oil' and panel.rows[2].mail.text == '1x' and panel.rows[2].short.text == '4x')
+  -- Taking: a click on a line takes that item's stacks until the shortfall is covered; never the
+  -- cash-on-delivery stack; "take all" does every line.
+  local function settle() for _ = 1, 12 do local run = later; later = {}; for _, fn in ipairs(run) do fn() end end end
+  assert(panel.all.shown, 'two lines: a "take all"')
+  panel.rows[1].scripts.OnClick(panel.rows[1]); settle()
+  assert(table.concat(took, ',') == '929x5,929x3' and mails[2][1][2] == 20, 'short of 7: the stack of 5, then the stack of 3 (whole stacks); the paid mail is untouched: ' .. table.concat(took, ','))
+  assert(not panel.taking, 'done')
+  mails[1][1], mails[1][2], took = {929, 5}, {929, 3}, {}
+  _G.TrapAurasShort[a].need = 4
+  fire('MAIL_INBOX_UPDATE'); panel.rows[1].scripts.OnClick(panel.rows[1]); settle()
+  assert(table.concat(took, ',') == '929x5', 'short of 4: one stack of 5 is enough: ' .. table.concat(took, ','))
+  mails[1][1], took = {929, 5}, {}
+  _G.TrapAurasShort[a].need = 7
+  fire('MAIL_INBOX_UPDATE'); panel.all.scripts.OnClick(panel.all); settle()
+  table.sort(took)
+  assert(table.concat(took, ',') == '20750x1,929x3,929x5', 'take all: both items: ' .. table.concat(took, ','))
+  -- full bags: nothing moves, and it gives up
+  mails[1][1], mails[1][2], mails[3][2], took, full = {929, 5}, {929, 3}, {20750, 1}, {}, true
+  fire('MAIL_INBOX_UPDATE'); panel.rows[1].scripts.OnClick(panel.rows[1]); settle()
+  assert(#took <= 5 and not panel.taking, 'gave up after ' .. #took .. ' tries')
+  full = false
+  _G.TrapAurasShort[b] = nil
+  fire('BAG_UPDATE_DELAYED'); assert(panel.rows[2].shown == false and panel.rows[1].shown, 'no longer short of it: that line goes')
+  -- auction sales: one button collects the gold of every "auction successful" mail, one at a time
+  assert(panel.sales.shown == false, 'no sales in the mail: no button')
+  mails[4] = {cod = 0, invoice = 'seller', money = 12345}
+  mails[5] = {cod = 0, invoice = 'buyer', money = 500}          -- an outbid refund is not a sale
+  mails[6] = {cod = 0, invoice = 'seller', money = 100}
+  mails[7] = {cod = 0, invoice = 'seller_temp_invoice', money = 0}
+  fire('MAIL_INBOX_UPDATE')
+  assert(panel.sales.shown and panel.sales.text.text == 'Collect 2 auction sales: 1g 24s 45c', tostring(panel.sales.text.text))
+  panel.sales.scripts.OnClick(panel.sales)
+  assert(#taken == 1 and taken[1] == 6, 'the last sale first')
+  for _ = 1, 5 do local run = later; later = {}; for _, fn in ipairs(run) do fn() end end
+  assert(#taken == 2 and taken[2] == 4 and mails[5].money == 500 and not panel.collecting and panel.sales.shown == false, 'then the other; the refund is left; done')
+  -- if the game does not hand the money over, it gives up after a few tries
+  mails[4].money, blocked, taken = 777, true, {}
+  fire('MAIL_INBOX_UPDATE'); panel.sales.scripts.OnClick(panel.sales)
+  for _ = 1, 12 do local run = later; later = {}; for _, fn in ipairs(run) do fn() end end
+  assert(#taken <= 5 and not panel.collecting, 'gave up after ' .. #taken .. ' tries')
+  mails[4], mails[5], mails[6], mails[7], blocked = nil, nil, nil, nil, false
+  -- closing the mailbox: the list goes, with or without the game's "mail closed" event
+  inbox.visible = false
+  panel.watch.scripts.OnUpdate(panel.watch, 0.6); assert(not panel.shown, 'the inbox is gone (closed, or the Send Mail tab): the list goes, although no event said so')
+  inbox.visible = true; panel.watch.scripts.OnUpdate(panel.watch, 0.6); assert(panel.shown, 'back on the Inbox tab the list returns, again with no event')
+  inbox.visible = false
+  fire('MAIL_CLOSED'); assert(not panel.shown, 'the mailbox closed: the list goes')
+  _G.TrapAurasShort, _G.TrapAurasMailList = nil, nil
+end
+
+-- Surplus mail: the reminders publish what they have too many of; on the Send Mail tab a button puts it
+-- in the mail. Who it goes to is typed by the player, and nothing is sent: that stays the player's click.
+do
+  local S = load('stock', setmetatable({C_Item = {}}, {__index = _G}))
+  local a, b, c = {}, {}, {}
+  _G.TrapAurasSurplus = nil
+  S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 13, true, 'Scroll', 1, {itemId = 929})
+  S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 16, true, 'Oil', 1, {itemId = 20750, stack = 5})
+  S.update(c, {critical = 4, town = 8, max = 10, grace = 6}, 30, true, 'Water', 1, {itemId = 8077, made = true})
+  assert(_G.TrapAurasSurplus[a].extra == 3 and _G.TrapAurasSurplus[a].per == 1, '3 scrolls over')
+  assert(_G.TrapAurasSurplus[b].extra == 6 and _G.TrapAurasSurplus[b].per == 5 and _G.TrapAurasSurplus[c] == nil, '6 charges over, five to an oil; conjured water is never mailed')
+  S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 9, true, 'Scroll', 1, {itemId = 929})
+  assert(_G.TrapAurasSurplus[a] == nil, 'no longer over: off the list')
+  S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 13, true, 'Scroll', 1, {itemId = 929})
+  S.hide(b); assert(_G.TrapAurasSurplus[b] == nil)
+  S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 16, true, 'Oil', 1, {itemId = 20750, stack = 5})
+
+  local def, d = built('General - Surplus Mail')
+  local code = def.actions.init.custom
+  assert(d.alpha == 0 and next(d.config) == nil and #d.authorOptions == 0 and not code:find('SendMail%(') and not code:find('SendMailMailButton', 1, true), 'no options; the aura never sends')
+  local function widget()
+    local w = {shown = true, scripts = {}, events = {}}
+    local function quiet() end
+    setmetatable(w, {__index = function(_, k) if type(k) == 'string' and k:match('^%u') then return quiet end end})
+    function w:Show() self.shown = true end
+    function w:Hide() self.shown = false end
+    function w:IsShown() return self.shown end
+    function w:SetText(text) self.text = text end
+    function w:SetPoint(...) self.point = {...} end
+    function w:SetScript(name, fn) self.scripts[name] = fn end
+    function w:RegisterEvent(event) self.events[event] = true end
+    function w:CreateTexture() return widget() end
+    function w:CreateFontString() return widget() end
+    return w
+  end
+  local later = {}
+  -- The bags, as the game behaves: a split puts part of a stack on the cursor, and dropping THAT on the
+  -- mail attaches the whole stack it came from (seen in the client), so a part must first be put down
+  -- in an empty slot. Slot 1: a stack of 5 scrolls; 2: a stack of 8; 3 to 6: oils with 5, 5, 5 and 1
+  -- charges; 7: empty.
+  local bags, lines = {[1] = {929, 5}, [2] = {929, 8}, [3] = {20750, 1}, [4] = {20750, 1}, [5] = {20750, 1}, [6] = {20750, 1}}, {[6] = '1 Charge'}
+  local attached, cursor, refuse, reading = {}, nil, {}, nil
+  local sendFrame = widget(); sendFrame.visible = false
+  function sendFrame:IsVisible() return self.visible end
+  local toBox, subjectBox = widget(), widget()
+  local env
+  env = setmetatable({
+    UIParent = {}, SendMailFrame = sendFrame, SendMailNameEditBox = toBox, SendMailSubjectEditBox = subjectBox,
+    CreateFrame = function(kind, name)
+      local f = widget()
+      if kind == 'GameTooltip' then
+        f.SetBagItem = function(_, _, slot) reading = lines[slot] end
+        f.NumLines = function() return reading and 1 or 0 end
+      end
+      if name then _G[name] = f end
+      return f
+    end,
+    C_Timer = {After = function(_, fn) later[#later + 1] = fn end},
+    C_Item = {GetItemNameByID = function(id) return id == 929 and 'Scroll of Imbue Frost' or 'Wizard Oil' end, GetItemIconByID = function(id) return id end,
+      GetItemCount = function(id) local n = 0; for _, st in pairs(bags) do if st[1] == id then n = n + st[2] end end; return n end},
+    C_Container = {
+      GetContainerNumSlots = function(bag) return bag == 0 and 7 or 0 end,
+      GetContainerItemInfo = function(_, slot) local st = bags[slot]; return st and {itemID = st[1], stackCount = st[2], isLocked = st[3] == true} end,
+      PickupContainerItem = function(_, slot)
+        if cursor then                                       -- put down what is held
+          assert(not bags[slot], 'dropped on a full slot')
+          bags[slot] = {cursor.id, cursor.count}; cursor = nil
+        else
+          cursor = {id = bags[slot][1], count = bags[slot][2], whole = slot}; bags[slot] = nil
+        end
+      end,
+      SplitContainerItem = function(_, slot, n) cursor = {id = bags[slot][1], count = n, splitFrom = slot}; bags[slot][2] = bags[slot][2] - n end,
+    },
+    GetSendMailItem = function(slot) return attached[slot] and 'name' or nil end,
+    ClickSendMailItemButton = function(slot)
+      if not cursor or refuse[cursor.id] then return end
+      if cursor.splitFrom then                               -- the game takes the whole source stack
+        attached[slot] = {cursor.id, cursor.count + bags[cursor.splitFrom][2]}; bags[cursor.splitFrom] = nil
+      else
+        attached[slot] = {cursor.id, cursor.count}
+      end
+      cursor = nil
+    end,
+    CursorHasItem = function() return cursor ~= nil end,
+    ClearCursor = function() if cursor and cursor.whole then bags[cursor.whole] = {cursor.id, cursor.count} end; cursor = nil end,
+    aura_env = {id = 'General - Surplus Mail', config = {}},
+  }, {__index = function(_, k)
+    if type(k) == 'string' and k:match('^TrapAurasScanTipTextLeft1$') then return {GetText = function() return reading end} end
+    return _G[k]
+  end})
+  env._G = env
+  _G.TrapAurasSurplusMail, _G.TrapAurasScanTip = nil, nil
+  setfenv(data.compile(code, 'init'), env)()
+  local panel = _G.TrapAurasSurplusMail
+  local function settle() for _ = 1, 20 do local run = later; later = {}; for _, fn in ipairs(run) do fn() end end end
+  local function inMail() local got = {}; for slot = 1, 12 do if attached[slot] then got[#got + 1] = attached[slot][1] .. 'x' .. attached[slot][2] end end; table.sort(got); return table.concat(got, ',') end
+  assert(not panel.shown, 'nothing away from the Send Mail tab')
+  sendFrame.visible = true
+  panel.watch.scripts.OnUpdate(panel.watch, 0.6)
+  assert(panel.shown and #panel.rows == 2 and panel.point[2] == sendFrame, 'on the Send Mail tab: the two surplus items, beside the send frame')
+  assert(panel.rows[1].text.text == 'Scroll of Imbue Frost' and panel.rows[1].count.text == '3x', '3 scrolls')
+  assert(panel.rows[2].text.text == 'Wizard Oil' and panel.rows[2].count.text == '2x', '6 surplus charges is two oils: the full one and the one with 1 charge: ' .. tostring(panel.rows[2].count.text))
+  assert(panel.go.text.text == 'Put these in the mail', tostring(panel.go.text.text))
+  panel.go.scripts.OnClick(panel.go); settle()
+  assert(inMail() == '20750x1,20750x1,929x3', 'exactly 3 scrolls (split off into an empty slot first, never the whole stack) and two oils: ' .. inMail())
+  assert(bags[1][2] + bags[2][2] == 10 and bags[6] == nil and cursor == nil, 'ten scrolls stay, the 1-charge oil went, and the cursor is empty')
+  local oils = 0; for slot = 3, 5 do if bags[slot] then oils = oils + 1 end end
+  assert(oils == 2, 'one of the three full oils went, two stay')
+  assert(toBox.text == nil and subjectBox.text == nil, 'the To and subject boxes are never written: it blocks the send')
+  assert(not panel.job, 'done; the Send click is the player\'s')
+  -- a stack that is all surplus goes in whole, with no split
+  bags, lines, attached, cursor = {[1] = {929, 3}, [2] = {929, 10}}, {}, {}, nil
+  _G.TrapAurasSurplus[b] = nil
+  panel.go.scripts.OnClick(panel.go); settle()
+  assert(inMail() == '929x3' and bags[2][2] == 10, 'the stack of exactly 3 is used: ' .. inMail())
+  -- in the client an attached stack stays in its bag slot, locked: it counts as sent, so another click adds nothing
+  bags, attached = {[1] = {929, 3, true}, [2] = {929, 10}}, {}
+  panel.go.scripts.OnClick(panel.go); settle()
+  assert(inMail() == '' and bags[2][2] == 10, 'a second click attaches nothing more: ' .. inMail())
+  -- no empty bag slot: a stack that would have to be split is left out
+  bags, attached = {[1] = {929, 13}, [2] = {1, 1}, [3] = {1, 1}, [4] = {1, 1}, [5] = {1, 1}, [6] = {1, 1}, [7] = {1, 1}}, {}
+  panel.go.scripts.OnClick(panel.go); settle()
+  assert(inMail() == '' and bags[1][2] == 13 and cursor == nil, 'nothing attached, nothing lost')
+  -- an item the game will not attach is put back and left out
+  bags, attached = {[1] = {929, 3}}, {}
+  refuse[929] = true
+  panel.go.scripts.OnClick(panel.go); settle()
+  assert(inMail() == '' and bags[1][2] == 3 and cursor == nil, 'refused: back in the bags')
+  refuse = {}
+  -- something already on the cursor: do nothing
+  cursor = {id = 1, count = 1}
+  panel.go.scripts.OnClick(panel.go); assert(not panel.job and next(attached) == nil)
+  cursor = nil
+  sendFrame.visible = false
+  panel.watch.scripts.OnUpdate(panel.watch, 0.6); assert(not panel.shown, 'leaving the Send Mail tab hides it')
+  _G.TrapAurasSurplus, _G.TrapAurasSurplusMail, _G.TrapAurasScanTip = nil, nil, nil
+end
+
+
+-- The regen macro: two named buttons that a fixed macro clicks, each using one item
+-- that follows the bags: the best drink, and the best plain food.
+do
+  local def = built('General - Regen Macro')
+  local made, events, counts, fighting, lvl = {}, {}, {}, false, 60
+  local shift, macroItem, class = false, {}, 'MAGE'
+  local function frame(kind, name, parent, template)
+    local f = {scripts = {}, attrs = {}}
+    made[#made + 1] = {kind, name, parent, template, f}
+    function f:GetName() return name end
+    function f:SetAttribute(k, v) assert(not fighting, 'a secure button is not changed in combat'); self.attrs[k] = v end
+    function f:RegisterForClicks(...) self.clicks = {...} end
+    function f:SetScript(n, fn) self.scripts[n] = fn end
+    function f:RegisterEvent(e) events[e] = true end
+    function f:UnregisterAllEvents() end
+    return f
+  end
+  local env = sandbox(setmetatable({
+    UIParent = {}, CreateFrame = frame, InCombatLockdown = function() return fighting end, UnitLevel = function() return lvl end,
+    C_Item = {GetItemCount = function(id) return counts[id] or 0 end, GetItemNameByID = function(id) return 'Item ' .. id end},
+    IsShiftKeyDown = function() return shift end, UnitClass = function() return 'x', class end,
+    GetNumMacros = function() return 2, 1 end, MAX_ACCOUNT_MACROS = 120,
+    GetMacroInfo = function(i) return 'm' .. i, 1, ({[1] = '/cast Blink', [2] = '#showtooltip\n/click TrapAurasRegen', [121] = '/click [mod:shift] TrapAurasRegenShift\n/click TrapAurasRegen'})[i] end,
+    SetMacroItem = function(i, name) macroItem[i] = name end,
+    aura_env = {id = 'General - Regen Macro'}, TrapAurasMacros = {},
+  }, {__index = _G}))
+  env._G = env
+  counts[4540], counts[159] = 5, 5                    -- Tough Hunk of Bread, Refreshing Spring Water
+  setfenv(data.compile(def.actions.init.custom, 'init'), env)()
+  local eat, drink, watcher = made[1][5], made[2][5], made[3][5]
+  assert(made[1][2] == 'TrapAurasRegenShift' and made[2][2] == 'TrapAurasRegen' and made[1][4] == 'SecureActionButtonTemplate', 'two named secure buttons for /click')
+  assert(eat.attrs.type == 'item' and drink.attrs.type == 'item' and drink.attrs.macrotext == nil, 'each uses an item directly: a macro text of its own did not run from a /click')
+  assert(drink.attrs.useOnKeyDown == false, 'it acts on the release, which is what a plain /click sends')
+  assert(eat.attrs.item == 'item:4540' and drink.attrs.item == 'item:159', 'the best food and drink in the bags')
+  assert(events.BAG_UPDATE_DELAYED and events.PLAYER_REGEN_ENABLED and events.PLAYER_LEVEL_UP)
+  local onEvent = watcher.scripts.OnEvent
+  -- the macro's icon and tooltip: every macro that names the drink button shows the drink, or the food with Shift
+  assert(macroItem[1] == nil and macroItem[2] == 'Item 159' and macroItem[121] == 'Item 159', 'the macros that click the button show the drink; others are left alone')
+  shift = true; onEvent(nil, 'MODIFIER_STATE_CHANGED'); assert(macroItem[2] == 'Item 4540', 'Shift held: the food')
+  shift = false; onEvent(nil, 'MODIFIER_STATE_CHANGED'); assert(macroItem[121] == 'Item 159', 'and back')
+  counts[8077] = 3; onEvent()                          -- conjured water arrives
+  assert(drink.attrs.item == 'item:8077' and eat.attrs.item == 'item:4540', 'the bags changed: conjured water first')
+  fighting = true; counts[8077] = 0; onEvent()
+  assert(drink.attrs.item == 'item:8077', 'in combat the item stays as it was')
+  fighting = false; counts[4540] = 0; onEvent()
+  assert(drink.attrs.item == 'item:159' and eat.attrs.item == nil, 'no food: the eat button uses nothing, and the drink is caught up after the fight')
+  -- a class without mana: the plain press eats, and Shift adds nothing
+  class, counts[4540] = 'WARRIOR', 5; onEvent()
+  assert(drink.attrs.item == 'item:4540' and eat.attrs.item == nil and macroItem[2] == 'Item 4540', 'a warrior eats on a plain press')
+  class = 'ROGUE'; onEvent(); assert(drink.attrs.item == 'item:4540')
+  class = 'HUNTER'; onEvent(); assert(drink.attrs.item == 'item:159' and eat.attrs.item == 'item:4540', 'a class with mana drinks, and eats with Shift')
+end
+-- The conjure macro: two named buttons a fixed macro clicks, each casting the rank worth casting.
+do
+  local def = built('Mage - Conjure Macro')
+  local made, events, fighting, lvl, knows, shift, macroItem, least = {}, {}, false, 41, {[6127] = true, [10138] = true, [990] = true}, false, {}, nil
+  local function frame(kind, name, parent, template)
+    local f = {scripts = {}, attrs = {}}
+    made[#made + 1] = {kind, name, parent, template, f}
+    function f:GetName() return name end
+    function f:SetAttribute(k, v) assert(not fighting, 'a secure button is not changed in combat'); self.attrs[k] = v end
+    function f:RegisterForClicks(...) end
+    function f:SetScript(n, fn) self.scripts[n] = fn end
+    function f:RegisterEvent(e) events[e] = true end
+    function f:UnregisterAllEvents() end
+    return f
+  end
+  local env = sandbox(setmetatable({
+    UIParent = {}, CreateFrame = frame, InCombatLockdown = function() return fighting end, UnitLevel = function() return lvl end,
+    C_Item = {GetItemCount = function() return 0 end, GetItemNameByID = function(id) return 'Item ' .. id end, GetItemIconByID = function() return 1 end},
+    IsSpellKnown = function(id) return knows[id] or false end, IsShiftKeyDown = function() return shift end, GetTime = function() return 0 end,
+    ForeverAuras = {GetData = function() error('GetData may not be called from a frame event') end},
+    GetNumMacros = function() return 1, 0 end, MAX_ACCOUNT_MACROS = 120,
+    GetMacroInfo = function() return 'c', 1, '#showtooltip\n/click [btn:2][mod:shift] TrapAurasConjureFood; TrapAurasConjureWater' end,
+    SetMacroItem = function(i, name) macroItem[i] = name end,
+    aura_env = {id = 'Mage - Conjure Macro'}, TrapAurasMacros = {},
+  }, {__index = _G}))
+  env._G = env
+  setfenv(data.compile(def.actions.init.custom, 'init'), env)()
+  local by = {}
+  for _, m in ipairs(made) do if m[2] then by[m[2]] = m[5]; assert(m[4] == 'SecureActionButtonTemplate' and m[3] == env.UIParent) end end
+  local water, food = by.TrapAurasConjureWater, by.TrapAurasConjureFood
+  assert(water.attrs.type == 'spell' and water.attrs.useOnKeyDown == false and water.attrs.macrotext == nil, 'a spell cast directly, on the release')
+  assert(water.attrs.spell == 'Conjure Water(Rank 4)', 'level 41: the rank before the newest: ' .. tostring(water.attrs.spell))
+  assert(food.attrs.spell == 'Conjure Food(Rank 3)')
+  assert(macroItem[1] == 'Item 3772', 'the macro shows the water that will be made')
+  shift = true; made[#made][5].scripts.OnEvent(nil, 'MODIFIER_STATE_CHANGED'); assert(macroItem[1] == 'Item 1114', 'and the food with Shift')
+  shift, lvl = false, 43; made[#made][5].scripts.OnEvent(nil, 'PLAYER_LEVEL_UP')
+  assert(water.attrs.spell == 'Conjure Water(Rank 5)' and macroItem[1] == 'Item 8077', 'two levels on the newest makes 8')
+  fighting, lvl = true, 60; made[#made][5].scripts.OnEvent(nil, 'PLAYER_LEVEL_UP'); fighting = false
+  assert(events.SPELLS_CHANGED and events.PLAYER_REGEN_ENABLED)
+  local d = built('Mage - Conjure Macro')
+  assert(d.load.use_class == true and d.load.class.single == 'MAGE')
+end
+-- The healing potion macro: one named button, using the same potion as the Combat bar's button.
+do
+  local def = built('General - Potion Macros')
+  local made, counts, fighting, lvl, macroItem, class = {}, {}, false, 60, {}, 'MAGE'
+  local function frame(kind, name, parent, template)
+    local f = {scripts = {}, attrs = {}}
+    made[#made + 1] = {kind, name, parent, template, f}
+    function f:GetName() return name end
+    function f:SetAttribute(k, v) assert(not fighting, 'a secure button is not changed in combat'); self.attrs[k] = v end
+    function f:RegisterForClicks(...) end
+    function f:SetScript(n, fn) self.scripts[n] = fn end
+    function f:RegisterEvent(e) end
+    function f:UnregisterAllEvents() end
+    return f
+  end
+  local env = sandbox(setmetatable({
+    UIParent = {}, CreateFrame = frame, InCombatLockdown = function() return fighting end, UnitLevel = function() return lvl end,
+    C_Item = {GetItemCount = function(id) return counts[id] or 0 end, GetItemNameByID = function(id) return 'Item ' .. id end},
+    GetNumMacros = function() return 1, 0 end, MAX_ACCOUNT_MACROS = 120,
+    GetNumMacros = function() return 2, 0 end, UnitClass = function() return 'x', class end,
+    GetMacroInfo = function(i) return 'p', 1, i == 1 and '#showtooltip\n/click TrapAurasHealthPotion' or '#showtooltip\n/click TrapAurasManaPotion' end,
+    SetMacroItem = function(i, name) macroItem[i] = name end,
+    aura_env = {id = 'General - Potion Macros'}, TrapAurasMacros = {},
+  }, {__index = _G}))
+  env._G = env
+  counts[118], counts[13446] = 5, 2                   -- Minor and Major Healing Potion
+  setfenv(data.compile(def.actions.init.custom, 'init'), env)()
+  local by, onEvent = {}
+  for _, m in ipairs(made) do if m[2] then by[m[2]] = m[5]; assert(m[4] == 'SecureActionButtonTemplate' and m[3] == env.UIParent) else onEvent = m[5].scripts.OnEvent end end
+  local button, mana = by.TrapAurasHealthPotion, by.TrapAurasManaPotion
+  assert(mana.attrs.type == 'item' and mana.attrs.item == nil and macroItem[2] == nil, 'no mana potion: that button uses nothing')
+  counts[13444], counts[3827] = 4, 6; lvl = 48; onEvent()
+  assert(mana.attrs.item == 'item:3827' and macroItem[2] == 'Item 3827', 'a Major Mana Potion (level 49) is not picked at 48: the best one you can use')
+  lvl = 49; onEvent(); assert(mana.attrs.item == 'item:13444'); lvl = 60
+  assert(button.attrs.type == 'item' and button.attrs.useOnKeyDown == false and button.attrs.item == 'item:13446', 'the best potion carried: ' .. tostring(button.attrs.item))
+  assert(macroItem[1] == 'Item 13446', 'the macro shows it')
+  local potions, tiers = load('potion-tiers', env), load('tiers', env)
+  for _, case in ipairs({{60, {[118] = 1}}, {20, {[118] = 3, [13446] = 9}}, {60, {}}}) do
+    lvl, counts = case[1], case[2]; onEvent()
+    local _, id = tiers.bestCarried(potions.lines.healing, lvl)
+    assert(button.attrs.item == (id and 'item:' .. id or nil), 'the same choice as the Combat bar button')
+  end
+  assert(button.attrs.item == nil, 'no potion: the button uses nothing')
+  counts = {[118] = 1}; onEvent(); fighting = true; counts = {}; onEvent()
+  assert(button.attrs.item == 'item:118', 'in combat it stays as it was')
+  assert(env.TrapAurasMacros.list['HealthPot-Trap'] and env.TrapAurasMacros.list['ManaPot-Trap'], 'both macros are offered to a class with mana')
+  fighting, class, env.TrapAurasMacros = false, 'ROGUE', {}
+  setfenv(data.compile(def.actions.init.custom, 'init'), env)()
+  assert(env.TrapAurasMacros.list['HealthPot-Trap'] and not env.TrapAurasMacros.list['ManaPot-Trap'], 'no mana potion macro for a class without mana')
+end
+-- The bandage macro: the best bandage carried that the First Aid skill can use, on your target; and
+-- every macro aura offers its macro's name and text for the one line that makes them (README).
+do
+  local def = built('General - Bandage Macro')
+  local counts, skill, fighting, made, macroItem = {}, 80, false, {}, {}
+  local env
+  local function frame(_, name)
+    local f = setmetatable({attrs = {}, scripts = {}}, {__index = function() return function() end end})
+    function f:SetAttribute(k, v) assert(not fighting); self.attrs[k] = v end
+    function f:SetScript(n, fn) self.scripts[n] = fn end
+    made[name], env[name] = f, f
+    return f
+  end
+  env = sandbox(setmetatable({
+    UIParent = {}, CreateFrame = frame, InCombatLockdown = function() return fighting end,
+    C_Item = {GetItemCount = function(id) return counts[id] or 0 end, GetItemNameByID = function(id) return 'Item ' .. id end},
+    GetProfessions = function() return nil, nil, nil, nil, nil, 9 end,
+    GetProfessionInfo = function() return 'First Aid', 1, skill, 300, 0, 0, 2942 end,
+    GetNumMacros = function() return 1, 0 end, MAX_ACCOUNT_MACROS = 120,
+    GetMacroInfo = function() return 'b', 1, '#showtooltip\n/click TrapAurasBandage' end,
+    SetMacroItem = function(i, name) macroItem[i] = name end,
+    aura_env = {id = 'General - Bandage Macro'}, TrapAurasMacros = {},
+  }, {__index = _G}))
+  env._G = env
+  counts[1251], counts[3531], counts[6450] = 9, 4, 20      -- Linen, Heavy Wool (75), Silk (100)
+  setfenv(data.compile(def.actions.init.custom, 'init'), env)()
+  local button, onEvent = made.TrapAurasBandage, made.TrapAurasBandageWatcher.scripts.OnEvent
+  assert(button.attrs.type == 'item' and button.attrs.unit == nil and button.attrs.useOnKeyDown == false)
+  assert(button.attrs.item == 'item:3531' and macroItem[1] == 'Item 3531', 'skill 80: Heavy Wool, not the Silk it cannot use yet: ' .. tostring(button.attrs.item))
+  skill = 100; onEvent(nil, 'SKILL_LINES_CHANGED'); assert(button.attrs.item == 'item:6450')
+  fighting, counts[6450] = true, 0; onEvent(nil, 'BAG_UPDATE_DELAYED'); fighting = false
+  assert(button.attrs.item == 'item:6450', 'in combat it stays as it was')
+  skill = 0; onEvent(nil, 'SKILL_LINES_CHANGED'); assert(button.attrs.item == nil, 'no First Aid: nothing')
+  assert(env.TrapAurasMacros.list['Bandage-Trap']:find('#showtooltip\n/click TrapAurasBandage', 1, true), 'the macro is offered for the line in the README')
+  -- the bar icon is made, and never loads until it has a place
+  local use = built('General - Use Bandage')
+  assert(use.load.use_never == true and use.triggers[2].trigger.custom:find('"/use item:" .. id', 1, true))
+  -- every macro in the README is offered by an aura
+  local offered = {}
+  for _, e in ipairs(repo.scan('auras').entries) do
+    local init = not e.ref and e.data.actions and e.data.actions.init and e.data.actions.init.custom and bundle.build(e, modules, false).actions.init.custom
+    if type(init) == 'string' then
+      for name in init:gmatch('require%("bar%-macro"%)%.offer%("([%w%-]+)"') do offered[name] = true end
+    end
+  end
+  for _, name in ipairs({'Regen-Trap', 'HealthPot-Trap', 'ManaPot-Trap', 'Conjure-Trap', 'Cannibal-Trap', 'Comprehend-Trap', 'Bandage-Trap'}) do
+    assert(offered[name], name .. ' is not offered by any aura')
+    assert(data.read('README.md'):find('`' .. name .. '`', 1, true), name .. ' is not in the README')
+  end
+end
+-- The update icon: shows when a macro on the list is missing or stale, for someone who made them
+-- before; its click runs the Macros-Trap macro, which is the README's line.
+do
+  local macros, holder = {}, {}
+  local env = sandbox(setmetatable({
+    TrapAurasMacros = holder,
+    GetMacroIndexByName = function(n) return macros[n] and 1 or 0 end,
+    GetMacroInfo = function() return nil end,
+  }, {__index = _G}))
+  env._G = env
+  local names = {}
+  env.GetMacroIndexByName = function(n) for i, name in ipairs(names) do if name == n then return i end end return 0 end
+  env.GetMacroInfo = function(i) return names[i], 1, names[i] and macros[names[i]] end
+  local M = load('bar-macro', env)
+  M.offer('Regen-Trap', 'body')
+  assert(#M.line <= 255 and holder.list['Macros-Trap'] == M.line and holder.list['Regen-Trap'] == 'body', 'the list always holds the updater')
+  assert(data.read('README.md'):find(M.line, 1, true), 'the README gives the same line')
+  assert(M.stale() == false, 'never installed: nobody is asked to')
+  names, macros = {'Macros-Trap'}, {['Macros-Trap'] = M.line}
+  assert(M.stale() == true, 'installed before, and Regen is missing (a new character)')
+  names, macros = {'Macros-Trap', 'Regen-Trap'}, {['Macros-Trap'] = M.line, ['Regen-Trap'] = 'body\n'}
+  assert(M.stale() == false, 'all there (a trailing newline does not count)')
+  macros['Regen-Trap'] = 'old body'; assert(M.stale() == true, 'another text: stale')
+  assert(select(2, M.stale())[1] == 'Regen-Trap (out of date)', 'and it says which, for the tooltip')
+  do
+    local seen = {}
+    for name, body, index in M.changes() do seen[#seen + 1] = name .. ':' .. index end
+    assert(table.concat(seen, ' ') == 'Regen-Trap:2', 'the line is given only what changed: ' .. table.concat(seen, ' '))
+    assert(holder.changes == M.changes, 'the line finds it on the frame')
+  end
+  macros['Macros-Trap'] = ' \n'; assert(M.stale() == false, 'an empty Macros-Trap could update nothing: the icon stays hidden')
+  macros['Macros-Trap'] = M.line
+  local def, d = built('General - Update Macros')
+  assert(d.load.use_combat == false and def.triggers[1].trigger.events:find('UPDATE_MACROS', 1, true))
+  assert(def.actions.init.custom:find('type = "macro", macro = require("bar-macro").updater', 1, true), 'the click runs the macro the player made')
+  assert(def.actions.init.custom:find('tooltipNote', 1, true), 'hovering says what a click does')
+end
+print('drink macro tests passed')

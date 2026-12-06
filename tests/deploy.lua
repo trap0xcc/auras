@@ -1,0 +1,330 @@
+local data = require('tools.data')
+local fs = require('tools.fs')
+local model = require('companion.Model')
+local reconcile = require('companion.Reconcile')
+local deploy = require('tools.deploy')
+local repo = require('tools.repo')
+local temp = require('tests.temp')
+local lfs = require('lfs')
+
+local function fails(fn, pattern)
+  local ok, err = pcall(fn)
+  assert(not ok and tostring(err):match(pattern), tostring(err))
+end
+
+local function fixture()
+  local function aura(id, ch, parent) return {id = id, uid = ch:rep(11), regionType = 'icon', parent = parent, unknown = {42}} end
+  local function group(id, ch, p, children)
+    local d = aura(id, ch, p)
+    d.regionType, d.controlledChildren = 'group', children
+    return d
+  end
+  local function mark(d) d._fa_sync = {managed = true, uid = d.uid}; return d end
+  local displays = {
+    Ext = group('Ext', 'A', nil, {'Later', 'Old', 'First', 'Remove'}),
+    Old = mark(group('Old', 'B', 'Ext', {'Move Me', 'Left Alone'})),
+    Remove = mark(group('Remove', 'C', 'Ext', {'Inner', 'Spare'})),
+    Inner = mark(group('Inner', 'D', 'Remove', {'Nested Survivor', 'Delete Me'})),
+    ['Nested Survivor'] = aura('Nested Survivor', 'E', 'Inner'),
+    ['Delete Me'] = mark(aura('Delete Me', 'F', 'Inner')),
+    Spare = aura('Spare', 'G', 'Remove'),
+    ['Move Me'] = mark(aura('Move Me', 'H', 'Old')),
+    ['Left Alone'] = aura('Left Alone', 'I', 'Old'),
+    Later = aura('Later', 'J', 'Ext'),
+    First = aura('First', 'K', 'Ext'),
+    Adopt = aura('Adopt', 'L'),
+    Duplicate = aura('Duplicate', 'M'),
+  }
+  displays.Duplicate._fa_sync = {managed = true, uid = displays.Adopt.uid}
+  local function entry(id, ch, regionType, parent, ref)
+    return {data = {id = id, uid = ch:rep(11), regionType = regionType}, parent = parent and parent:rep(11), ref = not not ref}
+  end
+  local p = {format = 1, complete = true, id = ('P'):rep(22), interface = 16001, internal = 90, version = 'Fixture', entries = {
+    entry('Renamed', 'B', 'group', 'A'), entry('Move Updated', 'H', 'icon', 'N'), entry('Adopt', 'L', 'icon', 'B'),
+    entry('Created', 'O', 'icon', 'B'), entry('Old Client Ext Name', 'A', 'group', nil, true), entry('Ref Missing', 'N', 'group', 'B', true),
+  }}
+  p.entries[1].data.known = 'source wins'
+  p.entries[2].data.unknown = {value = 'authored'}
+  return displays, p
+end
+
+-- Stub the linked indexes and the group side effects of the pinned APIs.
+local function mock(displays)
+  local uidToID, calls = {}, {}
+  for id, d in pairs(displays) do uidToID[d.uid] = id end
+  local api = {versionString = 'Fixture', BuildInfo = 16001,
+    ready = false, IsLibsOK = function() return true end, InternalVersion = function() return 90 end,
+    IsImporting = function() return false end, IsOptionsOpen = function() return false end}
+  api.IsPaused = function() return api.paused or false end
+  api.Toggle = function() api.paused = not api.paused; api.toggles = (api.toggles or 0) + 1 end
+  api.IsLoginFinished = function() return api.ready end
+  api.GetData = function(id) return displays[id] end
+  api.Add = function(d)
+    calls[#calls + 1] = 'add ' .. d.id
+    if api.failBefore == d.id then api.failBefore = nil; return end -- PreAdd may fail without throwing
+    assert(not uidToID[d.uid] or uidToID[d.uid] == d.id, 'stale UID index')
+    assert(not d.parent or displays[d.parent], 'missing runtime parent')
+    for _, id in ipairs(d.controlledChildren or {}) do assert(displays[id], 'missing runtime child') end
+    displays[d.id], uidToID[d.uid] = d, d.id
+    if api.failAfter == d.id then api.failAfter = nil; error('mock failure after Add ' .. d.id) end
+  end
+  api.Rename = function(d, id)
+    assert(not displays[id])
+    calls[#calls + 1] = 'rename ' .. d.id
+    local old = d.id
+    if d.parent then
+      local children = displays[d.parent].controlledChildren
+      for i, name in ipairs(children) do if name == old then children[i] = id end end
+    end
+    for _, child in ipairs(d.controlledChildren or {}) do displays[child].parent = id end
+    displays[old], displays[id], uidToID[d.uid], d.id = nil, d, id, id
+    api.Add(d)
+  end
+  api.Delete = function(d)
+    assert(model.managed(d))
+    assert(not d.controlledChildren or #d.controlledChildren == 0, 'never let Delete handle children')
+    calls[#calls + 1] = 'delete ' .. d.id
+    if d.parent then
+      local children = displays[d.parent].controlledChildren
+      for i, id in ipairs(children) do if id == d.id then table.remove(children, i); break end end
+      if api.failDelete == d.id then api.failDelete = nil; error('mock failure after unlink') end
+      api.Add(displays[d.parent])
+    end
+    displays[d.id], uidToID[d.uid] = nil, nil
+  end
+  return api, calls
+end
+
+local function boot(api, displays, p, saved)
+  local addon = {model = model, reconcile = reconcile, deployment = p}
+  local frame = {events = {}, scripts = {}}
+  function frame:RegisterEvent(event) self.events[event] = true end
+  function frame:UnregisterEvent(event) self.events[event] = nil end
+  function frame:SetScript(event, handler) self.scripts[event] = handler end
+  local log = {}
+  local env = setmetatable({ForeverAuras = api, ForeverAurasSaved = {dbVersion = 90, displays = displays},
+    AuraSyncSaved = saved, CreateFrame = function() return frame end,
+    SlashCmdList = {}, InCombatLockdown = function() return false end,
+    print = function(s) log[#log + 1] = s end}, {__index = _G})
+  setfenv(assert(loadfile('companion/AuraSync.lua')), env)('AuraSync', addon)
+  assert(frame.events.PLAYER_LOGIN)
+  frame.scripts.OnEvent(frame, 'PLAYER_LOGIN')
+  return env, frame, log
+end
+
+local displays, p = fixture()
+local api, calls = mock(displays)
+local saved, frame = {}, nil
+local env
+api.failAfter = 'Created'
+env, frame = boot(api, displays, p, saved)
+assert(type(env.TrapAurasLog) == 'table') -- the saved variable make logs reads
+frame.scripts.OnUpdate(frame, 0.5)
+assert(#calls == 0 and frame.scripts.OnUpdate ~= nil)
+api.ready = true
+frame.scripts.OnUpdate(frame, 0.5)
+assert(not frame.scripts.OnUpdate and not saved.lastAppliedDeployment and saved.lastError:match('mock failure') and saved.lastError:match('Completed'))
+model.live(displays)
+env.SlashCmdList.AURASYNC('retry')
+assert(saved.lastAppliedDeployment == p.id and not saved.lastError and not api.IsPaused() and api.toggles == 4)
+assert(not displays.Old and not displays.Remove and not displays.Inner and not displays['Delete Me'])
+assert(table.concat(displays.Ext.controlledChildren, ',') == 'Later,First,Nested Survivor,Spare,Renamed')
+assert(table.concat(displays.Renamed.controlledChildren, ',') == 'Left Alone,Ref Missing,Adopt,Created')
+assert(displays['Move Updated'].parent == 'Ref Missing' and model.managed(displays['Move Updated']))
+assert(not model.managed(displays.Ext) and not model.managed(displays['Ref Missing']) and not model.managed(displays.Duplicate))
+assert(displays['Nested Survivor'].unknown[1] == 42 and displays.Ext.unknown[1] == 42 and displays.Renamed.known == 'source wins')
+local n = #calls
+displays.Renamed.known = 'later edit'
+env, frame = boot(api, displays, p, saved)
+env.SlashCmdList.AURASYNC('retry')
+assert(not frame.scripts.OnUpdate and #calls == n and displays.Renamed.known == 'later edit')
+p.id = ('Q'):rep(22)
+env, frame = boot(api, displays, p, saved)
+frame.scripts.OnUpdate(frame, 0.1)
+assert(saved.lastAppliedDeployment == p.id and displays.Renamed.known == 'source wins')
+local previous = p.id
+p.id, p.complete = ('R'):rep(22), false
+env, frame = boot(api, displays, p, saved)
+n = #calls
+frame.scripts.OnUpdate(frame, 0.1)
+assert(saved.lastAppliedDeployment == previous and #calls == n and saved.lastError:match('full desired set'))
+p.complete, p.entries = true, {}
+env.SlashCmdList.AURASYNC('retry')
+assert(saved.lastAppliedDeployment == p.id and not displays.Renamed and displays['Left Alone'] and displays.Duplicate and displays['Ref Missing'])
+local partial, p3 = fixture()
+local api3 = mock(partial)
+api3.ready, api3.failDelete = true, 'Delete Me'
+local save3 = {}
+local env3, frame3 = boot(api3, partial, p3, save3)
+frame3.scripts.OnUpdate(frame3, 0.1)
+assert(not save3.lastAppliedDeployment and save3.lastError:match('after unlink'))
+model.live(partial)
+env3.SlashCmdList.AURASYNC('retry')
+assert(save3.lastAppliedDeployment == p3.id and not partial['Delete Me'])
+
+local db2, p2 = fixture()
+local api2 = mock(db2)
+api2.ready = true
+local saved2 = {}
+local _, startup = boot(api2, db2, p2, saved2)
+startup.scripts.OnUpdate(startup, 0.1)
+assert(saved2.lastAppliedDeployment == p2.id and saved.lastAppliedDeployment == p.id)
+
+-- A static group replaced by a dynamic group of the same name and a new UID:
+-- managed children move in, unmanaged children survive, the old group goes.
+do
+  local live, _ = fixture()
+  local function entry(id, ch, regionType, parent, ref)
+    return {data = {id = id, uid = ch:rep(11), regionType = regionType, grow = regionType == 'dynamicgroup' and 'GRID' or nil},
+      parent = parent and parent:rep(11), ref = not not ref}
+  end
+  local swap = {format = 1, complete = true, id = ('P'):rep(22), interface = 16001, internal = 90, version = 'Fixture', entries = {
+    entry('Ext', 'A', 'group', nil, true), entry('Old', 'Z', 'dynamicgroup', 'A'), entry('Move Me', 'H', 'icon', 'Z')}}
+  local api = mock(live)
+  local plan = reconcile.plan(live, swap, 'Fixture')
+  reconcile.apply(api, live, plan, function() end, {})
+  assert(live.Old.uid == ('Z'):rep(11) and live.Old.regionType == 'dynamicgroup' and model.managed(live.Old))
+  assert(live['Move Me'].parent == 'Old' and table.concat(live.Old.controlledChildren, ',') == 'Move Me')
+  assert(live['Left Alone'].parent == 'Ext' and not live['Left Alone'].managed) -- unmanaged child rehomed, kept
+  for id in pairs(live) do assert(not id:find('AuraSync pending', 1, true), 'temporary name left behind: ' .. id) end
+  model.live(live)
+end
+
+-- A managed group with children moved under a newly created static group.
+do
+  local live = fixture()
+  local function entry(id, ch, regionType, parent, ref)
+    return {data = {id = id, uid = ch:rep(11), regionType = regionType}, parent = parent and parent:rep(11), ref = not not ref}
+  end
+  local nest = {format = 1, complete = true, id = ('P'):rep(22), interface = 16001, internal = 90, version = 'Fixture', entries = {
+    entry('Ext', 'A', 'group', nil, true), entry('Wrapper', 'W', 'group'), entry('Old', 'B', 'group', 'W'), entry('Move Me', 'H', 'icon', 'B')}}
+  local api = mock(live)
+  reconcile.apply(api, live, reconcile.plan(live, nest, 'Fixture'), function() end, {})
+  assert(live.Old.parent == 'Wrapper' and table.concat(live.Wrapper.controlledChildren, ',') == 'Old')
+  assert(live['Move Me'].parent == 'Old' and table.concat(live.Old.controlledChildren, ','):find('Move Me', 1, true))
+  for _, id in ipairs(live.Ext.controlledChildren) do assert(id ~= 'Old', 'old parent still lists the moved group') end
+  assert(model.managed(live.Wrapper) and model.managed(live.Old))
+  model.live(live)
+end
+
+local snapshot, raw = fixture()
+local function bad(modify, pattern)
+  local candidate = data.copy(raw)
+  modify(candidate)
+  local before = data.serialize(snapshot)
+  fails(function() reconcile.plan(snapshot, candidate, 'Fixture') end, pattern)
+  assert(before == data.serialize(snapshot))
+end
+bad(function(c) c.entries[1].data.id = 'Duplicate' end, 'name collision')
+bad(function(c) c.entries[1].data.uid = c.entries[2].data.uid end, 'incompatible')
+bad(function(c) c.entries[4].data.uid = c.entries[2].data.uid end, 'duplicate desired UID')
+bad(function(c) c.entries[1].parent = 'NNNNNNNNNNN' end, 'cycle')
+bad(function(c) c.entries[1].parent = 'XXXXXXXXXXX' end, 'desired parent')
+bad(function(c) c.entries[4].data.id = c.entries[2].data.id end, 'duplicate desired name')
+bad(function(c) c.entries[4].data.regionType = 'made-up' end, 'unsupported regionType')
+bad(function(c) c.version = 'not compatible' end, 'incompatible ForeverAuras version')
+bad(function(c) c.entries = nil end, 'expected array')
+bad(function(c) c.entries[1].data.triggers = 'not a table' end, 'expected table in triggers')
+bad(function(c) c.entries[4].data.internalVersion = model.internal + 1 end, 'newer than the target client')
+bad(function(c) c.internal = model.internal - 1 end, 'incompatible ForeverAuras version')
+local newer = data.copy(raw)
+newer.internal, newer.entries[4].data.internalVersion = model.internal + 1, model.internal + 1
+reconcile.plan(snapshot, newer, 'Fixture') -- a newer client and its definitions are accepted
+local duplicate = data.copy(snapshot)
+duplicate.First.uid = duplicate.Later.uid
+fails(function() reconcile.plan(duplicate, raw, 'Fixture') end, 'duplicate installed UID')
+local swapped = {X = {id = 'X', uid = ('X'):rep(11), regionType = 'group', controlledChildren = {'Y'}},
+  Y = {id = 'Y', uid = ('Y'):rep(11), regionType = 'group', controlledChildren = {}, parent = 'X'}}
+raw.entries = {{data = {id = 'Y', uid = swapped.X.uid, regionType = 'group'}, parent = swapped.Y.uid, ref = false},
+  {data = {id = 'X', uid = swapped.Y.uid, regionType = 'group'}, ref = false}}
+local swapAPI = mock(swapped)
+reconcile.apply(swapAPI, swapped, reconcile.plan(swapped, raw, 'Fixture'), function() end, {})
+assert(swapped.X.uid == ('Y'):rep(11) and swapped.Y.parent == 'X' and swapped.X.controlledChildren[1] == 'Y')
+
+-- `config` in the repo is a default: install keeps values set in the game unless it is a reset.
+for _, reset in ipairs({false, true}) do
+  local uid = ('C'):rep(11)
+  local live = {Cfg = {id = 'Cfg', uid = uid, regionType = 'icon', _fa_sync = {managed = true, uid = uid},
+    config = {a = 5, b = 1, gone = 3, nested = {1}}, information = {saved = 'remembered'}}}
+  local want = {format = model.format, complete = true, id = ('R'):rep(22), interface = model.interface,
+    internal = model.internal, version = 'Fixture', resetConfig = reset or nil,
+    entries = {{ref = false, data = {id = 'Cfg', uid = uid, regionType = 'icon',
+      config = {a = 10, b = 'x', c = 7, nested = {2}}}}}}
+  reconcile.apply(mock(live), live, reconcile.plan(live, want, 'Fixture'), function() end, {})
+  local c = live.Cfg.config
+  -- What the aura remembers for the player (aura_env.saved) is kept the same way.
+  assert((live.Cfg.information and live.Cfg.information.saved) == (not reset and 'remembered' or nil), 'saved data: ' .. tostring(live.Cfg.information and live.Cfg.information.saved))
+  if reset then assert(c.a == 10 and c.b == 'x' and c.c == 7 and c.nested[1] == 2 and c.gone == nil)
+  else assert(c.a == 5 and c.b == 'x' and c.c == 7 and c.nested[1] == 1 and c.gone == nil) end
+  -- With nothing else different, a kept value is not an update.
+  local again = reconcile.plan(live, want, 'Fixture')
+  assert(reset or not reconcile.contentChanged(again.nodes[uid]))
+end
+
+-- A value from the installer's config.local.lua (an entry's `override`) always wins: over the default,
+-- over the game's value, and with a reset; the rest of the config follows the usual rules.
+for _, reset in ipairs({false, true}) do
+  local uid = ('C'):rep(11)
+  local live = {Cfg = {id = 'Cfg', uid = uid, regionType = 'icon', _fa_sync = {managed = true, uid = uid},
+    config = {general = {mail = {alt = 'InGame'}, other = 5}, plain = 1}}}
+  local want = {format = model.format, complete = true, id = ('R'):rep(22), interface = model.interface,
+    internal = model.internal, version = 'Fixture', resetConfig = reset or nil,
+    entries = {{ref = false, override = {general = {mail = {alt = 'Mybank'}}},
+      data = {id = 'Cfg', uid = uid, regionType = 'icon', config = {general = {mail = {alt = ''}, other = 9}, plain = 2}}}}}
+  reconcile.apply(mock(live), live, reconcile.plan(live, want, 'Fixture'), function() end, {})
+  local c = live.Cfg.config
+  assert(c.general.mail.alt == 'Mybank', 'the override wins' .. (reset and ' with a reset' or ''))
+  assert(c.general.other == (reset and 9 or 5) and c.plain == (reset and 2 or 1), 'the other values are reset or kept as usual')
+  assert(not reconcile.contentChanged(reconcile.plan(live, want, 'Fixture').nodes[uid]), 'applying it again changes nothing')
+end
+
+temp(function(root)
+  local auras, fa, dest = root .. '/auras', root .. '/fake ForeverAuras', root .. '/fake AuraSync'
+  local savedPath = root .. '/fake SavedVariables/ForeverAuras.lua'
+  fs.atomic(fa .. '/ForeverAuras.toc', '## Interface: 16001\n## Version: Fixture\n## SavedVariables: ForeverAurasSaved\n')
+  fs.atomic(fa .. '/ForeverAuras.lua', 'local internalVersion = 91\n') -- newer than the reviewed 90
+  fs.atomic(savedPath, 'ForeverAurasSaved = {dbVersion = 91, displays = {}}\n')
+  local original = data.read(savedPath)
+  local path = auras .. '/fixture/aura.lua'
+  local sourceText = 'return {id="Fixture", regionType="icon", actions={init={custom=source("x.lua")}}}\n'
+  fs.atomic(path, sourceText)
+  fs.atomic(auras .. '/fixture/x.lua', 'aura_env.one = true')
+  deploy.install(repo.scan(auras), {}, savedPath, fa, dest, 'check')
+  deploy.install(repo.scan(auras), {}, savedPath, fa, dest, 'dry')
+  assert(data.read(path) == sourceText and not lfs.attributes(dest) and data.read(savedPath) == original)
+  deploy.install(repo.scan(auras), {}, savedPath, fa, dest)
+  local source = repo.scan(auras)
+  local uid = source.entries[1].data.uid
+  assert(model.uid(uid) and data.read(path):match('source%(') and data.read(savedPath) == original)
+  local addon = {}
+  assert(loadfile(dest .. '/Deployment.lua'))('AuraSync', addon)
+  assert(addon.deployment.entries[1].data.uid == uid and addon.deployment.entries[1].data.actions.init.custom == 'aura_env.one = true')
+  assert(addon.deployment.internal == 91 and addon.deployment.entries[1].data.internalVersion == 91)
+  local before = addon.deployment.id
+  deploy.install(source, {}, savedPath, fa, dest)
+  assert(loadfile(dest .. '/Deployment.lua'))('AuraSync', addon)
+  assert(addon.deployment.id ~= before and addon.deployment.entries[1].data.uid == uid and data.read(savedPath) == original)
+end)
+print('deployment and mocked ForeverAuras lifecycle tests passed')
+
+-- config.local.lua: read at install, checked against the auras (a wrong name or setting stops the
+-- install), and absent by default.
+temp(function(root)
+  local source = repo.scan('auras')
+  assert(next(deploy.overrides(source, root .. '/none.lua')) == nil, 'no file: no overrides')
+  local path = root .. '/config.local.lua'
+  fs.atomic(path, 'return { ["General - Elixirs and Scrolls 1"] = { general = { tiers = { tier = 1 } } } }\n')
+  local o = deploy.overrides(source, path)
+  assert(o['General - Elixirs and Scrolls 1'].general.tiers.tier == 1)
+  local function refused(text, why)
+    fs.atomic(path, text)
+    local ok, err = pcall(deploy.overrides, source, path)
+    assert(not ok and tostring(err):find(why, 1, true), tostring(err))
+  end
+  refused('return { ["General - No Such Aura"] = { x = 1 } }\n', 'no aura named General - No Such Aura')
+  refused('return { ["General - Elixirs and Scrolls 1"] = { general = { tiers = { tierr = 1 } } } }\n', 'has no setting config.general.tiers.tierr')
+  refused('return { ["General - Elixirs and Scrolls 1"] = { general = { tiers = { tier = "x" } } } }\n', 'should be a number')
+  -- the committed example is valid as it stands
+  assert(deploy.overrides(source, 'config.local.example.lua')['General - Elixirs and Scrolls 1'])
+end)
+print('local config override tests passed')

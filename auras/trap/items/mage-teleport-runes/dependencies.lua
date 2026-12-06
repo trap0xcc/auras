@@ -1,0 +1,4 @@
+return {
+    "mage-spells",
+    "stock",
+}
