@@ -56,8 +56,10 @@ jobs:
         run: |
           make export VERSION="$TAG"
           mkdir dist
-          cp build/exports/trap-*.txt "dist/TrapAuras-$TAG.txt"
-          wc -c "dist/TrapAuras-$TAG.txt"
+          # Always the same name, so .../releases/latest/download/TrapAuras.txt (the README's link)
+          # is the newest release's string; the version is in the release's title.
+          cp build/exports/trap-*.txt dist/TrapAuras.txt
+          wc -c dist/TrapAuras.txt
 
       - name: Publish the release
         env:
@@ -71,7 +73,7 @@ jobs:
           cat > dist/notes.md <<EOF
           ## Install
 
-          1. Open \`TrapAuras-$TAG.txt\`, copy all of it, then in the game open \`/fa\`,
+          1. Open \`TrapAuras.txt\` (below), copy all of it, then in the game open \`/fa\`,
              choose Import and paste.
           2. Optional, for the bar macros (regen, potions, bandage, conjure, Cannibalize,
              Comprehend Scroll): paste this line into chat once, then drag the macros
@@ -80,12 +82,8 @@ jobs:
           \`\`\`
           $line
           \`\`\`
-
-          It also makes \`Macros-Trap\`. After an update an icon appears among the buffs
-          when a macro is out of date; click it (or press \`Macros-Trap\`) to update them.
-          See the README for what each macro does.
           EOF
-          gh release create "$TAG" "dist/TrapAuras-$TAG.txt" $pre \
+          gh release create "$TAG" dist/TrapAuras.txt $pre \
             --target "$GITHUB_SHA" \
             --title "TrapAuras $TAG" \
             --notes-file dist/notes.md \

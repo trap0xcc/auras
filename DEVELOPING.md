@@ -237,7 +237,9 @@ import window.
 
 A release is made by the workflow in `.github/workflows/release.yml`. It runs
 the tests, builds the import string with the version from the tag, and attaches
-it to a GitHub release as `TrapAuras-v1.2.3.txt`. Start it either way:
+it to a GitHub release as `TrapAuras.txt` (always that name, so the README can
+link to `releases/latest/download/TrapAuras.txt`; a pre-release is never
+"latest"). Start it either way:
 
 - On GitHub: Actions, Release, Run workflow, and enter the version (`1.2.3`).
   The workflow creates the tag `v1.2.3` on the commit it runs from.

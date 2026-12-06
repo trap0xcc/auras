@@ -9,9 +9,9 @@ the things that save your life in a fight in one fixed place on the screen.
 ## Getting started
 
 1. Install [ForeverAuras].
-2. Optionally install Auctionator.
-3. Download the [latest release], copy all of `TrapAuras-<version>.txt`, then in
-   the game open `/fa`, choose Import and paste.
+2. Optionally install [Auctionator].
+3. Download [TrapAuras.txt] from the latest release, open it and copy all of it,
+   then in the game open `/fa`, choose Import and paste.
 4. Optional, for the [bar macros]: paste this into chat, then open `/macro` and
    drag the ones you want to your bars.
 
@@ -140,7 +140,8 @@ More detail:
 Licensed under the [MIT licence].
 
 [ForeverAuras]: https://github.com/Tulkas22/ForeverAuras
-[latest release]: https://github.com/trap0xcc/auras/releases/latest
+[Auctionator]: https://www.curseforge.com/wow/addons/auctionator
+[TrapAuras.txt]: https://github.com/trap0xcc/auras/releases/latest/download/TrapAuras.txt
 [bar macros]: #bar-macros
 [Getting started]: #getting-started
 [TODO.md]: TODO.md
