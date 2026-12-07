@@ -18,9 +18,10 @@ the things that save your life in a fight in one fixed place on the screen.
    media="(prefers-color-scheme: dark)"
    srcset=".github/wago-button-dark.svg"><img alt="Import TrapAuras from
    wago.io" src=".github/wago-button-light.svg"></picture></a>
-4. Optional, for the [bar macros]: open `/macro`, make a new macro named
-   `Macros-Trap` with this as its text, and press it once. It makes the other
-   macros; drag the ones you want to your bars.
+4. Optional, for the [bar macros]: open `/macro` and make a new macro named
+   `Macros-Trap` with this as its text. A question-mark icon then appears among
+   the buff icons; click it to make the other macros, and drag the ones you want
+   to your bars.
 
 ```
 /run local i="INV_MISC_QUESTIONMARK" for n,b,x in TrapAurasMacros.changes() do if x<1 then CreateMacro(n,i,b) else EditMacro(x,n,i,b) end print("TrapAuras: "..(x<1 and "created" or "updated").." macro "..n) end

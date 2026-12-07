@@ -26,9 +26,10 @@ keeps the things that save your life in a fight in one fixed place.
 1. Install ForeverAuras.
 2. Optionally install Auctionator, for auction prices in the tooltips.
 3. Import this pack.
-4. Optional, for the bar macros: open `/macro`, make a new macro named
-   `Macros-Trap` with the line below as its text, and press it once. It makes
-   the other macros; drag the ones you want to your bars.
+4. Optional, for the bar macros: open `/macro` and make a new macro named
+   `Macros-Trap` with the line below as its text. A question-mark icon then
+   appears among the buff icons; click it to make the other macros, and drag the
+   ones you want to your bars.
 
 ```
 @MACRO@

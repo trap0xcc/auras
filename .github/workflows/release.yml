@@ -78,9 +78,10 @@ jobs:
           1. Open \`TrapAuras.txt\` (below), copy all of it, then in the game open \`/fa\`,
              choose Import and paste.
           2. Optional, for the bar macros (regen, potions, bandage, conjure, Cannibalize,
-             Comprehend Scroll and more): open \`/macro\`, make a new macro named
-             \`Macros-Trap\` with this as its text, and press it once. It makes the
-             other macros; drag the ones you want to your bars.
+             Comprehend Scroll and more): open \`/macro\` and make a new macro named
+             \`Macros-Trap\` with this as its text. A question-mark icon then appears
+             among the buff icons; click it to make the other macros, and drag the ones
+             you want to your bars.
 
           \`\`\`
           $line
