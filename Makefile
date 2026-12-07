@@ -46,7 +46,7 @@ help:
 	  'make consumable-lines GAMEDATA=dir  Regenerate the elixir, scroll and flask table' \
 	  'make test                       Run Lua host and mocked game tests' \
 	  'make lint                       Run luacheck over the built code, as wago.io reviews it' \
-	  'make wago [TAG=v1.2.3]          Upload a GitHub release to the wago.io import (asks you to log in once)' \
+	  'make wago [TAG=v1.2.3] [WAGO_DESCRIPTION_ONLY=1]  Upload a GitHub release to the wago.io import (or only its description)' \
 	  'make clean                      Remove generated build/ only' \
 	  'make release [SHA=commit] [VERSION=v1.2.3] [REMOTE=origin]  Tag a commit and push the tag (GitHub builds the release)' \
 	  'AURA selects one UID, display name or path; SELECT is newline-separated.' \
@@ -187,6 +187,8 @@ release:
 TAG ?=
 WAGO_REPO ?= trap0xcc/auras
 WAGO_ID ?= qCBANI8ij
+# WAGO_DESCRIPTION_ONLY=1: set only the page's description, from the release's .github/wago.md.
+WAGO_DESCRIPTION_ONLY ?=
 WAGO_TOKEN_FILE ?= $(or $(XDG_CONFIG_HOME),$(HOME)/.config)/trapauras/wago-token
 wago:
 	@set -e; \
@@ -201,16 +203,22 @@ wago:
 	  || fail "GitHub has no tag $$tag"; \
 	printf '%s' "$$sha" | grep -Eq '^[0-9a-f]{40}$$' || fail "GitHub did not give a commit for $$tag: $$sha"; \
 	dir=build/wago; mkdir -p "$$dir"; rm -f "$$dir"/*.json; \
-	curl -fsSL -o "$$dir/TrapAuras.txt" "https://github.com/$$repo/releases/download/$$tag/TrapAuras.txt" \
-	  || fail "no TrapAuras.txt on the release $$tag (is it published?)"; \
+	only="$(WAGO_DESCRIPTION_ONLY)"; \
+	if [ "$$only" != 1 ]; then \
+	  curl -fsSL -o "$$dir/TrapAuras.txt" "https://github.com/$$repo/releases/download/$$tag/TrapAuras.txt" \
+	    || fail "no TrapAuras.txt on the release $$tag (is it published?)"; \
+	fi; \
 	curl -fsSL -o "$$dir/description.md" "https://raw.githubusercontent.com/$$repo/$$sha/.github/wago.md" \
 	  || fail "no .github/wago.md in $$tag ($$sha)"; \
 	curl -fsSL -o "$$dir/readme.md" "https://raw.githubusercontent.com/$$repo/$$sha/README.md" \
 	  || fail "no README.md in $$tag ($$sha)"; \
 	echo "https://github.com/$$repo/releases/tag/$$tag" > "$$dir/changelog.txt"; \
-	current=$$(curl -fsS "https://data.wago.io/lookup/wago?id=$(WAGO_ID)" | sed -n 's/.*"versionString":"\([^"]*\)".*/\1/p' | head -n 1) \
-	  || fail "could not ask wago for the import $(WAGO_ID)"; \
-	test -n "$$current" || fail "wago did not say which version the import $(WAGO_ID) is at"; \
+	current=; \
+	if [ "$$only" != 1 ]; then \
+	  current=$$(curl -fsS "https://data.wago.io/lookup/wago?id=$(WAGO_ID)" | grep -o '"versionString":"[^"]*"' | head -n 1 | cut -d '"' -f 4) \
+	    || fail "could not ask wago for the import $(WAGO_ID)"; \
+	  test -n "$$current" || fail "wago did not say which version the import $(WAGO_ID) is at"; \
+	fi; \
 	token=; [ -f "$(WAGO_TOKEN_FILE)" ] && token=$$(cat "$(WAGO_TOKEN_FILE)"); \
 	if [ -n "$$token" ] && ! curl -fsS -H "x-auth-token: $$token" https://data.wago.io/api/user/me 2>/dev/null | grep -q '"user_id"'; then token=; fi; \
 	if [ -z "$$token" ]; then \
@@ -222,18 +230,19 @@ wago:
 	  mkdir -p "$$(dirname "$(WAGO_TOKEN_FILE)")"; (umask 077; printf '%s' "$$token" > "$(WAGO_TOKEN_FILE)"); \
 	fi; \
 	tty=--interactive; [ -t 0 ] && tty='--interactive --tty'; \
-	$(run) $$tty --env WAGO_TAG="$$tag" --env WAGO_SHA="$$sha" --env WAGO_CURRENT="$$current" --env WAGO_ID="$(WAGO_ID)" \
+	$(run) $$tty --env WAGO_TAG="$$tag" --env WAGO_SHA="$$sha" --env WAGO_CURRENT="$$current" --env WAGO_ID="$(WAGO_ID)" --env WAGO_DESCRIPTION_ONLY="$$only" \
 	  --mount "type=bind,source=$$(pwd)/tools,target=/work/tools,ro" \
 	  --mount "type=bind,source=$$(pwd)/$$dir,target=/work/$$dir,rw" $(IMAGE) tools/wago.lua; \
+	desc=$$(curl -sS -H "x-auth-token: $$token" -H 'content-type: application/json' --data @"$$dir/desc.json" https://data.wago.io/wago/update/desc); \
+	case "$$desc" in *'"success":true'*) ;; *invalid_user*|*forbidden*) rm -f "$$dir"/*.json "$(WAGO_TOKEN_FILE)"; fail "wago did not accept the login; run make wago again to log in" ;; \
+	  *) rm -f "$$dir"/*.json; fail "wago did not take the description: $$desc" ;; esac; \
+	if [ "$$only" = 1 ]; then rm -f "$$dir"/*.json; echo "Description of https://wago.io/$(WAGO_ID) set from .github/wago.md ($$tag)"; exit 0; fi; \
 	scan=$$(curl -fsS -H 'content-type: application/json' --data @"$$dir/scan.json" https://data.wago.io/import/scan); \
 	id=$$(printf '%s' "$$scan" | sed -n 's/.*"scan":"\([^"]*\)".*/\1/p'); \
 	test -n "$$id" || { echo "wago did not take the string: $$scan" >&2; exit 1; }; \
 	answer=$$(sed "s/@SCANID@/$$id/" "$$dir/update.json" | curl -sS -H "x-auth-token: $$token" -H 'content-type: application/json' --data @- https://data.wago.io/import/update); \
 	case "$$answer" in *'"success":true'*) \
-	    echo "Uploaded $$tag to https://wago.io/$(WAGO_ID)"; \
-	    desc=$$(curl -sS -H "x-auth-token: $$token" -H 'content-type: application/json' --data @"$$dir/desc.json" https://data.wago.io/wago/update/desc); \
-	    case "$$desc" in *'"success":true'*) echo 'Description updated from .github/wago.md' ;; \
-	      *) echo "The description was not updated: $$desc" >&2 ;; esac; \
+	    echo "Uploaded $$tag to https://wago.io/$(WAGO_ID), with the description from .github/wago.md"; \
 	    rm -f "$$dir"/*.json ;; \
 	  *invalid_user*) rm -f "$$dir"/*.json "$(WAGO_TOKEN_FILE)"; echo 'wago did not accept the login; run make wago again to log in.' >&2; exit 1 ;; \
 	  *) rm -f "$$dir"/*.json; echo "wago said: $$answer" >&2; exit 1 ;; esac

@@ -11,7 +11,13 @@ the things that save your life in a fight in one fixed place on the screen.
 1. Install [ForeverAuras].
 2. Optionally install [Auctionator].
 3. Download [TrapAuras.txt] from the latest release, open it and copy all of it,
-   then in the game open `/fa`, choose Import and paste.
+   then in the game open `/fa`, choose Import and paste. Or import it from
+   wago.io, which has the same pack:
+
+   <a href="https://wago.io/qCBANI8ij"><picture><source
+   media="(prefers-color-scheme: dark)"
+   srcset=".github/wago-button-dark.svg"><img alt="Import TrapAuras from
+   wago.io" src=".github/wago-button-light.svg"></picture></a>
 4. Optional, for the [bar macros]: open `/macro`, make a new macro named
    `Macros-Trap` with this as its text, and press it once. It makes the other
    macros; drag the ones you want to your bars.

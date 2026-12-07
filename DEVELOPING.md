@@ -262,6 +262,7 @@ Once GitHub has published a release, `make wago` puts its import string up on
 ```sh
 make wago               # GitHub's latest release
 make wago TAG=v1.2.3    # another release
+make wago WAGO_DESCRIPTION_ONLY=1   # only the page's description
 ```
 
 Everything comes from GitHub, never from your checkout: the release (`TAG`, or
@@ -284,6 +285,15 @@ has no upload API, so it sends the two requests the wago website sends
 - Wago starts every import at 1.0.0 and only takes a higher version than the one
   it shows, so `make wago` refuses a release below `v1.0.0` or not above wago's
   current version, rather than let wago number it differently.
+- Wago shows a version as `1.0.6-5`: the `-5` is its own count of uploads to the
+  import, added to any version it did not number itself. It cannot be turned
+  off.
+- The string wago serves is not byte for byte the release's: wago decodes an
+  upload and encodes it again, adding its own address and upload count to each
+  aura (so the game can tell an import came from wago). The auras are the same.
+- The description is sent before the new version: wago works on an import after
+  an upload and was seen to put the old description back over one sent straight
+  after it.
 - It relies on how the wago website works today, which wago may change without
   notice. If it stops working, upload by hand: open the import on wago, choose
   to update it, paste `TrapAuras.txt` and the changelog.

@@ -12,6 +12,8 @@
 -- The page's description is .github/wago.md (copied into build/wago as description.md, with the
 -- README's macro in place of @MACRO@), sent after the new version.
 --
+-- WAGO_DESCRIPTION_ONLY=1 sets only the description: no import string, no version.
+--
 -- Input (environment): WAGO_TAG (the release tag, v1.2.3), WAGO_SHA (the commit GitHub has for
 -- it), WAGO_CURRENT (the version wago shows
 -- now), WAGO_ID. Files in build/wago: TrapAuras.txt, changelog.txt, description.md, readme.md.
@@ -81,66 +83,81 @@ local function read(path)
     return s
 end
 
-function M.main()
-    local tag, current, id = os.getenv('WAGO_TAG') or '', os.getenv('WAGO_CURRENT') or '', os.getenv('WAGO_ID') or ''
-    local sha = os.getenv('WAGO_SHA') or ''
-    local text = read('build/wago/TrapAuras.txt'):match('^%s*(.-)%s*$')
-    local changelog = read('build/wago/changelog.txt'):match('^%s*(.-)%s*$')
-
-    if not text:match('^!WA:2!') or #text < 1000 then
-        io.stderr:write('wago: build/wago/TrapAuras.txt is not an import string\n')
-        os.exit(2)
-    end
-
-    local version = tag:gsub('^v', '')
-    local mine, theirs = M.numbers(version), M.numbers(current)
-
-    print(('Import string: %s (commit %s), %d characters'):format(tag, sha:sub(1, 12), #text))
-    print(('Wago import:   https://wago.io/%s (now %s)'):format(id, current ~= '' and current or '?'))
-    print('Changelog:\n  ' .. changelog:gsub('\n', '\n  '))
-
-    -- Wago starts every import at 1.0.0 and only takes a higher version; anything else it numbers
-    -- itself, and wago and the release would then disagree. So such a release is not uploaded.
-    local problem = M.refuse(mine, theirs)
-
-    if problem then
-        io.stderr:write(('wago: %s is not uploaded: %s\n'):format(tag, problem:format(current)))
-        os.exit(2)
-    end
-
-    print('Version on wago: ' .. version)
-
-    io.stdout:write('Upload it? [y/N] ')
+local function ask(question)
+    io.stdout:write(question .. ' [y/N] ')
     io.stdout:flush()
 
     if not (io.read('*l') or ''):match('^%s*[yY]') then
         print('Nothing uploaded.')
         os.exit(1)
     end
+end
 
-    local f = assert(io.open('build/wago/scan.json', 'w'))
-    f:write('{"importString":', M.json(text), '}')
-    f:close()
-
-    -- The description, with the macro the README gives.
+-- The page's description: .github/wago.md with the README's macro in place of @MACRO@.
+local function description()
     local macro = M.macro(read('build/wago/readme.md'))
-    local description = read('build/wago/description.md')
+    local text = read('build/wago/description.md')
 
-    if not macro or not description:find('@MACRO@', 1, true) then
+    if not macro or not text:find('@MACRO@', 1, true) then
         io.stderr:write('wago: no Macros-Trap code block in README.md (or over 255 characters), or no @MACRO@ in .github/wago.md\n')
         os.exit(2)
     end
 
-    description = description:gsub('@MACRO@', function() return macro end)
+    return (text:gsub('@MACRO@', function() return macro end))
+end
+
+function M.main()
+    local tag, current, id = os.getenv('WAGO_TAG') or '', os.getenv('WAGO_CURRENT') or '', os.getenv('WAGO_ID') or ''
+    local sha = os.getenv('WAGO_SHA') or ''
+    local only = os.getenv('WAGO_DESCRIPTION_ONLY') == '1'
+    local desc = description()
+
+    print(('Description: .github/wago.md of %s (commit %s), %d characters'):format(tag, sha:sub(1, 12), #desc))
+    print(('Wago import: https://wago.io/%s'):format(id))
+
+    -- Only the description: no import string, no version.
+    if only then
+        ask('Set the description (and nothing else)?')
+    else
+        local text = read('build/wago/TrapAuras.txt'):match('^%s*(.-)%s*$')
+        local changelog = read('build/wago/changelog.txt'):match('^%s*(.-)%s*$')
+
+        if not text:match('^!WA:2!') or #text < 1000 then
+            io.stderr:write('wago: build/wago/TrapAuras.txt is not an import string\n')
+            os.exit(2)
+        end
+
+        local version = tag:gsub('^v', '')
+
+        print(('Import string: %s, %d characters (wago is at %s)'):format(tag, #text, current ~= '' and current or '?'))
+        print('Changelog:\n  ' .. changelog:gsub('\n', '\n  '))
+
+        -- Wago starts every import at 1.0.0 and only takes a higher version; anything else it
+        -- numbers itself, and wago and the release would then disagree. So such a release is not
+        -- uploaded.
+        local problem = M.refuse(M.numbers(version), M.numbers(current))
+
+        if problem then
+            io.stderr:write(('wago: %s is not uploaded: %s\n'):format(tag, problem:format(current)))
+            os.exit(2)
+        end
+
+        print('Version on wago: ' .. version)
+        ask('Upload it?')
+
+        local f = assert(io.open('build/wago/scan.json', 'w'))
+        f:write('{"importString":', M.json(text), '}')
+        f:close()
+
+        f = assert(io.open('build/wago/update.json', 'w'))
+        f:write('{"scanID":"@SCANID@","wagoID":', M.json(id), ',"newVersion":', M.json(version),
+            ',"changelog":', M.json(changelog), ',"changelogFormat":"markdown"}')
+        f:close()
+    end
 
     local d = assert(io.open('build/wago/desc.json', 'w'))
-    d:write('{"wagoID":', M.json(id), ',"desc":', M.json(description), ',"format":"markdown"}')
+    d:write('{"wagoID":', M.json(id), ',"desc":', M.json(desc), ',"format":"markdown"}')
     d:close()
-
-    f = assert(io.open('build/wago/update.json', 'w'))
-    f:write('{"scanID":"@SCANID@","wagoID":', M.json(id), ',"newVersion":', M.json(version),
-        ',"changelog":', M.json(changelog), ',"changelogFormat":"markdown"}')
-    f:close()
 end
 
 if ... == 'tools.wago' then
