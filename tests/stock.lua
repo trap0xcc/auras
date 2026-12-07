@@ -1953,10 +1953,18 @@ do
   end
 end
 
--- The Combat backdrop: a dark panel that covers the eight fixed icon places, behind them.
+-- No panels behind Items, Buffs and CDs: a panel round a dynamic group was always the box of its whole
+-- grid (an empty strip beside a short row), whether ForeverAuras' group border or one of ours (seen in
+-- the client 2026-12-07). Only Combat, whose places are fixed, has one.
+for _, g in ipairs({'items', 'buffs', 'cds', 'combat'}) do
+  assert(data.definition('auras/trap/' .. g .. '/group.lua').border == false, g .. ': no group border')
+end
+
+-- The Combat backdrop: the eight fixed icon places on a rounded panel (see rounded-panel); its
+-- square texture is left clear.
 do
   local _, bg = built('General - Combat Backdrop')
-  assert(bg.regionType == 'texture' and bg.color[1] == 0 and bg.color[4] > 0 and bg.color[4] < 1 and bg.frameStrata == 2)
+  assert(bg.regionType == 'texture' and bg.color[4] == 0 and bg.frameStrata == 2)
   for _, e in ipairs(repo.scan('auras').entries) do
     if not e.ref and e.path:find('/combat/', 1, true) and e.data.regionType == 'icon' then
       local d = e.data
@@ -1976,8 +1984,24 @@ do
     drawn[#drawn + 1] = t
     return t
   end}
-  local run = setfenv(data.compile(def.actions.init.custom, 'init'), setmetatable({aura_env = {region = region}}, {__index = _G}))
+  -- its own _G, so the library loader's shared table stays in this test
+  local panelFrame
+  local benv = setmetatable({aura_env = {region = region}, CreateFrame = function()
+    local p = {pieces = 0}
+    function p:SetPoint() end
+    function p:SetFrameLevel(l) self.level = l end
+    function p:CreateTexture()
+      self.pieces = self.pieces + 1
+      return setmetatable({}, {__index = function() return function() end end})
+    end
+    panelFrame = p
+    return p
+  end}, {__index = _G})
+  benv._G = benv
+  local run = setfenv(data.compile(def.actions.init.custom, 'init'), benv)
   run(); run()
+  assert(panelFrame and panelFrame.pieces == 7 and region.trapPanelFrame == panelFrame, 'the rounded panel, made once, under the wells')
+  -- the wells and lines are counted on the region itself (the panel draws on its own frame)
   assert(#drawn == 16 and #region.trapWells == 8 and #region.trapLines == 8, 'eight wells and eight dividers, made once however often the code runs: ' .. #drawn)
   local at = {}
   for _, well in ipairs(region.trapWells) do
@@ -2826,7 +2850,9 @@ end
 -- The conjure macro: two named buttons a fixed macro clicks, each casting the rank worth casting.
 do
   local def = built('Mage - Conjure Macro')
+  local hover
   local made, events, fighting, lvl, knows, shift, macroItem, least = {}, {}, false, 41, {[6127] = true, [10138] = true, [990] = true}, false, {}, nil
+  local target  -- { level, player, friend } of your target, nil for none
   local function frame(kind, name, parent, template)
     local f = {scripts = {}, attrs = {}}
     made[#made + 1] = {kind, name, parent, template, f}
@@ -2839,7 +2865,11 @@ do
     return f
   end
   local env = sandbox(setmetatable({
-    UIParent = {}, CreateFrame = frame, InCombatLockdown = function() return fighting end, UnitLevel = function() return lvl end,
+    UIParent = {}, CreateFrame = frame, InCombatLockdown = function() return fighting end,
+    UnitLevel = function(u) local w = (u == "target" and target) or (u == "mouseover" and hover); if w then return w.level end return lvl end,
+    UnitIsPlayer = function(u) local w = (u == "target" and target) or (u == "mouseover" and hover); return w and w.player or false end,
+    UnitIsFriend = function(_, u) local w = (u == "target" and target) or (u == "mouseover" and hover); return w and w.friend or false end,
+    UnitIsUnit = function(a, b) return a == b end,
     C_Item = {GetItemCount = function() return 0 end, GetItemNameByID = function(id) return 'Item ' .. id end, GetItemIconByID = function() return 1 end},
     IsSpellKnown = function(id) return knows[id] or false end, IsShiftKeyDown = function() return shift end, GetTime = function() return 0 end,
     ForeverAuras = {GetData = function() error('GetData may not be called from a frame event') end},
@@ -2861,6 +2891,35 @@ do
   shift, lvl = false, 43; made[#made][5].scripts.OnEvent(nil, 'PLAYER_LEVEL_UP')
   assert(water.attrs.spell == 'Conjure Water(Rank 5)' and macroItem[1] == 'Item 8077', 'two levels on the newest makes 8')
   fighting, lvl = true, 60; made[#made][5].scripts.OnEvent(nil, 'PLAYER_LEVEL_UP'); fighting = false
+  -- A friendly player targeted: the best rank you know that they can use at their level.
+  local onEvent = made[#made][5].scripts.OnEvent
+  knows[5506] = true; lvl = 41
+  target = {level = 27, player = true, friend = true}; onEvent(nil, 'PLAYER_TARGET_CHANGED')
+  assert(water.attrs.spell == 'Conjure Water(Rank 4)' and food.attrs.spell == 'Conjure Food(Rank 3)' and macroItem[1] == 'Item 3772', 'level 27: Spring Water (25), Rye')
+  target.level = 22; onEvent(nil, 'PLAYER_TARGET_CHANGED')
+  assert(water.attrs.spell == 'Conjure Water(Rank 3)', 'level 22: Purified Water (15)')
+  target.level = 60; onEvent(nil, 'PLAYER_TARGET_CHANGED')
+  assert(water.attrs.spell == 'Conjure Water(Rank 5)', 'a higher level: your best rank, though it makes only 4')
+  target.level = 10; onEvent(nil, 'PLAYER_TARGET_CHANGED')
+  assert(water.attrs.spell == 'Conjure Water(Rank 4)' and food.attrs.spell == 'Conjure Food(Rank 3)', 'nothing they can use: as for you')
+  target.level = 60; onEvent(nil, 'PLAYER_TARGET_CHANGED')
+  fighting = true; target.level = 22; onEvent(nil, 'PLAYER_TARGET_CHANGED'); fighting = false
+  assert(water.attrs.spell == 'Conjure Water(Rank 5)', 'not changed in combat')
+  onEvent(nil, 'PLAYER_REGEN_ENABLED'); assert(water.attrs.spell == 'Conjure Water(Rank 3)', 'a target picked in combat counts after it')
+  target = {level = 60, player = true}; onEvent(nil, 'PLAYER_TARGET_CHANGED')
+  assert(water.attrs.spell == 'Conjure Water(Rank 4)', 'an enemy: as for you')
+  target = {level = 60, friend = true}; onEvent(nil, 'PLAYER_TARGET_CHANGED')
+  assert(water.attrs.spell == 'Conjure Water(Rank 4)', 'an NPC: as for you')
+  -- the friend under the mouse first, looked at on the press itself
+  hover = {level = 22, player = true, friend = true}
+  water.scripts.PreClick(water)
+  assert(water.attrs.spell == 'Conjure Water(Rank 3)', 'a level 22 under the mouse: Purified Water, whoever is targeted')
+  hover = nil; water.scripts.PreClick(water)
+  assert(water.attrs.spell == 'Conjure Water(Rank 4)', 'the mouse moved off: as for you again')
+  fighting, hover = true, {level = 22, player = true, friend = true}; water.scripts.PreClick(water); fighting, hover = false, nil
+  assert(water.attrs.spell == 'Conjure Water(Rank 4)', 'not changed in combat')
+  target = nil; onEvent(nil, 'PLAYER_TARGET_CHANGED')
+  assert(events.PLAYER_TARGET_CHANGED)
   assert(events.SPELLS_CHANGED and events.PLAYER_REGEN_ENABLED)
   local d = built('Mage - Conjure Macro')
   assert(d.load.use_class == true and d.load.class.single == 'MAGE')
@@ -2943,12 +3002,13 @@ do
   setfenv(data.compile(def.actions.init.custom, 'init'), env)()
   local button, onEvent = made.TrapAurasBandage, made.TrapAurasBandageWatcher.scripts.OnEvent
   assert(button.attrs.type == 'item' and button.attrs.unit == nil and button.attrs.useOnKeyDown == false)
+  assert(made.TrapAurasBandageMouseover.attrs.unit == 'mouseover' and made.TrapAurasBandageMouseover.attrs.item == button.attrs.item, 'the same bandage on whoever is under the mouse')
   assert(button.attrs.item == 'item:3531' and macroItem[1] == 'Item 3531', 'skill 80: Heavy Wool, not the Silk it cannot use yet: ' .. tostring(button.attrs.item))
   skill = 100; onEvent(nil, 'SKILL_LINES_CHANGED'); assert(button.attrs.item == 'item:6450')
   fighting, counts[6450] = true, 0; onEvent(nil, 'BAG_UPDATE_DELAYED'); fighting = false
   assert(button.attrs.item == 'item:6450', 'in combat it stays as it was')
   skill = 0; onEvent(nil, 'SKILL_LINES_CHANGED'); assert(button.attrs.item == nil, 'no First Aid: nothing')
-  assert(env.TrapAurasMacros.list['Bandage-Trap']:find('#showtooltip\n/click TrapAurasBandage', 1, true), 'the macro is offered for the line in the README')
+  assert(env.TrapAurasMacros.list['Bandage-Trap'] == '#showtooltip\n/click [@mouseover,help,nodead] TrapAurasBandageMouseover; TrapAurasBandage', 'the macro is offered for the line in the README')
   -- the bar icon is made, and never loads until it has a place
   local use = built('General - Use Bandage')
   assert(use.load.use_never == true and use.triggers[2].trigger.custom:find('"/use item:" .. id', 1, true))
@@ -3016,6 +3076,9 @@ do
         local f = setmetatable({attrs = {}, scripts = {}}, {__index = function(_, k) if k:match('^%u') then return function() end end end})
         function f:SetAttribute(k, v) self.attrs[k] = v end
         function f:SetScript(n, fn) self.scripts[n] = fn end
+        f.events = {}
+        function f:RegisterEvent(e) self.events[e] = true end
+        function f:GetAttribute(k) return self.attrs[k] end
         if name then made[name] = f; rawset(env, name, f) end   -- a named frame is a global
         return f
       end,
@@ -3023,6 +3086,19 @@ do
       C_Item = {GetItemCount = function(id) return setup.bags and setup.bags[id] or 0 end, GetItemNameByID = function(id) return 'Item ' .. id end},
       GetProfessions = function() return 1 end, GetProfessionInfo = function() return 'Engineering', 1, setup.engineering or 0, 300, 0, 0, 202 end,
       SendChatMessage = function(text, channel) setup.said = setup.said or {}; setup.said[#setup.said + 1] = text; setup.channel = channel end,
+      UnitExists = function(unit) if unit == 'target' then return setup.target ~= nil elseif unit == 'mouseover' then return setup.hover ~= nil end return true end,
+      UnitCanAssist = function(_, unit) if unit == 'mouseover' then return setup.hover ~= nil end return setup.friend end,
+      UnitIsUnit = function() return false end, UnitIsDeadOrGhost = function() return false end,
+      -- another unit's mana is secret: only the class may decide (UnitPowerMax would raise here)
+      UnitPowerMax = function() error('another unit\'s mana is a secret value') end,
+      UnitIsPlayer = function() return true end, UnitCreatureType = function() return 'Humanoid' end,
+      UnitClass = function(unit) local c = unit == 'mouseover' and setup.hoverClass or unit == 'target' and setup.targetClass; return c, c end,
+      UnitName = function(unit) return unit end,
+      C_UnitAuras = {GetAuraDataBySpellName = function(unit, name) local b = setup.buffs and setup.buffs[unit]; if b and b.name == name then return {expirationTime = b.ends} end end},
+      GetTime = function() return 1000 end,
+      UIErrorsFrame = {AddMessage = function(_, text) setup.error = text end},
+      IsShiftKeyDown = function() return setup.shift end,
+      UnitLevel = function(unit) if unit == 'target' then return setup.target elseif unit == 'mouseover' then return setup.hover end return setup.level or 60 end,
       aura_env = {id = id, config = data.copy(select(2, built(id)).config)},
     }, {__index = _G}))
     env._G = env
@@ -3050,6 +3126,55 @@ do
   assert(mage['FrostNova-Trap'] == '#showtooltip\n/stopcasting\n/cast Frost Nova(Rank 1)')
   assert(mage['Counter-Trap'] == '#showtooltip\n/dismount\n/stopcasting\n/cast [@mouseover,harm,nodead][] Counterspell')
   assert(mage['FrostArmor-Trap'] == '#showtooltip\n/cast Frost Armor', 'Frost Armor before Ice Armor is known')
+  assert(mage['ArcaneInt-Trap'] == '#showtooltip Arcane Intellect\n/click TrapAurasArcaneInt')
+  -- Arcane Intellect: the rank a friendly target can take (no more than 10 levels above them), on you otherwise
+  do
+    local all = {[1459] = true, [1460] = true, [1461] = true, [10156] = true, [10157] = true}
+    local function ai(setup) setup.known = all; local _, frames = offered('Mage - Spell Macros', setup); local b = frames.TrapAurasArcaneInt; return b.attrs.spell, b.attrs.unit, frames end
+    local spell, unit = ai({})
+    assert(spell == 'Arcane Intellect(Rank 5)' and unit == 'player', 'no target: your best, on you')
+    spell, unit = ai({target = 30, friend = true})
+    assert(spell == 'Arcane Intellect(Rank 3)' and unit == 'target', 'a level 30 friend: rank 3 (28), not 4 (42) or 5 (56): ' .. tostring(spell))
+    spell = ai({target = 46, friend = true}); assert(spell == 'Arcane Intellect(Rank 5)', 'level 46 takes rank 5')
+    spell = ai({target = 3, friend = true}); assert(spell == 'Arcane Intellect(Rank 1)', 'level 3: rank 1')
+    spell, unit = ai({target = 30, friend = false}); assert(spell == 'Arcane Intellect(Rank 5)' and unit == 'player', 'an enemy targeted: yours, on you')
+    local _, _, frames = ai({target = 30, friend = true})
+    assert(frames.TrapAurasArcaneIntWatcher.events.PLAYER_TARGET_CHANGED, 'it looks again when the target changes')
+    -- under the mouse first, looked at on the press
+    local setup = {target = 50, friend = true}
+    setup.known = all
+    local _, fr = offered('Mage - Spell Macros', setup)
+    local b = fr.TrapAurasArcaneInt
+    assert(b.attrs.unit == 'target' and b.attrs.spell == 'Arcane Intellect(Rank 5)')
+    setup.hover = 20; b.scripts.PreClick(b)
+    assert(b.attrs.unit == 'mouseover' and b.attrs.spell == 'Arcane Intellect(Rank 3)', 'a level 20 under the mouse: rank 3 (28), not 4 (42), on them: ' .. tostring(b.attrs.spell))
+    setup.hover = nil; b.scripts.PreClick(b)
+    assert(b.attrs.unit == 'target' and b.attrs.spell == 'Arcane Intellect(Rank 5)', 'mouse moved off: back to the target')
+    -- someone with no mana (a warrior, a rogue) gets nothing, nor do you: the press says why
+    setup.hover, setup.hoverClass = 20, 'WARRIOR'; b.scripts.PreClick(b)
+    assert(b.attrs.spell == nil and setup.error == 'mouseover has no mana for Arcane Intellect', 'a warrior under the mouse: nothing cast, an error: ' .. tostring(setup.error))
+    setup.hover, setup.error = nil, nil; b.scripts.PreClick(b)
+    assert(b.attrs.unit == 'target' and b.attrs.spell == 'Arcane Intellect(Rank 5)' and setup.error == nil, 'the mouse moved off: the target again')
+    setup.targetClass = 'ROGUE'; b.scripts.PreClick(b)
+    assert(b.attrs.spell == nil and setup.error, 'a rogue targeted: nothing, not you')
+    -- someone who already has it with more than five minutes left: nothing, an error; under five, refreshed
+    setup.targetClass, setup.error = nil, nil
+    setup.buffs = {target = {name = 'Arcane Intellect', ends = 1000 + 1200}}
+    b.scripts.PreClick(b)
+    assert(b.attrs.spell == nil and setup.error == 'target already has Arcane Intellect', 'twenty minutes left: not cast again: ' .. tostring(setup.error))
+    setup.buffs.target.ends, setup.error = 1000 + 120, nil; b.scripts.PreClick(b)
+    assert(b.attrs.spell == 'Arcane Intellect(Rank 5)' and setup.error == nil, 'two minutes left: refreshed')
+    setup.buffs.target = {name = 'Arcane Brilliance', ends = 1000 + 3000}; b.scripts.PreClick(b)
+    assert(b.attrs.spell == nil, 'Arcane Brilliance counts too')
+    setup.target, setup.error, setup.buffs = nil, nil, {player = {name = 'Arcane Intellect', ends = 1000 + 1500}}; b.scripts.PreClick(b)
+    assert(b.attrs.spell == nil and setup.error == 'You already have Arcane Intellect', 'on yourself as well: ' .. tostring(setup.error))
+    -- Shift on the press: cast anyway
+    setup.shift, setup.error = true, nil; b.scripts.PreClick(b)
+    assert(b.attrs.spell == 'Arcane Intellect(Rank 5)' and b.attrs.unit == 'player' and setup.error == nil, 'Shift: cast on you all the same')
+    setup.target, setup.targetClass, setup.friend = 30, 'WARRIOR', true; b.scripts.PreClick(b)
+    assert(b.attrs.spell == 'Arcane Intellect(Rank 3)' and b.attrs.unit == 'target', 'Shift: even a warrior, at their rank')
+    setup.shift = nil
+  end
   mage = offered('Mage - Spell Macros', {known = {[7302] = true}})
   assert(mage['FrostArmor-Trap'] == '#showtooltip\n/cast Ice Armor', 'Ice Armor once it is known')
   assert(frame.TrapAurasSpellMacrosWatcher, 'offered again when spells change')

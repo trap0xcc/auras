@@ -29,6 +29,17 @@ return {
             return math.floor((rank.base or 2) + (rank.per or 2) * math.max(0, levels))
         end
 
+        -- Position of the best rank you know whose food or water someone of `level` can use, or 0.
+        function M.forLevel(ranks, level)
+            for i = #ranks, 1, -1 do
+                if ranks[i].use <= level and spells.knowsAny(ranks[i].spells) then
+                    return i
+                end
+            end
+
+            return 0
+        end
+
         -- Position of the rank to conjure, or 0 when you know none.
         function M.rank(ranks, least, level)
             local most, at = 0, 0
@@ -75,9 +86,16 @@ return {
         --   rank, item, name, icon   the rank to conjure
         --   spell                    its name for a cast, "Conjure Water(Rank 5)"
         --   makes                    how many a cast makes
-        function M.plan(kind, least, level)
+        -- With `target` (a level) it is for someone else: the best rank you know they can use, so
+        -- "Switch rank at" does not count; as for you when they can use none you know.
+        function M.plan(kind, least, level, target)
             local line = M.kinds[kind]
-            local at = M.rank(line.ranks, tonumber(least) or M.least, level)
+            local at = target and M.forLevel(line.ranks, target) or 0
+
+            if at == 0 then
+                at = M.rank(line.ranks, tonumber(least) or M.least, level)
+            end
+
             local rank = line.ranks[at]
 
             return rank and {

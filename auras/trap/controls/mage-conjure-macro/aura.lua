@@ -41,7 +41,7 @@ return {
   cooldownSwipe = true,
   cooldownTextDisabled = true,
   desaturate = false,
-  desc = "Makes the buttons a conjure bar macro clicks: it conjures the water rank worth casting, or the food with Shift or a right click. The macro is in the README.",
+  desc = "Makes the buttons a conjure bar macro clicks: it conjures the water rank worth casting, or the food with Shift or a right click. With a friendly player targeted, the best rank they can use. The macro is in the README.",
   displayIcon = 132805,
   frameStrata = 1,
   height = 1,

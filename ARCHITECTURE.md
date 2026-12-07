@@ -404,9 +404,18 @@ itself.
 
 ## Combat
 
-`General - Combat Backdrop` is a dark, half-transparent texture behind the eight
-Combat places (two rows of four), so they read as one set; a test keeps every
-Combat icon inside it.
+`General - Combat Backdrop` is a rounded, half-transparent dark panel behind the
+eight Combat places (two rows of four), with darker wells on them so they read
+as one set; a test keeps every Combat icon inside it. The panel is drawn by
+`lib/rounded-panel.lua` from seven textures: four corners cut from the round
+mask the game ships for portraits, and plain bands between them.
+
+Items, Buffs and CDs have no panel. Behind a dynamic group a panel is the box of
+its whole grid, leaving an empty strip beside a short row, whether ForeverAuras'
+own group border (which also came out square and bevelled) or one fitted to the
+icons; both were tried in the client. Rounding the corner icons with the action
+buttons' mask was tried too: that mask is smaller than its texture, so the icons
+shrank, and their borders stayed square.
 
 **Health, mana and cooldown numbers are hidden from addons** in this client
 (secret values; comparing one throws). The Combat icons therefore layer three
@@ -482,6 +491,7 @@ all from WoW Forever 1.60.1.71139 item data:
 - `consumable-lines`: Elixirs, scrolls and flasks (see their own section).
 - `conjured`: which rank of Conjure Water or Food to cast: the best one whose
   cast makes at least "Switch rank at" (a new rank makes 2, and 2 more a level).
+  For a friendly player you target, the best one you know that they can use.
 - `macro-item`: a hidden named button that uses one item, for a `/click` line of
   a macro the user made.
 - `bandages`: bandages by the First Aid skill they need.

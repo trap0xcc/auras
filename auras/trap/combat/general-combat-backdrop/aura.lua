@@ -2,7 +2,7 @@ return {
   actions = {
     finish = {},
     init = {
-      custom = source("code/action-init.lua"),
+      custom = source("code/action-init.lua", "libs"),
       do_custom = true,
     },
     start = {},
@@ -32,7 +32,7 @@ return {
   },
   authorOptions = {},
   blendMode = "BLEND",
-  color = {0, 0, 0, 0.6},
+  color = {0, 0, 0, 0},
   conditions = {},
   config = {},
   desaturate = false,

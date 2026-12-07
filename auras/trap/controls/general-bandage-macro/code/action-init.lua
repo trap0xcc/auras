@@ -1,14 +1,15 @@
 -- A bandage macro for your action bars that always uses the best bandage you carry and your First
--- Aid skill can use (see bandages). It goes to your target as any item would: a friendly target
--- gets it, and with an enemy or nobody targeted the game puts it on you (its Auto Self Cast
--- setting, on by default).
+-- Aid skill can use (see bandages), on the friend under your mouse first, as the other macros do.
+-- Otherwise it goes to your target as any item would: a friendly target gets it, and with an enemy
+-- or nobody targeted the game puts it on you (its Auto Self Cast setting, on by default).
 --
 -- Aura code may not create or edit a macro, so the macro you put on your bar is fixed text,
 --
 --     #showtooltip
---     /click TrapAurasBandage
+--     /click [@mouseover,help,nodead] TrapAurasBandageMouseover; TrapAurasBandage
 --
--- and this aura keeps the hidden button it clicks (see macro-item), out of combat, as your bags
+-- and this aura keeps the two hidden buttons it clicks (the first uses the bandage on whoever is
+-- under the mouse) (see macro-item), out of combat, as your bags
 -- and skill change. In combat it stays as it was. Give the macro the question-mark icon and it
 -- shows the bandage with its count (see bar-macro).
 local function refresh(_, event)
@@ -17,6 +18,7 @@ local function refresh(_, event)
 
     if event ~= "UPDATE_MACROS" and event ~= "GET_ITEM_INFO_RECEIVED" then
         require("macro-item").set("TrapAurasBandage", id)
+        require("macro-item").set("TrapAurasBandageMouseover", id, "mouseover")
 
         --@debug@
         require("log").print("bandage-macro", "set", tostring(id), "First Aid", bandages.skill())
@@ -39,4 +41,4 @@ watcher:SetScript("OnEvent", refresh)
 
 refresh()
 
-require("bar-macro").offer("Bandage-Trap", "#showtooltip\n/click TrapAurasBandage")
+require("bar-macro").offer("Bandage-Trap", "#showtooltip\n/click [@mouseover,help,nodead] TrapAurasBandageMouseover; TrapAurasBandage")

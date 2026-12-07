@@ -63,3 +63,16 @@ if region and region.CreateTexture and not region.trapWells then
         region.trapLines[#region.trapLines + 1] = block(0.7, -2 * WIDE, top, 4 * WIDE, pixel)
     end
 end
+
+-- The panel itself, rounded (see rounded-panel), 2 larger than the places on every side: the least that keeps a square icon's corner
+-- inside a corner of radius 6 (it curves in about 1.8), on a frame just below this region
+-- so the wells and lines stay on top. This aura's own texture is left clear.
+if region and not region.trapPanelFrame and CreateFrame then
+    local frame = CreateFrame("Frame", nil, region)
+
+    frame:SetPoint("TOPLEFT", region, "TOPLEFT", -2, 2)
+    frame:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", 2, -2)
+    frame:SetFrameLevel(math.max(0, (region.GetFrameLevel and region:GetFrameLevel() or 1) - 1))
+    require("rounded-panel").dress(frame, 0, 0, 0, 0.6, 6)
+    region.trapPanelFrame = frame
+end

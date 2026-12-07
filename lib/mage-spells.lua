@@ -11,7 +11,8 @@
 --
 -- A food or water rank also says how many a cast makes (SpellEffect, SpellLevels): `base` (2 when
 -- left out) at the `level` it is learned, `per` (2) more for each level after, up to the level `top`
--- (nine levels on). See conjured.
+-- (nine levels on). `use` is the level needed to eat or drink the item (ItemSparse RequiredLevel,
+-- as in drinks and foods). See conjured.
 --
 -- The order of `water` is the order of a Custom Options dropdown, so only add to the end.
 return {
@@ -22,24 +23,24 @@ return {
         local M = {}
 
         M.food = {
-            { name = "Conjured Muffin", spells = { 587, 8736 }, item = 5349, icon = 133952, level = 6 },
-            { name = "Conjured Bread", spells = { 597 }, item = 1113, icon = 133951, level = 12 },
-            { name = "Conjured Rye", spells = { 990 }, item = 1114, icon = 133968, level = 22 },
-            { name = "Conjured Pumpernickel", spells = { 6129 }, item = 1487, icon = 133950, level = 32 },
-            { name = "Conjured Sourdough", spells = { 10144 }, item = 8075, icon = 133964, level = 42 },
-            { name = "Conjured Sweet Roll", spells = { 10145 }, item = 8076, icon = 133989, level = 52, per = 2.25 },
-            { name = "Conjured Cinnamon Roll", spells = { 28612 }, item = 22895, icon = 134029, level = 60, base = 10, top = 65 },
+            { name = "Conjured Muffin", spells = { 587, 8736 }, item = 5349, icon = 133952, level = 6, use = 1 },
+            { name = "Conjured Bread", spells = { 597 }, item = 1113, icon = 133951, level = 12, use = 5 },
+            { name = "Conjured Rye", spells = { 990 }, item = 1114, icon = 133968, level = 22, use = 15 },
+            { name = "Conjured Pumpernickel", spells = { 6129 }, item = 1487, icon = 133950, level = 32, use = 25 },
+            { name = "Conjured Sourdough", spells = { 10144 }, item = 8075, icon = 133964, level = 42, use = 35 },
+            { name = "Conjured Sweet Roll", spells = { 10145 }, item = 8076, icon = 133989, level = 52, use = 45, per = 2.25 },
+            { name = "Conjured Cinnamon Roll", spells = { 28612 }, item = 22895, icon = 134029, level = 60, use = 55, base = 10, top = 65 },
         }
 
         M.water = {
-            { name = "Conjured Water", spells = { 5504 }, item = 5350, icon = 132793, level = 4 },
-            { name = "Conjured Fresh Water", spells = { 5505 }, item = 2288, icon = 132794, level = 10 },
-            { name = "Conjured Purified Water", spells = { 5506 }, item = 2136, icon = 132816, level = 20 },
-            { name = "Conjured Spring Water", spells = { 6127 }, item = 3772, icon = 132797, level = 30 },
-            { name = "Conjured Mineral Water", spells = { 10138 }, item = 8077, icon = 132796, level = 40 },
-            { name = "Conjured Sparkling Water", spells = { 10139 }, item = 8078, icon = 132798, level = 50 },
-            { name = "Conjured Crystal Water", spells = { 10140 }, item = 8079, icon = 132805, level = 60, base = 10, top = 65 },
-            { name = "Mountain Spring Water", spells = { 468766 }, item = 231778, icon = 132830, level = 60, base = 20, top = 65 },
+            { name = "Conjured Water", spells = { 5504 }, item = 5350, icon = 132793, level = 4, use = 1 },
+            { name = "Conjured Fresh Water", spells = { 5505 }, item = 2288, icon = 132794, level = 10, use = 5 },
+            { name = "Conjured Purified Water", spells = { 5506 }, item = 2136, icon = 132816, level = 20, use = 15 },
+            { name = "Conjured Spring Water", spells = { 6127 }, item = 3772, icon = 132797, level = 30, use = 25 },
+            { name = "Conjured Mineral Water", spells = { 10138 }, item = 8077, icon = 132796, level = 40, use = 35 },
+            { name = "Conjured Sparkling Water", spells = { 10139 }, item = 8078, icon = 132798, level = 50, use = 45 },
+            { name = "Conjured Crystal Water", spells = { 10140 }, item = 8079, icon = 132805, level = 60, use = 55, base = 10, top = 65 },
+            { name = "Mountain Spring Water", spells = { 468766 }, item = 231778, icon = 132830, level = 60, use = 55, base = 20, top = 65 },
         }
 
         -- The armor spells, one entry per thing you might want up. Ranks run worst to best; Ice Armor
@@ -66,14 +67,27 @@ return {
             } },
         }
 
-        -- Arcane Intellect, worst rank to best.
+        -- Arcane Intellect, worst rank to best, with the level each is learned at (SpellLevels). A
+        -- rank goes on a target no more than 10 levels below that; a higher rank is refused as too
+        -- high (seen in the client, 2026-12-07: the game does not pick a lower rank by itself).
         M.intellect = {
-            { name = "Arcane Intellect", spells = { 1459 } },
-            { name = "Arcane Intellect", spells = { 1460 } },
-            { name = "Arcane Intellect", spells = { 1461 } },
-            { name = "Arcane Intellect", spells = { 10156 } },
-            { name = "Arcane Intellect", spells = { 10157 } },
+            { name = "Arcane Intellect", spells = { 1459 }, level = 1 },
+            { name = "Arcane Intellect", spells = { 1460 }, level = 14 },
+            { name = "Arcane Intellect", spells = { 1461 }, level = 28 },
+            { name = "Arcane Intellect", spells = { 10156 }, level = 42 },
+            { name = "Arcane Intellect", spells = { 10157 }, level = 56 },
         }
+
+        -- Position of the best rank of `ranks` you know that can go on someone of `level`, or 0.
+        function M.bestFor(ranks, level)
+            for i = #ranks, 1, -1 do
+                if ranks[i].level - 10 <= level and M.knowsAny(ranks[i].spells) then
+                    return i
+                end
+            end
+
+            return 0
+        end
 
         function M.armor(choice)
             return M.armors[tonumber(choice) or 1] or M.armors[1]

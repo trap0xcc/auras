@@ -7,11 +7,17 @@ client. Speculative ideas are in [IDEAS.md].
 
 Changed or built without a look in the game. Each is one glance.
 
-- **Arcane Intellect** (2026-12-07): the `Mage - Arcane Intellect` buff icon and
-  `ArcaneInt-Trap` acted oddly in play. Test both and note what goes wrong (when
-  the icon shows or not, what a click or the macro casts, and on whom). Also:
-  does casting your best rank on a low-level player work, or fail as too low
-  level? That decides whether the macro must pick a rank by target level.
+- **Combat's rounded panel** (2026-12-07): check its corners and that the wells
+  sit inside it.
+- **Conjure-Trap for a target** (2026-12-07): with a lower-level friendly player
+  targeted, the macro conjures the best rank they can eat or drink (for example
+  Purified Water for a level 22), and your own rank again with no target.
+- **Arcane Intellect** (2026-12-07): the game does not lower a rank for a
+  low-level target (seen), so `ArcaneInt-Trap` now picks it. Check: hover or
+  target a low-level friend and press (their rank, on them); a warrior or rogue
+  (nothing cast, an error line); nobody (your best, on you). The
+  `Mage - Arcane Intellect` buff icon also acted oddly in play: note when it
+  shows and what its click casts.
 - **The luacheck clean-up of the build** (2026-12-06): the loader no longer
   hides `aura_env`, and pruning now also drops unused module locals. After an
   install with `DEBUG=0`, one aura from each group still works, and the
@@ -79,6 +85,9 @@ Changed or built without a look in the game. Each is one glance.
 
 ## To build
 
+- **Auras around decursing** (2026-12-07): today Decursive does it. Ideas: an
+  icon when you or a party member has a curse you can remove, with a click that
+  casts Remove Lesser Curse on them, and a mouseover-first macro for it.
 - **The global cooldown hides icons** (2026-12-07, seen in play): while the GCD
   runs, many icons disappear when they should stay and show the GCD swipe.
   Mostly seen while wanding: each wand shot may start the GCD again, so the
