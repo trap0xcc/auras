@@ -1,5 +1,3 @@
--- luacheck: globals _G
--- luacheck: read globals issecretvalue
 -- Two questions about the player that reminder auras ask: "do I have this buff?" and "is this
 -- item ready to use?".
 --

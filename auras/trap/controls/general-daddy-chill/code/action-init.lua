@@ -1,5 +1,3 @@
--- luacheck: globals _G
--- luacheck: read globals DaddyChill
 -- A named button, so the switch can be typed:  /click DaddyChill 10
 -- (the word after the name is normally a mouse button; here it is the minutes). Aura code cannot add
 -- a slash command of its own. The button is never shown and does nothing secure.

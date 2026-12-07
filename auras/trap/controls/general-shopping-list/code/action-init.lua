@@ -1,4 +1,3 @@
--- luacheck: read globals AuctionHouseFrame AuctionFrame TrapAurasShort TrapAurasShoppingList
 -- A shopping list beside the auction window: everything the low-item reminders say you are short of,
 -- each line a click that searches for the item. It is there because the auction window covers the
 -- reminders themselves.

@@ -1,4 +1,3 @@
--- luacheck: globals _G
 -- A mount macro for your bars and keybinds: a press mounts you on a random mount you can use where
 -- you are, and a press while mounted gets you off. A new mount is drawn each time you get off,
 -- dealt like a shuffled deck (as the quips are): every mount comes up once before any comes round

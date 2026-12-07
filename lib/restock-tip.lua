@@ -1,5 +1,3 @@
--- luacheck: globals _G
--- luacheck: read globals AuctionHouseFrame Auctionator AuctionFrame AucAdvanced TSM_API BrowseName AuctionFrameBrowse_Search
 -- A reminder's tooltip also lists every tier of its line, each with its auction price when a price
 -- addon knows it (for one; with Shift, for as many as you are short of your town stock). Holding
 -- Shift over it multiplies the price lines by the number you are short

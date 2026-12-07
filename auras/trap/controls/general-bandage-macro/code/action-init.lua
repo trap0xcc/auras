@@ -1,4 +1,3 @@
--- luacheck: read globals TrapAurasBandageWatcher
 -- A bandage macro for your action bars that always uses the best bandage you carry and your First
 -- Aid skill can use (see bandages). It goes to your target as any item would: a friendly target
 -- gets it, and with an enemy or nobody targeted the game puts it on you (its Auto Self Cast

@@ -1,4 +1,3 @@
--- luacheck: globals _G
 -- Which rank of Conjure Water or Conjure Food to cast. A rank you have just trained makes only
 -- two a cast and gains two with every level until it makes twenty, so for a few levels the rank
 -- before it fills your bags much faster. The rank to conjure is therefore the best one you know

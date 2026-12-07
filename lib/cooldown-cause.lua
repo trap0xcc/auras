@@ -1,4 +1,3 @@
--- luacheck: read globals issecretvalue
 -- Which spell or item started a cooldown, so a cooldown aura can show that icon instead of the one
 -- it tracks: a cooldown shared with another spell (Fire Blast and Ice Lance), or by every item of a
 -- kind (every bomb, every potion). The aura keeps the game's own cooldown trigger for the timing and

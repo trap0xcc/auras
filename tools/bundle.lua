@@ -108,8 +108,6 @@ function M.minify(text)
   local out, plain = {}, not (text:find('%[=*%[') or text:find('\\\n'))
   for line in (text .. '\n'):gmatch('(.-)\n') do
     local comment = line:match('^%s*%-%-(.?)')
-    -- `-- luacheck:` lines stay: they tell wago.io's code review which globals are meant.
-    if line:match('^%s*%-%- luacheck:') then comment = nil end
     if line:match('%S') and not (comment and comment ~= '[') then
       out[#out + 1] = plain and line:match('^%s*(.-)%s*$') or line
     end
@@ -443,7 +441,7 @@ local function loader(plan, own)
     end
     return keys[name]
   end
-  local lines = {'local require = (function()\n  -- luacheck: globals _G\n  local modules = {\n'}
+  local lines = {'local require = (function()\n  local modules = {\n'}
   for _, name in ipairs(data.keys(reach)) do
     local key = keyOf(name)
     lines[#lines + 1] = ('    [%q] = {key = %q, make = function()\n%s\n    end},\n')

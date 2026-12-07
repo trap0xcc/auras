@@ -1,4 +1,3 @@
--- luacheck: globals _G
 -- Closures below run later, when aura_env is some other aura's; keep this aura's own.
 local env = aura_env
 

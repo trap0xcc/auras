@@ -5,6 +5,11 @@
 -- Not reported: reading a global luacheck does not know (the game's API is all such globals, so
 -- wago's list of them decides, not ours), and lines over 120 characters (rows of item data).
 -- Everything else fails: unused locals and arguments, globals set, shadowing, syntax errors.
+--
+-- `-- luacheck:` comments in the code are ignored, as wago.io ignores them (seen 2026-12-07):
+-- the review here must not look cleaner than wago's. Wago also reports reading `_G` and game or
+-- addon globals missing from its list for WoW Forever (AuctionHouseFrame, Auctionator,
+-- issecretvalue...); those are known and accepted, and not checked here.
 local lfs = require('lfs')
 local repo = require('tools.repo')
 local bundle = require('tools.bundle')
@@ -23,6 +28,8 @@ for _, e in ipairs(repo.scan('auras').entries) do
       local text = t[key]
       -- A function or expression field is the value of a chunk, as the game loads it.
       if mode ~= 'chunk' then text = 'return ' .. text end
+      -- luacheck 1.x cannot be told to ignore its comments, so they are taken out here.
+      text = text:gsub('%-%-%s*luacheck:[^\n]*', '--')
       n = n + 1
       local name = ('%s/%04d %s %s'):format(dir, n, e.data.id:gsub('[^%w]+', '-'), path:gsub('[^%w]+', '-'))
       local f = assert(io.open(name .. '.lua', 'w'))

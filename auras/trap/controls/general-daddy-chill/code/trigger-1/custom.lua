@@ -1,4 +1,3 @@
--- luacheck: globals _G
 -- The pack's "be quiet" switch. Aura code cannot add a slash command, so it is an event, sent by
 --     /click DaddyChill 10        (see the init code)
 -- which chills for 10 minutes (5 when no number is given; 0 stops, and brings back everything sent

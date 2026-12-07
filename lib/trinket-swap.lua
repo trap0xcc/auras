@@ -1,4 +1,3 @@
--- luacheck: read globals issecretvalue
 -- A row of click icons that swap a ready trinket from your bags into a trinket slot whose trinket is
 -- on cooldown (see the Swap Trinket auras). Whatever you wear is worn until it is on cooldown and
 -- something ready can take its place.

@@ -1,4 +1,3 @@
--- luacheck: globals _G
 -- Potion macros for your action bars that always use the best potion you carry: the same choice
 -- as the Combat bar's potion buttons (the best tier your level can use that is in your bags, and
 -- of it the item you hold most of). A potion above your level is never picked.

@@ -1,4 +1,3 @@
--- luacheck: read globals TrapAurasSpellMacrosWatcher
 -- Bar macros for a mage's spells, so the bars never need a new rank dragged onto them: a /cast
 -- with no rank casts the best rank you know. Made by the line in the README (see bar-macro).
 --

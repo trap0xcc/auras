@@ -1,4 +1,3 @@
--- luacheck: read globals ForeverAuras
 -- A setting that two auras need lives on one of them (the reminder), and the other reads it here by that
 -- aura's name: pick it once in that aura's Custom Options tab. An aura's own `aura_env.config` only
 -- holds its own options, so another's is read through ForeverAuras.GetData, which copies the whole aura. That is slow,

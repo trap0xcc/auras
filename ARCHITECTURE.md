@@ -113,9 +113,12 @@ module's own top-level locals that only dropped members used go too (a
 `local function`, or a `local` whose value has no side effect: a `require`, a
 table, a literal), and a module that requires nothing more takes no `require`
 parameter. In a release build a handler whose body was only a debug log takes no
-parameters. Globals the pack shares are written `_G.TrapAurasX`. Modules never
-touch `aura_env` (a test reads `lib/` for it), so the loader does not hide it.
-Long data lines (over 120 characters) are left as they are.
+parameters. Globals the pack shares are written `_G.TrapAurasX`. Wago still
+reports reading `_G` and game or addon globals its WoW Forever list lacks
+(`AuctionHouseFrame`, `Auctionator`, `issecretvalue`...); those are accepted,
+and `-- luacheck:` comments do not help (wago ignores them). Modules never touch
+`aura_env` (a test reads `lib/` for it), so the loader does not hide it. Long
+data lines (over 120 characters) are left as they are.
 
 **One running instance.** The loader keeps instances in the shared table
 `_G.TrapAurasModules` (in the aura sandbox `_G` is one table all auras share,

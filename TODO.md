@@ -79,6 +79,14 @@ Changed or built without a look in the game. Each is one glance.
 
 ## To build
 
+- **The global cooldown hides icons** (2026-12-07, seen in play): while the GCD
+  runs, many icons disappear when they should stay and show the GCD swipe.
+  Mostly seen while wanding: each wand shot may start the GCD again, so the
+  icons blink out over and over. Likely every check that reads a spell or item
+  cooldown as "not ready" (the CDs icons, the Combat and Buffs icons that hide
+  while their action cools down) counts the GCD as a cooldown. Find which icons
+  do it and ignore a cooldown as short as the GCD (1.5 seconds or less, or the
+  GCD spell's own).
 - **A direct way to hide the whole pack for a while.** Today: Ctrl+Shift+click
   one icon, then Ctrl+Shift+click the switch that appears, and the whole pack
   hides for the switch's Minutes. (Typing `/click DaddyChill 10` also works, but

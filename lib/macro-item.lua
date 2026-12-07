@@ -1,4 +1,3 @@
--- luacheck: globals _G
 -- A hidden, named button that uses one item, for a line of a macro the user made:
 --
 --     /click TrapAurasSomething
