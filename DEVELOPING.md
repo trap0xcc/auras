@@ -47,6 +47,7 @@ Without direnv, export the variables however you like.
 | `make pull`                   | Update source from persisted game data.                            |
 | `make validate`               | Check source, dependencies, and Lua 5.1 syntax.                    |
 | `make lint`                   | luacheck over the built code, as wago.io's review reads it.        |
+| `make wago [TAG=v1.2.3]`      | Upload a GitHub release to the wago.io import.                     |
 | `make size`                   | Show the code each built aura carries, and the export size.        |
 | `make install DRY_RUN=1`      | Preview a deployment without writing files.                        |
 | `make install DEBUG=0`        | Stage a release build: no debug code at all.                       |
@@ -253,6 +254,43 @@ link to `releases/latest/download/TrapAuras.txt`; a pre-release is never
   made in the container; git runs on the host, since tagging and pushing need
   your identity and credentials.
 
+### Updating wago
+
+Once GitHub has published a release, `make wago` puts its import string up on
+[wago.io] as a new version of the import (`WAGO_ID`, the pack's by default):
+
+```sh
+make wago               # GitHub's latest release
+make wago TAG=v1.2.3    # another release
+```
+
+Everything comes from GitHub, never from your checkout: the release (`TAG`, or
+GitHub's latest release), the exact commit GitHub has for its tag, and
+`.github/wago.md` and the README as they are in that commit. Anything missing
+stops it with a message; nothing falls back to something else. The changelog is
+the link to the release page. It shows what it is about to send and asks. Wago
+has no upload API, so it sends the two requests the wago website sends
+(`import/scan`, then `import/update`) with your own login:
+
+- The first time, and whenever the login has expired, it opens wago.io in your
+  browser. Log in, then copy the value of the cookie `token` (developer tools:
+  Storage or Application, Cookies, `https://wago.io`) and paste it at the
+  prompt. It is kept in `~/.config/trapauras/wago-token`, readable only by you;
+  delete that file to log out.
+- It also sets the wago page's description from `.github/wago.md`, with the
+  README's macro (the whole code block that names `TrapAurasMacros`, however
+  many lines) in place of `@MACRO@`. Edit the description there, not on wago, or
+  the next upload replaces it.
+- Wago starts every import at 1.0.0 and only takes a higher version than the one
+  it shows, so `make wago` refuses a release below `v1.0.0` or not above wago's
+  current version, rather than let wago number it differently.
+- It relies on how the wago website works today, which wago may change without
+  notice. If it stops working, upload by hand: open the import on wago, choose
+  to update it, paste `TrapAuras.txt` and the changelog.
+
+The choice is made in the container (`tools/wago.lua`); curl and your token stay
+on the host.
+
 An export needs every aura to have its UID. `make uids` assigns one to any new
 aura, and a test fails while one is missing, so a release never trips on it.
 
@@ -277,3 +315,4 @@ not exist stops the install with a message.
 [ARCHITECTURE.md]: ARCHITECTURE.md
 [ForeverAuras `83ab020`]: https://github.com/Tulkas22/ForeverAuras/tree/83ab0205cc8725fc5f635f97e04d06dbc80ea181
 [direnv]: https://direnv.net/
+[wago.io]: https://wago.io/qCBANI8ij

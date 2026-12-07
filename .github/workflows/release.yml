@@ -68,7 +68,9 @@ jobs:
           # A version with a suffix (v1.2.3-rc1) is a pre-release.
           case "$TAG" in *-*) pre=--prerelease ;; *) pre= ;; esac
           # The macro line comes from the README, so the two never differ.
-          line=$(grep -m 1 '^/run .*TrapAurasMacros' README.md)
+          # The whole code block that holds it, however many lines (as make wago takes it).
+          line=$(awk '/^```/ { if (inside && found) { print block; exit } inside = !inside; block = ""; found = 0; next }
+            inside { block = block (block == "" ? "" : "\n") $0; if ($0 ~ /TrapAurasMacros/) found = 1 }' README.md)
           test -n "$line"
           cat > dist/notes.md <<EOF
           ## Install

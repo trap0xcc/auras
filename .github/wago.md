@@ -1,0 +1,45 @@
+A ForeverAuras pack built for hardcore characters, where running out of
+something or forgetting a buff can end the run. It tells you what you are low
+on before you leave town, shows a missing buff with a click to put it up, and
+keeps the things that save your life in a fight in one fixed place.
+
+## Features
+
+- Low-item reminders, counted in hours of play, before you leave town
+- Missing-buff icons that put the buff up with one click
+- Combat bar that lights up what can save you, one click to use it
+- Cooldown icons for your abilities, potions, trinkets and bandages
+- Trinket swaps that offer a ready trinket when yours is cooling down
+- Mail, vendor and AH panels that list what to buy, send or sell
+- Bar and keybind macros that always use the best potion, bandage or food
+- Cannibalize eats and drinks as it channels, for the most regen
+- Comprehends the scrolls you pick up, one click after another
+- Conjures the food and water rank that makes the most per cast
+- Mage spell macros that always cast your best rank
+- Random mount macro, never the same mount twice in a row
+- Shenanigans: RP quips when you Cannibalize, comprehend a scroll or throw a bomb
+- Ctrl+Shift+click anything to hide it temporarily
+- Every aura works on its own, so import only the ones you want
+
+## Getting started
+
+1. Install ForeverAuras.
+2. Optionally install Auctionator, for auction prices in the tooltips.
+3. Import this pack.
+4. Optional, for the bar macros: open `/macro`, make a new macro named
+   `Macros-Trap` with the line below as its text, and press it once. It makes
+   the other macros; drag the ones you want to your bars.
+
+```
+@MACRO@
+```
+
+When a macro is missing or out of date, an icon appears among the buffs; click
+it to update your macros.
+
+Settings are in each aura's Custom Options tab: how much to stock, which
+elixir, which armor, the quips, and more.
+
+## More
+
+Source, full macro list and releases: [github.com/trap0xcc/auras](https://github.com/trap0xcc/auras)

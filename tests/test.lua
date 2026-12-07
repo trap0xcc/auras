@@ -76,6 +76,29 @@ do
   assert(newest == 'v0.1.0-rc1' and s == 'v0.0.11', 'numbers compare as numbers; a pre-release is not a release: ' .. s)
   assert(R.before(R.parse('v1.0.0-rc1'), R.parse('v1.0.0')) and not R.before(R.parse('v1.0.0'), R.parse('v1.0.0-rc1')))
 end
+-- make wago: the request bodies are JSON, and the version check matches wago's
+do
+  local W = require('tools.wago')
+  assert(W.json('a"b\\c\nd\1') == '"a\\"b\\\\c\\nd\\u0001"')
+  assert(W.higher(W.numbers('v1.0.6'), W.numbers('1.0.5-4')) and not W.higher(W.numbers('v0.0.3'), W.numbers('1.0.5-4')))
+  assert(W.refuse(W.numbers('v0.0.5'), nil), 'below 1.0.0: refused')
+  local desc = d.read('.github/wago.md')
+  -- The README's Macros-Trap macro must fit in a macro: a check here so CI (and the release workflow,
+  -- which runs the tests first) fails before a release could carry one that does not.
+  do
+    local readme, block = d.read('README.md'), nil
+    for text in readme:gmatch('\n```[^\n]*\n(.-)\n```') do if text:find('TrapAurasMacros', 1, true) then block = block or text end end
+    assert(block, 'README.md has no code block with the Macros-Trap macro (the one naming TrapAurasMacros)')
+    assert(#block <= 255, ('the Macros-Trap macro in README.md is %d characters; a macro holds at most 255'):format(#block))
+    assert(W.macro(readme) == block, 'make wago and the release notes would take another text than the README block')
+  end
+  assert(desc:find('@MACRO@', 1, true), '.github/wago.md has no @MACRO@ for the macro')
+  assert(W.macro('x\n```\n#showtooltip\n/run TrapAurasMacros.changes()\n```\n') == '#showtooltip\n/run TrapAurasMacros.changes()', 'a macro of several lines is taken whole')
+  assert(W.macro('```\nother\n```\n```\n/run TrapAurasMacros\n```') == '/run TrapAurasMacros', 'the block that names it, not the first block')
+  assert(W.macro('```\n/run TrapAurasMacros ' .. ('x'):rep(260) .. '\n```') == nil, 'longer than a macro may be: refused')
+  assert(W.refuse(W.numbers('v1.0.5'), W.numbers('1.0.5-4')), 'not higher than wago: refused')
+  assert(W.refuse(W.numbers('v1.0.6'), W.numbers('1.0.5-4')) == nil and W.refuse(W.numbers('v1.0.0'), nil) == nil)
+end
 print('version tests passed')
 require('tests.sync')
 require('tests.bundle')

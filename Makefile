@@ -1,4 +1,4 @@
-.PHONY: help image backup recover logs import pull install validate size export test clean docs gamedata consumable-lines uids release lint
+.PHONY: help image backup recover logs import pull install validate size export test clean docs gamedata consumable-lines uids release lint wago
 .DEFAULT_GOAL := help
 IMAGE ?= localhost/aurasync:dev
 PODMAN ?= podman
@@ -46,6 +46,7 @@ help:
 	  'make consumable-lines GAMEDATA=dir  Regenerate the elixir, scroll and flask table' \
 	  'make test                       Run Lua host and mocked game tests' \
 	  'make lint                       Run luacheck over the built code, as wago.io reviews it' \
+	  'make wago [TAG=v1.2.3]          Upload a GitHub release to the wago.io import (asks you to log in once)' \
 	  'make clean                      Remove generated build/ only' \
 	  'make release [SHA=commit] [VERSION=v1.2.3] [REMOTE=origin]  Tag a commit and push the tag (GitHub builds the release)' \
 	  'AURA selects one UID, display name or path; SELECT is newline-separated.' \
@@ -171,6 +172,71 @@ release:
 	git tag -a "$$version" -m "TrapAuras $$version" "$$commit"; \
 	git push "$(REMOTE)" "refs/tags/$$version" || { echo "The push failed; the tag is still local. Remove it with: git tag -d $$version" >&2; exit 1; }; \
 	echo "Pushed $$version. GitHub Actions now builds the release."
+
+# Put a GitHub release's import string up on wago.io as a new version of the import WAGO_ID. Wago
+# has no upload API, so this sends the two requests its website sends, with your session token: the
+# first time (or when it has expired) it opens wago.io in your browser and asks you to paste the
+# token from there, and keeps it in WAGO_TOKEN_FILE (yours only). The changelog is the link to the
+# release's page on GitHub, and the page's description is set from .github/wago.md.
+#
+# Everything comes from GitHub, never from this checkout: the release (TAG, else GitHub's latest
+# release), the exact commit GitHub has for its tag, and .github/wago.md and README.md as they are
+# in that commit. Anything missing stops it with a message; nothing falls back to something else.
+# tools/wago.lua checks the string, chooses the version and asks before anything is sent; curl does
+# the network part here.
+TAG ?=
+WAGO_REPO ?= trap0xcc/auras
+WAGO_ID ?= qCBANI8ij
+WAGO_TOKEN_FILE ?= $(or $(XDG_CONFIG_HOME),$(HOME)/.config)/trapauras/wago-token
+wago:
+	@set -e; \
+	fail() { echo "wago: $$*" >&2; exit 2; }; \
+	repo=$(WAGO_REPO); tag="$(TAG)"; \
+	if [ -z "$$tag" ]; then \
+	  tag=$$(curl -fsS "https://api.github.com/repos/$$repo/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1) \
+	    || fail "could not ask GitHub for the latest release"; \
+	  test -n "$$tag" || fail "GitHub has no latest release (set TAG=v1.2.3)"; \
+	fi; \
+	sha=$$(curl -fsS -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$$repo/commits/$$tag") \
+	  || fail "GitHub has no tag $$tag"; \
+	printf '%s' "$$sha" | grep -Eq '^[0-9a-f]{40}$$' || fail "GitHub did not give a commit for $$tag: $$sha"; \
+	dir=build/wago; mkdir -p "$$dir"; rm -f "$$dir"/*.json; \
+	curl -fsSL -o "$$dir/TrapAuras.txt" "https://github.com/$$repo/releases/download/$$tag/TrapAuras.txt" \
+	  || fail "no TrapAuras.txt on the release $$tag (is it published?)"; \
+	curl -fsSL -o "$$dir/description.md" "https://raw.githubusercontent.com/$$repo/$$sha/.github/wago.md" \
+	  || fail "no .github/wago.md in $$tag ($$sha)"; \
+	curl -fsSL -o "$$dir/readme.md" "https://raw.githubusercontent.com/$$repo/$$sha/README.md" \
+	  || fail "no README.md in $$tag ($$sha)"; \
+	echo "https://github.com/$$repo/releases/tag/$$tag" > "$$dir/changelog.txt"; \
+	current=$$(curl -fsS "https://data.wago.io/lookup/wago?id=$(WAGO_ID)" | sed -n 's/.*"versionString":"\([^"]*\)".*/\1/p' | head -n 1) \
+	  || fail "could not ask wago for the import $(WAGO_ID)"; \
+	test -n "$$current" || fail "wago did not say which version the import $(WAGO_ID) is at"; \
+	token=; [ -f "$(WAGO_TOKEN_FILE)" ] && token=$$(cat "$(WAGO_TOKEN_FILE)"); \
+	if [ -n "$$token" ] && ! curl -fsS -H "x-auth-token: $$token" https://data.wago.io/api/user/me 2>/dev/null | grep -q '"user_id"'; then token=; fi; \
+	if [ -z "$$token" ]; then \
+	  echo 'Log in to wago.io in the browser that opens. Then copy the value of the cookie "token" there'; \
+	  echo '(developer tools: Storage or Application, Cookies, https://wago.io, token).'; \
+	  echo "https://wago.io/$(WAGO_ID)"; xdg-open "https://wago.io/$(WAGO_ID)" >/dev/null 2>&1 || echo '(open that address yourself)'; \
+	  printf 'Paste the token (it is not shown): '; stty -echo 2>/dev/null || true; read -r token; stty echo 2>/dev/null || true; echo; \
+	  test -n "$$token" || { echo 'No token, nothing uploaded.' >&2; exit 1; }; \
+	  mkdir -p "$$(dirname "$(WAGO_TOKEN_FILE)")"; (umask 077; printf '%s' "$$token" > "$(WAGO_TOKEN_FILE)"); \
+	fi; \
+	tty=--interactive; [ -t 0 ] && tty='--interactive --tty'; \
+	$(run) $$tty --env WAGO_TAG="$$tag" --env WAGO_SHA="$$sha" --env WAGO_CURRENT="$$current" --env WAGO_ID="$(WAGO_ID)" \
+	  --mount "type=bind,source=$$(pwd)/tools,target=/work/tools,ro" \
+	  --mount "type=bind,source=$$(pwd)/$$dir,target=/work/$$dir,rw" $(IMAGE) tools/wago.lua; \
+	scan=$$(curl -fsS -H 'content-type: application/json' --data @"$$dir/scan.json" https://data.wago.io/import/scan); \
+	id=$$(printf '%s' "$$scan" | sed -n 's/.*"scan":"\([^"]*\)".*/\1/p'); \
+	test -n "$$id" || { echo "wago did not take the string: $$scan" >&2; exit 1; }; \
+	answer=$$(sed "s/@SCANID@/$$id/" "$$dir/update.json" | curl -sS -H "x-auth-token: $$token" -H 'content-type: application/json' --data @- https://data.wago.io/import/update); \
+	case "$$answer" in *'"success":true'*) \
+	    echo "Uploaded $$tag to https://wago.io/$(WAGO_ID)"; \
+	    desc=$$(curl -sS -H "x-auth-token: $$token" -H 'content-type: application/json' --data @"$$dir/desc.json" https://data.wago.io/wago/update/desc); \
+	    case "$$desc" in *'"success":true'*) echo 'Description updated from .github/wago.md' ;; \
+	      *) echo "The description was not updated: $$desc" >&2 ;; esac; \
+	    rm -f "$$dir"/*.json ;; \
+	  *invalid_user*) rm -f "$$dir"/*.json "$(WAGO_TOKEN_FILE)"; echo 'wago did not accept the login; run make wago again to log in.' >&2; exit 1 ;; \
+	  *) rm -f "$$dir"/*.json; echo "wago said: $$answer" >&2; exit 1 ;; esac
 
 clean:
 	@$(run) $(rw) --entrypoint /bin/sh $(IMAGE) -ec 'rm -rf -- build'
