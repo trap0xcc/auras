@@ -89,7 +89,6 @@ Needs salt.\
 The Forsaken don't do leftovers.\
 Brains are overrated anyway.\
 Fresh off the bone.\
-Ah, the good stuff. Grade A humanoid.\
 One corpse a day keeps the healer away.\
 This one's a bit gamey.\
 The Dark Lady would want me to eat well.\
@@ -100,12 +99,8 @@ Chew with my mouth closed? I don't have lips.\
 Five second rule applies to corpses, right?\
 Second breakfast is served.\
 Free range, organic, locally sourced.\
-I'm not hungry, I'm just bored.\
-Compliments to the chef. Wait, that was me.\
-Just topping up my bits that fell off.\
 Bone appetit.\
-Tastes like chicken.\
-It's... people. The food is people.",
+Tastes like chicken.",
           desc = "What Cannibalize may say, one quip per line (up to 110 characters). Change, delete or add lines; with none it stays quiet.",
           key = "cannibalizeLines",
           multiline = true,
@@ -217,7 +212,6 @@ Needs salt.\
 The Forsaken don't do leftovers.\
 Brains are overrated anyway.\
 Fresh off the bone.\
-Ah, the good stuff. Grade A humanoid.\
 One corpse a day keeps the healer away.\
 This one's a bit gamey.\
 The Dark Lady would want me to eat well.\
@@ -228,12 +222,8 @@ Chew with my mouth closed? I don't have lips.\
 Five second rule applies to corpses, right?\
 Second breakfast is served.\
 Free range, organic, locally sourced.\
-I'm not hungry, I'm just bored.\
-Compliments to the chef. Wait, that was me.\
-Just topping up my bits that fell off.\
 Bone appetit.\
-Tastes like chicken.\
-It's... people. The food is people.",
+Tastes like chicken.",
       quipGap = 3,
     },
     undead = {

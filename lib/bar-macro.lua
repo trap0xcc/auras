@@ -82,7 +82,11 @@ return {
         end
 
         -- The macros on the list that are missing or have another text, for the line: an iterator
-        -- giving name, text and the macro's index (0 when missing), by name. It only reads macros;
+        -- giving name, text and the macro's index (0 when missing), by name. The index is looked up
+        -- as each one is handed out, not beforehand: the game keeps macros sorted by name, so a macro
+        -- the line has just created moves the ones after it (seen in the client 2026-12-06: an index
+        -- taken before creating Blizzard-Trap and IceBlock-Trap pointed at IceBarrier-Trap when
+        -- IceLance-Trap was edited, and renamed it). It only reads macros;
         -- the line the player typed makes and edits them. The game hands a macro's text back with
         -- a newline at the end, so that is not a difference (seen in the client 2026-12-06: compared
         -- as it was, every macro came out "updated").
@@ -94,7 +98,7 @@ return {
                 local _, _, has = GetMacroInfo(index)
 
                 if index == 0 or (has or ""):gsub("%s+$", "") ~= body then
-                    out[#out + 1] = { name, body, index }
+                    out[#out + 1] = { name, body }
                 end
             end
 
@@ -106,7 +110,7 @@ return {
                 n = n + 1
 
                 if out[n] then
-                    return out[n][1], out[n][2], out[n][3]
+                    return out[n][1], out[n][2], GetMacroIndexByName(out[n][1])
                 end
             end
         end
@@ -114,12 +118,13 @@ return {
         -- Every macro whose text contains `marker` (the name of a button it clicks) shows the item `id`.
         -- `again` forgets what was shown last, for when the macros themselves changed. Nothing happens
         -- in combat, or while the game does not know the item's name yet.
-        function M.show(marker, id, again)
+        -- With `spell`, `id` is a spell's name and the macro shows that spell instead.
+        function M.show(marker, id, again, spell)
             if InCombatLockdown() or not (SetMacroItem and GetNumMacros and GetMacroInfo) then
                 return
             end
 
-            local name = id and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
+            local name = spell and id or (id and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id))
 
             if not name or (name == shown[marker] and not again) then
                 return
@@ -136,7 +141,13 @@ return {
                     local _, _, body = GetMacroInfo(index)
 
                     if body and body:find(marker, 1, true) then
-                        SetMacroItem(index, name)
+                        if spell then
+                            if SetMacroSpell then
+                                SetMacroSpell(index, name)
+                            end
+                        else
+                            SetMacroItem(index, name)
+                        end
                     end
                 end
             end

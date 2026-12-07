@@ -1423,12 +1423,12 @@ do
   assert(keys(top.engineering.sub, 'engineering.') == 'items,tiers,bombs', (keys(top.engineering.sub, 'engineering.')))
   assert(keys(top.mining.sub, 'mining.') == 'items', (keys(top.mining.sub, 'mining.')))
   assert(keys(top.undead.sub, 'undead.') == 'cannibalize')
-  assert(keys(top.general.sub, 'general.') == 'campfire,flask,oil,pet,chill,items,tiers,food,stock1,stock2,stock3,stock4,stock5,stock6,trinkets', (keys(top.general.sub, 'general.')))
+  assert(keys(top.general.sub, 'general.') == 'campfire,flask,oil,pet,chill,mount,items,tiers,food,stock1,stock2,stock3,stock4,stock5,stock6,trinkets', (keys(top.general.sub, 'general.')))
   assert(keys(top.mage.sub, 'mage.') == 'armor,imbue,items,tiers', (keys(top.mage.sub, 'mage.')))
   local shen = {}
   for _, inner in ipairs(top.shenanigans.sub) do shen[#shen + 1] = inner.key end
   table.sort(shen)
-  assert(table.concat(shen, ',') == 'cannibalizeLines,comprehendLines,quipGap', 'one Shenanigans with all three: ' .. table.concat(shen, ','))
+  assert(table.concat(shen, ',') == 'bombLines,cannibalizeLines,comprehendLines,dummyLines,quipGap', 'one Shenanigans with every quip setting: ' .. table.concat(shen, ','))
 end
 
 -- A merged option keeps one tooltip only when every aura gives it the same description (otherwise the
@@ -1680,7 +1680,7 @@ do
       n = n + 1
     end
   end
-  assert(n == 109, n)
+  assert(n == 113, n)
   local _, anyData = built('Engineering - Bombs')
   local reader = setfenv(data.compile('return ' .. bundle.build((function()
     for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == 'Engineering - Bombs' then return e end end
@@ -2946,7 +2946,7 @@ do
       for name in init:gmatch('require%("bar%-macro"%)%.offer%("([%w%-]+)"') do offered[name] = true end
     end
   end
-  for _, name in ipairs({'Regen-Trap', 'HealthPot-Trap', 'ManaPot-Trap', 'Conjure-Trap', 'Cannibal-Trap', 'Comprehend-Trap', 'Bandage-Trap'}) do
+  for _, name in ipairs({'Regen-Trap', 'HealthPot-Trap', 'ManaPot-Trap', 'Conjure-Trap', 'Cannibal-Trap', 'WotF-Trap', 'Comprehend-Trap', 'Bandage-Trap'}) do
     assert(offered[name], name .. ' is not offered by any aura')
     assert(data.read('README.md'):find('`' .. name .. '`', 1, true), name .. ' is not in the README')
   end
@@ -2987,5 +2987,165 @@ do
   assert(d.load.use_combat == false and def.triggers[1].trigger.events:find('UPDATE_MACROS', 1, true))
   assert(def.actions.init.custom:find('type = "macro", macro = require("bar-macro").updater', 1, true), 'the click runs the macro the player made')
   assert(def.actions.init.custom:find('tooltipNote', 1, true), 'hovering says what a click does')
+end
+-- The macros a mage, a priest and an engineer are offered: every name fits the game's 16 characters,
+-- every text its 255, and the README names each one.
+do
+  local readme = data.read('README.md')
+  local function offered(id, setup)
+    local def = built(id)
+    local made, env = {}
+    env = sandbox(setmetatable({
+      UIParent = {}, InCombatLockdown = function() return false end,
+      CreateFrame = function(_, name)
+        -- methods only: a field the code sets itself (list) must start out empty
+        local f = setmetatable({attrs = {}, scripts = {}}, {__index = function(_, k) if k:match('^%u') then return function() end end end})
+        function f:SetAttribute(k, v) self.attrs[k] = v end
+        function f:SetScript(n, fn) self.scripts[n] = fn end
+        if name then made[name] = f; rawset(env, name, f) end   -- a named frame is a global
+        return f
+      end,
+      IsSpellKnown = function(id) return setup.known and setup.known[id] or false end,
+      C_Item = {GetItemCount = function(id) return setup.bags and setup.bags[id] or 0 end, GetItemNameByID = function(id) return 'Item ' .. id end},
+      GetProfessions = function() return 1 end, GetProfessionInfo = function() return 'Engineering', 1, setup.engineering or 0, 300, 0, 0, 202 end,
+      SendChatMessage = function(text, channel) setup.said = setup.said or {}; setup.said[#setup.said + 1] = text; setup.channel = channel end,
+      aura_env = {id = id, config = data.copy(select(2, built(id)).config)},
+    }, {__index = _G}))
+    env._G = env
+    if setup.gap then env.aura_env.config.shenanigans.quipGap = setup.gap end
+    if setup.focus then env.TrapAurasBombFocus = setup.focus end
+    setfenv(data.compile(def.actions.init.custom, 'init'), env)()
+    made.TrapAurasMacros = made.TrapAurasMacros or env.TrapAurasMacros
+    return made.TrapAurasMacros and made.TrapAurasMacros.list or {}, made, env
+  end
+  local function check(list)
+    for name, body in pairs(list) do
+      assert(#name <= 16 and #body <= 255, name .. ': too long for a macro')
+      assert(name == 'Macros-Trap' or readme:find('`' .. name .. '`', 1, true), name .. ' is not in the README')
+    end
+  end
+  local mage, frame = offered('Mage - Spell Macros', {})
+  check(mage)
+  assert(mage['Frostbolt-Trap'] == '#showtooltip\n/cast Frostbolt', 'no rank: the best one you know')
+  assert(mage['ColdSnap-Trap'] == '#showtooltip\n/stopcasting\n/cast Cold Snap')
+  assert(mage['Blink-Trap'] == '#showtooltip\n/stopcasting\n/cast Blink')
+  assert(mage['IceBlock-Trap'] == '#showtooltip\n/dismount\n/stopcasting\n/cancelaura Ice Block\n/cast Ice Block', 'Ice Block cuts a cast, and a second press ends it')
+  assert(mage['FireBlast-Trap'] == '#showtooltip\n/cast Fire Blast')
+  assert(mage['IceLance-Trap'] == '#showtooltip\n/cast Ice Lance', 'Ice Lance does not stop a cast')
+  assert(mage['Blizzard-Trap'] == '#showtooltip\n/cast Blizzard')
+  assert(mage['FrostNova-Trap'] == '#showtooltip\n/stopcasting\n/cast Frost Nova(Rank 1)')
+  assert(mage['Counter-Trap'] == '#showtooltip\n/dismount\n/stopcasting\n/cast [@mouseover,harm,nodead][] Counterspell')
+  assert(mage['FrostArmor-Trap'] == '#showtooltip\n/cast Frost Armor', 'Frost Armor before Ice Armor is known')
+  mage = offered('Mage - Spell Macros', {known = {[7302] = true}})
+  assert(mage['FrostArmor-Trap'] == '#showtooltip\n/cast Ice Armor', 'Ice Armor once it is known')
+  assert(frame.TrapAurasSpellMacrosWatcher, 'offered again when spells change')
+  local wand = offered('General - Wand Macro', {})
+  check(wand)
+  assert(wand['Wand-Trap']:find('!Shoot', 1, true), 'the ! keeps the wand from switching off')
+  local none = offered('Engineering - Bomb Macros', {engineering = 0})
+  assert(not none['Bomb-Trap'], 'no Engineering: no bomb macros')
+  local eng, buttons = offered('Engineering - Bomb Macros', {engineering = 200, bags = {[4390] = 3, [10514] = 2, [4366] = 1}, focus = 1})
+  check(eng)
+  assert(eng['Bomb-Trap'] and eng['Dummy-Trap'])
+  assert(buttons.TrapAurasBomb.attrs.item == 'item:4390', 'longest stun at 200: the Iron Grenade, not the Mithril Frag Bomb it cannot use yet: ' .. tostring(buttons.TrapAurasBomb.attrs.item))
+  assert(buttons.TrapAurasDummy.attrs.item == 'item:4366')
+  -- each macro first clicks a sayer: a quip out of combat, with the item's name for %s
+  assert(eng['Bomb-Trap'] == '#showtooltip\n/click TrapAurasBombSay\n/click TrapAurasBomb')
+  assert(eng['Dummy-Trap'] == '#showtooltip\n/click TrapAurasDummySay\n/click TrapAurasDummy')
+  local setup = {engineering = 200, bags = {[4390] = 3}, gap = 1}
+  local _, sayers, senv = offered('Engineering - Bomb Macros', setup)
+  sayers.TrapAurasBombSay.scripts.OnClick(sayers.TrapAurasBombSay, 'LeftButton', false)
+  assert(setup.said and #setup.said == 1 and setup.channel == 'YELL', 'a quip on the press, yelled')
+  senv.InCombatLockdown = function() return true end
+  sayers.TrapAurasBombSay.scripts.OnClick(sayers.TrapAurasBombSay, 'LeftButton', false)
+  assert(#setup.said == 1, 'never in a fight')
+  local R = load('quip-rhythm', env)
+  for _, key in ipairs({'bombLines', 'dummyLines'}) do
+    for _, line in ipairs(R.lines(select(2, built('Engineering - Bomb Macros')).config.shenanigans[key])) do
+      assert(#line <= 110 and not line:find('%%[^s]'), key .. ': ' .. line)
+    end
+  end
+end
+-- The line itself, run against macros kept sorted by name as the game keeps them: creating one moves
+-- the indexes of those after it, and an edit must still land on the macro it names.
+do
+  local macros = {}
+  local function sort() table.sort(macros, function(a, b) return a.name < b.name end) end
+  local function index(name) for i, m in ipairs(macros) do if m.name == name then return i end end return 0 end
+  local said = {}
+  local env = sandbox(setmetatable({
+    GetMacroIndexByName = index,
+    GetMacroInfo = function(i) local m = macros[i]; if m then return m.name, 1, m.body .. '\n' end end,
+    CreateMacro = function(n, _, b) macros[#macros + 1] = {name = n, body = b}; sort(); return index(n) end,
+    EditMacro = function(x, n, _, b) macros[x].name, macros[x].body = n, b; sort() end,
+    print = function(text) said[#said + 1] = text end,
+  }, {__index = _G}))
+  env._G = env
+  local M = load('bar-macro', env)
+  env.TrapAurasMacros = {list = {}}
+  M.offer()
+  local list = env.TrapAurasMacros.list
+  list['IceBarrier-Trap'], list['IceLance-Trap'], list['Blizzard-Trap'], list['IceBlock-Trap'] = 'barrier', 'lance new', 'blizzard', 'block'
+  macros = {{name = 'IceBarrier-Trap', body = 'barrier'}, {name = 'IceLance-Trap', body = 'lance old'}, {name = 'Macros-Trap', body = M.line}}
+  setfenv(assert(loadstring(M.line:sub(6))), env)()
+  local by = {}
+  for _, m in ipairs(macros) do assert(not by[m.name], 'two macros named ' .. m.name); by[m.name] = m.body end
+  assert(by['IceBarrier-Trap'] == 'barrier' and by['IceLance-Trap'] == 'lance new' and by['Blizzard-Trap'] and by['IceBlock-Trap'] and #macros == 5,
+    'creating macros before an edit must not make the edit land on another macro')
+  assert(table.concat(said, ';') == 'TrapAuras: created macro Blizzard-Trap;TrapAuras: created macro IceBlock-Trap;TrapAuras: updated macro IceLance-Trap', table.concat(said, ';'))
+  said = {}
+  setfenv(assert(loadstring(M.line:sub(6))), env)()
+  assert(#said == 0, 'a second run changes nothing')
+end
+-- The mount macro: a random mount you can use here, unless the options name one; drawn again when
+-- you get off, never while mounted or in combat.
+do
+  local def, d = built('General - Mount Macro')
+  local made, mounted, fighting, roll, env = {}, false, false, 1
+  local journal = {
+    [1] = {'Cerulean Prideclaw', 1309208, false},
+    [2] = {'Black Skeletal Horse', 1298496, true},
+    [3] = {'Veteran Adventurer\'s Loyal Companion', 1309405, true},
+    [4] = {'Brown Horse', 458, true, notCollected = true},
+  }
+  env = sandbox(setmetatable({
+    UIParent = {}, InCombatLockdown = function() return fighting end, IsMounted = function() return mounted end,
+    CreateFrame = function(_, name)
+      local f = setmetatable({attrs = {}, scripts = {}, events = {}}, {__index = function(_, k) if k:match('^%u') then return function() end end end})
+      function f:SetAttribute(k, v) assert(not fighting); self.attrs[k] = v end
+      function f:SetScript(n, fn) self.scripts[n] = fn end
+      function f:RegisterEvent(e) self.events[e] = true end
+      if name then made[name] = f; rawset(env, name, f) end
+      return f
+    end,
+    C_MountJournal = {
+      GetMountIDs = function() return {1, 2, 3, 4} end,
+      GetMountInfoByID = function(id) local m = journal[id]; return m[1], m[2], 1, false, m[3], 0, false, false, 0, false, not m.notCollected, id end,
+    },
+    math = setmetatable({random = function(n) return math.min(n, roll) end}, {__index = math}),
+    aura_env = {id = 'General - Mount Macro', config = data.copy(d.config)},
+  }, {__index = _G}))
+  env._G = env
+  setfenv(data.compile(def.actions.init.custom, 'init'), env)()
+  local button, onEvent = made.TrapAurasMount, made.TrapAurasMountWatcher.scripts.OnEvent
+  assert(button.attrs.type == 'spell' and button.attrs.useOnKeyDown == false)
+  assert(button.attrs.spell == 'Black Skeletal Horse', 'the first usable one at roll 1; not the Prideclaw (not usable here), nor a mount not collected')
+  assert(made.TrapAurasMacros.list['Mount-Trap'] == '#showtooltip\n/dismount [mounted]\n/click [nomounted] TrapAurasMount')
+  mounted = true; onEvent(nil, 'PLAYER_MOUNT_DISPLAY_CHANGED')
+  assert(button.attrs.spell == 'Black Skeletal Horse', 'not drawn again while mounted')
+  -- like a shuffled deck: never the same mount twice in a row, whatever the dice say
+  local last, seen = button.attrs.spell, 0
+  for _ = 1, 6 do
+    mounted = false; onEvent(nil, 'PLAYER_MOUNT_DISPLAY_CHANGED')
+    assert(button.attrs.spell ~= last, 'the same mount twice in a row: ' .. tostring(last))
+    last, seen = button.attrs.spell, seen + 1
+  end
+  env.aura_env.config.general.mount.mount = ' black skeletal horse '
+  onEvent(nil, 'PLAYER_MOUNT_DISPLAY_CHANGED')
+  assert(button.attrs.spell == 'Black Skeletal Horse', 'the one named in the options, whatever the case and spaces')
+  env.aura_env.config.general.mount.mount = 'Cerulean Prideclaw'
+  onEvent(nil, 'PLAYER_MOUNT_DISPLAY_CHANGED')
+  assert(button.attrs.spell ~= 'Cerulean Prideclaw', 'a named mount that cannot be used here: a random usable one')
+  assert(made.TrapAurasMountWatcher.events.PLAYER_MOUNT_DISPLAY_CHANGED and made.TrapAurasMountWatcher.events.PLAYER_REGEN_ENABLED)
 end
 print('drink macro tests passed')

@@ -11,6 +11,11 @@ Changed or built without a look in the game. Each is one glance.
   still works (a reminder with its tooltip, a Buffs icon and its click, a Combat
   icon, a cooldown icon). An error would read "attempt to call field 'x' (a nil
   value)".
+- **Spell, wand and bomb macros** (2026-12-06): `Mage - Spell Macros`,
+  `General - Wand Macro` and `Engineering - Bomb Macros`. Check that a spell
+  macro casts the best rank, that `Wand-Trap` pressed repeatedly keeps shooting,
+  that Ice Armor replaces Frost Armor in its macro, and that the bomb and dummy
+  macros use the right item.
 - **Regen macro, icon and tooltip**: the two buttons work from a bar macro. Not
   seen: the macro with the question-mark icon and `#showtooltip` showing the
   drink, and the food while Shift is held (`SetMacroItem` from aura code). If it

@@ -48,17 +48,34 @@ Ctrl+Shift+click on any icon hides it for a few minutes.
 Macros for your action bars and keybinds that always use the best item in your
 bags, so a bar is never left on an outgrown rank.
 
-| Macro             | For            | A press                                                |
-| ----------------- | -------------- | ------------------------------------------------------ |
-| `Regen-Trap`      | Mana classes   | Drinks; eats too with Shift or right click.            |
-| `Regen-Trap`      | Warrior, rogue | Eats, on any click.                                    |
-| `HealthPot-Trap`  | Everyone       | Drinks the best healing potion you can use.            |
-| `ManaPot-Trap`    | Mana classes   | Drinks the best mana potion you can use.               |
-| `Bandage-Trap`    | Everyone       | Best bandage you can use, on a friendly target or you. |
-| `Conjure-Trap`    | Mages          | Conjures water; food with Shift or right click.        |
-| `Comprehend-Trap` | Mages          | One click comprehend scrolls in your bags.             |
-| `Cannibal-Trap`   | Undead         | Cannibalize simultaneously with drinking and eating.   |
+| Macro             | For                   | A press                                                  |
+| ----------------- | --------------------- | -------------------------------------------------------- |
+| `Regen-Trap`      | Mana classes          | Drinks; eats too with Shift or right click.              |
+| `Regen-Trap`      | Warrior, rogue        | Eats, on any click.                                      |
+| `HealthPot-Trap`  | Everyone              | Drinks the best healing potion you can use.              |
+| `ManaPot-Trap`    | Mana classes          | Drinks the best mana potion you can use.                 |
+| `Bandage-Trap`    | Everyone              | Best bandage you can use, on a friendly target or you.   |
+| `Conjure-Trap`    | Mages                 | Conjures water; food with Shift or right click.          |
+| `Comprehend-Trap` | Mages                 | One click comprehend scrolls in your bags.               |
+| `Cannibal-Trap`   | Undead                | Cannibalize simultaneously with drinking and eating.     |
+| `WotF-Trap`       | Undead                | Will of the Forsaken, even mid-cast or mounted.          |
+| `Mount-Trap`      | Everyone              | A random mount you can use here; dismounts when mounted. |
+| `Wand-Trap`       | Mage, priest, warlock | Keeps the wand shooting, however often you press.        |
+| `Bomb-Trap`       | Engineers             | Best bomb you can use, with a shout now and then.        |
+| `Dummy-Trap`      | Engineers             | Best target dummy you can use, with a quip now and then. |
+| Spell macros      | Mages                 | The best rank you know of each spell (below).            |
 
+- **Spell macros**: `Frostbolt-Trap`, `Fireball-Trap`, `Scorch-Trap`,
+  `ArcMissiles-Trap`, `Frostfire-Trap`, `Flamestrike-Trap`, `Blizzard-Trap`,
+  `ArcExplode-Trap`, `FireBlast-Trap`, `FrostNova-Trap`, `ConeOfCold-Trap`,
+  `IceBarrier-Trap`, `IceBlock-Trap`, `Blink-Trap`, `ColdSnap-Trap`,
+  `IceLance-Trap`, `Counter-Trap`, `Poly-Trap`, `AmplifyMag-Trap`,
+  `DampenMag-Trap`, `FrostWard-Trap`, `FireWard-Trap`, `ArcaneInt-Trap`,
+  `MageArmor-Trap`, `FrostArmor-Trap`. The instants you press to react stop a
+  cast in progress first; Polymorph and Counterspell go to the enemy under the
+  mouse, else your target; Ice Block and Counterspell dismount you first, and
+  Ice Block is a toggle, so a second press ends it early; Frost Nova is always
+  rank 1; Frost Armor becomes Ice Armor once you know it.
 - **You never edit them.** The pack keeps each macro's item, icon and tooltip
   current.
 - **Updating.** When a macro is missing or out of date, an icon appears among

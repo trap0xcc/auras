@@ -305,12 +305,15 @@ has is inside a **General** group, and likewise **Mage**, **Undead**,
 Cannibalize has an **Undead** group with its own section (Also consume, Include
 buff food), listed after Shenanigans. **Shenanigans** stays at the top level,
 outside the prefix groups, because a mage aura and an undead aura share it:
-Comprehend Scrolls and Cannibalize each have one Shenanigans section with Quip
-every N clicks (the same on both) and that aura's own quips (`comprehendLines`,
-`cannibalizeLines`: a multi-line box, one quip per line). The pack's quips are
-the default value of that box and are kept nowhere else, so a player can change
-or delete any of them; `lib/quip-rhythm.lua` only reads the box and decides when
-to speak, and an empty box never speaks.
+Comprehend Scrolls, Cannibalize and the bomb macros
+(`Engineering - Bomb Macros`, a quip box for bombs and one for target dummies)
+each have one Shenanigans section with Quip every N clicks (the same on all) and
+that aura's own quips (`comprehendLines`, `cannibalizeLines`, `bombLines`,
+`dummyLines`: a multi-line box, one quip per line). Chat sent by code is refused
+in a fight, so none of them speaks there. The pack's quips are the default value
+of that box and are kept nowhere else, so a player can change or delete any of
+them; `lib/quip-rhythm.lua` only reads the box and decides when to speak, and an
+empty box never speaks.
 
 The options screen draws a section inside a group at the same indent as the
 group, so a nested section's name starts with `    - ` (four spaces, a dash):
