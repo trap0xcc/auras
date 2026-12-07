@@ -152,6 +152,52 @@ return {
         --   note    lines under that tooltip (every tier of the line, see tiers.describe)
         --   stack   how many count as one stack, when that is not the item's own stack size
         --   made    true for an item you make yourself: it stays off the shopping list
+        -- Whether a mailbox, vendor or auction house window is open. That counts as being in town: a
+        -- mailbox is often a few yards outside the resting area, and there a reminder that went
+        -- away when you stepped out (and the mail and shopping lists it feeds) should come back.
+        -- One watcher for the pack, kept in the shared table TrapAurasShopping: it looks when such a
+        -- window opens and then every half second while one is open, and sends TRAP_SHOPPING when
+        -- that changes, which the reminders listen for. (The mail-closed event was seen not to
+        -- arrive, so the windows themselves are looked at.)
+        function M.shopping()
+            local shared = _G.TrapAurasShopping
+
+            if not shared and CreateFrame then
+                shared = { on = false }
+                _G.TrapAurasShopping = shared
+
+                local function visible(frame)
+                    return frame and frame.IsVisible and frame:IsVisible() and true or false
+                end
+
+                local function look()
+                    local open = visible(InboxFrame) or visible(SendMailFrame) or visible(MerchantFrame)
+                        or visible(AuctionHouseFrame) or visible(AuctionFrame)
+
+                    if open ~= shared.on then
+                        shared.on = open
+                        WeakAuras.ScanEvents("TRAP_SHOPPING")
+                    end
+
+                    if open then
+                        C_Timer.After(0.5, look)
+                    end
+                end
+
+                local watcher = CreateFrame("Frame")
+
+                for _, event in ipairs({ "MAIL_SHOW", "MERCHANT_SHOW", "AUCTION_HOUSE_SHOW" }) do
+                    watcher:RegisterEvent(event)
+                end
+
+                watcher:SetScript("OnEvent", function()
+                    C_Timer.After(0.2, look)
+                end)
+            end
+
+            return shared and shared.on or false
+        end
+
         function M.update(allstates, th, count, resting, name, icon, extra)
             -- No item to name: nothing of the line is open to you yet (a mana potion at level 1), so
             -- there is nothing to remind about, and no tooltip could say what the icon means.
@@ -163,6 +209,8 @@ return {
 
             th.stack = extra and (extra.stack or extra.itemId and items.stack(extra.itemId)) or th.stack
             fit(th)
+
+            resting = resting or M.shopping()
 
             local show, over = M.evaluate(th, count, resting)
 

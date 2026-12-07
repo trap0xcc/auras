@@ -44,7 +44,7 @@ for _, e in ipairs(entries) do
     seen = seen + 1
     local printed = press(e, true)
     local text = table.concat(printed, '\n')
-    assert(text:find('[TrapAuras ' .. tag .. ']|r click LeftButton', 1, true), e.data.id .. ': a press was not logged: ' .. text)
+    assert(text:find('[TrapAuras ' .. tag .. ']|r click', 1, true), e.data.id .. ': a press was not logged: ' .. text)
     assert(#press(e, false) == 0, e.data.id .. ': a release build must not print')
   end
 end

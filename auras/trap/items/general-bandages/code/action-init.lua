@@ -47,9 +47,9 @@ if region then
         end)
     end
 
-    btn:SetScript("OnClick", function(_, button)
+    btn:SetScript("OnClick", function()
         --@debug@
-        require("log").print("bandages", "click", button)
+        require("log").print("bandages", "click")
         --@end-debug@
 
         if InCombatLockdown() then

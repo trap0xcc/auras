@@ -3,7 +3,7 @@
 return {
     name = "panel",
     dependencies = {},
-    init = function(require)
+    init = function()
         local M = {}
 
         -- A font string on `parent` at `point`, offset by x and y.

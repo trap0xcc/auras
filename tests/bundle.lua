@@ -30,7 +30,6 @@ temp(function(root)
   local function leaf(version)
     return ([=[local value = %q
 return {name = 'leaf', version = %q, dependencies = {}, init = function()
-  assert(aura_env == nil)
   count = count + 1
   return {version = value}
 end}]=]):format(version, version)

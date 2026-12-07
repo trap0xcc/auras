@@ -96,7 +96,9 @@ function M.strip(text)
     end
   end
   assert(not inside, 'unterminated --@debug@ block')
-  return table.concat(out, '\n')
+  -- A handler whose body was only a log is left empty: it then takes no parameters, so nothing
+  -- in the build is unused.
+  return (table.concat(out, '\n'):gsub('function%(([%w_,%s]*)%)(%s*)%f[%w]end%f[^%w]', 'function()%2end'))
 end
 
 -- Release builds drop comment-only lines, blank lines and indentation from library code (never from
@@ -220,6 +222,92 @@ local function uses(text, module, member, self)
   return false
 end
 
+-- After pruning, a module's own locals (at the standard indentation) that only the dropped members
+-- used are dropped too: a `local function`, or a `local x = ...` whose value has no side effect (a
+-- require, a table, a literal). Then a module that requires nothing more takes no `require`. So a
+-- built module leaves nothing unused behind (wago.io's code review reports every unused local).
+local function used(name, text)
+  text = text:gsub('%-%-%[%[.-%]%]', ''):gsub('%-%-[^\n]*', '')   -- a comment is not a use
+  for at in text:gmatch('()%f[%w_]' .. name .. '%f[^%w_]') do
+    -- not a field (`x.name`), nor a table key or an assignment (`name = `), which read nothing
+    if not text:sub(at - 1, at - 1):match('[.:]') and not text:find('^%s*=[^=]', at + #name) then return true end
+  end
+  return false
+end
+
+local function plain(expr)
+  expr = expr:gsub('%b{}', '{}'):gsub('%b()', '()'):gsub('%b""', '""'):gsub("%b''", "''")
+  for part in (expr .. ','):gmatch('%s*(.-)%s*,') do
+    if not (part:match('^require%(%)[%.%w_]*$') or part == '{}' or part:match('^%-?%d[%d%.]*$')
+        or part == '""' or part == "''" or part == 'nil' or part == 'true' or part == 'false'
+        or part == 'math.huge' or part == 'setmetatable()') then
+      return false
+    end
+  end
+  return true
+end
+
+local function tidy(text)
+  local changed = true
+  while changed do
+    changed = false
+    local lines = {}
+    for line in (text .. '\n'):gmatch('(.-)\n') do lines[#lines + 1] = line end
+    local i = 1
+    while i <= #lines and not changed do
+      local fname = lines[i]:match('^        local function ([%w_]+)%(')
+      local names, expr = lines[i]:match('^        local ([%w_, ]+) = (.*)$')
+      local bare = lines[i]:match('^        local ([%w_]+)%s*$')
+      local last, ok
+      -- some names of a one-line `local a, b = x, y` unused: drop just those
+      if names and names:find(',') and depth(lines[i]) == 0 and plain(expr) then
+        local list, exprs = {}, {}
+        for name in names:gmatch('[%w_]+') do list[#list + 1] = name end
+        for part in (expr:gsub('%b()', function(x) return (x:gsub(',', '\1')) end) .. ','):gmatch('%s*(.-)%s*,') do exprs[#exprs + 1] = part:gsub('\1', ',') end
+        if #list == #exprs then
+          local rest = {}
+          for n, line in ipairs(lines) do if n ~= i then rest[#rest + 1] = line end end
+          local other = table.concat(rest, '\n')
+          local keptNames, keptExprs = {}, {}
+          for k, name in ipairs(list) do
+            if used(name, other) then keptNames[#keptNames + 1], keptExprs[#keptExprs + 1] = name, exprs[k] end
+          end
+          if #keptNames > 0 and #keptNames < #list then
+            lines[i] = '        local ' .. table.concat(keptNames, ', ') .. ' = ' .. table.concat(keptExprs, ', ')
+            text, changed = table.concat(lines, '\n'), true
+            break
+          end
+        end
+      end
+      if fname then
+        last = i
+        while lines[last] ~= '        end' do last = last + 1; if not lines[last] then break end end
+        names, ok = fname, lines[last] ~= nil
+      elseif bare then
+        names, last, ok = bare, i, true
+      elseif names and names ~= 'M' then
+        last = i
+        local open = depth(lines[i])
+        while open > 0 and lines[last + 1] do last = last + 1; open = open + depth(lines[last]); expr = expr .. '\n' .. lines[last] end
+        ok = open == 0 and plain(expr)
+      end
+      if ok then
+        local rest = {}
+        for n, line in ipairs(lines) do if n < i or n > last then rest[#rest + 1] = line end end
+        local other = table.concat(rest, '\n')
+        local any = false
+        for name in names:gmatch('[%w_]+') do any = any or used(name, other) end
+        if not any then text, changed = other, true end
+      end
+      i = (last or i) + 1
+    end
+  end
+  if not text:gsub('init = function%(require%)', ''):find('require%(') then
+    text = text:gsub('init = function%(require%)', 'init = function()')
+  end
+  return text
+end
+
 local function prune(sources, own)
   seen = {}
   local parsed, keep = {}, {}
@@ -259,7 +347,7 @@ local function prune(sources, own)
     end
   end
   local out = {}
-  for name in pairs(sources) do out[name] = render(name) end
+  for name in pairs(sources) do out[name] = tidy(render(name)) end
   return out
 end
 
@@ -356,7 +444,7 @@ local function loader(plan, own)
   local lines = {'local require = (function()\n  local modules = {\n'}
   for _, name in ipairs(data.keys(reach)) do
     local key = keyOf(name)
-    lines[#lines + 1] = ('    [%q] = {key = %q, make = function()\nlocal aura_env = nil\n%s\n    end},\n')
+    lines[#lines + 1] = ('    [%q] = {key = %q, make = function()\n%s\n    end},\n')
       :format(name, key, plan.sources[name])
   end
   lines[#lines + 1] = '  }\n  local build = {debug = ' .. tostring(plan.debug) .. '}\n'

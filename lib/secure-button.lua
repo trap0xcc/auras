@@ -143,7 +143,9 @@ return {
             end
 
             local btn = existing or (key and known[key]) or nil
+            --@debug@
             local reused = btn ~= nil
+            --@end-debug@
 
             if not btn then
                 btn = CreateFrame(
@@ -177,11 +179,11 @@ return {
                     watcher:RegisterEvent("PLAYER_REGEN_DISABLED")
 
                     watcher:SetScript("OnEvent", function()
-                        local away = TrapAurasAway
-                        local region = btn.trapRegion
+                        local away = _G.TrapAurasAway
+                        local owner = btn.trapRegion
 
                         -- Not for an aura that was sent away: its icon is not coming back.
-                        if away and region and away[region.id] then
+                        if away and owner and away[owner.id] then
                             return
                         end
 
@@ -234,27 +236,27 @@ return {
             btn:SetScript("OnEnter", function(self)
                 -- Nothing to describe over a hidden or faded-out icon (an alpha the game keeps
                 -- secret cannot be read, so the tooltip shows then).
-                local region = self.trapRegion
-                local alpha = region and alphaOf(region)
+                local icon = self.trapRegion
+                local alpha = icon and alphaOf(icon)
 
-                if not region or not region:IsVisible()
+                if not icon or not icon:IsVisible()
                     or (alpha and not (issecretvalue and issecretvalue(alpha)) and alpha <= 0) then
                     return
                 end
 
-                -- The item or spell comes from the aura's state. `region.state` is the state of the
+                -- The item or spell comes from the aura's state. `icon.state` is the state of the
                 -- first active trigger only, which on many auras is one of the game's own triggers and
-                -- names nothing; `region.states` has every trigger's, so look there too.
-                local function named(key)
-                    local state = region.state
+                -- names nothing; `icon.states` has every trigger's, so look there too.
+                local function named(field)
+                    local state = icon.state
 
-                    if type(state) == "table" and state[key] then
-                        return state[key]
+                    if type(state) == "table" and state[field] then
+                        return state[field]
                     end
 
-                    for _, other in pairs(type(region.states) == "table" and region.states or {}) do
-                        if type(other) == "table" and other[key] then
-                            return other[key]
+                    for _, other in pairs(type(icon.states) == "table" and icon.states or {}) do
+                        if type(other) == "table" and other[field] then
+                            return other[field]
                         end
                     end
 
@@ -321,7 +323,7 @@ return {
                 -- back) and out of combat (the button could not be hidden with its icon in a fight).
                 if IsControlKeyDown() and IsShiftKeyDown() and not IsAltKeyDown() then
                     if (down and true or false) == (opts.onKeyDown == true) and type(region.id) == "string"
-                        and TrapAurasSwitch and not InCombatLockdown() then
+                        and _G.TrapAurasSwitch and not InCombatLockdown() then
                         if _G.TrapAurasAway == nil then
                             _G.TrapAurasAway = {}
                         end

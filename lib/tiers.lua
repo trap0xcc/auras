@@ -149,17 +149,17 @@ return {
 
         -- Tiers built around staples, for things with many equal items (plain food, drinks). `staples`
         -- is a list of { level, id }, lowest first: the common vendor item that opens at that level,
-        -- which is the one the reminder always shows (it is what you would buy). `items` is every item of the kind as
+        -- which is the one the reminder always shows (it is what you would buy). `list` is every item of the kind as
         -- { id, level }; each joins the tier of the highest staple level it reaches (so it counts
         -- there), and one below the first staple joins the first.
-        function M.around(staples, items)
+        function M.around(staples, list)
             local out = {}
 
             for i, staple in ipairs(staples) do
                 out[i] = { level = staple[1], ids = { staple[2] }, shown = staple[2] }
             end
 
-            for _, item in ipairs(items) do
+            for _, item in ipairs(list) do
                 local at = 1
 
                 for i, tier in ipairs(out) do

@@ -6,7 +6,7 @@
 return {
     name = "secure-attribute",
     dependencies = {},
-    init = function(require)
+    init = function()
         local M = {}
 
         -- `btn` is a button made by secure-button.attach (nil while it does not exist yet); nil as the

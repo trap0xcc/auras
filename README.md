@@ -12,8 +12,9 @@ the things that save your life in a fight in one fixed place on the screen.
 2. Optionally install [Auctionator].
 3. Download [TrapAuras.txt] from the latest release, open it and copy all of it,
    then in the game open `/fa`, choose Import and paste.
-4. Optional, for the [bar macros]: paste this into chat, then open `/macro` and
-   drag the ones you want to your bars.
+4. Optional, for the [bar macros]: open `/macro`, make a new macro named
+   `Macros-Trap` with this as its text, and press it once. It makes the other
+   macros; drag the ones you want to your bars.
 
 ```
 /run local i="INV_MISC_QUESTIONMARK" for n,b,x in TrapAurasMacros.changes() do if x<1 then CreateMacro(n,i,b) else EditMacro(x,n,i,b) end print("TrapAuras: "..(x<1 and "created" or "updated").." macro "..n) end
@@ -26,9 +27,9 @@ Everything sits in one group, `Trap`, in four main parts:
 - **Items**: reminders that you are running low on a consumable (potions,
   bandages, food, reagents, elixirs, scrolls, bombs and so on). Stock is counted
   in hours of play rather than item counts. Out of town a reminder shows when
-  you are nearly out; in town it shows when you are below a full stock, and
-  turns red when you carry more than you need. The tooltip lists the tiers of
-  the item and their auction price.
+  you are nearly out; in town (or at a mailbox, vendor or auction house) it
+  shows when you are below a full stock, and turns red when you carry more than
+  you need. The tooltip lists the tiers of the item and their auction price.
 - **Buffs**: an icon for each buff you could have and do not (armor, intellect,
   food, weapon oil, elixirs, scrolls, a flask, a pet, a camp item). Click it to
   cast the spell or use the item. They show out of combat only.

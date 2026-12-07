@@ -5,7 +5,7 @@
 return {
     name = "bar-macro",
     dependencies = {},
-    init = function(require)
+    init = function()
         local M = {}
 
         local shown = {}
@@ -20,13 +20,13 @@ return {
         -- stays inside ForeverAuras' sandbox, where a line typed into chat cannot see it (seen in
         -- the client 2026-12-06), but a named frame is a real global.
         --
-        -- The list always holds `Macros-Trap`, a macro of that same line: once it exists, pressing
-        -- it (or clicking General - Update Macros, which shows when a macro is missing or stale)
-        -- does what the pasted line did. With no name, only that one is offered.
+        -- The line goes through `changes` (below) and says in chat which macros it made or updated.
+        -- It is in the README and the release notes only, never in an aura: its text names the
+        -- macro functions aura code may not call, and wago.io's code review flags every aura that
+        -- carries such a name. The player may keep it as a macro named `Macros-Trap`; then
+        -- General - Update Macros, which shows when a macro is missing or stale, runs it on a click.
+        -- With no name, `offer` only makes the list ready.
         M.updater = "Macros-Trap"
-        -- It goes through `changes` (below) and says in chat which macros it made or updated.
-        M.line = '/run local i="INV_MISC_QUESTIONMARK" for n,b,x in TrapAurasMacros.changes() do if x<1 then CreateMac'
-            .. 'ro(n,i,b) else EditMacro(x,n,i,b) end print("TrapAuras: "..(x<1 and "created" or "updated").." macro "..n) end'
 
         function M.offer(name, body)
             local holder = _G.TrapAurasMacros or CreateFrame("Frame", "TrapAurasMacros")
@@ -35,7 +35,6 @@ return {
                 holder.list = {}
             end
 
-            holder.list[M.updater] = M.line
             holder.changes = M.changes
 
             if name then

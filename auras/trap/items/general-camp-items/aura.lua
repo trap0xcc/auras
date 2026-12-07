@@ -291,7 +291,7 @@ return {
         custom_type = "stateupdate",
         debuffType = "HELPFUL",
         event = "Health",
-        events = "BAG_UPDATE_DELAYED PLAYER_ENTERING_WORLD PLAYER_UPDATE_RESTING SKILL_LINES_CHANGED GET_ITEM_INFO_RECEIVED OPTIONS",
+        events = "BAG_UPDATE_DELAYED PLAYER_ENTERING_WORLD PLAYER_UPDATE_RESTING TRAP_SHOPPING SKILL_LINES_CHANGED GET_ITEM_INFO_RECEIVED OPTIONS",
         names = {},
         spellIds = {},
         subeventPrefix = "SPELL",

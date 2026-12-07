@@ -21,13 +21,13 @@ local function sayer(name, key, channel)
 
     require("quip-rhythm").roll(state, settings()[key], nil, settings().quipGap)
     button:RegisterForClicks("AnyUp", "AnyDown")
-    button:SetScript("OnClick", function(self, mouse, down)
+    button:SetScript("OnClick", function(self)
         local locked = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown()
         local item = self.trapItem and C_Item.GetItemNameByID(self.trapItem)
         local line = state.say and require("quip-rhythm").line(settings()[key], state.index, item)
 
         --@debug@
-        require("log").print("bomb-macro", "say", name, tostring(mouse), down and "down" or "up", line or "(quiet)",
+        require("log").print("bomb-macro", "say", name, line or "(quiet)",
             InCombatLockdown() and "in combat: no chat" or "")
         --@end-debug@
 

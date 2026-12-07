@@ -8,7 +8,7 @@
 return {
     name = "group-config",
     dependencies = {},
-    init = function(require)
+    init = function()
         local M = {}
 
         M.group = "Trap"

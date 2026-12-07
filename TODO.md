@@ -7,6 +7,10 @@ client. Speculative ideas are in [IDEAS.md].
 
 Changed or built without a look in the game. Each is one glance.
 
+- **The luacheck clean-up of the build** (2026-12-06): the loader no longer
+  hides `aura_env`, and pruning now also drops unused module locals. After an
+  install with `DEBUG=0`, one aura from each group still works, and the
+  Cannibalize, Comprehend and bomb quips still speak.
 - **The pruner change** (2026-12-05): after an install, one aura from each group
   still works (a reminder with its tooltip, a Buffs icon and its click, a Combat
   icon, a cooldown icon). An error would read "attempt to call field 'x' (a nil

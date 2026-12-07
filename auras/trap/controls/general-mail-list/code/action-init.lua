@@ -266,6 +266,11 @@ end
 -- attachment (a whole stack) per step, from the last mail back, until each item's shortfall is covered,
 -- none is left, the mailbox closes, or nothing moves after a few tries (full bags, or the game did not
 -- let us). How much came out is read from the mail itself, not assumed.
+--
+-- After each take the next waits until the mail shows it gone: the inbox is updated a moment after
+-- the take, and a step that looked before then counted nothing taken and took another stack, and
+-- another (seen in the client 2026-12-06: every small stack of feathers came out, far past the
+-- shortfall).
 local function takeStep()
     local job = panel.taking
 
@@ -276,9 +281,23 @@ local function takeStep()
     local now = inMail(job.short)
     local total, target = 0, nil
 
-    for id, count in pairs(now) do
+    for _, count in pairs(now) do
         total = total + count
     end
+
+    -- The last take has not shown up in the mail yet: look again a moment later (and give up after
+    -- a few seconds, as when the game did not let us).
+    if job.waiting and total == job.before and panel.open then
+        job.waited = (job.waited or 0) + 1
+
+        if job.waited < 8 then
+            C_Timer.After(0.5, takeStep)
+
+            return
+        end
+    end
+
+    job.waiting, job.waited = nil, nil
 
     if panel.open and (job.stuck or 0) < 3 then
         for mail = (GetInboxNumItems()) or 0, 1, -1 do
@@ -305,7 +324,7 @@ local function takeStep()
     end
 
     job.stuck = job.before == total and (job.stuck or 0) + 1 or 0
-    job.before = total
+    job.before, job.waiting = total, true
     TakeInboxItem(target[1], target[2])
     C_Timer.After(0.5, takeStep)
 end

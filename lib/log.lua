@@ -1,7 +1,7 @@
 return {
     name = "log",
     dependencies = {},
-    init = function(require)
+    init = function()
         local M = { limit = 500 }
 
         -- pcall is blocked in the aura sandbox, so restricted ("secret")

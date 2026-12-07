@@ -16,11 +16,11 @@ local function refresh(_, event)
     local id = bandages.pick()
 
     if event ~= "UPDATE_MACROS" and event ~= "GET_ITEM_INFO_RECEIVED" then
-        if require("macro-item").set("TrapAurasBandage", id) then
-            --@debug@
-            require("log").print("bandage-macro", "set", tostring(id), "First Aid", bandages.skill())
-            --@end-debug@
-        end
+        require("macro-item").set("TrapAurasBandage", id)
+
+        --@debug@
+        require("log").print("bandage-macro", "set", tostring(id), "First Aid", bandages.skill())
+        --@end-debug@
     end
 
     require("bar-macro").show("TrapAurasBandage", id, event == "UPDATE_MACROS")

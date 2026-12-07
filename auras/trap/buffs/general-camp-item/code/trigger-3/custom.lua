@@ -1,14 +1,19 @@
 return function(allstates)
     local crafts, player = require("craft-tiers"), require("player-state")
     local items, state, button = require("item-info"), require("single-state"), require("secure-attribute")
-    local id, why
+    local id
+    --@debug@
+    local why
+    --@end-debug@
 
     if not player.hasBuff("Campfire Nearby") then
         -- No campfire: offer the best kit you carry.
         local kit = crafts.bestInBags(crafts.campfire)
 
         id = kit and player.itemReady(kit) and kit
+        --@debug@
         why = not kit and "no campfire nearby and no campfire kit in the bags" or "the campfire kit is on cooldown"
+        --@end-debug@
     else
         -- A campfire is burning: the camp item you chose, else any other you carry.
         local kings = player.hasBuff("Blessing of Kings")
@@ -33,7 +38,9 @@ return function(allstates)
         id = usableItem(crafts.bestInBags(crafts.campLine(require("group-config").flatten(aura_env.config).camp)))
             or usableItem(aura_env.campPick) or (#usable > 0 and usable[math.random(#usable)] or nil)
         aura_env.campPick = id
+        --@debug@
         why = "no camp item that is carried and ready"
+        --@end-debug@
     end
 
     --@debug@

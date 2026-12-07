@@ -83,13 +83,13 @@ local sayer = _G.TrapAurasComprehendSay or CreateFrame("Button", "TrapAurasCompr
 -- Whatever kind of click the /click line sends (a press or a release), it must arrive.
 sayer:RegisterForClicks("AnyUp", "AnyDown")
 
-sayer:SetScript("OnClick", function(_, mouse)
+sayer:SetScript("OnClick", function()
     local scroll = env.scroll
     local line = scroll and env.quipState.say and require("quip-rhythm").line(
         settings().comprehendLines, env.quipState.index, (scroll.name:gsub("^Scroll:%s*", "")))
 
     --@debug@
-    require("log").print("comprehend", "macro click", tostring(mouse), line or "(quiet)")
+    require("log").print("comprehend", "macro click", line or "(quiet)")
     --@end-debug@
 
     local locked = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown()

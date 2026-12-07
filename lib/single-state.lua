@@ -3,7 +3,7 @@
 return {
     name = "single-state",
     dependencies = {},
-    init = function(require)
+    init = function()
         local M = {}
 
         -- Show the state with these fields. Returns true when anything changed. A field cannot be

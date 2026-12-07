@@ -35,19 +35,19 @@ return function(allstates, event, minutes)
 
         aura_env.inside = inside
 
-        if not (entered and TrapAurasChillUntil) then
+        if not (entered and _G.TrapAurasChillUntil) then
             return false
         end
 
-        TrapAurasChillUntil = nil
+        _G.TrapAurasChillUntil = nil
         WeakAuras.ScanEvents("TRAP_CHILL")
     elseif event == "DADDYCHILL" and InCombatLockdown() then
         if (tonumber(minutes) or default) > 0 then
             return false
         end
 
-        aura_env.wakeAfterCombat = TrapAurasAway ~= nil
-        TrapAurasChillUntil = nil
+        aura_env.wakeAfterCombat = _G.TrapAurasAway ~= nil
+        _G.TrapAurasChillUntil = nil
         WeakAuras.ScanEvents("TRAP_CHILL")
     elseif event == "PLAYER_REGEN_ENABLED" then
         if not aura_env.wakeAfterCombat then
@@ -55,12 +55,12 @@ return function(allstates, event, minutes)
         end
 
         aura_env.wakeAfterCombat = nil
-        TrapAurasAway = nil
+        _G.TrapAurasAway = nil
         WeakAuras.ScanEvents("TRAP_CHILL")
     elseif event == "DADDYCHILL" then
         local length = (tonumber(minutes) or default) * 60
 
-        TrapAurasChillUntil = length > 0 and now + length or nil
+        _G.TrapAurasChillUntil = length > 0 and now + length or nil
         -- A chill asked for again starts over: the clock and the swipe both run from now.
         aura_env.chillStart = length > 0 and now or nil
 
@@ -72,27 +72,27 @@ return function(allstates, event, minutes)
         if length > 0 then
             -- Everything is hidden now, so the auras that were sent away one by one are simply part
             -- of it: their count and their clock go, and they return with the rest.
-            TrapAurasAway = nil
+            _G.TrapAurasAway = nil
             env.awayUntil = nil
 
             -- Tell the auras when the time is up (unless it was changed meanwhile).
-            local ends = TrapAurasChillUntil
+            local ends = _G.TrapAurasChillUntil
 
             C_Timer.After(length + 0.1, function()
-                if TrapAurasChillUntil == ends then
-                    TrapAurasChillUntil = nil
+                if _G.TrapAurasChillUntil == ends then
+                    _G.TrapAurasChillUntil = nil
                     WeakAuras.ScanEvents("TRAP_CHILL")
                 end
             end)
         else
-            TrapAurasAway = nil
+            _G.TrapAurasAway = nil
             env.awayUntil = nil
         end
 
         WeakAuras.ScanEvents("TRAP_CHILL")
-    elseif event == "PLAYER_REGEN_DISABLED" and TrapAurasChillUntil then
+    elseif event == "PLAYER_REGEN_DISABLED" and _G.TrapAurasChillUntil then
         -- Combat ends a chill (the Combat buttons put themselves back on this same event).
-        TrapAurasChillUntil = nil
+        _G.TrapAurasChillUntil = nil
         WeakAuras.ScanEvents("TRAP_CHILL")
     elseif event == "MODIFIER_STATE_CHANGED" and aura_env.armIcons then
         -- While Ctrl and Shift are held, the pack's icons take the click that sends them away.
@@ -101,12 +101,12 @@ return function(allstates, event, minutes)
         return false
     end
 
-    local ends = TrapAurasChillUntil
+    local ends = _G.TrapAurasChillUntil
     local chilling = ends ~= nil and ends > now
     local state = allstates[""]
     local gone = 0
 
-    for _ in pairs(TrapAurasAway or {}) do
+    for _ in pairs(_G.TrapAurasAway or {}) do
         gone = gone + 1
     end
 
@@ -127,7 +127,7 @@ return function(allstates, event, minutes)
             if InCombatLockdown() then
                 env.wakeAfterCombat = true
             else
-                TrapAurasAway = nil
+                _G.TrapAurasAway = nil
             end
 
             WeakAuras.ScanEvents("TRAP_CHILL")

@@ -4,7 +4,7 @@
 local button = DaddyChill or CreateFrame("Button", "DaddyChill", UIParent)
 
 -- The click buttons of the other auras send their aura away only while this switch exists.
-TrapAurasSwitch = true
+_G.TrapAurasSwitch = true
 
 button:SetScript("OnClick", function(_, minutes)
     --@debug@
@@ -29,9 +29,9 @@ env.armClick = function()
 
     region:EnableMouse(true)
 
-    region:SetScript("OnMouseUp", function(_, mouse)
+    region:SetScript("OnMouseUp", function()
         --@debug@
-        require("log").print("daddy-chill", "click", tostring(mouse),
+        require("log").print("daddy-chill", "click",
             (IsControlKeyDown() and IsShiftKeyDown()) and "hide everything" or "stop and bring everything back")
         --@end-debug@
 
@@ -77,7 +77,7 @@ env.armIcons = function(held)
         WeakAuras.ScanEvents("TRAP_CHILL")
     end
 
-    for id, region in pairs(TrapAurasIcons or {}) do
+    for id, region in pairs(_G.TrapAurasIcons or {}) do
         if held then
             if region.trapMouseWas == nil then
                 region.trapMouseWas = region:IsMouseEnabled() and true or false
@@ -86,9 +86,9 @@ env.armIcons = function(held)
 
             region:EnableMouse(true)
 
-            region:SetScript("OnMouseUp", function(_, mouse)
+            region:SetScript("OnMouseUp", function()
                 --@debug@
-                require("log").print("daddy-chill", "click", tostring(mouse), "on", tostring(id),
+                require("log").print("daddy-chill", "click", "on", tostring(id),
                     (IsControlKeyDown() and IsShiftKeyDown()) and "send away" or "keys released")
                 --@end-debug@
 
@@ -105,8 +105,8 @@ env.armIcons = function(held)
                     return
                 end
 
-                TrapAurasAway = TrapAurasAway or {}
-                TrapAurasAway[id] = true
+                _G.TrapAurasAway = _G.TrapAurasAway or {}
+                _G.TrapAurasAway[id] = true
 
                 WeakAuras.ScanEvents("TRAP_CHILL")
             end)
@@ -135,9 +135,9 @@ env.place = function()
 
     local shift = 0
 
-    if not (TrapAurasChillUntil and TrapAurasChillUntil > GetTime()) then
+    if not (_G.TrapAurasChillUntil and _G.TrapAurasChillUntil > GetTime()) then
         for index = 1, 4 do
-            local icon = TrapAurasIcons and TrapAurasIcons["General - Swap Trinket " .. index]
+            local icon = _G.TrapAurasIcons and _G.TrapAurasIcons["General - Swap Trinket " .. index]
 
             if icon and icon.IsVisible and icon:IsVisible() then
                 shift = LOWER

@@ -1627,6 +1627,7 @@ do
     tonumber = tonumber, pairs = pairs, InCombatLockdown = function() return fighting end,
     IsInInstance = function() return place ~= nil, place or 'none' end,
   }, {})
+  env._G = env
   local chill = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'chill'), env)()
   -- the typed form: /click DaddyChill 10 clicks a named button, whose "mouse button" is the minutes
   local made, click = {}, nil
@@ -1680,7 +1681,7 @@ do
       n = n + 1
     end
   end
-  assert(n == 113, n)
+  assert(n == 114, n)
   local _, anyData = built('Engineering - Bombs')
   local reader = setfenv(data.compile('return ' .. bundle.build((function()
     for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == 'Engineering - Bombs' then return e end end
@@ -2259,6 +2260,7 @@ do
   local env = setmetatable({aura_env = {region = region}, TrapAurasIcons = icons, WeakAuras = {ScanEvents = function() end}, GetTime = function() return 100 end,
     CreateFrame = function() return setmetatable({SetScript = function(_, name, fn) if name == 'OnUpdate' then tick = fn end end}, {__index = function() return function() end end}) end,
   }, {__index = _G})
+  env._G = env
   setfenv(data.compile(def.actions.init.custom, 'init'), env)()
   tick(nil, 0.3); assert(shifted == 0, 'no spare trinket icons at all: it stays up')
   local spare = {visible = false}
@@ -2537,7 +2539,7 @@ do
     return w
   end
   local later, taken, blocked = {}, {}, false
-  local took, full = {}, false
+  local took, full, slow = {}, false, false
   -- three mails: two Healing Potions, a stack that asks for payment, and something nobody is short of
   local mails = {{cod = 0, {929, 5}, {929, 3}}, {cod = 500, {929, 20}}, {cod = 0, {4306, 20}, {20750, 1}}}
   local inbox = widget()
@@ -2551,7 +2553,12 @@ do
     GetInboxHeaderInfo = function(i) return nil, nil, 'sender', 'subject', mails[i].money or 0, mails[i].cod end,
     GetInboxInvoiceInfo = function(i) return mails[i].invoice end,
     TakeInboxMoney = function(i) taken[#taken + 1] = i; if not blocked then mails[i].money = 0 end end,
-    TakeInboxItem = function(i, slot) took[#took + 1] = mails[i][slot][1] .. 'x' .. mails[i][slot][2]; if not full then mails[i][slot] = nil end end,
+    TakeInboxItem = function(i, slot)
+      took[#took + 1] = mails[i][slot][1] .. 'x' .. mails[i][slot][2]
+      if full then return end
+      -- slow: the inbox shows the take only a little later, as in the client
+      if slow then later[#later + 1] = function() later[#later + 1] = function() mails[i][slot] = nil end end else mails[i][slot] = nil end
+    end,
     GetInboxItem = function(i, slot) local a = mails[i][slot]; if a then return 'name', a[1], 1, a[2] end end,
     GameTooltip = widget(), aura_env = {id = 'General - Mail List'},
   }, {__index = _G})
@@ -2570,7 +2577,7 @@ do
   assert(panel.rows[2].text.text == 'Wizard Oil' and panel.rows[2].mail.text == '1x' and panel.rows[2].short.text == '4x')
   -- Taking: a click on a line takes that item's stacks until the shortfall is covered; never the
   -- cash-on-delivery stack; "take all" does every line.
-  local function settle() for _ = 1, 12 do local run = later; later = {}; for _, fn in ipairs(run) do fn() end end end
+  local function settle() for _ = 1, 100 do local run = later; later = {}; for _, fn in ipairs(run) do fn() end end end
   assert(panel.all.shown, 'two lines: a "take all"')
   panel.rows[1].scripts.OnClick(panel.rows[1]); settle()
   assert(table.concat(took, ',') == '929x5,929x3' and mails[2][1][2] == 20, 'short of 7: the stack of 5, then the stack of 3 (whole stacks); the paid mail is untouched: ' .. table.concat(took, ','))
@@ -2584,6 +2591,13 @@ do
   fire('MAIL_INBOX_UPDATE'); panel.all.scripts.OnClick(panel.all); settle()
   table.sort(took)
   assert(table.concat(took, ',') == '20750x1,929x3,929x5', 'take all: both items: ' .. table.concat(took, ','))
+  -- the inbox is slow to show a take: it still takes only what is short (seen in the client: it took
+  -- every stack)
+  mails[1][1], mails[1][2], mails[3][2], took, slow = {929, 5}, {929, 3}, {20750, 1}, {}, true
+  mails[3][3], mails[3][4] = {929, 2}, {929, 2}
+  fire('MAIL_INBOX_UPDATE'); panel.rows[1].scripts.OnClick(panel.rows[1]); settle()
+  assert(table.concat(took, ',') == '929x2,929x2,929x5', 'short of 7, the inbox slow: 2 + 2 + 5, and the stack of 3 stays: ' .. table.concat(took, ','))
+  mails[3][3], mails[3][4], slow = nil, nil, false
   -- full bags: nothing moves, and it gives up
   mails[1][1], mails[1][2], mails[3][2], took, full = {929, 5}, {929, 3}, {20750, 1}, {}, true
   fire('MAIL_INBOX_UPDATE'); panel.rows[1].scripts.OnClick(panel.rows[1]); settle()
@@ -2953,6 +2967,7 @@ do
 end
 -- The update icon: shows when a macro on the list is missing or stale, for someone who made them
 -- before; its click runs the Macros-Trap macro, which is the README's line.
+local LINE = data.read('README.md'):match('\n(/run [^\n]*TrapAurasMacros[^\n]*)\n')
 do
   local macros, holder = {}, {}
   local env = sandbox(setmetatable({
@@ -2966,12 +2981,11 @@ do
   env.GetMacroInfo = function(i) return names[i], 1, names[i] and macros[names[i]] end
   local M = load('bar-macro', env)
   M.offer('Regen-Trap', 'body')
-  assert(#M.line <= 255 and holder.list['Macros-Trap'] == M.line and holder.list['Regen-Trap'] == 'body', 'the list always holds the updater')
-  assert(data.read('README.md'):find(M.line, 1, true), 'the README gives the same line')
+  assert(LINE and #LINE <= 255 and holder.list['Regen-Trap'] == 'body' and not holder.list['Macros-Trap'], 'the line is in the README, not in the auras')
   assert(M.stale() == false, 'never installed: nobody is asked to')
-  names, macros = {'Macros-Trap'}, {['Macros-Trap'] = M.line}
+  names, macros = {'Macros-Trap'}, {['Macros-Trap'] = LINE}
   assert(M.stale() == true, 'installed before, and Regen is missing (a new character)')
-  names, macros = {'Macros-Trap', 'Regen-Trap'}, {['Macros-Trap'] = M.line, ['Regen-Trap'] = 'body\n'}
+  names, macros = {'Macros-Trap', 'Regen-Trap'}, {['Macros-Trap'] = LINE, ['Regen-Trap'] = 'body\n'}
   assert(M.stale() == false, 'all there (a trailing newline does not count)')
   macros['Regen-Trap'] = 'old body'; assert(M.stale() == true, 'another text: stale')
   assert(select(2, M.stale())[1] == 'Regen-Trap (out of date)', 'and it says which, for the tooltip')
@@ -2982,7 +2996,7 @@ do
     assert(holder.changes == M.changes, 'the line finds it on the frame')
   end
   macros['Macros-Trap'] = ' \n'; assert(M.stale() == false, 'an empty Macros-Trap could update nothing: the icon stays hidden')
-  macros['Macros-Trap'] = M.line
+  macros['Macros-Trap'] = LINE
   local def, d = built('General - Update Macros')
   assert(d.load.use_combat == false and def.triggers[1].trigger.events:find('UPDATE_MACROS', 1, true))
   assert(def.actions.init.custom:find('type = "macro", macro = require("bar-macro").updater', 1, true), 'the click runs the macro the player made')
@@ -3086,15 +3100,15 @@ do
   M.offer()
   local list = env.TrapAurasMacros.list
   list['IceBarrier-Trap'], list['IceLance-Trap'], list['Blizzard-Trap'], list['IceBlock-Trap'] = 'barrier', 'lance new', 'blizzard', 'block'
-  macros = {{name = 'IceBarrier-Trap', body = 'barrier'}, {name = 'IceLance-Trap', body = 'lance old'}, {name = 'Macros-Trap', body = M.line}}
-  setfenv(assert(loadstring(M.line:sub(6))), env)()
+  macros = {{name = 'IceBarrier-Trap', body = 'barrier'}, {name = 'IceLance-Trap', body = 'lance old'}, {name = 'Macros-Trap', body = LINE}}
+  setfenv(assert(loadstring(LINE:sub(6))), env)()
   local by = {}
   for _, m in ipairs(macros) do assert(not by[m.name], 'two macros named ' .. m.name); by[m.name] = m.body end
   assert(by['IceBarrier-Trap'] == 'barrier' and by['IceLance-Trap'] == 'lance new' and by['Blizzard-Trap'] and by['IceBlock-Trap'] and #macros == 5,
     'creating macros before an edit must not make the edit land on another macro')
   assert(table.concat(said, ';') == 'TrapAuras: created macro Blizzard-Trap;TrapAuras: created macro IceBlock-Trap;TrapAuras: updated macro IceLance-Trap', table.concat(said, ';'))
   said = {}
-  setfenv(assert(loadstring(M.line:sub(6))), env)()
+  setfenv(assert(loadstring(LINE:sub(6))), env)()
   assert(#said == 0, 'a second run changes nothing')
 end
 -- The mount macro: a random mount you can use here, unless the options name one; drawn again when
@@ -3147,5 +3161,33 @@ do
   onEvent(nil, 'PLAYER_MOUNT_DISPLAY_CHANGED')
   assert(button.attrs.spell ~= 'Cerulean Prideclaw', 'a named mount that cannot be used here: a random usable one')
   assert(made.TrapAurasMountWatcher.events.PLAYER_MOUNT_DISPLAY_CHANGED and made.TrapAurasMountWatcher.events.PLAYER_REGEN_ENABLED)
+end
+-- At a mailbox, vendor or auction house a reminder counts as in town, even a few yards outside the
+-- resting area, so what you are short of shows there and reaches the mail and shopping lists.
+do
+  local frames, later, sent = {}, {}, {}
+  local inbox = {visible = false}
+  function inbox:IsVisible() return self.visible end
+  local env = sandbox(setmetatable({
+    InboxFrame = inbox, TrapAurasShopping = nil,
+    CreateFrame = function() local f = {events = {}}; function f:RegisterEvent(e) self.events[e] = true end; function f:SetScript(_, fn) self.onEvent = fn end; frames[#frames + 1] = f; return f end,
+    C_Timer = {After = function(_, fn) later[#later + 1] = fn end},
+    WeakAuras = {ScanEvents = function(e) sent[#sent + 1] = e end},
+  }, {__index = _G}))
+  env._G = env
+  local S = load('stock', env)
+  assert(S.shopping() == false and frames[1].events.MAIL_SHOW and frames[1].events.MERCHANT_SHOW and frames[1].events.AUCTION_HOUSE_SHOW)
+  inbox.visible = true; frames[1].onEvent(); local run = later; later = {}; for _, fn in ipairs(run) do fn() end
+  assert(S.shopping() == true and sent[1] == 'TRAP_SHOPPING', 'the mailbox opened: in town, and the reminders are told')
+  local th = {critical = 4, town = 8, max = 10, grace = 6, rate = 1}
+  assert(S.evaluate(th, 6, false) == false, 'outside town, 6 of 8 is fine')
+  inbox.visible = false; run = later; later = {}; for _, fn in ipairs(run) do fn() end
+  assert(S.shopping() == false and sent[2] == 'TRAP_SHOPPING', 'closed: out of town again')
+  for _, e in ipairs(repo.scan('auras').entries) do
+    local t = not e.ref and e.data.triggers and e.data.triggers[1] and e.data.triggers[1].trigger
+    if t and t.events and t.events:find('PLAYER_UPDATE_RESTING', 1, true) and e.path:find('/items/', 1, true) then
+      assert(t.events:find('TRAP_SHOPPING', 1, true), e.data.id .. ': a reminder must look again at a mailbox or vendor')
+    end
+  end
 end
 print('drink macro tests passed')

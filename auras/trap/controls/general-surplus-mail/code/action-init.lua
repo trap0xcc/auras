@@ -10,7 +10,6 @@
 -- The reminders put their surplus in the shared table TrapAurasSurplus (see stock.update). The aura's
 -- own icon is never visible; the panel below is the display, beside the game's send-mail frame.
 --
-local env = aura_env
 local items, player = require("item-info"), require("player-state")
 local ROW, NAME, NUMBER = 18, 200, 60
 local WIDTH = 12 + ROW + NAME + NUMBER
@@ -46,7 +45,7 @@ end
 local function attached(id)
     local count = 0
 
-    for bag = 0, 4 do
+    for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4 do
         for where = 1, C_Container.GetContainerNumSlots(bag) or 0 do
             local info = C_Container.GetContainerItemInfo(bag, where)
 
@@ -203,7 +202,7 @@ end
 
 -- An empty bag slot, or nil.
 local function emptySlot()
-    for bag = 0, 4 do
+    for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4 do
         for where = 1, C_Container.GetContainerNumSlots(bag) or 0 do
             if not C_Container.GetContainerItemInfo(bag, where) then
                 return bag, where
@@ -219,7 +218,7 @@ end
 local function stackOf(id, most)
     local anyBag, anySlot, anySize
 
-    for bag = 0, 4 do
+    for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4 do
         for where = 1, C_Container.GetContainerNumSlots(bag) or 0 do
             local info = C_Container.GetContainerItemInfo(bag, where)
 
@@ -238,7 +237,7 @@ local function stackOf(id, most)
     return anyBag, anySlot, anySize
 end
 
-local function finish(job)
+local function finish()
     -- Done (or the mail is full, or the tab was left). The name and Send are the player's.
     panel.job = nil
     refresh()

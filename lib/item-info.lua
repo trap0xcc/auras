@@ -4,7 +4,7 @@
 return {
     name = "item-info",
     dependencies = {},
-    init = function(require)
+    init = function()
         local M = {}
 
         function M.icon(id, fallback)

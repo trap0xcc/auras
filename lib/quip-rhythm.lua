@@ -1,7 +1,7 @@
 return {
     name = "quip-rhythm",
     dependencies = {},
-    init = function(require)
+    init = function()
         local M = {}
 
         -- Decide whether the NEXT click speaks, and which of `count` lines it says. About one

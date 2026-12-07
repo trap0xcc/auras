@@ -6,7 +6,7 @@
 return {
     name = "skills",
     dependencies = {},
-    init = function(require)
+    init = function()
         local M = {}
 
         M.names = {

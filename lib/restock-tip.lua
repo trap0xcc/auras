@@ -262,11 +262,11 @@ return {
 
             owner.trapSearch = true
 
-            owner:SetScript("OnMouseUp", function(self, button)
+            owner:SetScript("OnMouseUp", function(self)
                 local state = self.state
 
                 --@debug@
-                require("log").print("restock-tip", "click", tostring(button), IsShiftKeyDown() and "shift" or "plain",
+                require("log").print("restock-tip", "click", IsShiftKeyDown() and "shift" or "plain",
                     type(state) == "table" and tostring(state.itemId) or "no item")
                 --@end-debug@
 

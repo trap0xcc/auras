@@ -9,7 +9,7 @@
 return {
     name = "player-state",
     dependencies = {},
-    init = function(require)
+    init = function()
         local M = {}
 
         -- In combat the game hands addons cooldown numbers as "secret" values that cannot be compared.
@@ -213,7 +213,7 @@ return {
 
             local list = {}
 
-            for bag = 0, 4 do
+            for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4 do
                 for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
                     local info = C_Container.GetContainerItemInfo(bag, slot)
 

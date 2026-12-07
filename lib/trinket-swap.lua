@@ -101,7 +101,7 @@ return {
         function M.spares(wanted)
             local list, seen, soon, back = {}, {}, nil, {}
 
-            for bag = 0, 4 do
+            for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4 do
                 for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
                     local info = C_Container.GetContainerItemInfo(bag, slot)
                     local id = info and info.itemID
@@ -191,7 +191,7 @@ return {
         function M.cooling()
             local list, seen = {}, {}
 
-            for bag = 0, 4 do
+            for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4 do
                 for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
                     local info = C_Container.GetContainerItemInfo(bag, slot)
                     local id = info and info.itemID

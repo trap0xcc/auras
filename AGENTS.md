@@ -59,6 +59,10 @@
   region: ForeverAuras then cannot show, hide or move the aura in combat. Use
   `lib/secure-button.lua` (the button lives on `UIParent` and follows the region
   out of combat).
+- Built code passes wago.io's code review (luacheck): no unused locals or
+  arguments in a release build, and shared globals written `_G.TrapAurasX`. A
+  variable or argument used only by a debug log is declared inside the debug
+  block, or left out.
 - Debug-only code (logging, diagnostics) goes between `--@debug@` and
   `--@end-debug@` lines so a release build removes it; never call `log` outside
   such a block. Every click handler (`OnClick`, `PostClick`, `OnMouseUp`) logs

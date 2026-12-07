@@ -107,6 +107,16 @@ only keep too much. Keep library members at that indentation and call them as
 `module.name(...)`; a member reached only as `M[name]` inside its own module
 would be pruned.
 
+**Nothing unused left behind.** wago.io runs a code review (luacheck) over an
+upload and reports every unused local and every global set. So after pruning, a
+module's own top-level locals that only dropped members used go too (a
+`local function`, or a `local` whose value has no side effect: a `require`, a
+table, a literal), and a module that requires nothing more takes no `require`
+parameter. In a release build a handler whose body was only a debug log takes no
+parameters. Globals the pack shares are written `_G.TrapAurasX`. Modules never
+touch `aura_env` (a test reads `lib/` for it), so the loader does not hide it.
+Long data lines (over 120 characters) are left as they are.
+
 **One running instance.** The loader keeps instances in the shared table
 `_G.TrapAurasModules` (in the aura sandbox `_G` is one table all auras share,
 see `AuraEnvironment.lua`). An instance is keyed by the module's name and a hash
@@ -644,6 +654,12 @@ top-left corner of the first slot, relative to the screen center. Children are
 ordered alphabetically unless the group sorts them.
 
 ## Shopping list
+
+A mailbox, vendor or auction house window counts as being in town
+(`stock.shopping`): a mailbox is often a few yards outside the resting area. A
+watcher shared by the pack sends `TRAP_SHOPPING` when such a window opens or
+closes, and every reminder listens for it, so the lists below see what you are
+short of in town.
 
 The auction window covers the reminders, so `General - Shopping List` (in
 `Controls`) shows what they are short of beside it. Each reminder, while it is

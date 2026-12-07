@@ -128,9 +128,9 @@ local sayer = _G.TrapAurasCannibalizeSay or CreateFrame("Button", "TrapAurasCann
 -- Whatever kind of click the /click line sends (a press or a release), it must arrive.
 sayer:RegisterForClicks("AnyUp", "AnyDown")
 
-sayer:SetScript("OnClick", function(_, mouse, down)
+sayer:SetScript("OnClick", function()
     --@debug@
-    require("log").print("cannibalize", "macro click", tostring(mouse), down and "down" or "up",
+    require("log").print("cannibalize", "macro click",
         env.quipState.say and "a quip is due" or "(quiet)", InCombatLockdown() and "in combat: no chat" or "",
         C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() and "chat locked" or "")
     --@end-debug@

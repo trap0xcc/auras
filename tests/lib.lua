@@ -214,12 +214,12 @@ do
   onEvent(); assert(shows() == before + 1, 'combat starts: the button is put over its hidden icon, which may come up during the fight')
   local anchor, to, rel, x, y = unpack(calls(btn, 'SetPoint')[#calls(btn, 'SetPoint')], 2)
   assert(x == 40 and y == 60, 'over the icon\'s place')
-  env.TrapAurasChillUntil = 900; onEvent(); assert(shows() == before + 2, 'chilling: the same, since combat ends the chill')
+  _G.TrapAurasChillUntil = 900; onEvent(); assert(shows() == before + 2, 'chilling: the same, since combat ends the chill')
   inCombat = true; onEvent(); assert(shows() == before + 2, 'never in combat'); inCombat = false
-  r.id = 'Away Aura'; env.TrapAurasChillUntil, env.TrapAurasAway = 900, {['Away Aura'] = true}
+  r.id = 'Away Aura'; _G.TrapAurasChillUntil, _G.TrapAurasAway = 900, {['Away Aura'] = true}
   local placed = shows(); onEvent(); assert(shows() == placed, 'an aura that was sent away does not get its button back')
-  env.TrapAurasAway = nil
-  env.TrapAurasChillUntil = nil  env.TrapAurasChillUntil, env.TrapAurasChillEnded = nil, nil
+  _G.TrapAurasAway = nil
+  _G.TrapAurasChillUntil = nil  _G.TrapAurasChillUntil, _G.TrapAurasChillEnded = nil, nil
   local hidden = M.attach(region(), nil, {macro = 'x', hideInCombat = true})
   assert(not script(hidden.trapWatcher) and #calls(hidden.trapWatcher, 'RegisterEvent') == 0)
 end
@@ -527,4 +527,17 @@ do
   A.set(btn, 'macrotext', '/cast Z')
   assert(#seen == 2, 'nothing changes in combat')
   inCombat = false
+end
+
+-- A module is shared by every aura, so its code never touches aura_env (that would be whichever aura
+-- happened to run it first). The loader does not hide it, so this is the guard.
+do
+  local lfs = require('lfs')
+  for name in lfs.dir('lib') do
+    if name:match('%.lua$') then
+      local f = assert(io.open('lib/' .. name)); local s = f:read('*a'); f:close()
+      local code = s:gsub('%-%-%[%[.-%]%]', ''):gsub('%-%-[^\n]*', '')
+      assert(not code:find('aura_env', 1, true), 'lib/' .. name .. ' uses aura_env: pass the aura\'s state in instead')
+    end
+  end
 end
