@@ -1,4 +1,4 @@
-.PHONY: help image backup recover logs import pull install validate size export test clean docs gamedata consumable-lines uids release
+.PHONY: help image backup recover logs import pull install validate size export test clean docs gamedata consumable-lines uids release lint
 .DEFAULT_GOAL := help
 IMAGE ?= localhost/aurasync:dev
 PODMAN ?= podman
@@ -45,6 +45,7 @@ help:
 	  'make gamedata GAMEDATA=dir Q=ids  Look items up in game data tables (CSV exports)' \
 	  'make consumable-lines GAMEDATA=dir  Regenerate the elixir, scroll and flask table' \
 	  'make test                       Run Lua host and mocked game tests' \
+	  'make lint                       Run luacheck over the built code, as wago.io reviews it' \
 	  'make clean                      Remove generated build/ only' \
 	  'make release [SHA=commit] [VERSION=v1.2.3] [REMOTE=origin]  Tag a commit and push the tag (GitHub builds the release)' \
 	  'AURA selects one UID, display name or path; SELECT is newline-separated.' \
@@ -136,6 +137,11 @@ export:
 	  fi
 
 # Quiet on success: output appears only when something fails.
+# luacheck over every code field of a release build (tools/lint.lua); needs `make image` once since
+# luacheck joined the image.
+lint:
+	@$(run) $(ro) $(IMAGE) tools/lint.lua
+
 test:
 	@out=$$($(run) $(ro) $(IMAGE) tests/test.lua 2>&1) || { printf '%s\n' "$$out" >&2; exit 1; }
 

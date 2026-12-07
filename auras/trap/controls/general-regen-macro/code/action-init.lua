@@ -1,3 +1,4 @@
+-- luacheck: globals _G
 -- A regen macro for your action bars: one press to sit down and recover, whatever your class.
 --
 --   a class with mana       a press drinks; with Shift held, or a right click, it eats as well

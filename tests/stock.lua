@@ -3161,6 +3161,17 @@ do
   onEvent(nil, 'PLAYER_MOUNT_DISPLAY_CHANGED')
   assert(button.attrs.spell ~= 'Cerulean Prideclaw', 'a named mount that cannot be used here: a random usable one')
   assert(made.TrapAurasMountWatcher.events.PLAYER_MOUNT_DISPLAY_CHANGED and made.TrapAurasMountWatcher.events.PLAYER_REGEN_ENABLED)
+  -- indoors nothing is usable: the mount set stays (seen in the client: it was cleared, and every
+  -- press did nothing); a press outdoors with nothing usable set draws one first
+  env.aura_env.config.general.mount.mount = ''
+  local before = button.attrs.spell
+  for _, m in pairs(journal) do m.saved, m[3] = m[3], false end
+  onEvent(nil, 'PLAYER_MOUNT_DISPLAY_CHANGED')
+  assert(button.attrs.spell == before and before, 'nothing usable here: the mount set stays')
+  button.attrs.spell, button.trapSpell = nil, nil
+  for _, m in pairs(journal) do m[3] = m.saved end
+  button.scripts.PreClick(button)
+  assert(button.attrs.spell, 'a press with nothing set draws a mount first')
 end
 -- At a mailbox, vendor or auction house a reminder counts as in town, even a few yards outside the
 -- resting area, so what you are short of shows there and reaches the mail and shopping lists.

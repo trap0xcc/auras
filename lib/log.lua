@@ -1,3 +1,4 @@
+-- luacheck: read globals issecretvalue
 return {
     name = "log",
     dependencies = {},

@@ -1,3 +1,5 @@
+-- luacheck: globals _G
+-- luacheck: read globals AuctionHouseFrame AuctionFrame SendMailFrame
 -- The thresholds of a "low on X" reminder, kept in one place (the aura's own config, shown in its
 -- Custom Options tab) and used for the logic, the red colour and the text alike. They are counted in
 -- hours of play, from how many you use in an hour, and in whole stacks:

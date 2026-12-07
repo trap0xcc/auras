@@ -1,3 +1,5 @@
+-- luacheck: globals _G
+-- luacheck: read globals TrapAurasBombMacrosWatcher
 -- Bar macros for an engineer: the best bomb, and the best target dummy, you carry and can use, as
 -- the reminders choose them (the bomb by Engineering - Bombs' "focus", which its reminder leaves in
 -- TrapAurasBombFocus). The macros click hidden buttons that use the item (see macro-item), kept up

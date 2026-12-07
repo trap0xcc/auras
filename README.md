@@ -134,7 +134,7 @@ cp .env.example .env.local   # set the two paths to your game folders
 direnv allow                 # or export the two variables yourself
 make install                 # then /reload in the game
 make pull                    # after editing in /fa and a /reload
-make test && make validate   # before committing
+make test && make validate && make lint   # before committing
 ```
 
 | Path         | What it holds                                                  |

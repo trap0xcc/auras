@@ -35,10 +35,10 @@
   still works after the rest are deleted (no library-only or settings-only
   auras). Respect secure-action and hardware-event requirements and
   secret/restricted values; do not assume unverified game API behavior.
-- Run `make test` and `make validate`; extend temporary fixtures and mocks.
-  Never run an install against live game data without explicit authorization, or
-  write game SavedVariables externally at all. Distinguish source review and
-  mocks from actual client verification.
+- Run `make test`, `make validate` and `make lint`; extend temporary fixtures
+  and mocks. Never run an install against live game data without explicit
+  authorization, or write game SavedVariables externally at all. Distinguish
+  source review and mocks from actual client verification.
 - See `ARCHITECTURE.md` for the pinned ForeverAuras reference and gaps. Use
   `IsLoginFinished()` for readiness and verified `Add`, `Rename`, `Delete`, and
   `Toggle` behavior. Native group links are name-based; only delete an empty
@@ -62,7 +62,9 @@
 - Built code passes wago.io's code review (luacheck): no unused locals or
   arguments in a release build, and shared globals written `_G.TrapAurasX`. A
   variable or argument used only by a debug log is declared inside the debug
-  block, or left out.
+  block, or left out. A file that uses `_G` or a global wago does not know (an
+  addon's, a Blizzard frame's) starts with `-- luacheck: globals _G` or
+  `-- luacheck: read globals Name ...`; release builds keep those lines.
 - Debug-only code (logging, diagnostics) goes between `--@debug@` and
   `--@end-debug@` lines so a release build removes it; never call `log` outside
   such a block. Every click handler (`OnClick`, `PostClick`, `OnMouseUp`) logs

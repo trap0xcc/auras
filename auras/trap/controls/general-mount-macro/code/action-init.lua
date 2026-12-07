@@ -1,3 +1,4 @@
+-- luacheck: globals _G
 -- A mount macro for your bars and keybinds: a press mounts you on a random mount you can use where
 -- you are, and a press while mounted gets you off. A new mount is drawn each time you get off,
 -- dealt like a shuffled deck (as the quips are): every mount comes up once before any comes round
@@ -54,6 +55,13 @@ local function draw(_, event)
     end
 
     local list = usable()
+
+    -- Nowhere to ride here (indoors, a cave): keep the mount there is. Seen in the client
+    -- 2026-12-06: a draw indoors left nothing set, and every press did nothing until the next zone.
+    if #list == 0 then
+        return
+    end
+
     local here, deck = {}, button.trapDeck or {}
 
     for _, name in ipairs(list) do
@@ -91,6 +99,26 @@ local function draw(_, event)
 
     require("bar-macro").show("TrapAurasMount", spell, event == "UPDATE_MACROS", true)
 end
+
+-- On a press, before the mount is cast: if none is set, or the one set cannot be used here, draw
+-- one now (a button may change out of combat, and this runs before its action).
+button:SetScript("PreClick", function(self)
+    --@debug@
+    require("log").print("mount-macro", "press", tostring(self.trapSpell))
+    --@end-debug@
+
+    if InCombatLockdown() or (IsMounted and IsMounted()) then
+        return
+    end
+
+    for _, name in ipairs(usable()) do
+        if name == self.trapSpell then
+            return
+        end
+    end
+
+    draw()
+end)
 
 require("bar-macro").offer("Mount-Trap", "#showtooltip\n/dismount [mounted]\n/click [nomounted] TrapAurasMount")
 

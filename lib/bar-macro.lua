@@ -1,3 +1,4 @@
+-- luacheck: globals _G
 -- The icon and tooltip of a macro you made for your bars. Aura code may not create or edit a macro,
 -- but it may say which item a macro stands for (SetMacroItem): a macro with the question-mark icon
 -- and #showtooltip then shows that item's icon, tooltip and count. Your macro is found by its text,

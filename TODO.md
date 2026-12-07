@@ -7,6 +7,11 @@ client. Speculative ideas are in [IDEAS.md].
 
 Changed or built without a look in the game. Each is one glance.
 
+- **Arcane Intellect** (2026-12-07): the `Mage - Arcane Intellect` buff icon and
+  `ArcaneInt-Trap` acted oddly in play. Test both and note what goes wrong (when
+  the icon shows or not, what a click or the macro casts, and on whom). Also:
+  does casting your best rank on a low-level player work, or fail as too low
+  level? That decides whether the macro must pick a rank by target level.
 - **The luacheck clean-up of the build** (2026-12-06): the loader no longer
   hides `aura_env`, and pruning now also drops unused module locals. After an
   install with `DEBUG=0`, one aura from each group still works, and the

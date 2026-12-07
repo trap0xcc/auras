@@ -50,7 +50,7 @@ jobs:
         run: make image
 
       - name: Test
-        run: make test && make validate
+        run: make test && make validate && make lint
 
       - name: Build the import string
         run: |

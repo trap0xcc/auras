@@ -1,0 +1,28 @@
+# The checks on every push and pull request: the tests, validation, and luacheck over the built code
+# (what wago.io's review would report). A release runs the same before it builds.
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the tooling image
+        run: make image
+
+      - name: Test
+        run: make test
+
+      - name: Validate
+        run: make validate
+
+      - name: Lint
+        run: make lint

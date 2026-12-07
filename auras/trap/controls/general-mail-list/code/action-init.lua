@@ -1,3 +1,4 @@
+-- luacheck: read globals TrapAurasShort TrapAurasMailList
 -- A list beside the mailbox: what the low-item reminders say you are short of that is sitting in your
 -- mail (auction purchases arrive there), with how many are in the mail and how many you are short.
 --

@@ -1,3 +1,5 @@
+-- luacheck: globals _G
+-- luacheck: read globals issecretvalue
 return {
     name = "secure-button",
     dependencies = { "log" },

@@ -36,7 +36,7 @@ return {
         }
 
         -- What the tooltip of a weapon says about an oil on it: "Minor Wizard Oil (30 min)".
-        M.tooltip = "Oil %\(%d"
+        M.tooltip = "Oil %(%d"
 
         function M.line(choice)
             return choice == 2 and M.lines.mana or choice == 3 and M.lines.blessed or M.lines.wizard

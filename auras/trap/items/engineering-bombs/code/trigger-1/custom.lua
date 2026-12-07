@@ -1,3 +1,4 @@
+-- luacheck: globals _G
 return function(allstates)
     local crafts = require("craft-tiers")
 

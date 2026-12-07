@@ -1,3 +1,4 @@
+-- luacheck: globals _G
 -- A conjure macro for your action bars that casts the rank worth casting (see conjured): the
 -- rank before your newest until the newest makes enough a cast.
 --

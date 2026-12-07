@@ -1,0 +1,41 @@
+-- make lint: luacheck over the code a release build carries, the same kind of review wago.io runs on
+-- an upload. Every aura is built as `make export` builds it (libraries pruned, debug code removed),
+-- each of its code fields is written to a file of its own, and luacheck reads them all.
+--
+-- Not reported: reading a global luacheck does not know (the game's API is all such globals, so
+-- wago's list of them decides, not ours), and lines over 120 characters (rows of item data).
+-- Everything else fails: unused locals and arguments, globals set, shadowing, syntax errors.
+local lfs = require('lfs')
+local repo = require('tools.repo')
+local bundle = require('tools.bundle')
+local code = require('tools.code')
+
+local modules = bundle.modules('.')
+local dir = os.tmpname()
+os.remove(dir)
+assert(lfs.mkdir(dir))
+
+local n = 0
+for _, e in ipairs(repo.scan('auras').entries) do
+  if not e.ref then
+    local d = bundle.build(e, modules, false, true)
+    code.visit(d, function(t, key, path, mode)
+      local text = t[key]
+      -- A function or expression field is the value of a chunk, as the game loads it.
+      if mode ~= 'chunk' then text = 'return ' .. text end
+      n = n + 1
+      local name = ('%s/%04d %s %s'):format(dir, n, e.data.id:gsub('[^%w]+', '-'), path:gsub('[^%w]+', '-'))
+      local f = assert(io.open(name .. '.lua', 'w'))
+      f:write(text, '\n')
+      f:close()
+    end)
+  end
+end
+
+local ok = os.execute(("luacheck --codes --no-color --quiet --std lua51 --globals aura_env WeakAuras --ignore 113 631 -- '%s'"):format(dir))
+os.execute(("rm -rf -- '%s'"):format(dir))
+if ok ~= 0 and ok ~= true then
+  io.stderr:write('lint: luacheck found the problems above (' .. n .. ' code fields read)\n')
+  os.exit(1)
+end
+print('lint: ' .. n .. ' code fields, nothing to report')
