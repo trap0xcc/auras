@@ -48,8 +48,9 @@ Everything sits in one group, `Trap`, in four main parts:
 Two smaller groups sit beside them. **Trinkets** offers a trinket from your bags
 when a worn one is on cooldown. **Controls** holds helpers that are not icons: a
 shopping list beside the auction window, which at a vendor lists what that
-vendor sells of it with a click to buy, and lists beside the mailbox.
-Ctrl+Shift+click on any icon hides it for a few minutes.
+vendor sells of it with a click to buy, and lists beside the mailbox and the
+bank that take what you are short of. Ctrl+Shift+click on any icon hides it for
+a few minutes.
 
 ### Bar macros
 

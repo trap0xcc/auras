@@ -12,5 +12,5 @@ return function(allstates)
     end
 
     -- The gem changes with what you have conjured, so its cooldown is checked here.
-    return action.item(allstates, aura_env.button, id, id and not action.itemReady(allstates, id))
+    return action.item(allstates, aura_env.button, id, id and not action.itemReady(allstates, id), true)
 end

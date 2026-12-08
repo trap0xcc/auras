@@ -10,6 +10,21 @@ local function state()
   return AuraSyncSaved
 end
 
+-- One line in the top left corner: the commit of the deployment that is loaded, and whether a /reload
+-- is still due. A deployment applied in this session is only written to the saved variables by the
+-- next /reload (or logout); one applied in an earlier session is already saved. A newer `make
+-- install` cannot be seen until the next /reload, which is when the game reads addon files.
+local status
+local function show(text)
+  local deployment = addon.deployment
+  if type(deployment) ~= 'table' then return end
+  if not status then
+    status = UIParent:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
+    status:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 4, -4)
+  end
+  status:SetText('AuraSync ' .. tostring(deployment.commit or deployment.id) .. ': ' .. text)
+end
+
 local function checkClient()
   local fa, db = ForeverAuras, ForeverAurasSaved
   assert(type(fa) == 'table' and type(fa.IsLibsOK) == 'function' and fa.IsLibsOK(), 'ForeverAuras or its libraries are unavailable')
@@ -29,13 +44,13 @@ local function attempt()
   if type(deployment) == 'table' and type(deployment.id) == 'string' and deployment.id == saved.lastAppliedDeployment then
     return 'already applied'
   end
-  local counts, completed = {}, {}
+  local counts, completed, unchanged = {}, {}, false
   local ok, err = pcall(function()
     local fa, displays = checkClient()
     local plan = reconcile.plan(displays, deployment, fa.versionString)
     local changed = refreshRequired or next(dirty) or #plan.deletes > 0
     for _, n in ipairs(plan.order) do changed = changed or reconcile.changed(plan, n) end
-    if not changed then return end
+    if not changed then unchanged = true; return end
     -- Add recompiles trigger definitions but does not replace already active
     -- event registrations by itself. The pinned public Toggle/Resume does.
     if not resumePending or not fa.IsPaused() then
@@ -62,6 +77,7 @@ local function attempt()
     saved.lastResult = 'Failed: ' .. tostring(err)
     saved.lastError = saved.lastResult .. (#completed > 0 and '\nCompleted before failure: ' .. table.concat(completed, '; ') or '')
     say(saved.lastResult .. ' (' .. #completed .. ' operations completed; /aurasync errors or retry)')
+    show('|cffff4040failed|r (/aurasync errors)')
     return saved.lastResult
   end
   local summary = {}
@@ -71,6 +87,8 @@ local function attempt()
   saved.lastAppliedDeployment = deployment.id
   saved.lastResult, saved.lastError = 'Applied: ' .. table.concat(summary, ', '), nil
   say(saved.lastResult)
+  -- Nothing changed: there is nothing for another /reload to save.
+  show(unchanged and '|cff40ff40up to date|r' or 'applied, |cffffd000/reload to save|r')
   return saved.lastResult
 end
 
@@ -78,7 +96,11 @@ local frame = CreateFrame('Frame')
 frame:RegisterEvent('PLAYER_LOGIN')
 frame:SetScript('OnEvent', function(self)
   self:UnregisterEvent('PLAYER_LOGIN')
-  if type(addon.deployment) == 'table' and addon.deployment.id ~= nil and addon.deployment.id == state().lastAppliedDeployment then return end
+  if type(addon.deployment) == 'table' and addon.deployment.id ~= nil and addon.deployment.id == state().lastAppliedDeployment then
+    show('|cff40ff40saved|r')
+    return
+  end
+  show('applying...')
   local elapsed = 0
   -- Login is asynchronous in the pinned version and has no public completion
   -- event. Check only during startup, then stop; retry is always explicit.

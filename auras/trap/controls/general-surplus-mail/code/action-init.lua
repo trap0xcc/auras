@@ -12,7 +12,8 @@
 --
 local items, player = require("item-info"), require("player-state")
 local ROW, NAME, NUMBER = 18, 200, 60
-local WIDTH = 12 + ROW + NAME + NUMBER
+local PAD = require("panel").pad
+local WIDTH = 2 * PAD + ROW + NAME + NUMBER
 local panel = TrapAurasSurplusMail or CreateFrame("Frame", "TrapAurasSurplusMail", UIParent)
 
 local label = require("panel").label
@@ -22,10 +23,10 @@ if panel.built ~= 1 then
     panel.rows = {}
     require("panel").base(panel, WIDTH)
 
-    panel.head = label(panel, "GameFontDisableSmall", "TOPRIGHT", -6, -6, "surplus")
+    panel.head = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD, -PAD, "surplus")
 
     panel.go = CreateFrame("Button", nil, panel)
-    panel.go:SetSize(WIDTH - 12, ROW)
+    panel.go:SetSize(WIDTH - 2 * PAD, ROW)
     panel.go.text = label(panel.go, "GameFontNormalSmall", "LEFT", 0, 0)
 end
 
@@ -169,11 +170,12 @@ local function refresh()
     end
 
     panel.go:ClearAllPoints()
-    panel.go:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - (#list + 1) * ROW)
+    panel.go:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -PAD - (#list + 1) * ROW)
     panel.go.text:SetText(panel.job and "Putting them in the mail..."
         or "Put these in the mail")
 
-    panel:SetHeight(12 + (#list + 2) * ROW)
+    -- The button's text sits in the middle of its row, 4 above the row's foot: the padding is from the text.
+    panel:SetHeight(2 * PAD + (#list + 2) * ROW - 4)
     panel:ClearAllPoints()
     panel:SetPoint("TOPLEFT", SendMailFrame, "TOPRIGHT", 4, -12)
     panel:Show()

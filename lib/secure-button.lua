@@ -23,6 +23,25 @@ return {
             return alpha
         end
 
+        -- A field of the aura's state: the item or spell it is about. `icon.state` is the state of the
+        -- first active trigger only, which on many auras is one of the game's own triggers and names
+        -- nothing; `icon.states` has every trigger's, so look there too.
+        local function named(icon, field)
+            local state = icon.state
+
+            if type(state) == "table" and state[field] then
+                return state[field]
+            end
+
+            for _, other in pairs(type(icon.states) == "table" and icon.states or {}) do
+                if type(other) == "table" and other[field] then
+                    return other[field]
+                end
+            end
+
+            return nil
+        end
+
         -- Put the button over its region. Secure frames cannot change in combat, so this
         -- does nothing then and the button keeps its last place until combat ends.
         local function follow(btn, force)
@@ -208,9 +227,11 @@ return {
             btn:SetAttribute("useOnKeyDown", opts.onKeyDown == true)
 
             -- Ctrl+Shift+click does not run the action: it sends the aura away (see General - Daddy
-            -- Chill). "away" is no action type the game knows, so the secure click does nothing, and
+            -- Chill). Shift+click puts the item's (or spell's) link in chat, as on an item in your bags.
+            -- "away" and "link" are no action types the game knows, so the secure click does nothing, and
             -- PostClick below does the rest.
             btn:SetAttribute("ctrl-shift-type*", "away")
+            btn:SetAttribute("shift-type*", "link")
 
             if opts.macro then
                 btn:SetAttribute("type", "macro")
@@ -236,27 +257,9 @@ return {
                     return
                 end
 
-                -- The item or spell comes from the aura's state. `icon.state` is the state of the
-                -- first active trigger only, which on many auras is one of the game's own triggers and
-                -- names nothing; `icon.states` has every trigger's, so look there too.
-                local function named(field)
-                    local state = icon.state
-
-                    if type(state) == "table" and state[field] then
-                        return state[field]
-                    end
-
-                    for _, other in pairs(type(icon.states) == "table" and icon.states or {}) do
-                        if type(other) == "table" and other[field] then
-                            return other[field]
-                        end
-                    end
-
-                    return nil
-                end
-
-                local id = opts.tooltipItem and opts.tooltipItem() or named("itemId")
-                local spell = opts.tooltipSpell and opts.tooltipSpell() or named("spellId")
+                -- The item or spell comes from the aura's state (see `named`).
+                local id = opts.tooltipItem and opts.tooltipItem() or named(icon, "itemId")
+                local spell = opts.tooltipSpell and opts.tooltipSpell() or named(icon, "spellId")
 
                 -- A line of the aura's own under it, saying what the click does.
                 local note = opts.tooltipNote and opts.tooltipNote()
@@ -326,6 +329,25 @@ return {
 
                         _G.TrapAurasAway[region.id] = true
                         WeakAuras.ScanEvents("TRAP_CHILL")
+                    end
+
+                    return
+                end
+
+                -- Shift alone: the link, once per click, instead of the action.
+                if IsShiftKeyDown() and not IsControlKeyDown() and not IsAltKeyDown() then
+                    if (down and true or false) == (opts.onKeyDown == true) then
+                        local icon = btn.trapRegion
+                        local id = opts.tooltipItem and opts.tooltipItem() or icon and named(icon, "itemId")
+                        local spell = opts.tooltipSpell and opts.tooltipSpell() or icon and named(icon, "spellId")
+                        local item, spellLink = C_Item.GetItemInfo or GetItemInfo, C_Spell and C_Spell.GetSpellLink or GetSpellLink
+                        local link = id and select(2, item(id)) or spell and spellLink and spellLink(spell)
+
+                        -- Into the chat box being typed in, else a new one (restock-tip does the same
+                        -- for a reminder without a button).
+                        if link and not (ChatEdit_InsertLink and ChatEdit_InsertLink(link)) and ChatFrame_OpenChat then
+                            ChatFrame_OpenChat(link)
+                        end
                     end
 
                     return

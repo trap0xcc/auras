@@ -1115,10 +1115,10 @@ do
   end
   cooldown = {0, 0}
   local st, macro = run('General - Use Health Potion', function() counts[13446], counts[3928] = 4, 9; level = 43 end)
-  assert(st and st.itemId == 3928 and st.stacks == 9 and macro == '/use item:3928', 'the best healing potion at your level (Major needs 45)')
+  assert(st and st.itemId == 3928 and st.stacks == 9 and macro == '/use [@player] item:3928', 'the best healing potion at your level (Major needs 45)')
   assert(run('General - Use Health Potion', function() cooldown = {90, 120} end) == nil, 'nothing carried')
   st, macro = run('General - Use Health Potion', function() counts[3928] = 2; cooldown = {90, 120} end)
-  assert(st == nil and macro == '/use item:3928', 'on cooldown: the icon is gone, but the button keeps the potion (it cannot be set again in combat, where the cooldown may end)')
+  assert(st == nil and macro == '/use [@player] item:3928', 'on cooldown: the icon is gone, but the button keeps the potion (it cannot be set again in combat, where the cooldown may end)')
   assert(timers[#timers] == 110.1, 'and asked to look again when the cooldown ends: ' .. tostring(timers[#timers]))
   st = run('General - Use Mana Potion', function() counts[13444] = 1 end)
   assert(st and st.itemId == 13444)
@@ -1128,7 +1128,7 @@ do
   st = run('Mage - Use Mana Gem', function() known[759], known[3552] = true, true; counts[5514] = 1 end)
   assert(st and st.itemId == 5514, 'no gem of the best rank: a lower one you carry')
   st, macro = run('Mage - Use Mana Gem', function() known[3552] = true; counts[5513] = 1; cooldown = {90, 120} end)
-  assert(st == nil and macro == '/use item:5513', 'gem on cooldown: no icon, and the button still holds the gem')
+  assert(st == nil and macro == '/use [@player] item:5513', 'gem on cooldown: no icon, and the button still holds the gem')
   -- Trinkets: whatever is worn in slot 13 or 14, if it has a use; spells must be known. Their
   -- cooldown is the native trigger's business (trigger 2).
   local function wear(g, slot, id, enable)
@@ -1684,7 +1684,7 @@ do
       n = n + 1
     end
   end
-  assert(n == 114, n)
+  assert(n == 115, n)
   local _, anyData = built('Engineering - Bombs')
   local reader = setfenv(data.compile('return ' .. bundle.build((function()
     for _, e in ipairs(auras.entries) do if not e.ref and e.data.id == 'Engineering - Bombs' then return e end end
@@ -2357,7 +2357,8 @@ end
 -- Shopping list: the reminders publish what they are short of, and the panel beside the auction window
 -- lists it, priced, with a click that searches.
 do
-  -- stock.update publishes an entry while the reminder shows and is short, and takes it back otherwise
+  -- stock.update publishes an entry while you are short of a full stock, with what clears the reminder
+  -- while it shows, and takes it back at a full stock
   local S = load('stock', setmetatable({C_Item = {}}, {__index = _G}))
   local a, b = {}, {}
   _G.TrapAurasShort = nil
@@ -2366,6 +2367,9 @@ do
   assert(_G.TrapAurasShort[a].id == 929 and _G.TrapAurasShort[a].need == 7 and _G.TrapAurasShort[b].need == 10)
   assert(_G.TrapAurasShort[a].least == 5 and _G.TrapAurasShort[b].least == 8, 'in town the reminder goes away at the town stock of 8')
   S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 9, true, 'Pot', 1, {itemId = 929})
+  assert(not (a[''] and a[''].show), 'above the town stock: no reminder')
+  assert(_G.TrapAurasShort[a].need == 1 and _G.TrapAurasShort[a].least == 0, 'but still 1 short of a full stock, with nothing to clear')
+  S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 10, true, 'Pot', 1, {itemId = 929})
   assert(_G.TrapAurasShort[a] == nil, 'stocked up: off the list')
   S.hide(b); assert(_G.TrapAurasShort[b] == nil, 'a hidden reminder is off the list')
   do   -- a reminder that counts charges is short of whole items on the lists: 8 charges of a 5-charge oil is 2 oils
@@ -2398,6 +2402,9 @@ do
     function w:Show() self.shown = true end
     function w:Hide() self.shown = false end
     function w:IsShown() return self.shown end
+    function w:SetShown(on) self.shown = on and true or false end
+    function w:SetWidth(width) self.width = width end
+    function w:GetStringWidth() return #(self.text or '') * 6 end   -- 6 a character, near enough
     function w:SetText(text) self.text = text end
     function w:SetTextColor(r, g, b) self.red = g < 0.5 end
     function w:SetHeight(h) self.height = h end
@@ -2440,10 +2447,13 @@ do
   assert(potion.item == 929 and potion.text.text == 'Healing Potion' and oil.item == 20750 and oil.text.text == 'Wizard Oil')
   assert(potion.least.count == 5 and potion.least.qty.text == '5x' and potion.least.text.text:find('^5|T') and potion.full.qty.text == '7x' and potion.full.text.text:find('^7|T'),
     'two amounts, each a count and a cost in columns of their own: the least that clears the reminder, and a full stock: ' .. tostring(potion.least.text.text))
-  assert(oil.least.qty.text == '2x' and oil.least.text.text == '' and oil.full.qty.text == '4x', 'no price known: just the counts')
+  assert(oil.least.qty.text == '2x' and oil.least.text.text:find('no price', 1, true) and oil.full.qty.text == '4x', 'no price known: the counts, and "no price"')
   assert(not potion.full.text.red and not panel.sumFull.text.red, 'affordable sums are white')
   assert(panel.sumLeast.text.text:find('^5|T') and panel.sumFull.text.text:find('^7|T') and panel.gold.text:find('^4|T'), 'the two totals, and the gold you have (4g 38s 39c)')
   assert(panel.point[2] == window and panel.point[3] == 'TOPRIGHT', 'docked to the right of the auction window')
+  -- the name column takes the longest name (Healing Potion, 14 x 6 = 84 here, less than the least of
+  -- 100), and the panel is no wider than that and the two amounts: 2 x 10 + 18 + 2 + 100 + 2 x 125
+  assert(panel.width == 390 and potion.width == 370, 'as narrow as the names allow: ' .. tostring(panel.width))
   potion.full.scripts.OnClick(potion.full); assert(searched == 'Healing Potion x7 exact', 'the full amount: ' .. tostring(searched))
   potion.least.scripts.OnClick(potion.least); assert(searched == 'Healing Potion x7 exact', 'a second click within two seconds starts no second search')
   shopClock = shopClock + 3
@@ -2455,6 +2465,17 @@ do
   panel.sumFull.scripts.OnClick(panel.sumFull); assert(searched == 'Healing Potion x7 exact, Wizard Oil x4 exact', 'the full-stock total: every item, full amounts: ' .. tostring(searched))
   shopClock = shopClock + 3
   panel.sumLeast.scripts.OnClick(panel.sumLeast); assert(searched == 'Healing Potion x5 exact, Wizard Oil x2 exact', 'the to-clear total: every item, least amounts')
+  -- a right-click ignores an item: last, no amounts, out of the totals and the clicks, kept in aura_env.saved
+  potion.scripts.OnClick(potion, 'RightButton')
+  assert(env.aura_env.saved.ignored[929] and panel.rows[2].item == 929 and panel.rows[1].item == 20750, 'ignored: moved last')
+  local ignored = panel.rows[2]   -- rows are kept by position: the potion is now the second
+  assert(ignored.least.qty.text == '' and ignored.full.qty.text == '' and not panel.sumFull.text.text:find('^7|T'), 'no amounts, and not in the totals')
+  shopClock = shopClock + 3; searched = nil
+  ignored.scripts.OnClick(ignored, 'LeftButton'); assert(searched == nil, 'a click on an ignored line does nothing')
+  panel.sumFull.scripts.OnClick(panel.sumFull); assert(searched == 'Wizard Oil x4 exact', 'the totals leave it out: ' .. tostring(searched))
+  ignored.scripts.OnClick(ignored, 'RightButton')
+  assert(env.aura_env.saved.ignored[929] == nil and panel.rows[1].item == 929 and potion.full.qty.text == '7x', 'a second right-click tracks it again')
+  shopClock = shopClock + 3
   -- a sum that is more than the gold you have is red, totals included
   env.GetMoney = function() return 600 end
   panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
@@ -2463,6 +2484,18 @@ do
   S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 10, true, 'Oil', 1, {itemId = 20750})
   panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
   assert(panel.rows[2].shown == false and panel.rows[1].shown, 'bought: that line goes')
+  -- a price nobody knows: "no price", and the column's total says it is missing one
+  S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 6, true, 'Oil', 1, {itemId = 20750})
+  panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
+  assert(panel.sumFull.text.text:find('+ ?', 1, true), 'a total missing a price says so: ' .. tostring(panel.sumFull.text.text))
+  -- nothing to clear anywhere (both above the town stock, short of a full one): no "to clear" column
+  assert(panel.headLeast.shown and panel.rows[1].least.shown, 'something to clear: the column is there')
+  S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 9, true, 'Pot', 1, {itemId = 929})
+  S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 9, true, 'Oil', 1, {itemId = 20750})
+  panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
+  assert(panel.shown and panel.rows[1].shown and panel.rows[2].shown, 'both still listed, a full stock away')
+  assert(not panel.headLeast.shown and not panel.sumLeast.shown and not panel.rows[1].least.shown, 'and no "to clear" column')
+  S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 10, true, 'Oil', 1, {itemId = 20750})
   window.shown = false
   panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end
   assert(not panel.shown, 'the auction window closed: the list goes')
@@ -2540,6 +2573,79 @@ do
   assert(tostring(d.displayIcon) == '237446', 'the comprehension scroll icon: ' .. tostring(d.displayIcon))
   local _, i = built('Mage - Imbue Scrolls')
   assert(tostring(i.displayIcon) == '4549168')
+end
+
+-- Bank list: beside the bank, what the reminders are short of that is in it, and clicks that take it.
+do
+  local def = built('General - Bank List')
+  local function widget()
+    local w = {shown = true, scripts = {}, events = {}}
+    local function quiet() end
+    setmetatable(w, {__index = function(_, k) if type(k) == 'string' and k:match('^%u') then return quiet end end})
+    function w:Show() self.shown = true end
+    function w:Hide() self.shown = false end
+    function w:IsShown() return self.shown end
+    function w:SetShown(on) self.shown = on and true or false end
+    function w:SetText(text) self.text = text end
+    function w:GetStringWidth() return #(self.text or '') * 6 end
+    function w:SetPoint(...) self.point = {...} end
+    function w:SetScript(name, fn) self.scripts[name] = fn end
+    function w:RegisterEvent(event) self.events[event] = true end
+    function w:CreateTexture() return widget() end
+    function w:CreateFontString() return widget() end
+    return w
+  end
+  -- the bank (-1) holds 20 Healing Potions in one stack and 3 in another; the bags (0) have two
+  -- empty slots and 1 potion. A move lands at once.
+  local bags = {[-1] = {{929, 20}, {929, 3}}, [0] = {{929, 1}, false, false}}
+  local cursor, later, moves = nil, {}, {}
+  local function info(bag, slot) local i = bags[bag] and bags[bag][slot]; return i and {itemID = i[1], stackCount = i[2]} or nil end
+  local bank = widget(); function bank:IsVisible() return self.visible end
+  local env = setmetatable({
+    UIParent = {}, BankFrame = bank, NUM_TOTAL_EQUIPPED_BAG_SLOTS = 0, NUM_BANKBAGSLOTS = 0,
+    CreateFrame = function(_, name) local w = widget(); if name then _G[name] = w end; return w end,
+    C_Timer = {After = function(_, fn) later[#later + 1] = fn end},
+    C_Item = {GetItemNameByID = function() return 'Healing Potion' end, GetItemIconByID = function(id) return id end,
+      GetItemCount = function(id) local n = 0; for _, i in ipairs(bags[0]) do if i and i[1] == id then n = n + i[2] end end; return n end},
+    C_Container = {
+      GetContainerNumSlots = function(bag) return bags[bag] and #bags[bag] or 0 end,
+      GetContainerItemInfo = info,
+      SplitContainerItem = function(bag, slot, n) local i = bags[bag][slot]; i[2] = i[2] - n; cursor = {i[1], n}; moves[#moves + 1] = 'split ' .. n end,
+      PickupContainerItem = function(bag, slot)
+        if cursor then bags[bag][slot] = cursor; cursor = nil; moves[#moves + 1] = 'put ' .. bag .. ':' .. slot
+        else cursor = bags[bag][slot]; bags[bag][slot] = false; moves[#moves + 1] = 'pick ' .. bag .. ':' .. slot end
+      end,
+    },
+    GameTooltip = widget(), aura_env = {id = 'General - Bank List'},
+  }, {__index = _G})
+  env._G = env
+  local a = {}
+  _G.TrapAurasShort = setmetatable({[a] = {id = 929, need = 7, least = 5}}, {__mode = 'k'})
+  _G.TrapAurasBankList = nil
+  setfenv(data.compile(def.actions.init.custom, 'init'), env)()
+  local panel = _G.TrapAurasBankList
+  local function settle() for _ = 1, 100 do local run = later; later = {}; for _, fn in ipairs(run) do fn() end end end
+  assert(not panel.shown, 'nothing until the bank opens')
+  bank.visible = true
+  panel.scripts.OnEvent(panel, 'BANKFRAME_OPENED'); settle()
+  local line = panel.rows[1]
+  assert(panel.shown and line.item == 929 and line.least.text.text == '5x' and line.full.text.text == '7x', 'short of 7 (5 to clear), and the bank holds 23')
+  assert(panel.takeLeast.shown and panel.takeFull.shown and panel.takeLeast.text.text == 'Clear' and panel.takeFull.text.text == 'Stock up', 'a button under each column')
+  -- a full stock: 7 split off the bank's stack of 20 into an empty bag slot
+  line.full.scripts.OnClick(line.full); settle()
+  assert(table.concat(moves, ', ') == 'split 7, put 0:2' and bags[0][2][2] == 7 and bags[-1][1][2] == 13, table.concat(moves, ', '))
+  -- what is wanted is in the bags: nothing to take, the panel goes
+  _G.TrapAurasShort = setmetatable({}, {__mode = 'k'})
+  panel.scripts.OnEvent(panel, 'BAG_UPDATE_DELAYED'); settle()
+  assert(not panel.shown, 'nothing short: no panel')
+  -- 25 wanted: the stack of 20 (now 13) and the 3 go whole, one per step, until the bags are full
+  moves = {}
+  _G.TrapAurasShort = setmetatable({[a] = {id = 929, need = 25, least = 0}}, {__mode = 'k'})
+  panel.scripts.OnEvent(panel, 'BAG_UPDATE_DELAYED'); settle()
+  assert(not panel.takeLeast.shown and not panel.headLeast.shown and panel.rows[1].full.text.text == '16x', 'nothing to clear: that column and its button go; the bank holds 16')
+  panel.takeFull.scripts.OnClick(panel.takeFull); settle()
+  assert(table.concat(moves, ', ') == 'pick -1:1, put 0:3', 'one whole stack, then no empty slot left: it stops: ' .. table.concat(moves, ', '))
+  bank.visible = false
 end
 
 -- Mail list: beside the mailbox, what the reminders are short of that is in the mail. It only lists.
@@ -3012,7 +3118,7 @@ do
   assert(env.TrapAurasMacros.list['Bandage-Trap'] == '#showtooltip\n/click [@mouseover,help,nodead] TrapAurasBandageMouseover; TrapAurasBandage', 'the macro is offered for the line in the README')
   -- the bar icon is made, and never loads until it has a place
   local use = built('General - Use Bandage')
-  assert(use.load.use_never == true and use.triggers[2].trigger.custom:find('"/use item:" .. id', 1, true))
+  assert(use.load.use_never == true and use.triggers[2].trigger.custom:find('"/use [@player] item:" or "/use item:") .. id', 1, true))
   -- every macro in the README is offered by an aura
   local offered = {}
   for _, e in ipairs(auras.entries) do

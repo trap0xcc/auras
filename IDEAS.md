@@ -36,6 +36,13 @@ work first. Each is described in its section below.
   cannot move in a fight), so "assigning" means each aura reading its place from
   a setting; the backdrop and its wells would follow the size; and the other
   classes need actions of their own to put there.
+- **Swap a shopping-list item for a lower tier** (the user, 2026-12-08; to
+  discuss). When the best tier is not for sale (Brilliant Wizard Oil at 45), a
+  way on the list itself to choose the tier below instead. Several reminders
+  already have a "Tier to stock" setting; this would make it reachable from the
+  shopping list, where the problem shows. To decide: how it looks (a menu on the
+  line, arrows beside the name), whether it changes the reminder's own setting
+  or only the list, and how it is saved.
 - **One "how much do I stock" setting** for the whole pack: a single factor on a
   Controls aura that every reminder reads, instead of three numbers on each of
   thirty reminders.

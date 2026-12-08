@@ -191,28 +191,33 @@ return {
             resting = resting or M.shopping()
 
             local show, over = M.evaluate(th, count, resting)
-
-            if not show then
-                return M.hide(allstates)
-            end
-
             local want = th.max == math.huge and th.town or th.max
             local need = math.max(0, want - count)
 
             -- `least` is what it takes for the reminder to go away where you are (up to the town stock
-            -- in town, past the warning level elsewhere); `need` is a full stock.
-            local least = math.max(1, (resting and th.town or th.critical + 1) - count)
+            -- in town, past the warning level elsewhere): nothing while it is not showing. `need` is a
+            -- full stock, which the lists offer either way, so a vendor or the auction house tops up
+            -- what is not yet low enough to remind about.
+            local least = show and math.max(1, (resting and th.town or th.critical + 1) - count) or 0
 
             -- The shopping and mail lists count items. A reminder that counts charges (`extra.stack`
             -- says how many one item has: a weapon oil's five) is short of that many fewer items.
             -- Neither list takes what you make yourself (conjured food and water): that is not bought,
             -- and cannot be mailed.
             local per = extra.stack or 1
-            local tooMany = over and th.max ~= math.huge and count - th.max or 0
 
             list("TrapAurasShort", allstates, need > 0 and not extra.made and {
                 id = itemId, need = math.ceil(need / per), least = math.ceil(math.min(least, need) / per),
             } or nil)
+
+            if not show then
+                list("TrapAurasSurplus", allstates, nil)
+
+                return state.hide(allstates)
+            end
+
+            local tooMany = over and th.max ~= math.huge and count - th.max or 0
+
             list("TrapAurasSurplus", allstates, tooMany > 0 and not extra.made
                 and { id = itemId, extra = tooMany, per = per } or nil)
 

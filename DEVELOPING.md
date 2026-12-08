@@ -112,6 +112,17 @@ staged deployment itself, through AuraSync.
 5. `/reload` once more, or log out, to save the result: the first reload saved
    the state from before the deployment was applied.
 
+`make install` ends by saying what the game needs:
+`/reload to apply it, then /reload again to save` when auras change, or that
+there is nothing to reload for. It compares with the game's last saved state, so
+edits made in `/fa` since the last `/reload` are not counted.
+
+A line in the top left corner of the game shows the commit that was installed
+(`-dirty` with uncommitted changes) and where it stands:
+`applied, /reload to save` after step 4, `saved` after step 5, `up to date` when
+the deployment changed nothing, or `failed`. A newer `make install` shows only
+after the next `/reload`, when the game reads addon files again.
+
 The first install needs AuraSync enabled in the client's AddOns list, and a
 client restart if it is not listed yet.
 

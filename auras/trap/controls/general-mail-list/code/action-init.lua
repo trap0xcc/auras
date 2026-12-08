@@ -19,7 +19,8 @@
 -- VERIFIED IN THE CLIENT.
 local items = require("item-info")
 local ROW, NAME, NUMBER = 18, 190, 70
-local WIDTH = 12 + ROW + NAME + 2 * NUMBER
+local PAD = require("panel").pad
+local WIDTH = 2 * PAD + ROW + NAME + 2 * NUMBER
 local panel = TrapAurasMailList or CreateFrame("Frame", "TrapAurasMailList", UIParent)
 
 local label = require("panel").label
@@ -34,15 +35,15 @@ if panel.built ~= 2 then
     panel.rows = {}
     require("panel").base(panel, WIDTH)
 
-    panel.headMail = label(panel, "GameFontDisableSmall", "TOPRIGHT", -6 - NUMBER, -6, "in mail")
-    panel.headShort = label(panel, "GameFontDisableSmall", "TOPRIGHT", -6, -6, "short of")
+    panel.headMail = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD - NUMBER, -PAD, "in mail")
+    panel.headShort = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD, -PAD, "short of")
 
     panel.sales = CreateFrame("Button", nil, panel)
-    panel.sales:SetSize(WIDTH - 12, ROW)
+    panel.sales:SetSize(WIDTH - 2 * PAD, ROW)
     panel.sales.text = label(panel.sales, "GameFontNormalSmall", "LEFT", 0, 0)
 
     panel.all = CreateFrame("Button", nil, panel)
-    panel.all:SetSize(WIDTH - 12, ROW)
+    panel.all:SetSize(WIDTH - 2 * PAD, ROW)
     panel.all.text = label(panel.all, "GameFontNormalSmall", "LEFT", 0, 0, "Take all of these")
 end
 
@@ -192,7 +193,7 @@ local function refresh()
     -- "Take all" when there is more than one line to take.
     if #list > 1 then
         panel.all:ClearAllPoints()
-        panel.all:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - lines * ROW)
+        panel.all:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -PAD - lines * ROW)
         panel.all:Show()
         lines = lines + 1
     else
@@ -201,7 +202,7 @@ local function refresh()
 
     if sold > 0 then
         panel.sales:ClearAllPoints()
-        panel.sales:SetPoint("TOPLEFT", panel, "TOPLEFT", 6, -6 - lines * ROW)
+        panel.sales:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -PAD - lines * ROW)
         panel.sales.text:SetText((panel.collecting and "Collecting " or "Collect ") .. sold .. (sold == 1 and " auction sale: " or " auction sales: ") .. money(gold))
         panel.sales:Show()
         lines = lines + 1
@@ -209,7 +210,8 @@ local function refresh()
         panel.sales:Hide()
     end
 
-    panel:SetHeight(12 + lines * ROW)
+    -- The last line's text sits in the middle of its row, 4 above the row's foot: the padding is from the text.
+    panel:SetHeight(2 * PAD + lines * ROW - 4)
     panel:ClearAllPoints()
 
     if InboxFrame then

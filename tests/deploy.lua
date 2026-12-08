@@ -102,8 +102,13 @@ local function boot(api, displays, p, saved)
   function frame:UnregisterEvent(event) self.events[event] = nil end
   function frame:SetScript(event, handler) self.scripts[event] = handler end
   local log = {}
+  -- The status line in the corner (see `show` in AuraSync.lua): its text is kept in env.status.
+  local status = {}
+  function status:SetPoint() end
+  function status:SetText(text) status.text = text end
   local env = setmetatable({ForeverAuras = api, ForeverAurasSaved = {dbVersion = 90, displays = displays},
-    AuraSyncSaved = saved, CreateFrame = function() return frame end,
+    AuraSyncSaved = saved, CreateFrame = function() return frame end, status = status,
+    UIParent = {CreateFontString = function() return status end},
     SlashCmdList = {}, InCombatLockdown = function() return false end,
     print = function(s) log[#log + 1] = s end}, {__index = _G})
   setfenv(assert(loadfile('companion/AuraSync.lua')), env)('AuraSync', addon)
@@ -124,9 +129,23 @@ assert(#calls == 0 and frame.scripts.OnUpdate ~= nil)
 api.ready = true
 frame.scripts.OnUpdate(frame, 0.5)
 assert(not frame.scripts.OnUpdate and not saved.lastAppliedDeployment and saved.lastError:match('mock failure') and saved.lastError:match('Completed'))
+assert(env.status.text:find('failed', 1, true), 'the corner says it failed: ' .. tostring(env.status.text))
 model.live(displays)
 env.SlashCmdList.AURASYNC('retry')
 assert(saved.lastAppliedDeployment == p.id and not saved.lastError and not api.IsPaused() and api.toggles == 4)
+assert(env.status.text:find('/reload to save', 1, true), 'applied this session: one more /reload saves it')
+do   -- the next session, with the same deployment: already applied and saved
+  local again = boot(api, displays, p, saved)
+  assert(again.status.text:find('saved', 1, true) and not again.status.text:find('reload', 1, true), tostring(again.status.text))
+  -- a new deployment that changes nothing (installed twice): up to date, no second /reload asked for
+  local same = {}
+  for k, v in pairs(p) do same[k] = v end
+  same.id = 'SameAgain00SameAgain00'
+  local s2 = {}
+  local fresh, f2 = boot(api, displays, same, s2)
+  f2.scripts.OnUpdate(f2, 0.5)
+  assert(fresh.status.text:find('up to date', 1, true), tostring(fresh.status.text) .. ' ' .. tostring(s2.lastError))
+end
 assert(not displays.Old and not displays.Remove and not displays.Inner and not displays['Delete Me'])
 assert(table.concat(displays.Ext.controlledChildren, ',') == 'Later,First,Nested Survivor,Spare,Renamed')
 assert(table.concat(displays.Renamed.controlledChildren, ',') == 'Left Alone,Ref Missing,Adopt,Created')

@@ -104,7 +104,9 @@ function M.build(source, modules, installed, version, internal, debug, reset, ov
     end
   end
   local deployment = {id = nonce(22), complete = true, format = model.format, version = version,
-    interface = model.interface, internal = internal, entries = {}, resetConfig = reset or nil}
+    interface = model.interface, internal = internal, entries = {}, resetConfig = reset or nil,
+    -- The git commit installed (Makefile), for AuraSync to show in the game.
+    commit = os.getenv('COMMIT') ~= '' and os.getenv('COMMIT') or nil}
   for _, e in ipairs(source.entries) do
     local d = bundle.build(e, modules, debug)
     -- Source-first auras are authored in the target client's current format.
@@ -173,6 +175,12 @@ function M.install(source, modules, savedPath, faPath, destination, mode, debug,
   fs.commit(source.root, ids)
   for _, file in ipairs(addonFiles) do fs.atomic(destination .. '/' .. file, files[file]) end
   fs.atomic(destination .. '/Deployment.lua', payload)
-  io.stderr:write('Staged ' .. deployment.id .. '. Apply by manually reloading the enabled addon.\n')
+  io.stderr:write('Staged ' .. (deployment.commit or deployment.id) .. '.\n')
+  -- What the game needs now, by the same test AuraSync applies (against the last saved state, so edits
+  -- made in /fa since the last /reload are not seen here).
+  local changes = #plan.deletes > 0
+  for _, n in ipairs(plan.order) do changes = changes or reconcile.changed(plan, n) end
+  io.stderr:write(changes and 'In the game: /reload to apply it, then /reload again to save.\n'
+    or 'No aura changes: nothing to /reload for (one /reload only updates the AuraSync corner line).\n')
 end
 return M

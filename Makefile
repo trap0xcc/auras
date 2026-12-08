@@ -23,7 +23,8 @@ saved = --mount "type=bind,source=$$WOW_SAVEDVARIABLES,target=/game-saved,ro"
 fa = --mount "type=bind,source=$$WOW_ADDONS/ForeverAuras,target=/game-fa,ro"
 dest = --mount "type=bind,source=$$WOW_ADDONS/AuraSync,target=/game-aurasync,rw"
 selectors = --env AURA --env SELECT
-debugenv = --env DEBUG --env RESET_CONFIG
+# COMMIT: the git commit being installed (set by install, on the host), shown in the game by AuraSync.
+debugenv = --env DEBUG --env RESET_CONFIG --env COMMIT
 check_saved = case "$$WOW_SAVEDVARIABLES" in /*) test -d "$$WOW_SAVEDVARIABLES" || { echo 'WOW_SAVEDVARIABLES is not a directory' >&2; exit 2; };; *) echo 'Set WOW_SAVEDVARIABLES to an absolute directory' >&2; exit 2;; esac
 check_fa = case "$$WOW_ADDONS" in /*) test -d "$$WOW_ADDONS/ForeverAuras" || { echo 'ForeverAuras not found under WOW_ADDONS' >&2; exit 2; };; *) echo 'Set WOW_ADDONS to an absolute directory' >&2; exit 2;; esac
 pick_tty = tty=; if [ -z "$$AURA$$SELECT" ]; then [ -t 0 ] || { echo 'Interactive selection requires a terminal; use AURA or SELECT' >&2; exit 2; }; tty='--interactive --tty'; fi
@@ -92,6 +93,7 @@ pull:
 
 install:
 	@$(check_saved); $(check_fa); \
+	  COMMIT=$$(git rev-parse --short HEAD 2>/dev/null)$$(git diff --quiet HEAD 2>/dev/null || echo -dirty); export COMMIT; \
 	  if [ "$$DRY_RUN" = 1 ]; then \
 	    $(run) $(debugenv) $(ro) $(saved) $(fa) $(IMAGE) tools/main.lua install dry; \
 	  else \

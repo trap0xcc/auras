@@ -9,7 +9,7 @@ return {
     name = "action-icon",
     dependencies = { "item-info", "player-state", "secure-attribute", "single-state" },
     init = function(require)
-        local items, player = require("item-info"), require("player-state")
+        local items, character = require("item-info"), require("player-state")
         local button, state = require("secure-attribute"), require("single-state")
         local M = {}
         local waiting = setmetatable({}, { __mode = "k" })
@@ -42,19 +42,20 @@ return {
         -- and so cannot use the game's own cooldown trigger. While it is on cooldown a timer asks every
         -- aura listening for FA_REGEN_CHECK to look again when it ends.
         function M.itemReady(allstates, id)
-            return ready(allstates, player.itemCooldown(id))
+            return ready(allstates, character.itemCooldown(id))
         end
 
         -- Show the icon for item `id` (nil: nothing to use, hide it), with the button `btn` (from
         -- secure-button.attach) set to use it. `cooling`: the item is on cooldown, so the icon hides
         -- but the button keeps the item. A button cannot change in combat: if the macro were cleared
         -- while the item cools down, an icon that comes back mid-fight would do nothing when pressed.
-        function M.item(allstates, btn, id, cooling)
+        -- `onYou`: always on yourself, whoever is targeted (a bandage would go to a friendly target).
+        function M.item(allstates, btn, id, cooling, onYou)
             if not id then
                 return hide(allstates, btn)
             end
 
-            button.set(btn, "macrotext", "/use item:" .. id)
+            button.set(btn, "macrotext", (onYou and "/use [@player] item:" or "/use item:") .. id)
 
             if cooling then
                 return state.hide(allstates)

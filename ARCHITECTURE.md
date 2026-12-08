@@ -107,7 +107,10 @@ only keep too much. Keep library members at that indentation and call them as
 `module.name(...)`; a member reached only as `M[name]` inside its own module
 would be pruned. A comment in a library is not a use, so a header may name
 members freely; an aura's own code is read whole, comments included, because one
-of its strings could hold `--` (no library string does).
+of its strings could hold `--` (no library string does). Strings, though, are
+read as code: a module local named like a word in one of its strings (`player`
+beside `"/use [@player] ..."`) counts as used, is kept, and `make lint` then
+reports it unused. Name such a local differently.
 
 **Nothing unused left behind.** wago.io runs a code review (luacheck) over an
 upload and reports every unused local and every global set. So after pruning, a
