@@ -12,11 +12,12 @@
 -- red maximum while the in-town warning is off).
 return {
     name = "stock",
-    dependencies = { "item-info", "restock-tip", "single-state" },
+    dependencies = { "group-config", "item-info", "restock-tip", "single-state" },
     init = function(require)
         local items = require("item-info")
         local state = require("single-state")
         local tip = require("restock-tip")
+        local groups = require("group-config")
         local M = {}
 
         -- `max`: the town stock in whole stacks of the item (a stack of 1 until the game has told us the
@@ -38,20 +39,7 @@ return {
 
             -- Option groups (and groups inside groups) keep their values a level down; read them as if they
             -- were at the top.
-            local flat = {}
-
-            local function lift(from)
-                for name, value in pairs(from or {}) do
-                    if type(value) == "table" then
-                        lift(value)
-                    else
-                        flat[name] = value
-                    end
-                end
-            end
-
-            lift(config)
-            config = flat
+            config = groups.flatten(config)
 
             th.rate = tonumber(config.rate) or 2
             th.urgent = tonumber(config.urgent) or 1
@@ -110,48 +98,29 @@ return {
             return "(" .. low .. "-" .. th.max .. ")"
         end
 
+        -- What the reminders are short of, for the shopping list beside the auction window (General -
+        -- Shopping List, in TrapAurasShort), and what they have too many of (red, in town), for the
+        -- surplus mail (General - Surplus Mail, in TrapAurasSurplus): one entry per reminder, keyed
+        -- by its state table (a weak key, so a reminder that goes away takes its entry with it).
+        local function list(global, allstates, entry)
+            local entries = _G[global]
+
+            if not entries then
+                entries = setmetatable({}, { __mode = "k" })
+                _G[global] = entries
+            end
+
+            entries[allstates] = entry
+        end
+
         -- Hide the reminder (nothing to remind about, or the item cannot be used by you).
-        -- What every reminder is short of, for the shopping list beside the auction window (General -
-        -- Shopping List): one entry per reminder that is showing and short, keyed by its state table
-        -- (a weak key, so a reminder that goes away takes its entry with it).
-        local function short(allstates, entry)
-            local list = _G.TrapAurasShort
-
-            if not list then
-                list = setmetatable({}, { __mode = "k" })
-                _G.TrapAurasShort = list
-            end
-
-            list[allstates] = entry
-        end
-
-        -- The other way round: what a reminder has too many of (it is red, in town), for the surplus
-        -- mail (General - Surplus Mail). Same shape and keying.
-        local function surplus(allstates, entry)
-            local list = _G.TrapAurasSurplus
-
-            if not list then
-                list = setmetatable({}, { __mode = "k" })
-                _G.TrapAurasSurplus = list
-            end
-
-            list[allstates] = entry
-        end
-
         function M.hide(allstates)
-            short(allstates, nil)
-            surplus(allstates, nil)
+            list("TrapAurasShort", allstates, nil)
+            list("TrapAurasSurplus", allstates, nil)
 
             return state.hide(allstates)
         end
 
-        -- Keep a trigger state updater's single state current; returns true when it changed. The state
-        -- carries `range`, the text under the count ("%range" in the aura's text), so the aura needs no
-        -- custom text function. `extra` may carry:
-        --   itemId  the hover tooltip is then that item's own tooltip
-        --   note    lines under that tooltip (every tier of the line, see tiers.describe)
-        --   stack   how many count as one stack, when that is not the item's own stack size
-        --   made    true for an item you make yourself: it stays off the shopping list
         -- Whether a mailbox, vendor or auction house window is open. That counts as being in town: a
         -- mailbox is often a few yards outside the resting area, and there a reminder that went
         -- away when you stepped out (and the mail and shopping lists it feeds) should come back.
@@ -198,16 +167,25 @@ return {
             return shared and shared.on or false
         end
 
+        -- Keep a trigger state updater's single state current; returns true when it changed. The state
+        -- carries `range`, the text under the count ("%range" in the aura's text), so the aura needs no
+        -- custom text function. `extra` carries:
+        --   itemId  the item the hover tooltip is about (without one the reminder hides)
+        --   note    lines under that tooltip (every tier of the line, see tiers.describe)
+        --   stack   how many count as one stack, when that is not the item's own stack size
+        --   made    true for an item you make yourself: it stays off the shopping list
         function M.update(allstates, th, count, resting, name, icon, extra)
             -- No item to name: nothing of the line is open to you yet (a mana potion at level 1), so
             -- there is nothing to remind about, and no tooltip could say what the icon means.
-            if not (extra and extra.itemId) then
+            local itemId = extra and extra.itemId
+
+            if not itemId then
                 return M.hide(allstates)
             end
 
             tip.install()
 
-            th.stack = extra and (extra.stack or extra.itemId and items.stack(extra.itemId)) or th.stack
+            th.stack = extra.stack or items.stack(itemId) or th.stack
             fit(th)
 
             resting = resting or M.shopping()
@@ -218,42 +196,37 @@ return {
                 return M.hide(allstates)
             end
 
-            local need = math.max(0, (th.max == math.huge and th.town or th.max) - count)
-            local itemId = extra and extra.itemId
+            local want = th.max == math.huge and th.town or th.max
+            local need = math.max(0, want - count)
 
             -- `least` is what it takes for the reminder to go away where you are (up to the town stock
             -- in town, past the warning level elsewhere); `need` is a full stock.
             local least = math.max(1, (resting and th.town or th.critical + 1) - count)
 
-            -- Not what you make yourself (conjured food and water): that is not bought.
             -- The shopping and mail lists count items. A reminder that counts charges (`extra.stack`
             -- says how many one item has: a weapon oil's five) is short of that many fewer items.
-            local per = extra and extra.stack or 1
-
-            short(allstates, itemId and need > 0 and not extra.made and {
-                id = itemId, need = math.ceil(need / per), least = math.ceil(math.min(least, need) / per),
-            } or nil)
-
-            -- Too many: how far above the most you want (never what you make yourself, which cannot
-            -- be mailed).
-            -- `extra` is in the reminder's own count; `per` says how many of that one item is (a weapon
-            -- oil's five charges), so the surplus mail can pick whole items that add up to it.
+            -- Neither list takes what you make yourself (conjured food and water): that is not bought,
+            -- and cannot be mailed.
+            local per = extra.stack or 1
             local tooMany = over and th.max ~= math.huge and count - th.max or 0
 
-            surplus(allstates, itemId and tooMany > 0 and not extra.made and { id = itemId, extra = tooMany, per = per } or nil)
+            list("TrapAurasShort", allstates, need > 0 and not extra.made and {
+                id = itemId, need = math.ceil(need / per), least = math.ceil(math.min(least, need) / per),
+            } or nil)
+            list("TrapAurasSurplus", allstates, tooMany > 0 and not extra.made
+                and { id = itemId, extra = tooMany, per = per } or nil)
 
             return state.show(allstates, {
                 stacks = count, over = over, resting = resting, name = name or false, icon = icon or false,
                 range = M.range(th, resting),
-                itemId = extra and extra.itemId or false, note = extra and extra.note or false,
+                itemId = itemId, note = extra.note or false,
                 need = need,
                 -- how many of the count one item is (a weapon oil's five charges), for prices
                 per = per,
                 -- what a full town stock is, for pricing a tier you have not started on
-                want = th.max == math.huge and th.town or th.max,
+                want = want,
             })
         end
-
         -- A reminder for items of fixed ids, for a character of at least `level` (nil: any).
         function M.fixed(allstates, config, ids, level)
             local th = M.read(config)

@@ -14,13 +14,13 @@ return function(allstates)
         or not has)
 
     if not wanted then
-        button.set(aura_env.imbueButton, "item", nil)
+        button.set(aura_env.button, "item", nil)
 
         return state.hide(allstates)
     end
 
-    button.set(aura_env.imbueButton, "target-slot", 16)
-    button.set(aura_env.imbueButton, "item", tier.name)
+    button.set(aura_env.button, "target-slot", 16)
+    button.set(aura_env.button, "item", tier.name)
 
     return state.show(allstates, { itemId = id, name = tier.name, icon = items.icon(id, tier.icon) or false })
 end

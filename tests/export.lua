@@ -66,4 +66,13 @@ do
   local roots = export.roots(repo.scan('auras'))
   assert(#roots == 1 and roots[1]:match('^uid:...........$'), 'the Trap group, by UID: ' .. table.concat(roots, ','))
 end
+-- The same contents give the same string, however their tables were filled.
+do
+  local a, b = {}, {}
+  for i = 1, 40 do a['k' .. i] = {i, x = i} end
+  for i = 40, 1, -1 do b['k' .. i] = {x = i, i} end
+  for i = 1, 30 do b['k' .. i] = nil end
+  for i = 1, 30 do b['k' .. i] = {i, x = i} end
+  assert(export.encode(a) == export.encode(b), 'the export string depends on how its tables were filled')
+end
 print('portable export and vendored codec tests passed')

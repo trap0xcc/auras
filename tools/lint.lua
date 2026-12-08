@@ -39,10 +39,13 @@ for _, e in ipairs(repo.scan('auras').entries) do
   end
 end
 
-local ok = os.execute(("luacheck --codes --no-color --quiet --std lua51 --globals aura_env WeakAuras --ignore 113 631 -- '%s'"):format(dir))
+local function clean(status) return status == 0 or status == true end
+local ok = clean(os.execute(("luacheck --codes --no-color --quiet --std lua51 --globals aura_env WeakAuras --ignore 113 631 -- '%s'"):format(dir)))
 os.execute(("rm -rf -- '%s'"):format(dir))
-if ok ~= 0 and ok ~= true then
-  io.stderr:write('lint: luacheck found the problems above (' .. n .. ' code fields read)\n')
-  os.exit(1)
-end
-print('lint: ' .. n .. ' code fields, nothing to report')
+-- The tooling too, for what is plainly a mistake (an unused local, argument or value). Shadowing
+-- and line length are left alone: the tools reuse short names on purpose.
+local tools = clean(os.execute('luacheck --codes --no-color --quiet --std lua51 --no-max-line-length --ignore 421 431 432 542 -- tools'))
+if not ok then io.stderr:write('lint: luacheck found the problems above (' .. n .. ' code fields read)\n') end
+if not tools then io.stderr:write('lint: luacheck found the problems above in tools/\n') end
+if not (ok and tools) then os.exit(1) end
+print('lint: ' .. n .. ' code fields and tools/, nothing to report')

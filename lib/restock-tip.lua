@@ -44,6 +44,15 @@ return {
             return nil
         end
 
+        -- GetItemInfo's results for an item, or nothing while the client has not loaded it.
+        local function itemInfo(id)
+            local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+
+            if get then
+                return get(id)
+            end
+        end
+
         -- Copper per item from an installed price addon, or nil.
         local function auctionPrice(id)
             if Auctionator and Auctionator.API and Auctionator.API.v1
@@ -57,8 +66,7 @@ return {
 
             -- Auctioneer prices by item link.
             if AucAdvanced and AucAdvanced.API and AucAdvanced.API.GetMarketValue then
-                local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-                local _, link = get(id)
+                local _, link = itemInfo(id)
 
                 return link and AucAdvanced.API.GetMarketValue(link) or nil
             end
@@ -67,13 +75,7 @@ return {
         end
 
         local function vendorPrice(id)
-            local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-
-            if not get then
-                return nil
-            end
-
-            local price = select(11, get(id))
+            local price = select(11, itemInfo(id))
 
             return price and price > 0 and price or nil
         end
@@ -152,16 +154,6 @@ return {
                 or (AuctionHouseFrame and AuctionHouseFrame.IsShown and AuctionHouseFrame:IsShown()) or false
         end
 
-        local function nameAndLink(id)
-            local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-
-            if get then
-                return get(id)
-            end
-
-            return nil
-        end
-
         -- Search the auction house for several items at once: `wanted` is a list of { id = , quantity = }.
         -- Through Auctionator if it is installed (seen working in the client; a quantity fills the
         -- Quantity box of its buy screen, and several items become one shopping list), else the game's
@@ -175,7 +167,7 @@ return {
             local terms, names = {}, {}
 
             for _, want in ipairs(wanted) do
-                local name = nameAndLink(want.id)
+                local name = itemInfo(want.id)
 
                 if name then
                     names[#names + 1] = name
@@ -221,7 +213,7 @@ return {
         -- Put item `id`'s link in chat, as a Shift-click on an item in your bags does: into the chat box
         -- that is already open, else into a new one (selected, so it can be copied or sent).
         function M.link(id)
-            local name, link = nameAndLink(id)
+            local name, link = itemInfo(id)
 
             if not name then
                 return false

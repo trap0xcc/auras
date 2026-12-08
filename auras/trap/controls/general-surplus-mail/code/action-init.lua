@@ -137,20 +137,10 @@ local function surplus()
 end
 
 local function row(index)
-    local line = panel.rows[index]
+    local line, new = require("panel").row(panel, index, "Frame", WIDTH, ROW)
 
-    if not line then
-        line = CreateFrame("Frame", nil, panel)
-        line:SetSize(WIDTH - 12, ROW)
-        line:SetPoint("TOPLEFT", 6, -4 - index * ROW)
-
-        line.icon = line:CreateTexture(nil, "ARTWORK")
-        line.icon:SetSize(ROW - 2, ROW - 2)
-        line.icon:SetPoint("LEFT")
-
-        line.text = label(line, "GameFontHighlightSmall", "LEFT", ROW + 2, 0)
+    if new then
         line.count = label(line, "GameFontHighlightSmall", "RIGHT", 0, 0)
-        panel.rows[index] = line
     end
 
     return line

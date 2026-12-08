@@ -126,7 +126,7 @@ local function wordsOf(text)
     local ch = text:sub(i, i)
     if ch == '`' then
       local ticks = text:match('^`+', i)
-      local a, b = text:find(ticks, i + #ticks, true)
+      local _, b = text:find(ticks, i + #ticks, true)
       local stop = b or #text
       current = current .. text:sub(i, stop)
       i = stop + 1

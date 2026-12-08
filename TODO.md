@@ -7,6 +7,19 @@ client. Speculative ideas are in [IDEAS.md].
 
 Changed or built without a look in the game. Each is one glance.
 
+- **Pruner ignores comments** (2026-12-07): members a comment named are now
+  dropped too. After an install with `DEBUG=0`: a reminder's tooltip with
+  prices, Shift-click on a reminder (link in chat), the shopping list's search
+  at the auction house, and one Buffs and one Combat click.
+- **Shared hidden macro button** (2026-12-07): Conjured Food, Conjured Water,
+  Mana Gems, Stat Food and Mage Armor now make their button from
+  `shared:macro-button-hidden.lua`, and Weapon Oil and Imbue from
+  `shared:weapon-item-button.lua`. A click on each still conjures, makes the
+  gem, eats, casts the armor, or puts the oil or imbue on the weapon.
+- **List panel rows** (2026-12-07): the shopping list, mail list and surplus
+  mail now build their rows through `panel.row`. Each still shows its icons,
+  names and numbers, an item tooltip on hover, and a click on a shopping or mail
+  line still searches or takes.
 - **Combat's rounded panel** (2026-12-07): check its corners and that the wells
   sit inside it.
 - **Conjure-Trap for a target** (2026-12-07): with a lower-level friendly player
@@ -122,9 +135,13 @@ Changed or built without a look in the game. Each is one glance.
   compression window. Either accept the 7K, or find what to trim from their
   options so a description fits.
 - **Export order.** Ordering the auras inside the import string so that
-  neighbours share libraries would cut it 10 to 16% (gzip estimate). The pinned
-  ForeverAuras source builds the tree from each aura's `parent` and the group's
-  `controlledChildren`, so the order should not matter, but that is source
-  review: it needs the clean import above first.
+  neighbours share libraries would cut it 10 to 16% (gzip estimate). Measured
+  with the real encoder (2026-12-07): sorting by which libraries an aura uses
+  saves only 2%, because the copies differ after pruning; putting next to each
+  other the auras that carry the same pruned library code (greedy, most shared
+  characters first, groups first) takes it from 150,682 to about 129,800, 14%
+  less. The pinned ForeverAuras source builds the tree from each aura's `parent`
+  and the group's `controlledChildren`, so the order should not matter, but that
+  is source review: it needs the clean import above first.
 
 [IDEAS.md]: IDEAS.md

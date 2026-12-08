@@ -202,18 +202,9 @@ local function amount(line, offset)
 end
 
 local function row(index)
-    local line = panel.rows[index]
+    local line, new = require("panel").row(panel, index, "Button", WIDTH, ROW)
 
-    if not line then
-        line = CreateFrame("Button", nil, panel)
-        line:SetSize(WIDTH - 12, ROW)
-        line:SetPoint("TOPLEFT", 6, -4 - index * ROW)
-
-        line.icon = line:CreateTexture(nil, "ARTWORK")
-        line.icon:SetSize(ROW - 2, ROW - 2)
-        line.icon:SetPoint("LEFT")
-
-        line.text = label(line, "GameFontHighlightSmall", "LEFT", ROW + 2, 0)
+    if new then
         line.least = amount(line, -AMOUNT)
         line.full = amount(line, 0)
 
@@ -227,20 +218,6 @@ local function row(index)
                 search({ { id = self.item, quantity = self.least.count } })
             end
         end)
-
-        line:SetScript("OnEnter", function(self)
-            if self.item then
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetHyperlink("item:" .. self.item .. ":0:0:0:0:0:0:0")
-                GameTooltip:Show()
-            end
-        end)
-
-        line:SetScript("OnLeave", function()
-            GameTooltip:Hide()
-        end)
-
-        panel.rows[index] = line
     end
 
     return line

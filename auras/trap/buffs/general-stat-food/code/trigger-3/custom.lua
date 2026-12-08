@@ -6,14 +6,14 @@ return function(allstates)
 
     -- Nothing to eat: nothing to show, and no click to offer.
     if not id then
-        button.set(aura_env.foodBuffButton, "macrotext", nil)
+        button.set(aura_env.button, "macrotext", nil)
 
         return state.hide(allstates)
     end
 
     local name = items.name(id)
 
-    button.set(aura_env.foodBuffButton, "macrotext", "/use " .. (name or ("item:" .. id)))
+    button.set(aura_env.button, "macrotext", "/use " .. (name or ("item:" .. id)))
 
     return state.show(allstates, { itemId = id, name = name or false, icon = items.icon(id) or false })
 end

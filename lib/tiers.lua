@@ -117,8 +117,9 @@ return {
 
         -- Total items of the tiers that count, then the best tier's name and icon. The item
         -- shown is the one you hold most of (the first if none).
-        -- `uses` counts charges instead of items (an oil with 3 of its 5 charges left is 3).
-        function M.count(tiers, value, maxGrace, top, uses)
+        -- `uses` counts charges instead of items (an oil with 3 of its 5 charges left is 3). Then the
+        -- tooltip note, unless `bare` (a caller that writes its own).
+        function M.count(tiers, value, maxGrace, top, uses, bare)
             local active = M.active(tiers, value, maxGrace, top)
             local total, best = 0, active[#active]
             local shown, most
@@ -144,7 +145,7 @@ return {
 
             local icon = items.icon(shown, best.icon)
 
-            return total, best.name or items.name(shown), icon, shown, M.describe(tiers, value, maxGrace, top)
+            return total, best.name or items.name(shown), icon, shown, not bare and M.describe(tiers, value, maxGrace, top) or nil
         end
 
         -- Tiers built around staples, for things with many equal items (plain food, drinks). `staples`
@@ -208,7 +209,7 @@ return {
                 upTo[i] = tiers[i]
             end
 
-            local count, name, icon, id = M.count(upTo, value, maxGrace, top)
+            local count, name, icon, id = M.count(upTo, value, maxGrace, top, nil, true)
 
             for _, tier in ipairs(M.active(upTo, value, maxGrace, top)) do
                 counted[tier] = true

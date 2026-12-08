@@ -105,7 +105,9 @@ Where a module is used less plainly (copied to another name, passed on, indexed
 with `[ ]`), the rule falls back to the member's name after any dot, which can
 only keep too much. Keep library members at that indentation and call them as
 `module.name(...)`; a member reached only as `M[name]` inside its own module
-would be pruned.
+would be pruned. A comment in a library is not a use, so a header may name
+members freely; an aura's own code is read whole, comments included, because one
+of its strings could hold `--` (no library string does).
 
 **Nothing unused left behind.** wago.io runs a code review (luacheck) over an
 upload and reports every unused local and every global set. So after pruning, a
@@ -178,6 +180,13 @@ still carries its own copy, so the auras stay independent. `make pull` keeps the
 reference; text edited in the game is written back to the shared file, and if
 two auras come back with different text for it the pull stops and says so. Logic
 belongs in `lib/`; a shared file is the glue that would otherwise be copied.
+
+It also shrinks the export string a great deal. LibSerialize writes a string it
+has already written as a short reference, so a built field that comes out
+byte-identical in several auras (the same shared file, and the same pruned
+libraries behind it) is in the import string once. Moving five auras' own copies
+of the hidden macro button onto `shared:macro-button-hidden.lua` took the Trap
+string from 149,877 to 142,412 characters (2026-12-07).
 
 ## Deployment and source-verified integration
 

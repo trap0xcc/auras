@@ -10,7 +10,7 @@ keeps the things that save your life in a fight in one fixed place.
 - Combat bar that lights up what can save you, one click to use it
 - Cooldown icons for your abilities, potions, trinkets and bandages
 - Trinket swaps that offer a ready trinket when yours is cooling down
-- Mail, vendor and AH panels that list what to buy, send or sell
+- Mail, vendor and AH panels: what to buy, what to take from the mail, what to send
 - Bar and keybind macros that always use the best potion, bandage or food
 - Cannibalize eats and drinks as it channels, for the most regen
 - Comprehends the scrolls you pick up, one click after another

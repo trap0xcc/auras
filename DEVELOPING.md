@@ -46,7 +46,7 @@ Without direnv, export the variables however you like.
 | `make import`                 | Browse, preview, and enroll displays.                              |
 | `make pull`                   | Update source from persisted game data.                            |
 | `make validate`               | Check source, dependencies, and Lua 5.1 syntax.                    |
-| `make lint`                   | luacheck over the built code, as wago.io's review reads it.        |
+| `make lint`                   | luacheck over the built code (as wago.io reads it) and `tools/`.   |
 | `make wago [TAG=v1.2.3]`      | Upload a GitHub release to the wago.io import.                     |
 | `make size`                   | Show the code each built aura carries, and the export size.        |
 | `make install DRY_RUN=1`      | Preview a deployment without writing files.                        |

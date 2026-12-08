@@ -4,12 +4,12 @@ return function(allstates)
 
     -- The reminder is for the best gem you have learned, and only while you do not carry one.
     if rank == 0 or count > 0 then
-        button.set(aura_env.manaGemButton, "macrotext", nil)
+        button.set(aura_env.button, "macrotext", nil)
 
         return state.hide(allstates)
     end
 
-    button.set(aura_env.manaGemButton, "macrotext", "/cast " .. spells.gems[rank].cast)
+    button.set(aura_env.button, "macrotext", "/cast " .. spells.gems[rank].cast)
 
     return state.show(allstates, { itemId = item, name = name, icon = icon or false })
 end

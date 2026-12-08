@@ -30,6 +30,44 @@ return {
             panel.back:SetVertexColor(0, 0, 0, 0.8)
         end
 
+        -- Row `index` of a panel's list, made the first time it is asked for: a frame of `kind`
+        -- ("Button" for a row that takes clicks) `height` high under the panel's head, with an item's
+        -- icon and name, and the tooltip of the row's `item` on hover. Returns the row, and true when
+        -- it was just made, for the caller to add its own columns.
+        function M.row(panel, index, kind, width, height)
+            local line = panel.rows[index]
+
+            if line then
+                return line, false
+            end
+
+            line = CreateFrame(kind, nil, panel)
+            line:SetSize(width - 12, height)
+            line:SetPoint("TOPLEFT", 6, -4 - index * height)
+
+            line.icon = line:CreateTexture(nil, "ARTWORK")
+            line.icon:SetSize(height - 2, height - 2)
+            line.icon:SetPoint("LEFT")
+
+            line.text = M.label(line, "GameFontHighlightSmall", "LEFT", height + 2, 0)
+
+            line:SetScript("OnEnter", function(self)
+                if self.item then
+                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    GameTooltip:SetHyperlink("item:" .. self.item .. ":0:0:0:0:0:0:0")
+                    GameTooltip:Show()
+                end
+            end)
+
+            line:SetScript("OnLeave", function()
+                GameTooltip:Hide()
+            end)
+
+            panel.rows[index] = line
+
+            return line, true
+        end
+
         return M
     end,
 }

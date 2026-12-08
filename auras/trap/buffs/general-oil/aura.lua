@@ -2,7 +2,7 @@ return {
   actions = {
     finish = {},
     init = {
-      custom = source("code/action-init.lua", "libs"),
+      custom = source("shared:weapon-item-button.lua", "libs"),
       do_custom = true,
     },
     start = {},

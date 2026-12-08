@@ -94,8 +94,6 @@ return {
         --                                after macro, e.g. {type = "item"}
         --           onKeyDown  (boolean) act on key down only; default is
         --                                both up and down with useOnKeyDown off
-        --           name       (string)  optional global frame name
-        --           binding    (string)  optional key; needs name
         --           hideInCombat (boolean) hide the button whenever you are in combat (it is made
         --                                a child of a frame the game hides then, see combatHider),
         --                                so it cannot be clicked after its aura unloads. Use it for
@@ -134,7 +132,7 @@ return {
             -- therefore also remembered by aura id; otherwise each re-add would stack another
             -- button over the icon, and they fight over the mouse (the tooltip flashes) and keep
             -- stale macros.
-            local key = type(region.id) == "string" and (region.id .. "|" .. tostring(opts.name or "")) or nil
+            local key = type(region.id) == "string" and region.id or nil
             local known = _G.TrapAurasButtonsV1
 
             if not known then
@@ -149,7 +147,7 @@ return {
 
             if not btn then
                 btn = CreateFrame(
-                    "Button", opts.name, opts.hideInCombat and combatHider() or UIParent,
+                    "Button", nil, opts.hideInCombat and combatHider() or UIParent,
                     "SecureActionButtonTemplate"
                 )
 
@@ -225,12 +223,6 @@ return {
 
             btn:EnableMouse(true)
             follow(btn)
-
-            if opts.binding then
-                SetOverrideBindingClick(
-                    btn, true, opts.binding, btn:GetName(), "LeftButton"
-                )
-            end
 
             -- The button covers the icon, so show the item tooltip itself.
             btn:SetScript("OnEnter", function(self)

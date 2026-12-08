@@ -100,6 +100,19 @@ do
   assert(W.refuse(W.numbers('v1.0.6'), W.numbers('1.0.5-4')) == nil and W.refuse(W.numbers('v1.0.0'), nil) == nil)
 end
 print('version tests passed')
+
+-- The repository's own modules are read once for every test file. A build keeps its plans per
+-- modules table, so a fresh table for each file meant planning every aura again (about half the
+-- run). Fixtures in temporary directories still get fresh tables. Nothing may change this one.
+do
+  local bundle = require('tools.bundle')
+  local read, shared = bundle.modules, nil
+  bundle.modules = function(root)
+    if root ~= '.' then return read(root) end
+    shared = shared or read(root)
+    return shared
+  end
+end
 require('tests.sync')
 require('tests.bundle')
 require('tests.lib')

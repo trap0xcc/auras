@@ -475,10 +475,6 @@ end
   end
   assert(#R.lines(cannibal) >= 10)
 end
--- A binding requires the optional name.
-local M, region = load('secure-button', false), region()
-local named = M.attach(region, nil, {macro = 'x', name = 'FAExample', binding = '\\'})
-assert(bindings[1][1] == named and bindings[1][3] == '\\' and bindings[1][4] == 'FAExample' and bindings[1][5] == 'LeftButton')
 print('library module tests passed')
 
 -- quip-rhythm gap: a wider gap speaks less often, and 0 never speaks.

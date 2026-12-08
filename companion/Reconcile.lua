@@ -60,7 +60,7 @@ function M.plan(displays, raw, version)
     local current = byUID[d.uid]
     assert(not current or current.regionType == d.regionType, d.id .. ': UID matches incompatible installed regionType ' .. (current and current.regionType or ''))
   end
-  for uid, e in pairs(desired) do
+  for _, e in pairs(desired) do
     local p = e.parent and desired[e.parent]
     assert(not e.parent or p and model.group(p.data), e.data.id .. ': missing or invalid desired parent')
     assert(not p or p.data.regionType ~= 'dynamicgroup' or not model.group(e.data), e.data.id .. ': dynamic groups cannot contain groups')

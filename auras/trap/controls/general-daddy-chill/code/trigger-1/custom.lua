@@ -31,9 +31,9 @@ return function(allstates, event, minutes)
         -- Walking into a dungeon or raid ends a chill: that is where the pack is wanted.
         local _, kind = IsInInstance()
         local inside = kind == "party" or kind == "raid"
-        local entered = inside and not aura_env.inside
+        local entered = inside and not env.inside
 
-        aura_env.inside = inside
+        env.inside = inside
 
         if not (entered and _G.TrapAurasChillUntil) then
             return false
@@ -46,15 +46,15 @@ return function(allstates, event, minutes)
             return false
         end
 
-        aura_env.wakeAfterCombat = _G.TrapAurasAway ~= nil
+        env.wakeAfterCombat = _G.TrapAurasAway ~= nil
         _G.TrapAurasChillUntil = nil
         WeakAuras.ScanEvents("TRAP_CHILL")
     elseif event == "PLAYER_REGEN_ENABLED" then
-        if not aura_env.wakeAfterCombat then
+        if not env.wakeAfterCombat then
             return false
         end
 
-        aura_env.wakeAfterCombat = nil
+        env.wakeAfterCombat = nil
         _G.TrapAurasAway = nil
         WeakAuras.ScanEvents("TRAP_CHILL")
     elseif event == "DADDYCHILL" then
@@ -62,19 +62,20 @@ return function(allstates, event, minutes)
 
         _G.TrapAurasChillUntil = length > 0 and now + length or nil
         -- A chill asked for again starts over: the clock and the swipe both run from now.
-        aura_env.chillStart = length > 0 and now or nil
+        env.chillStart = length > 0 and now or nil
 
         -- Put the icon where it belongs before it shows (see the init code).
-        if aura_env.place then
-            aura_env.place()
+        if env.place then
+            env.place()
         end
 
-        if length > 0 then
-            -- Everything is hidden now, so the auras that were sent away one by one are simply part
-            -- of it: their count and their clock go, and they return with the rest.
-            _G.TrapAurasAway = nil
-            env.awayUntil = nil
+        -- A chill hides everything, so the auras that were sent away one by one are simply part of
+        -- it (their count and their clock go, and they return with the rest); stopping the switch
+        -- brings them back.
+        _G.TrapAurasAway = nil
+        env.awayUntil = nil
 
+        if length > 0 then
             -- Tell the auras when the time is up (unless it was changed meanwhile).
             local ends = _G.TrapAurasChillUntil
 
@@ -84,9 +85,6 @@ return function(allstates, event, minutes)
                     WeakAuras.ScanEvents("TRAP_CHILL")
                 end
             end)
-        else
-            _G.TrapAurasAway = nil
-            env.awayUntil = nil
         end
 
         WeakAuras.ScanEvents("TRAP_CHILL")
@@ -94,9 +92,9 @@ return function(allstates, event, minutes)
         -- Combat ends a chill (the Combat buttons put themselves back on this same event).
         _G.TrapAurasChillUntil = nil
         WeakAuras.ScanEvents("TRAP_CHILL")
-    elseif event == "MODIFIER_STATE_CHANGED" and aura_env.armIcons then
+    elseif event == "MODIFIER_STATE_CHANGED" and env.armIcons then
         -- While Ctrl and Shift are held, the pack's icons take the click that sends them away.
-        aura_env.armIcons(IsControlKeyDown() and IsShiftKeyDown() and not IsAltKeyDown())
+        env.armIcons(IsControlKeyDown() and IsShiftKeyDown() and not IsAltKeyDown())
 
         return false
     end
@@ -151,11 +149,11 @@ return function(allstates, event, minutes)
     end
 
     -- Make sure the icon takes the click that stops it all (see the init code).
-    if aura_env.armClick then
-        aura_env.armClick()
+    if env.armClick then
+        env.armClick()
     end
 
-    local started = chilling and (aura_env.chillStart or state and state.started or now) or false
+    local started = chilling and (env.chillStart or state and state.started or now) or false
     -- The clock on the icon: the chill's while one runs, else the one of the auras sent away.
     local from, to = started, chilling and ends or nil
 

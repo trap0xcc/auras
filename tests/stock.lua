@@ -5,6 +5,9 @@ local bundle = require('tools.bundle')
 local sandbox = require('tests.sandbox')
 
 local modules = bundle.modules('.')
+-- The repository is read once: scanning it parses every definition, and these tests look auras up
+-- hundreds of times. Nothing here may change what was read (checked at the end).
+local auras = repo.scan('auras')
 local function load(name, env, cache)
   cache = cache or {}
   env = env or setmetatable({C_Item = {GetItemCount = function() return 0 end}}, {__index = _G})
@@ -165,7 +168,7 @@ end
 
 -- The real Pots aura, built for release, against a mocked game.
 local entry
-for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == 'General - Pots' then entry = e end end
+for _, e in ipairs(auras.entries) do if not e.ref and e.data.id == 'General - Pots' then entry = e end end
 assert(entry, 'Pots is missing')
 local def = bundle.build(entry, modules, false)
 local state = {level = 30, resting = false}
@@ -214,7 +217,7 @@ local waterSpell = {}
 for _, rank in ipairs(load('mage-spells', env).water) do
   for _, id in ipairs(rank.spells) do waterSpell[id] = true end
 end
-for _, e in ipairs(repo.scan('auras').entries) do
+for _, e in ipairs(auras.entries) do
   local d = not e.ref and e.data
   local t = d and d.triggers and d.triggers[1] and d.triggers[1].trigger
   assert(not d or not d.customText or not rangeText(d), (d and d.id or '') .. ': a custom text and %range together')
@@ -296,7 +299,7 @@ items[21072], items[5095], items[17222] = 3, 2, 9
 local n, name = F.count(SPELL, 12, 6)
 assert(n == 5, n)
 assert(F.count(STAMINA, 36, 6) >= 9)
-for _, e in ipairs(repo.scan('auras').entries) do
+for _, e in ipairs(auras.entries) do
   if not e.ref and e.data.authorOptions then
     for _, leaf in ipairs(leaves(e.data.authorOptions)) do
       local o = leaf.option
@@ -351,7 +354,7 @@ do -- bombs: the best one by stun (default), damage or blast radius
   assert(tn(CT.bombs(1), 221, 0) == 'Big Iron Bomb', 'at 221 the longest stun is the Big Iron Bomb, not the Mithril Frag Bomb: ' .. tn(CT.bombs(1), 221, 0))
   assert(tn(CT.bombs(2), 221, 0) == 'Mithril Frag Bomb')
   assert(tn(CT.bombs(1), 230, 0) == 'The Big One')
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(auras.entries) do
     for _, leaf in ipairs(leaves(not e.ref and e.data.authorOptions or {})) do
       local o = leaf.option
       if o.key == 'focus' then
@@ -370,7 +373,7 @@ for _, name in ipairs(CT.campNames()) do assert(name ~= 'Campfire', 'a campfire 
 for _, line in ipairs({CT.campfire, table.unpack and nil or unpack(CT.camp)}) do
   assert(K.names[line.skill], line.name .. ': unknown skill ' .. line.skill)
 end
-for _, e in ipairs(repo.scan('auras').entries) do
+for _, e in ipairs(auras.entries) do
   if not e.ref and e.data.authorOptions then
     for _, leaf in ipairs(leaves(e.data.authorOptions)) do
       local o = leaf.option
@@ -385,7 +388,7 @@ end
 
 -- The real skill-gated auras against a mocked game.
 local function built(id)
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(auras.entries) do
     if not e.ref and e.data.id == id then return bundle.build(e, modules, false), e.data end
   end
   error('missing aura ' .. id)
@@ -430,7 +433,7 @@ end
 
 -- Level- and spell-gated auras against a mocked game.
 local known, level, mouse, attrs = {}, 60, nil, {}
-local clock, getCalls, groupStat, groupCamp, groupImbue, groupOil = 0, 0, 4, 1, 2, 1
+local clock, getCalls, groupStat, groupImbue, groupOil = 0, 0, 4, 2, 1
 local function worldGame(config)
   local g = sandbox(setmetatable({
     UnitLevel = function() return level end, IsResting = function() return false end,
@@ -450,7 +453,7 @@ local function shows(id, setup)
   local g = worldGame(data.copy(d.config))
   local run = trigger(def, g)
   counts, known, level = {}, {}, 60
-  local config = setup and setup(g.aura_env.config)
+  if setup then setup(g.aura_env.config) end
   local states = {}
   run(states)
   return states[''] and states[''].show and states[''] or nil, g, run, states
@@ -519,7 +522,7 @@ assert(not shows('Mage - Light Feathers', function() level = 11 end), 'not befor
 -- The food stat is chosen once on the Buff Food aura; the Food buff reads it from there.
 do
   local bf
-  for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == 'General - Buff Food' then bf = e end end
+  for _, e in ipairs(auras.entries) do if not e.ref and e.data.id == 'General - Buff Food' then bf = e end end
   local stat
   for _, leaf in ipairs(leaves(bf.data.authorOptions)) do if leaf.option.key == 'stat' then stat = leaf end end
   assert(stat and value(bf.data, stat) == stat.option.default and stat.group == 'food', 'the stat is in the Food section')
@@ -537,7 +540,7 @@ do
   local def, d = built('General - Stat Food')
   local macros = {}
   local g = worldGame({})
-  g.aura_env.foodBuffButton = {SetAttribute = function(_, k, v) macros[#macros + 1] = tostring(k) .. '=' .. tostring(v) end}
+  g.aura_env.button = {SetAttribute = function(_, k, v) macros[#macros + 1] = tostring(k) .. '=' .. tostring(v) end}
   local run = setfenv(data.compile('return ' .. def.triggers[3].trigger.custom, 'trigger'), g)()
   counts, level, groupStat, clock = {}, 12, 4, 100
   local states = {}
@@ -614,7 +617,7 @@ print('stock and potion tier tests passed')
 -- Buffs row order: Blink at the left end, swiftness and swim speed at the right end.
 do
   local group
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(auras.entries) do
     if not e.ref and e.data.id == 'Buffs' then group = e end
   end
   assert(group and group.data.sort == 'custom', 'Buffs must sort by its own function')
@@ -631,7 +634,7 @@ end
 -- CDs are laid out like Items (centred column, left centre anchor, no change from the start). A
 -- centred vertical grid builds each column from the bottom up, so sorting the longest remaining
 -- first puts the shortest remaining at the top.
-for _, e in ipairs(repo.scan('auras').entries) do
+for _, e in ipairs(auras.entries) do
   if not e.ref and e.data.id == 'CDs' then
     assert(e.data.sort == 'descending' and e.data.gridType == 'VR' and e.data.selfPoint == 'LEFT',
       'CDs: centred column, longest remaining at the bottom')
@@ -716,7 +719,7 @@ end
 -- The Imbue dropdown says which scrolls each choice uses and the level that opens them.
 do
   local labels = load('scroll-tiers', env).imbueLabels()
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(auras.entries) do
     if not e.ref and e.data.id == 'Mage - Imbue Scrolls' then
       local top = e.data.authorOptions[5]
       assert(#e.data.authorOptions == 5 and top.key == 'mage' and top.name == 'Mage', 'everything of a mage aura is under Mage')
@@ -742,7 +745,7 @@ do
   local T2 = load('potion-tiers', e2)
   local _, _, icon = T2.count('mana', 50, 6)
   assert(icon == 134856 and asked[#asked] == 13444, 'Major Mana Potion is requested, and its own icon stands in: ' .. tostring(icon))
-  local _, mname, superior = T2.count('mana', 41, 6)
+  local _, _, superior = T2.count('mana', 41, 6)
   assert(superior == 134854, 'level 41 shows the Superior Mana Potion icon, not the fixed Greater one: ' .. tostring(superior))
   local S2 = load('stock', e2)
   local _, _, icon2 = S2.items({17056})
@@ -754,7 +757,7 @@ do
   local def = built('Mage - Mana Gems')
   local g = worldGame({})
   local macro
-  g.aura_env.manaGemButton = {SetAttribute = function(_, k, v) if k == 'macrotext' then macro = v end end}
+  g.aura_env.button = {SetAttribute = function(_, k, v) if k == 'macrotext' then macro = v end end}
   local run = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), g)()
   local states = {}
   counts, known = {}, {}
@@ -777,7 +780,7 @@ do
   assert(#def.authorOptions == 5 and pref.group == 'imbue' and pref.option.name == 'Preferred imbue', 'the buff has its own preference, for tie-breaking')
   local g = worldGame({})
   local attr, enchant, weapon = {}, {false}, 10          -- 10: a staff; 15: a dagger; 7: a sword
-  g.aura_env.imbueButton = {SetAttribute = function(_, k, v) attr[k] = v end}
+  g.aura_env.button = {SetAttribute = function(_, k, v) attr[k] = v end}
   g.GetWeaponEnchantInfo = function() return enchant[1], 100, 0, enchant[2] end
   g.GetInventoryItemID = function() return weapon and 4242 or nil end
   g.C_Item.GetItemInfoInstant = function() return 4242, 'Weapon', 'Weapon', 'INVTYPE', 1, 2, weapon end
@@ -1015,7 +1018,7 @@ do
 end
 
 -- Icons are wider than tall: crop them to fit instead of squashing them.
-for _, e in ipairs(repo.scan('auras').entries) do
+for _, e in ipairs(auras.entries) do
   if not e.ref and e.data.regionType == 'icon' and e.data.width ~= e.data.height then
     assert(e.data.keepAspectRatio == true, e.data.id .. ': a rectangular icon must crop, not stretch')
   end
@@ -1031,7 +1034,7 @@ do
   assert(#armorLeaf.option.values == #want and value(d, armorLeaf) == armorLeaf.option.default and armorLeaf.group == 'armor' and armorLeaf.path[1] == 'mage')
   local g = worldGame({armor = 1})
   local macro
-  g.aura_env.armorButton = {SetAttribute = function(_, k, v) if k == 'macrotext' then macro = v end end}
+  g.aura_env.button = {SetAttribute = function(_, k, v) if k == 'macrotext' then macro = v end end}
   local buffs = {}
   g.AuraUtil = {FindAuraByName = function(name) return buffs[name] and {} or nil end}   -- aura code has no UnitAura in the client
   g.C_Spell = {GetSpellTexture = function(id) return 'tex' .. id end}
@@ -1059,7 +1062,7 @@ end
 do
   local printed = {}
   local entry
-  for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == 'General - Camp Item' then entry = e end end
+  for _, e in ipairs(auras.entries) do if not e.ref and e.data.id == 'General - Camp Item' then entry = e end end
   local def = bundle.build(entry, modules, true)
   local g = worldGame({camp = 1})
   g.print = function(...) printed[#printed + 1] = table.concat({...}, ' ') end
@@ -1225,7 +1228,7 @@ end
 
 -- Every aura file is written the way a pull writes it (sorted keys, short lists inline), so a pull
 -- after an install shows no diff for formatting alone.
-for _, e in ipairs(repo.scan('auras').entries) do
+for _, e in ipairs(auras.entries) do
   if not e.ref then
     local raw, refs = data.definition(e.path, true)
     assert(repo.text(raw, refs) == data.read(e.path), e.path .. ': not in the canonical form a pull writes; run make pull and commit it')
@@ -1300,7 +1303,7 @@ do
     return _G[k]
   end})
   local macro = {}
-  bg.aura_env.oilButton = {SetAttribute = function(_, k, v) macro[k] = v end}
+  bg.aura_env.button = {SetAttribute = function(_, k, v) macro[k] = v end}
   local brun = trigger(bdef, bg)
   counts, known, level = {[20750] = 1, [20744] = 3}, {}, 43
   lines = {'Spine of the Devourer', 'Baleflame (60 min)'}
@@ -1377,7 +1380,7 @@ do
     end
   end
   -- the aura tree, children in alphabetical order, leaves visited in tree order
-  local scan = repo.scan('auras')
+  local scan = auras
   local kids = {}
   for _, e in ipairs(scan.entries) do
     if not e.ref then
@@ -1444,7 +1447,7 @@ do
       end
     end
   end
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(auras.entries) do
     if not e.ref and e.data.authorOptions then visit(e.data.authorOptions, e.data.id) end
   end
   assert(desc.rate and desc.grace and desc.quipGap)
@@ -1527,7 +1530,7 @@ end
 -- condition for a profession). The root group is "Trap".
 do
   local roots = 0
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(auras.entries) do
     if not e.ref then
       local d, load = e.data, e.data.load or {}
       if d.regionType == 'group' or d.regionType == 'dynamicgroup' then
@@ -1586,13 +1589,13 @@ do
   scripts.OnClick(btn, 'LeftButton')
   assert(g.aura_env.bandageNeed == 0 and crafted == nil and mouse == false, 'stocked: nothing to craft')
   -- the init action no longer carries the stock libraries
-  local release = bundle.build(repo.scan('auras').dirs and (function() for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == 'General - Bandages' then return e end end end)(), modules, false, true)
+  local release = bundle.build(auras.dirs and (function() for _, e in ipairs(auras.entries) do if not e.ref and e.data.id == 'General - Bandages' then return e end end end)(), modules, false, true)
   assert(not release.actions.init.custom:find('restock', 1, true), 'the init action brings no libraries')
 end
 
 -- The options screen does not indent a section inside a group, so the name does it: sections inside
 -- General, Mage or Undead start with "    - "; top-level groups do not.
-for _, e in ipairs(repo.scan('auras').entries) do
+for _, e in ipairs(auras.entries) do
   for i, top in ipairs(not e.ref and e.data.authorOptions or {}) do
     -- The card comes first: the pack's name, version and author and where it lives, the same text on every aura (so the
     -- merged view shows it once), and its version is the modules' version.
@@ -1661,7 +1664,7 @@ do
   -- One spelling per set of events: two triggers that listen for the same events list them in the
   -- same order (the order means nothing to the game, and equal text is smaller in an export).
   local spelled = {}
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(auras.entries) do
     for _, t in ipairs(not e.ref and e.data.triggers or {}) do
       local words = {}
       for word in (t.trigger.events or ''):gmatch('%S+') do words[#words + 1] = word end
@@ -1671,7 +1674,7 @@ do
       assert(spelled[key] == (t.trigger.events or ''), e.data.id .. ': events in another order than elsewhere: ' .. tostring(spelled[key]))
     end
   end
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(auras.entries) do
     local kind = e.path:match('/trap/(%a+)/[^/]+/aura%.lua$')
     if not e.ref and kind and e.data.id ~= 'General - Daddy Chill' then
       local b = bundle.build(e, modules, false)
@@ -1684,7 +1687,7 @@ do
   assert(n == 114, n)
   local _, anyData = built('Engineering - Bombs')
   local reader = setfenv(data.compile('return ' .. bundle.build((function()
-    for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == 'Engineering - Bombs' then return e end end
+    for _, e in ipairs(auras.entries) do if not e.ref and e.data.id == 'Engineering - Bombs' then return e end end
   end)(), modules, false).triggers[#anyData.triggers].trigger.custom, 'reader'), env)()
   local all = {}
   assert(reader() == true and chill(all, 'OPTIONS') == false and all[''] == nil, 'nothing set: reminders work as usual')
@@ -1770,7 +1773,6 @@ do
     env.pairs = pairs
     local mods = {}
     env.IsControlKeyDown, env.IsShiftKeyDown, env.IsAltKeyDown = function() return mods.ctrl end, function() return mods.shift end, function() return mods.alt end
-    local armIcons
     env.aura_env.armClick = nil
     setfenv(data.compile(def.actions.init.custom, 'init'), env)()
     assert(type(env.aura_env.armIcons) == 'function')
@@ -1803,7 +1805,7 @@ end
 -- game: the trigger is simply ignored, so the aura shows all the time with a question mark).
 do
   local known = {}
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(auras.entries) do
     if not e.ref then
       for _, t in ipairs(e.data.triggers or {}) do
         local trigger = t.trigger
@@ -1937,7 +1939,7 @@ do
     assert(T.cooldown(all, 1) == false and all[''].show and all[''].itemId == 603, 'secret numbers (combat): the icon is left running')
     env.issecretvalue = nil
     for i = 1, 4 do
-      local def, d = built('General - Bag Trinket ' .. i)
+      local _, d = built('General - Bag Trinket ' .. i)
       assert(d.triggers[1].trigger.custom_type == 'stateupdate' and d.subRegions[3].border_color[3] == 0 and not d.load.use_combat, 'a CD icon like the others (black border), loaded in combat too')
     end
     bags = {}
@@ -1965,7 +1967,7 @@ end
 do
   local _, bg = built('General - Combat Backdrop')
   assert(bg.regionType == 'texture' and bg.color[4] == 0 and bg.frameStrata == 2)
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(auras.entries) do
     if not e.ref and e.path:find('/combat/', 1, true) and e.data.regionType == 'icon' then
       local d = e.data
       assert(math.abs(d.xOffset - bg.xOffset) + d.width / 2 <= bg.width / 2 and math.abs(d.yOffset - bg.yOffset) + d.height / 2 <= bg.height / 2, d.id .. ' is inside the backdrop')
@@ -2011,7 +2013,7 @@ do
   for _, line in ipairs(region.trapLines) do
     assert(line.dark and line.alpha > region.trapWells[1].alpha and math.min(line.w, line.h) == 1, 'a divider is one pixel and darker than the wells')
   end
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(auras.entries) do
     if not e.ref and e.path:find('/combat/', 1, true) and e.data.regionType == 'icon' then
       local d = e.data
       assert(at[(d.xOffset - bg.xOffset) .. ',' .. (d.yOffset - bg.yOffset)], d.id .. ' sits on a well')
@@ -2193,7 +2195,6 @@ do
   counts, buffs = {}, {}
   -- the elixir and the scroll of one stat replace each other: either one is "the bonus is up"
   do
-    local spiritE, spiritS, stamina, health = CL.line('elixir', where['Elixir: spirit (not with Scroll of Spirit)']), CL.line('scroll', where['Scroll of Spirit (not with spirit elixirs)']), CL.line('scroll', where['Scroll of Stamina']), CL.line('elixir', where['Elixir: health (Fortitude)'])
     local up = {}
     local env2 = setmetatable({C_UnitAuras = {GetPlayerAuraBySpellID = function(id) return up[id] end}}, {__index = _G})
     local C2 = load('consumable-lines', env2)
@@ -2272,7 +2273,7 @@ do
   local _, chill = built('General - Daddy Chill')
   local _, swap = built('General - Swap Trinket 1')
   local row
-  for _, e in ipairs(repo.scan('auras').entries) do if e.data.id == 'Trinkets' then row = e.data end end
+  for _, e in ipairs(auras.entries) do if e.data.id == 'Trinkets' then row = e.data end end
   local bottom = bg.yOffset - bg.height / 2
   assert(chill.yOffset + chill.height / 2 <= bottom - 4, 'the switch is clear of the backdrop')
   assert(row.selfPoint == 'BOTTOM' and row.yOffset + swap.height <= bottom - 4, 'so is the trinket row')
@@ -2301,7 +2302,7 @@ end
 
 -- Every icon aura whose first trigger cannot name an icon by itself has a stand-in, so the list in /fa
 -- shows a picture and not a question mark.
-for _, e in ipairs(repo.scan('auras').entries) do
+for _, e in ipairs(auras.entries) do
   if not e.ref and e.data.regionType == 'icon' then
     local first = e.data.triggers[1].trigger
     local names = first.type == 'item' or first.type == 'spell' or first.type == 'aura2'
@@ -2328,14 +2329,14 @@ do
   assert(kit(250, 1) == 279974 and kit(250, 5) == 279981, 'best, and lowest')
   assert(kit(153, 2) == 279981, 'cooking 153: Journeyman is the best, Basic is stocked')
   assert(kit(50, 2) == 279981 and kit(50, 4) == 279981, 'only Basic in reach: Basic is still asked for')
-  local item, note = kit(250, 2)
+  local _, note = kit(250, 2)
   assert(note:find('\n> Journeyman Campfire Kit (skill 90)', 1, true) and note:find('\n+ Expert Campfire Kit (skill 220)', 1, true), note)
   assert(kit(250, 2, {[279974] = 20}) == '-', 'a better kit that you carry counts')
   counts, skillList = {}, {}
 end
 
 -- No aura of the pack takes a key from the player: buttons are clicked, never bound.
-for _, e in ipairs(repo.scan('auras').entries) do
+for _, e in ipairs(auras.entries) do
   local f = io.open(e.dir .. '/code/action-init.lua', 'rb')
   if f then
     local text = f:read('*a'); f:close()
@@ -2508,7 +2509,7 @@ end
 
 -- Nothing in Combat loads while you are on a flight path (ForeverAuras' "On Taxi" load condition, which
 -- is `vehicle`): the icons and their backdrop are of no use in the air.
-for _, e in ipairs(repo.scan('auras').entries) do
+for _, e in ipairs(auras.entries) do
   if not e.ref and e.path:find('/combat/', 1, true) and e.path:match('aura%.lua$') then
     assert(e.data.load.use_vehicle == false, e.data.id .. ' loads on a flight path')
   end
@@ -2519,7 +2520,7 @@ end
 -- on the same terms (alive, not on a flight path, and also in a boss fight).
 do
   local zoom, width, height
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(auras.entries) do
     if not e.ref and e.path:find('/combat/', 1, true) and e.path:match('aura%.lua$') then
       local d = e.data
       assert(d.load.use_alive == true and d.load.use_vehicle == false and d.load.use_encounter == nil, d.id .. ': load conditions differ from the rest of Combat')
@@ -2851,7 +2852,7 @@ end
 do
   local def = built('Mage - Conjure Macro')
   local hover
-  local made, events, fighting, lvl, knows, shift, macroItem, least = {}, {}, false, 41, {[6127] = true, [10138] = true, [990] = true}, false, {}, nil
+  local made, events, fighting, lvl, knows, shift, macroItem = {}, {}, false, 41, {[6127] = true, [10138] = true, [990] = true}, false, {}
   local target  -- { level, player, friend } of your target, nil for none
   local function frame(kind, name, parent, template)
     local f = {scripts = {}, attrs = {}}
@@ -3014,7 +3015,7 @@ do
   assert(use.load.use_never == true and use.triggers[2].trigger.custom:find('"/use item:" .. id', 1, true))
   -- every macro in the README is offered by an aura
   local offered = {}
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(auras.entries) do
     local init = not e.ref and e.data.actions and e.data.actions.init and e.data.actions.init.custom and bundle.build(e, modules, false).actions.init.custom
     if type(init) == 'string' then
       for name in init:gmatch('require%("bar%-macro"%)%.offer%("([%w%-]+)"') do offered[name] = true end
@@ -3319,7 +3320,7 @@ do
   assert(S.evaluate(th, 6, false) == false, 'outside town, 6 of 8 is fine')
   inbox.visible = false; run = later; later = {}; for _, fn in ipairs(run) do fn() end
   assert(S.shopping() == false and sent[2] == 'TRAP_SHOPPING', 'closed: out of town again')
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(auras.entries) do
     local t = not e.ref and e.data.triggers and e.data.triggers[1] and e.data.triggers[1].trigger
     if t and t.events and t.events:find('PLAYER_UPDATE_RESTING', 1, true) and e.path:find('/items/', 1, true) then
       assert(t.events:find('TRAP_SHOPPING', 1, true), e.data.id .. ': a reminder must look again at a mailbox or vendor')
@@ -3327,3 +3328,11 @@ do
   end
 end
 print('drink macro tests passed')
+
+-- The tests above share one scan of the repository: none of them may have changed it.
+do
+  local fresh = repo.scan('auras')
+  for i, e in ipairs(auras.entries) do
+    assert(data.serialize(e.data) == data.serialize(fresh.entries[i].data), e.path .. ': a test changed the shared scan')
+  end
+end

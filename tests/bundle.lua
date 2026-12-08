@@ -207,6 +207,16 @@ do
   -- ... and the elixir icons do not carry consumable-lines' `count` just because tiers has one too.
   local elixir = bundle.build(entry('General - Elixir 1'), modules, false).triggers[1].trigger.custom
   assert(elixir:find('function M.offers', 1, true) and not elixir:find('function M.count(line', 1, true), 'a name shared with another library')
+  -- A comment is not a use: restock-tip's header names M.search, yet only the shopping list searches.
+  assert(trigger:find('function M.install', 1, true) and not trigger:find('function M.search', 1, true), 'a member only a comment names')
+  local list = bundle.build(entry('General - Shopping List'), modules, false).actions.init.custom
+  assert(list:find('function M.searchAll', 1, true), 'a member that is called is kept')
+  -- That reading of library code assumes no library string holds `--`; one that did would be cut
+  -- short with the comments, and the module would no longer compile.
+  for name, m in pairs(modules) do
+    local bare = m.source:gsub('%-%-%[%[.-%]%]', ''):gsub('%-%-[^\n]*', '')
+    assert(loadstring(bare, name), 'lib/' .. name .. '.lua: a string holds "--", which the pruner reads as a comment')
+  end
 end
 
 -- No release build of any aura carries logging or debug markers; debug builds still do for the ones that log.

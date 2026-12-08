@@ -1,5 +1,4 @@
 local data = require('tools.data')
-local fs = require('tools.fs')
 local model = require('companion.Model')
 local code = require('tools.code')
 local lfs = require('lfs')
@@ -175,6 +174,16 @@ local function esc(name) return (name:gsub('%p', '%%%0')) end
 -- passed on, indexed with [ ], or required in a way not recognised) falls back to the member's name
 -- after any dot, which can only keep too much.
 local seen = {}   -- how a text reaches a module, worked out once per text (emptied for each plan)
+local stripped = {}   -- each text without its comments (emptied with `seen`)
+
+-- A comment is not a use: a module's header often names its members, and that must not keep them.
+-- Only library code is read this way (no library string contains `--`); an aura's own code is
+-- taken as it is, since a string there could.
+local function uncommented(text)
+  stripped[text] = stripped[text] or text:gsub('%-%-%[%[.-%]%]', ''):gsub('%-%-[^\n]*', '')
+  return stripped[text]
+end
+
 local function reach(text, module)
   local byModule = seen[text] or {}
   seen[text] = byModule
@@ -210,6 +219,7 @@ end
 local function uses(text, module, member, self)
   -- Most members are not named in most texts at all: settle those cheaply.
   if not text:find(member, 1, true) then return false end
+  text = uncommented(text)
   local tail = '[.:]' .. member .. '%f[^%w_]'
   if self then return text:find('%f[%w_]M' .. tail) ~= nil end
   local how = reach(text, module)
@@ -227,7 +237,7 @@ end
 -- require, a table, a literal). Then a module that requires nothing more takes no `require`. So a
 -- built module leaves nothing unused behind (wago.io's code review reports every unused local).
 local function used(name, text)
-  text = text:gsub('%-%-%[%[.-%]%]', ''):gsub('%-%-[^\n]*', '')   -- a comment is not a use
+  text = uncommented(text)
   for at in text:gmatch('()%f[%w_]' .. name .. '%f[^%w_]') do
     -- not a field (`x.name`), nor a table key or an assignment (`name = `), which read nothing
     if not text:sub(at - 1, at - 1):match('[.:]') and not text:find('^%s*=[^=]', at + #name) then return true end
@@ -309,7 +319,7 @@ local function tidy(text)
 end
 
 local function prune(sources, own)
-  seen = {}
+  seen, stripped = {}, {[own] = own}
   local parsed, keep = {}, {}
   for name, text in pairs(sources) do
     local lines, list = members(text)
@@ -572,7 +582,7 @@ function M.build(entry, modules, debug, clean)
     return d
   end
   local texts = {}
-  code.visit(d, function(t, k, field, mode)
+  code.visit(d, function(t, k, field)
     if flagged[t] and flagged[t][k] then
       texts[#texts + 1] = debug and t[k] or M.strip(t[k])
     else

@@ -6,14 +6,14 @@ return function(allstates)
 
     -- Remind only for an armor you have learned, and only while its buff is missing.
     if not rank or player.hasBuff(rank.name) then
-        button.set(aura_env.armorButton, "macrotext", nil)
+        button.set(aura_env.button, "macrotext", nil)
 
         return state.hide(allstates)
     end
 
     local spellId = rank.spells[1]
 
-    button.set(aura_env.armorButton, "macrotext", "/cast " .. rank.name)
+    button.set(aura_env.button, "macrotext", "/cast " .. rank.name)
 
     return state.show(allstates, { spellId = spellId, name = rank.name, icon = C_Spell.GetSpellTexture(spellId) or false })
 end

@@ -126,8 +126,9 @@ end
 function M.mode(mode)
   if mode == nil then return nil, false end
   if mode == 'libs' then return nil, true end
-  local base, libs = mode:match('^(%a+)%+libs$')
-  if not base then base, libs = mode, false else libs = true end
+  local base = mode:match('^(%a+)%+libs$')
+  local libs = base ~= nil
+  base = base or mode
   assert(base == 'function' or base == 'expression', 'unsupported source mode: ' .. tostring(mode))
   return base, libs
 end
@@ -167,7 +168,7 @@ function M.tree_root(dir)
       if lfs.attributes(parent .. '/' .. name, 'mode') == 'file' then inside = true end
     end
     if not inside then return parent end
-    dir, parent = parent, parent:match('^(.*)/[^/]+$')
+    parent = parent:match('^(.*)/[^/]+$')
   end
   return '.'   -- the definitions start in the working directory itself
 end

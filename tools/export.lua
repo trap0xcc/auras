@@ -7,8 +7,18 @@ local serialize = require('vendor.LibSerialize.LibSerialize')
 local deflate = require('vendor.LibDeflate.LibDeflate')
 local M = {}
 
+-- LibSerialize writes a table's fields in `pairs` order, which for the same contents can differ
+-- from one run to the next. A copy built with its keys inserted in sorted order makes the export
+-- string the same every time for the same source.
+local function sorted(value)
+  if type(value) ~= 'table' then return value end
+  local copy = {}
+  for _, k in ipairs(data.keys(value)) do copy[k] = sorted(value[k]) end
+  return copy
+end
+
 function M.encode(envelope)
-  local wire = serialize:SerializeEx({errorOnUnserializableType = true}, envelope)
+  local wire = serialize:SerializeEx({errorOnUnserializableType = true}, sorted(envelope))
   return '!WA:2!' .. deflate:EncodeForPrint(deflate:CompressDeflate(wire, {level = 9}))
 end
 
