@@ -551,7 +551,28 @@ Gotta scrollmax.]]
               default = by(const(true), FARM, "offer"), desc = "Off: the Flask icon never offers a flask to drink." })
         reminder("Flasks", "Flask", "stock.flasks", "General - Flasks", { profiles = BUFF, rate = 0.5, urgent = -1, supply = 2, grace = 6 })
 
-        -- Elixirs and scrolls
+        -- Elixirs and scrolls. The defaults are for a class that casts (`d[1]` below); where a line
+        -- is no use to a class it gets its own stat instead: strength for a warrior, agility for a
+        -- rogue or a hunter, and for the two without mana health regeneration for mana
+        -- regeneration (the rest suit anyone: health, armor, stamina).
+        local OWN = {
+            WARRIOR = { [2] = 16, [11] = 14, [19] = 22 },
+            ROGUE = { [2] = 15, [11] = 14, [19] = 21 },
+            HUNTER = { [2] = 15 },
+        }
+
+        local function line(n)
+            return function(who)
+                local own = OWN[who.class] and OWN[who.class][n]
+
+                if own then
+                    return LINES[own], "your class's own stat"
+                end
+
+                return LINES[n]
+            end
+        end
+
         add({ key = "elixirs.offer", section = "Elixirs/Scrolls", group = "Buff Icons", name = "Offer elixirs and scrolls you carry", type = "toggle",
               default = by(const(true), FARM, "offer"), desc = "Off: the elixir and scroll icons (Elixir 1-4, Scroll 1-4) never offer one to use. The reminders below are separate." })
 
@@ -559,7 +580,7 @@ Gotta scrollmax.]]
             local prefix, group = "stock.elixirs" .. i, "Elixir or Scroll " .. i
 
             add({ key = prefix .. ".line", leaf = "line", auras = { "General - Elixirs and Scrolls " .. i }, section = "Elixirs/Scrolls", group = group,
-                  name = "Elixir or scroll", type = "choice", values = LINES, default = const(LINES[d[1]]),
+                  name = "Elixir or scroll", type = "choice", values = LINES, default = line(d[1]),
                   desc = "Which elixir or scroll this reminder keeps in stock; None turns it off. An elixir and a scroll of the same stat do not stack." })
             reminder("Elixirs/Scrolls", group, prefix, "General - Elixirs and Scrolls " .. i, { profiles = BUFF, rate = d[2], urgent = -1, supply = 4, grace = 6, tier = d[3] })
         end
@@ -570,7 +591,16 @@ Gotta scrollmax.]]
               desc = "Your preferred oil. The Weapon Oils reminder keeps it stocked and the Oil buff offers it first; if you do not carry it, the buff offers any other Wizard or Mana oil, but only on a weapon with no oil." })
         add({ key = "oil.offer", section = "Weapon Oil", group = "Weapon Oil", name = "Offer an oil you carry", type = "toggle",
               default = by(const(true), FARM, "offer"), desc = "Off: the Oil icon never offers an oil to put on." })
-        reminder("Weapon Oil", "Weapon Oil", "stock.oils", "General - Weapon Oils", { profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
+        -- Wizard and Mana oils are for a class that casts: the reminder starts off for the rest.
+        local function oils(who)
+            if who.class == "WARRIOR" or who.class == "ROGUE" or who.class == "HUNTER" then
+                return false, "the oils are for a class that casts"
+            end
+
+            return true
+        end
+
+        reminder("Weapon Oil", "Weapon Oil", "stock.oils", "General - Weapon Oils", { enabled = oils, profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
 
         -- Reagents more than one class uses
         reminder("Reagents", "Light Feathers", "stock.lightFeathers", "Mage - Light Feathers", { rate = 3, urgent = 1, supply = 4 })

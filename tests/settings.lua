@@ -737,3 +737,14 @@ do
   assert(level and note:find('Only until Conjured Mineral Water (level ' .. level .. ')', 1, true), note)
   assert(not notes.Food, 'other reminders have no such note')
 end
+
+-- The first elixir line and the oil reminder follow the class.
+do
+  local list = tools.list(modules)
+  local function default(key, class) return (setfenv(list[key].default, {})({class = class, race = 'Human', level = 40, faction = 'Alliance', professions = {}})) end
+  assert(default('stock.elixirs1.line', 'MAGE'):find('spell power') and default('stock.elixirs1.line', 'WARRIOR'):find('strength')
+    and default('stock.elixirs1.line', 'ROGUE'):find('agility') and default('stock.elixirs1.line', 'HUNTER'):find('agility'))
+  assert(default('stock.elixirs2.line', 'WARRIOR'):find('health regeneration') and default('stock.elixirs2.line', 'MAGE'):find('Mageblood') and default('stock.elixirs3.line', 'WARRIOR'):find('Fortitude'), 'mana regeneration only with mana; the rest suit anyone')
+  assert(default('stock.elixirs5.line', 'WARRIOR'):find('Scroll of Strength') and default('stock.elixirs5.line', 'MAGE'):find('Scroll of Spirit'))
+  assert(default('stock.oils.enabled', 'MAGE') == true and default('stock.oils.enabled', 'WARRIOR') == false and default('stock.oils.enabled', 'ROGUE') == false)
+end
