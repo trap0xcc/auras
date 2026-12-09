@@ -7,6 +7,9 @@ client. Speculative ideas are in [docs/ideas.md].
 
 Changed or built without a look in the game. Each is one glance.
 
+- **Evocation at 40%** (2026-12-09): the Evocation button stays dim above 40%
+  mana and lights at 40% and below. The line is fixed; one per character, from
+  the regeneration and the maximum mana, is in [docs/ideas.md].
 - **No Sleeping Bag** (2026-12-09): on a character that has carried the Cozy
   Sleeping Bag, put it in the bank: the reminder shows; take it out: it goes.
 - **Hardcore ruleset** (2026-12-09, once it is out): a new character on it

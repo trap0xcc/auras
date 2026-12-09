@@ -20,13 +20,20 @@ started on a branch for review.
   and time), and the same cooldown stays in CDs only for what is not on the bar.
 - **When a Combat button lights up.** Today buttons brighten on simple health or
   mana lines. Make it say when the action is worth most: Evocation when about
-  90% of what it gives would go to use, or below 15% mana (a first step waits on
-  the branch `evocation-threshold`: 46% and below, if Evocation gives 60% here);
-  a potion when the heal would not be wasted. For trinkets, general rules rather
-  than one per trinket: read what a trinket's use does (its spell: a heal, mana,
-  a shield, a damage or stat burst) and light it on the matching condition (low
-  health, low mana, in combat with a target), with a per-trinket exception only
-  where a rule cannot tell.
+  90% of what it gives would go to use, or below 15% mana (Evocation is +1,500%
+  mana regeneration for 8 seconds, so what it gives depends on spirit and level;
+  today it lights at a fixed 40% (2026-12-09). The maximum mana,
+  `GetManaRegen()` and spirit are readable, seen 2026-12-09, so a line per
+  character can be worked out: 100 minus 85% of 16 × regeneration × 8 over the
+  maximum. Current mana is secret, so the comparison must stay in a native
+  trigger: ten Power triggers at 20% to 65%, and a custom trigger logic,
+  `disjunctive = "custom"`, that requires the one for the character's line. To
+  try first: custom trigger logic in ForeverAuras, and the build carrying its
+  code); a potion when the heal would not be wasted. For trinkets, general rules
+  rather than one per trinket: read what a trinket's use does (its spell: a
+  heal, mana, a shield, a damage or stat burst) and light it on the matching
+  condition (low health, low mana, in combat with a target), with a per-trinket
+  exception only where a rule cannot tell.
 - **Pictures and animations.** Short animated GIFs in the README of what the
   pack does (a reminder in town with its tooltip, a buff clicked up, the Combat
   bar lighting up, the settings window), and screenshots on the wago page. Today
