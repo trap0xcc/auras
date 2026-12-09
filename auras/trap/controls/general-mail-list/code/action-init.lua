@@ -47,13 +47,6 @@ if panel.built ~= 2 then
     panel.all.text = label(panel.all, "GameFontNormalSmall", "LEFT", 0, 0, "Take all of these")
 end
 
--- "12g 34s 56c"
-local function money(copper)
-    local gold, silver, rest = math.floor(copper / 10000), math.floor(copper % 10000 / 100), copper % 100
-
-    return (gold > 0 and (gold .. "g ") or "") .. ((gold > 0 or silver > 0) and (silver .. "s ") or "") .. rest .. "c"
-end
-
 -- The "auction successful" mails that still hold money: how many, how much, and the last of them
 -- (taking from the end leaves the positions of the others alone).
 local function sales()
@@ -203,7 +196,7 @@ local function refresh()
     if sold > 0 then
         panel.sales:ClearAllPoints()
         panel.sales:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -PAD - lines * ROW)
-        panel.sales.text:SetText((panel.collecting and "Collecting " or "Collect ") .. sold .. (sold == 1 and " auction sale: " or " auction sales: ") .. money(gold))
+        panel.sales.text:SetText((panel.collecting and "Collecting " or "Collect ") .. sold .. (sold == 1 and " auction sale: " or " auction sales: ") .. require("restock-tip").money(gold))
         panel.sales:Show()
         lines = lines + 1
     else

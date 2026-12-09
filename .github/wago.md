@@ -39,7 +39,9 @@ it to update your macros.
 
 Settings are in one window, opened by the Trap button on the minimap: how much
 to stock, which elixir, which armor, the quips, and more, for every character or
-just one, and in profiles you switch from the button's right-click menu.
+just one, and in profiles you switch from the button's right-click menu. The
+pack comes with a profile for each way to play: Questing (the default),
+Hardcore, Dungeoning, Raiding, Roleplay and Farming.
 
 ## More
 

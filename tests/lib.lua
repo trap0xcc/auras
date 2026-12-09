@@ -1,6 +1,5 @@
 -- Library modules against mocked WoW APIs; this is not a client test.
 local data = require('tools.data')
-local repo = require('tools.repo')
 local bundle = require('tools.bundle')
 local sandbox = require('tests.sandbox')
 local modules = bundle.modules('.')
@@ -162,13 +161,13 @@ do
   tick(nil, 0.1)                                                          -- too soon: nothing yet
   assert(select(6, lastPoint()) == n)
   tick(nil, 0.2)                                                          -- the timer fires
-  anchor, to, rel, x, y = lastPoint(); assert(x == 600 and y == 350)
+  x, y = select(4, lastPoint()); assert(x == 600 and y == 350)
   -- In combat nothing changes; afterwards the button catches up.
   n = select(6, lastPoint()); inCombat = true; r.center = {700, 400}
   tick(nil, 1)
   assert(select(6, lastPoint()) == n)
   inCombat = false; tick(nil, 1)
-  anchor, to, rel, x, y = lastPoint(); assert(x == 700 and y == 400)
+  x, y = select(4, lastPoint()); assert(x == 700 and y == 400)
   -- A hidden region hides the button (out of combat).
   local hides = #calls(btn, 'Hide'); r.visible = false; tick(nil, 1)
   assert(#calls(btn, 'Hide') == hides + 1)
@@ -178,7 +177,7 @@ do
   -- A re-added aura has a new region; the same button follows that one.
   local r2 = region({100, 120}); local created_before = #created
   assert(M.attach(r2, btn, {macro = '/cast Test'}) == btn and #created == created_before and btn.trapRegion == r2)
-  anchor, to, rel, x, y = lastPoint(); assert(x == 100 and y == 120)
+  x, y = select(4, lastPoint()); assert(x == 100 and y == 120)
 end
 -- hideInCombat: the button is a child of one shared frame that the game hides in combat. The driver
 -- is never on a button (the game re-applies it several times a second, which would show a button
@@ -212,7 +211,7 @@ do
   local before = shows()
   env.GetTime = function() return 50 end
   onEvent(); assert(shows() == before + 1, 'combat starts: the button is put over its hidden icon, which may come up during the fight')
-  local anchor, to, rel, x, y = unpack(calls(btn, 'SetPoint')[#calls(btn, 'SetPoint')], 2)
+  local x, y = unpack(calls(btn, 'SetPoint')[#calls(btn, 'SetPoint')], 5)
   assert(x == 40 and y == 60, 'over the icon\'s place')
   env.TrapAurasChillUntil = 900; onEvent(); assert(shows() == before + 2, 'chilling: the same, since combat ends the chill')
   inCombat = true; onEvent(); assert(shows() == before + 2, 'never in combat'); inCombat = false
@@ -300,7 +299,7 @@ do
   assert(gaps[2] and gaps[3] and gaps[4], 'the gap should vary')
   -- Lines are dealt like a shuffled deck: all 24 before any repeats, none twice in a row.
   local deal, dealt = {}, {}
-  for click = 1, 3000 do
+  for _ = 1, 3000 do
     R.roll(deal, ('line\n'):rep(24), random)
     if deal.say then dealt[#dealt + 1] = deal.index end
   end
@@ -473,7 +472,7 @@ do
   local R = load('quip-rhythm', false)
   local function rate(gap)
     local state, says = {}, 0
-    for click = 1, 3000 do
+    for _ = 1, 3000 do
       R.roll(state, ('line\n'):rep(24), math.random, gap)
       if state.say then says = says + 1 end
     end

@@ -796,21 +796,19 @@ return {
             CHOICE = math.max(170, math.min(420, page:GetWidth() - LABEL - 130))
             BUTTONS = LABEL + CHOICE + 10
 
-            if where ~= "profile" or owners.profile then
-                local group
+            local group
 
-                for _, s in ipairs(settings.list) do
-                    if s.section == window.section then
-                        -- A heading over the settings of one reminder (or one thing).
-                        if s.group ~= group then
-                            group = s.group
-                            y = y - (y < 0 and 8 or 0)
-                            panel.label(page, "GameFontNormal", "TOPLEFT", 0, y, group)
-                            y = y - ROW
-                        end
-
-                        y = y - row(page, s, y)
+            for _, s in ipairs(settings.list) do
+                if s.section == window.section then
+                    -- A heading over the settings of one reminder (or one thing).
+                    if s.group ~= group then
+                        group = s.group
+                        y = y - (y < 0 and 8 or 0)
+                        panel.label(page, "GameFontNormal", "TOPLEFT", 0, y, group)
+                        y = y - ROW
                     end
+
+                    y = y - row(page, s, y)
                 end
             end
 

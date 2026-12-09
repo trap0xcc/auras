@@ -15,22 +15,27 @@ return {
 
         M.lines = {
             healing = {
-                { name = "Minor Healing Potion",    level = 1,  ids = { 118, 287966 }, icon = 134829 },
-                { name = "Lesser Healing Potion",   level = 3,  ids = { 858, 287967 }, icon = 134830 },
-                { name = "Healing Potion",          level = 12, ids = { 929 }, icon = 134831 },
-                { name = "Greater Healing Potion",  level = 21, ids = { 1710, 223914, 287977 }, icon = 134832 },
-                { name = "Superior Healing Potion", level = 35, ids = { 3928, 288896 }, icon = 134833 },
-                { name = "Major Healing Potion",    level = 45, ids = { 13446, 223913 }, icon = 134834 },
+                { "Minor Healing Potion", 1, { 118, 287966 }, 134829 },
+                { "Lesser Healing Potion", 3, { 858, 287967 }, 134830 },
+                { "Healing Potion", 12, { 929 }, 134831 },
+                { "Greater Healing Potion", 21, { 1710, 223914, 287977 }, 134832 },
+                { "Superior Healing Potion", 35, { 3928, 288896 }, 134833 },
+                { "Major Healing Potion", 45, { 13446, 223913 }, 134834 },
             },
             mana = {
-                { name = "Minor Mana Potion",    level = 5,  ids = { 2455, 287968 }, icon = 134850 },
-                { name = "Lesser Mana Potion",   level = 14, ids = { 3385, 287969 }, icon = 134851 },
-                { name = "Mana Potion",          level = 22, ids = { 3827 }, icon = 134852 },
-                { name = "Greater Mana Potion",  level = 31, ids = { 6149 }, icon = 134853 },
-                { name = "Superior Mana Potion", level = 41, ids = { 13443, 288897 }, icon = 134854 },
-                { name = "Major Mana Potion",    level = 49, ids = { 13444 }, icon = 134856 },
+                { "Minor Mana Potion", 5, { 2455, 287968 }, 134850 },
+                { "Lesser Mana Potion", 14, { 3385, 287969 }, 134851 },
+                { "Mana Potion", 22, { 3827 }, 134852 },
+                { "Greater Mana Potion", 31, { 6149 }, 134853 },
+                { "Superior Mana Potion", 41, { 13443, 288897 }, 134854 },
+                { "Major Mana Potion", 49, { 13444 }, 134856 },
             },
         }
+
+        -- A potion is written { name, level, ids, icon } above (see tiers.named).
+        for _, line in pairs(M.lines) do
+            tiers.named(line, { "name", "level", "ids", "icon" })
+        end
 
         -- Every potion the other reminders know, which all start the one potion cooldown: the healing
         -- and mana lines first (the best of each), then the fixed ones (Swiftness, Swim Speed, Free

@@ -27,6 +27,10 @@ the things that save your life in a fight in one fixed place on the screen.
 /run local i="INV_MISC_QUESTIONMARK" for n,b,x in TrapAurasMacros.changes() do if x<1 then CreateMacro(n,i,b) else EditMacro(x,n,i,b) end print("TrapAuras: "..(x<1 and "created" or "updated").." macro "..n) end
 ```
 
+5. Click the Trap button on the minimap (or type `/click TrapAurasSettings`) to
+   open the settings. Right-click it to pick how you play: Questing (the
+   default), Hardcore, Dungeoning, Raiding, Roleplay or Farming.
+
 ## What is in it
 
 Everything sits in one group, `Trap`, in four main parts:
@@ -107,9 +111,9 @@ bags, so a bar is never left on an outgrown rank.
 - **Settings, not editing.** What you would want to change (how much to stock,
   which elixir, which armor) is a setting, in one window opened by the Trap
   button on the minimap: for every character or just one, with defaults that fit
-  your class, race and professions, and profiles (dungeon, AoE farming...) you
-  switch with a right-click. You should never have to edit a trigger or Lua to
-  make the pack fit you.
+  your class, race and professions, and profiles (Hardcore, Raiding, Farming...)
+  you switch with a right-click. You should never have to edit a trigger or Lua
+  to make the pack fit you.
 - **Low overhead.** You should never notice the pack in your frame rate. It
   leans on ForeverAuras' built-in checks (your class, being in combat, low
   mana), which are nearly free. Its own code handles only what those cannot

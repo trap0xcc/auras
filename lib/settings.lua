@@ -97,7 +97,10 @@ return {
 
         -- Triggers hear of a change through TRAP_LIBRARY; code that runs on game events (a frame's
         -- OnEvent) through `watch`.
+        local configs = {}
+
         local function changed()
+            configs = {}
             WeakAuras.ScanEvents("TRAP_LIBRARY")
 
             for _, fn in pairs(watchers) do
@@ -134,6 +137,8 @@ return {
         function M.arrive()
             local me = M.me()
 
+            -- What was worked out before the whole name was known may be another character's.
+            configs = {}
             store.characters[me] = type(store.characters[me]) == "table" and store.characters[me] or {}
 
             if known and known ~= me then
@@ -243,7 +248,13 @@ return {
         -- The settings of aura `id` as its code reads them, each by the name it knows it by (`leaf` in
         -- setting-list): what aura_env.config held when they were Custom Options. A choice from a fixed
         -- list reads as its number in the list (the default's, should the name be unknown).
+        -- Worked out once per aura until something changes (a setting, a profile, a default: see
+        -- `changed`), as reminders ask on every bag update; the table is shared, so read it only.
         function M.config(id)
+            if configs[id] then
+                return configs[id]
+            end
+
             local out = {}
 
             for leaf, s in pairs(byAura[id] or {}) do
@@ -265,6 +276,8 @@ return {
 
                 out[leaf] = value
             end
+
+            configs[id] = out
 
             return out
         end
@@ -462,6 +475,7 @@ return {
             end
 
             store.applied = given.id
+            configs = {}
         end
 
         -- Keeps the settings in `env.saved` (Trap - Library's), then takes the installer's, when
@@ -470,6 +484,7 @@ return {
         function M.attach(env, given)
             env.saved = type(env.saved) == "table" and env.saved or {}
             store = env.saved
+            configs = {}
 
             for _, name in ipairs({ "account", "characters", "profiles" }) do
                 store[name] = type(store[name]) == "table" and store[name] or {}

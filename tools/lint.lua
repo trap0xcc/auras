@@ -45,7 +45,11 @@ os.execute(("rm -rf -- '%s'"):format(dir))
 -- The tooling too, for what is plainly a mistake (an unused local, argument or value). Shadowing
 -- and line length are left alone: the tools reuse short names on purpose.
 local tools = clean(os.execute('luacheck --codes --no-color --quiet --std lua51 --no-max-line-length --ignore 421 431 432 542 -- tools'))
+-- And the tests, the same way, except that their mocks take arguments they do not use (212) and
+-- they set and read the game's globals, as the code under test does (111 112 113 122).
+local tests = clean(os.execute('luacheck --codes --no-color --quiet --std lua51 --no-max-line-length --ignore 421 431 432 542 212 111 112 113 122 -- tests'))
 if not ok then io.stderr:write('lint: luacheck found the problems above (' .. n .. ' code fields read)\n') end
 if not tools then io.stderr:write('lint: luacheck found the problems above in tools/\n') end
-if not (ok and tools) then os.exit(1) end
-print('lint: ' .. n .. ' code fields and tools/, nothing to report')
+if not tests then io.stderr:write('lint: luacheck found the problems above in tests/\n') end
+if not (ok and tools and tests) then os.exit(1) end
+print('lint: ' .. n .. ' code fields, tools/ and tests/, nothing to report')

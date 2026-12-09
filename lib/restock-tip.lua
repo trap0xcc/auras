@@ -138,8 +138,8 @@ return {
             return found
         end
 
-        -- For the shopping list (General - Shopping List): a price addon's price of one item, or nil,
-        -- and coins as text.
+        -- For the shopping list (General - Shopping List): a price addon's price of one item, or nil;
+        -- and coins as text, the one way the pack writes money (the mail list's auction sales too).
         function M.price(id)
             return auctionPrice(id)
         end

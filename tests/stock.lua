@@ -167,29 +167,29 @@ local game = sandbox(setmetatable({
   aura_env = {id = 'General - Pots', config = {rate = 2, urgent = 1, supply = 10, grace = 6}},
 }, {__index = _G}))
 game._G = game
-local trigger = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), game)()
+local potions = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), game)()
 assert(def.customText == nil, 'the text comes from the state (%range), not from a custom text function')
 local variables = setfenv(data.compile('return ' .. def.triggers[1].trigger.customVariables, 'variables'), game)()
 assert(variables.over == 'bool')
 owned[1710] = 3                                                                        -- level 30: Greater Healing is the best tier
 local states = {}
-assert(trigger(states) == false and states[''] == nil)                                 -- 3 > critical, out of town
+assert(potions(states) == false and states[''] == nil)                                 -- 3 > critical, out of town
 state.resting = true
-assert(trigger(states) == true and states[''].stacks == 3 and states[''].icon == 134835)
+assert(potions(states) == true and states[''].stacks == 3 and states[''].icon == 134835)
 assert(states[''].range == '(20)')
 owned[1710] = 21
-assert(trigger(states) == true and states[''].over == true)                            -- too many
+assert(potions(states) == true and states[''].over == true)                            -- too many
 -- The numbers are the aura's own config: change them and everything follows.
 game.aura_env.config.supply = 10.5
-assert(trigger(states) == true and states[''].show == false)                         -- 21 is exactly the stock now: no reminder
+assert(potions(states) == true and states[''].show == false)                         -- 21 is exactly the stock now: no reminder
 owned[1710] = 20
-assert(trigger(states) == true and states[''].show and states[''].range == '(21)')    -- one short: the text follows the config
+assert(potions(states) == true and states[''].show and states[''].range == '(21)')    -- one short: the text follows the config
 owned[1710] = 21
 -- The old tier counts while its grace lasts, then stops.
 owned[1710], owned[929], state.level = 0, 4, 22                                        -- Healing is a tier below Greater (opened at 20, grace 4)
-assert(trigger(states) == true and states[''].stacks == 4 and states[''].show)
+assert(potions(states) == true and states[''].stacks == 4 and states[''].show)
 state.level = 25
-assert(trigger(states) == true and states[''].show and states[''].stacks == 0)           -- the 4 Healing potions no longer count: restock
+assert(potions(states) == true and states[''].show and states[''].stacks == 0)           -- the 4 Healing potions no longer count: restock
 
 -- An aura's settings with nothing set, as its code reads them (settings.config).
 local function defaults(id)
@@ -283,7 +283,7 @@ assert(foods(SPELL, 4) == '')                  -- nothing usable yet: the first 
 assert(foods(STAMINA, 15) == '5,15' and foods(STAMINA, 20) == '15')  -- Goblin Deviled Clams at 15
 assert(foods(STAMINA, 36) == '25,35' and foods(STAMINA, 60) == '45')  -- Spider Sausage at 35
 items[21072], items[5095], items[17222] = 3, 2, 9
-local n, name = F.count(SPELL, 12, 6)
+local n = F.count(SPELL, 12, 6)
 assert(n == 5, n)
 assert(F.count(STAMINA, 36, 6) >= 9)
 do -- the setting's list is the library's, in its order (the code reads the number)
@@ -358,7 +358,7 @@ end
 assert(CT.campfire.name == 'Campfire' and CT.usable(CT.campfire, 1) and not CT.usable(CT.campfire, 0))
 assert(CT.campLine(999).name == 'Fishing' and CT.campLine(nil).name == 'Fishing', 'an unknown choice: Fishing')
 for _, line in ipairs(CT.camp) do assert(line.name ~= 'Campfire', 'a campfire is not a choice') end
-for _, line in ipairs({CT.campfire, table.unpack and nil or unpack(CT.camp)}) do
+for _, line in ipairs({CT.campfire, unpack(CT.camp)}) do
   assert(K.names[line.skill], line.name .. ': unknown skill ' .. line.skill)
 end
 do
@@ -453,15 +453,15 @@ level = 10
 local st = shows('Mage - Familiar Scrolls', function() level = 10 end)
 assert(st and st.stacks == 0, 'level 10 can use a Rat scroll; none in the bags is a reminder')
 counts[275069] = 9
-local _, g, run, states = shows('Mage - Familiar Scrolls', function() level = 18; counts[275069] = 9 end)
-assert(states[''] == nil, 'at 18 the 9 Rat scrolls still count (grace): nothing to remind')
+local _, _, run, scrolls = shows('Mage - Familiar Scrolls', function() level = 18; counts[275069] = 9 end)
+assert(scrolls[''] == nil, 'at 18 the 9 Rat scrolls still count (grace): nothing to remind')
 level, counts[277483] = 20, 1
-run(states)
-assert(states[''].show and states[''].stacks == 1, 'at 20 only Frog counts')
+run(scrolls)
+assert(scrolls[''].show and scrolls[''].stacks == 1, 'at 20 only Frog counts')
 -- imbue: the dropdown picks the line
 assert(not shows('Mage - Imbue Scrolls', function() level = 15 end), 'Imbue Frost opens at 16')
 assert(shows('Mage - Imbue Scrolls', function() level = 16 end))
-local _, g2, run2, s2 = shows('Mage - Imbue Scrolls', function(c) level = 16; assert(set(c, 'imbue', 1)) end)
+local _, _, _, s2 = shows('Mage - Imbue Scrolls', function(c) level = 16; assert(set(c, 'imbue', 1)) end)
 assert(s2[''] and s2[''].show, 'Lesser Flame (5) is usable at 16 with none: remind')
 -- evocation: stops once a good enough water is known
 assert(shows('Mage - Evocation Scrolls', function() known[6127] = true end), 'Spring Water (rank 4) is not enough to stop')
@@ -475,7 +475,7 @@ assert(not shows('Mage - Portal Runes', function() known[3561] = true end), 'a t
 assert(not shows('Mage - Conjured Water'))
 local w = shows('Mage - Conjured Water', function() known[5504], known[10138] = true, true end)
 assert(w and w.stacks == 0 and mouse == true)
-local _, gw, runw, sw = shows('Mage - Conjured Water', function() known[10138] = true; counts[8077] = 3; counts[5350] = 100 end)
+local _, _, runw, sw = shows('Mage - Conjured Water', function() known[10138] = true; counts[8077] = 3; counts[5350] = 100 end)
 assert(sw[''].stacks == 3, 'only the best rank counts, not Conjured Water')
 assert(attrs.macrotext == '/cast Conjure Water(Rank 5)', 'the click casts the rank by number: ' .. tostring(attrs.macrotext))
 counts[8077] = 80
@@ -494,9 +494,9 @@ do
   assert(st.stacks == 7, 'Sparkling Water (level 50) at 41 does not count: ' .. tostring(st.stacks))
   st = shows('Mage - Conjured Water', function() both(); level = 43; counts[3772], counts[8077] = 5, 2 end)
   assert(attrs.macrotext == '/cast Conjure Water(Rank 5)' and st.stacks == 2, 'level 43: it makes 8, so the new rank, and the old water no longer counts')
-  st = shows('Mage - Conjured Water', function(c) both(); level = 41; assert(set(c, 'least', 1)) end)
+  shows('Mage - Conjured Water', function(c) both(); level = 41; assert(set(c, 'least', 1)) end)
   assert(attrs.macrotext == '/cast Conjure Water(Rank 5)', '"Switch rank at" 1: always the newest')
-  st = shows('Mage - Conjured Water', function() known[5504] = true; level = 4 end)
+  shows('Mage - Conjured Water', function() known[5504] = true; level = 4 end)
   assert(attrs.macrotext == '/cast Conjure Water(Rank 1)', 'nothing makes 8 yet: the one that makes the most')
   st = shows('Mage - Conjured Food', function() known[10145], known[10144] = true, true; level = 54 end)
   assert(attrs.macrotext == '/cast Conjure Food(Rank 5)' and st.itemId == 8075, 'Sweet Roll makes 6 at 54 (2.25 a level): Sourdough still')
@@ -1534,8 +1534,6 @@ do
   env.aura_env = {id = 'Engineering - Bombs', region = {EnableMouse = function(_, on) mouse = on end, SetScript = function(_, name, fn) scripts[name] = fn end}}
   local keys = false
   env.IsControlKeyDown, env.IsShiftKeyDown = function() return keys end, function() return keys end
-  local keys = false
-  env.IsControlKeyDown, env.IsShiftKeyDown = function() return keys end, function() return keys end
   setfenv(data.compile(def.actions.init.custom, 'init'), env)()
   local stopped
   env.WeakAuras.ScanEvents = function(event, minutes) stopped = {event, minutes} end
@@ -1941,7 +1939,7 @@ do
       for _, id in ipairs(tier.ids) do assert(not seen[id], 'item ' .. id .. ' is in two lines'); seen[id] = true end
     end
   end
-  local spell, intellect, flask = where['Elixir: spell power (Arcane)'], where['Elixir: intellect (not with Scroll of Intellect or Arcane Intellect)'], where['Flask of Supreme Power (spell damage)']
+  local spell, flask = where['Elixir: spell power (Arcane)'], where['Flask of Supreme Power (spell damage)']
   assert(spell == 2 and flask == 2 and where['Scroll of Intellect (not with intellect elixirs or Arcane Intellect)'] == 2, 'the first line of each kind keeps its place: a saved choice is a position')
   -- the reminders: one pool of six for elixirs and scrolls alike, each with a section of its own and a
   -- dropdown of every elixir and scroll line; the flask has its own pair
@@ -1958,7 +1956,7 @@ do
     -- how far below the best each stocks by default: the cheap ones stock the best, the arcane elixirs two lower
     assert(c.tier == ({3, 2, 1, 2, 1, 1})[n], 'reminder ' .. n .. ' tier default')
   end
-  for i, id in ipairs({'General - Flasks', 'General - Flask'}) do
+  for _, id in ipairs({'General - Flasks', 'General - Flask'}) do
     local _, d = built(id)
     assert(defaults(d.id).flask == flask and table.concat(listed('flask'), '|') == table.concat(CL.labels('flask'), '|'), id)
   end
@@ -1969,6 +1967,7 @@ do
       assert(#bd.authorOptions == 0 and next(bd.config) == nil, id .. ' has no options')
     end
   end
+  local intellect
   spell, intellect = pool['Elixir: spell power (Arcane)'], pool['Elixir: intellect (not with Scroll of Intellect or Arcane Intellect)']
   -- the reminder
   local st, g, run, states = shows('General - Elixirs and Scrolls 1', function(config) level = 30; config.tier = 1 end)   -- stocking the best tier
@@ -2120,11 +2119,11 @@ do
   end
   -- a flask needs level 50; a scroll pair is off until a scroll is chosen
   do
-    local fst, fg, frun, fstates = shows('General - Flasks', function() level = 49 end)
+    local _, fg, frun, fstates = shows('General - Flasks', function() level = 49 end)
     fg.IsResting = function() return true end
     frun(fstates); assert(not (fstates[''] and fstates[''].show), 'a flask needs level 50')
     level = 50; frun(fstates); assert(fstates[''].show and fstates[''].itemId == 13512)
-    local sst, sg, srun, sstates = shows('General - Elixirs and Scrolls 5', function() level = 30 end)
+    local _, sg, srun, sstates = shows('General - Elixirs and Scrolls 5', function() level = 30 end)
     sg.IsResting = function() return true end
     sg.aura_env.config.line = 1
     srun(sstates); assert(not (sstates[''] and sstates[''].show), 'nothing chosen: off')
@@ -2637,7 +2636,7 @@ do
   mails[6] = {cod = 0, invoice = 'seller', money = 100}
   mails[7] = {cod = 0, invoice = 'seller_temp_invoice', money = 0}
   fire('MAIL_INBOX_UPDATE')
-  assert(panel.sales.shown and panel.sales.text.text == 'Collect 2 auction sales: 1g 24s 45c', tostring(panel.sales.text.text))
+  assert(panel.sales.shown and panel.sales.text.text == 'Collect 2 auction sales: ' .. load('restock-tip', env).money(12445), tostring(panel.sales.text.text))
   panel.sales.scripts.OnClick(panel.sales)
   assert(#taken == 1 and taken[1] == 6, 'the last sale first')
   for _ = 1, 5 do local run = later; later = {}; for _, fn in ipairs(run) do fn() end end
@@ -2942,7 +2941,7 @@ do
   local env = sandbox(setmetatable({
     UIParent = {}, CreateFrame = frame, InCombatLockdown = function() return fighting end, UnitLevel = function() return lvl end,
     C_Item = {GetItemCount = function(id) return counts[id] or 0 end, GetItemNameByID = function(id) return 'Item ' .. id end},
-    GetNumMacros = function() return 1, 0 end, MAX_ACCOUNT_MACROS = 120,
+    MAX_ACCOUNT_MACROS = 120,
     GetNumMacros = function() return 2, 0 end, UnitClass = function() return 'x', class end,
     GetMacroInfo = function(i) return 'p', 1, i == 1 and '#showtooltip\n/click TrapAurasHealthPotion' or '#showtooltip\n/click TrapAurasManaPotion' end,
     SetMacroItem = function(i, name) macroItem[i] = name end,
@@ -3052,7 +3051,7 @@ do
   assert(select(2, M.stale())[1] == 'Regen-Trap (out of date)', 'and it says which, for the tooltip')
   do
     local seen = {}
-    for name, body, index in M.changes() do seen[#seen + 1] = name .. ':' .. index end
+    for name, _, index in M.changes() do seen[#seen + 1] = name .. ':' .. index end
     assert(table.concat(seen, ' ') == 'Regen-Trap:2', 'the line is given only what changed: ' .. table.concat(seen, ' '))
     assert(holder.changes == M.changes, 'the line finds it on the frame')
   end

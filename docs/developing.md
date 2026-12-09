@@ -36,31 +36,31 @@ Without direnv, export the variables however you like.
   work, but Podman's comma-separated mount syntax does not support commas in
   these paths.
 
-| Command                       | Behavior                                                           |
-| ----------------------------- | ------------------------------------------------------------------ |
-| `make image`                  | Build the pinned tooling image.                                    |
-| `make help`                   | List commands; no game or container needed.                        |
-| `make backup`                 | Copy game SavedVariables to `backups/`.                            |
-| `make recover`                | Print commands to `make pull` from a backup.                       |
-| `make logs`                   | Show AuraSync status and the saved debug log.                      |
-| `make import`                 | Browse, preview, and enroll displays.                              |
-| `make pull`                   | Update source from persisted game data.                            |
-| `make validate`               | Check source, dependencies, and Lua 5.1 syntax.                    |
-| `make lint`                   | luacheck over the built code (as wago.io reads it) and `tools/`.   |
-| `make wago [TAG=v1.2.3]`      | Upload a GitHub release to the wago.io import.                     |
-| `make size`                   | Show the code each built aura carries, and the export size.        |
-| `make install DRY_RUN=1`      | Preview a deployment without writing files.                        |
-| `make install DEBUG=0`        | Stage a release build: no debug code at all.                       |
-| `make install`                | Stage the complete desired set.                                    |
-| `make install RESET_CONFIG=1` | Also reset every setting (and what auras remember).                |
-| `make config`                 | Write the settings the game saved to `build/config.lua`.           |
-| `make export`                 | Export the whole pack (`AURA=` one, `PICK=1` choose).              |
-| `make test`                   | Run host and mocked addon tests with fixtures.                     |
-| `make clean`                  | Remove generated `build/` only.                                    |
-| `make uids`                   | Give new auras their UID in the source; run before committing one. |
-| `make docs`                   | Reformat the Markdown files (see `AGENTS.md`).                     |
-| `make gamedata`               | Look items up in game data tables (`GAMEDATA=<dir> Q=<ids>`).      |
-| `make consumable-lines`       | Regenerate the elixir, scroll and flask table from game data.      |
+| Command                       | Behavior                                                                |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `make image`                  | Build the pinned tooling image.                                         |
+| `make help`                   | List commands; no game or container needed.                             |
+| `make backup`                 | Copy game SavedVariables to `backups/`.                                 |
+| `make recover`                | Print commands to `make pull` from a backup.                            |
+| `make logs`                   | Show AuraSync status and the saved debug log.                           |
+| `make import`                 | Browse, preview, and enroll displays.                                   |
+| `make pull`                   | Update source from persisted game data.                                 |
+| `make validate`               | Check source, dependencies, and Lua 5.1 syntax.                         |
+| `make lint`                   | luacheck over the built code (as wago.io reads it), `tools/`, `tests/`. |
+| `make wago [TAG=v1.2.3]`      | Upload a GitHub release to the wago.io import.                          |
+| `make size`                   | Show the code each built aura carries, and the export size.             |
+| `make install DRY_RUN=1`      | Preview a deployment without writing files.                             |
+| `make install DEBUG=0`        | Stage a release build: no debug code at all.                            |
+| `make install`                | Stage the complete desired set.                                         |
+| `make install RESET_CONFIG=1` | Also reset every setting (and what auras remember).                     |
+| `make config`                 | Write the settings the game saved to `build/config.lua`.                |
+| `make export`                 | Export the whole pack (`AURA=` one, `PICK=1` choose).                   |
+| `make test`                   | Run host and mocked addon tests with fixtures.                          |
+| `make clean`                  | Remove generated `build/` only.                                         |
+| `make uids`                   | Give new auras their UID in the source; run before committing one.      |
+| `make docs`                   | Reformat the Markdown files (see `AGENTS.md`).                          |
+| `make gamedata`               | Look items up in game data tables (`GAMEDATA=<dir> Q=<ids>`).           |
+| `make consumable-lines`       | Regenerate the elixir, scroll and flask table from game data.           |
 
 Validation checks definitions, hierarchy, and source paths. Validation and
 export do not need a game client. Export writes to

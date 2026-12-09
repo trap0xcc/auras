@@ -14,6 +14,23 @@ return {
         local items = require("item-info")
         local M = {}
 
+        -- Rows of data written short ({ 1, { 118 }, 134829 }), named in place by `fields`
+        -- ({ "level", "ids", "icon" }): the item tables are long, and names on every row would make
+        -- the library much larger. Returns `rows`.
+        function M.named(rows, fields)
+            for i, row in ipairs(rows) do
+                local t = {}
+
+                for j, field in ipairs(fields) do
+                    t[field] = row[j]
+                end
+
+                rows[i] = t
+            end
+
+            return rows
+        end
+
         function M.grace(at, maxGrace, top)
             top = top or 60
 

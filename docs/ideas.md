@@ -66,6 +66,40 @@ work first. Each is described in its section below.
   would publish every aura already built (as data the page can read), and the
   page would only assemble the chosen ones under the `Trap` group and do the
   serialising and compression in the browser.
+- **Share a profile.** A button on the Profile tab that prints a profile as one
+  string to copy, and a box that takes such a string: a guild hands its raid
+  setup to every member, or a player moves their tuning to another account. Only
+  setting names and values travel, so a string from a newer pack keeps what this
+  one knows.
+- **Search the settings.** About 170 settings across fifteen sections; a box
+  above the sections that shows only the settings whose name or tooltip matches.
+- **Switch profiles by place.** Already step 4 in [docs/settings.md]: Dungeoning
+  inside a dungeon, Raiding in a raid, back to the character's own outside. With
+  the shipped profiles in place this is a small step and the main payoff of
+  having them.
+- **Pick a playstyle on the first run.** The first time a character loads the
+  pack, the settings window opens on a short page: "How do you play this
+  character?" with the shipped profiles as buttons (Questing already chosen).
+  One click tunes the whole pack, and a new player learns that profiles and the
+  window exist.
+- **Copy a character into a profile.** A button beside the Character tab that
+  makes a profile from that character's own values, so a tuned main becomes a
+  profile the alts can use.
+- **The shopping list as an Auctionator list.** One click that turns what the
+  reminders are short of into an Auctionator shopping list, so a player who
+  already shops that way searches it in one go (Auctionator has an API for
+  making lists; check it exists in the WoW Forever build first).
+- **A recipe you could learn.** Seen in play (2026-12-08): the bandage reminder
+  follows the best recipe you know, so it says nothing while a better bandage is
+  waiting at the trainer. A note on the reminder's tooltip ("Mageweave Bandage:
+  train it at 210") would close the gap; the same holds for a new conjure rank
+  or a camp item tier.
+- **Show which icon a setting changes.** Hovering a setting in the window makes
+  the aura it controls glow on screen (or shows it, for a moment, if it is
+  hidden), so a player learns what is what without trying each one.
+- **What changed, once.** After an update, one chat line the first time the pack
+  loads: the new version and the two or three things a player will notice, with
+  the rest on the wago page.
 
 ## For adoption
 
@@ -143,6 +177,12 @@ into `Trap - Library`: 258,039 characters of code in 124 auras (from 1,106,901),
 91,730 in the Trap export string (from 142,198). The library aura is 87,596 of
 that code, every module once, so trimming a library now saves its own size once
 rather than once per aura that used it. Ideas, none decided:
+- **The library is near its budget** (2026-12-08: 144,906 built characters of
+  150,000). The settings are most of the growth: `setting-list` (about 37,000
+  characters of source, much of it tooltip text) and `settings-window` (about
+  39,000). Shorter tooltips, one wording shared by the many reminder settings
+  (already the case for the numbers), or the window built from a smaller table
+  description, would each give room back.
 
 - **`restock-tip` does a lot for a tooltip.** It supports three price addons
   (Auctioneer only from its documentation), four ways to start an auction
@@ -209,20 +249,15 @@ screen still or making a moved button briefly inert.
   carry only what the note needs (the line and level) and `restock-tip` could
   write the lines when the tooltip opens. Needs care: the state must still
   change when the note would, or the tooltip goes stale.
-- **One way to write money.** The shopping list and the reminder tooltips show
-  gold, silver and copper with the coin icons (`restock-tip`'s `coins`); the
-  mail list writes "12g 34s 56c" with its own function. Moving `coins` into
-  `panel` (which `restock-tip` would then use for that alone) gives every panel
-  the same look with one copy of the code.
 - **Click buttons that follow their icon on events** instead of checking four
   times a second.
-- **Data tables as short lists** in the remaining libraries (`food-tiers`,
-  `potion-tiers`, `scroll-tiers`, `oil-tiers`, `craft-tiers`, `mage-spells`), as
-  `consumable-lines` is. A few hundred characters of export each.
-- **Lint the tests too.** `make lint` checks the built auras and, since
-  2026-12-08, `tools/`. Over `tests/` luacheck still reports about thirty
-  warnings, mostly values overwritten before use in mocks and locals that shadow
-  others; tidying them would let `tests/` join.
+- **Data tables as short lists** (`tiers.named`) in the remaining libraries
+  (`oil-tiers`, `craft-tiers`, `mage-spells`, the familiar scrolls), as
+  `consumable-lines`, `food-tiers`, `potion-tiers` and the imbue scrolls are.
+  Measured: it saves library code (food 900 characters, potions and imbues 850
+  together) but next to nothing in the export, where compression already removes
+  the repeated field names (food -230, potions and imbues +80). Worth it only
+  while the library's character budget is tight.
 - **Split `tests/stock.lua`** (3,300 lines) by topic.
 - **A script runner for bulk edits** ("run this function over these auras and
   write them back in canonical form").
@@ -232,3 +267,4 @@ screen still or making a moved button briefly inert.
 
 [docs/todo.md]: todo.md
 [docs/architecture.md]: architecture.md
+[docs/settings.md]: settings.md

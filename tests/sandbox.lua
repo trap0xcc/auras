@@ -58,7 +58,8 @@ return function(env, debug, load)
       end
     end
     S.config = function(id)
-      local out, given = real(id), env.aura_env and env.aura_env.config
+      local out, given = {}, env.aura_env and env.aura_env.config
+      for k, v in pairs(real(id)) do out[k] = v end   -- the library's table is shared: a copy
       local function lift(t)
         for k, v in pairs(t) do
           if type(v) == 'table' then lift(v)

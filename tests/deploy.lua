@@ -119,8 +119,8 @@ end
 
 local displays, p = fixture()
 local api, calls = mock(displays)
-local saved, frame = {}, nil
-local env
+local saved = {}
+local env, frame
 api.failAfter = 'Created'
 env, frame = boot(api, displays, p, saved)
 assert(type(env.TrapAurasLog) == 'table') -- the saved variable make logs reads
@@ -158,7 +158,7 @@ env, frame = boot(api, displays, p, saved)
 env.SlashCmdList.AURASYNC('retry')
 assert(not frame.scripts.OnUpdate and #calls == n and displays.Renamed.known == 'later edit')
 p.id = ('Q'):rep(22)
-env, frame = boot(api, displays, p, saved)
+frame = select(2, boot(api, displays, p, saved))
 frame.scripts.OnUpdate(frame, 0.1)
 assert(saved.lastAppliedDeployment == p.id and displays.Renamed.known == 'source wins')
 local previous = p.id

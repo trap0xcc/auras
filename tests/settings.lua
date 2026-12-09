@@ -258,3 +258,32 @@ do
     assert(S.get(key) == false, key)
   end
 end
+
+-- settings.config is worked out once per aura, and again after any change.
+do
+  local S, env = game()
+  local real = env.TrapAurasLibrary.require('settings')
+  local first = real.config('General - Pots')
+  assert(first.rate == 2)
+  S.set('stock.healingPotions.rate', 5, 'account')
+  assert(real.config('General - Pots').rate == 5, 'a change is seen at once')
+  S.use('Raiding'); S.clear('stock.healingPotions.rate', 'account')
+  assert(real.config('General - Pots').rate == 4, 'and a profile\'s default')
+  env.PlayerName = {GetText = function() return 'Trap Other' end}
+  S.set('stock.healingPotions.rate', 7, 'character')
+  assert(real.config('General - Pots').rate == 7)
+  env.PlayerName = {GetText = function() return 'Trap' end}
+  S.arrive()
+  assert(real.config('General - Pots').rate == 4, 'another name: worked out again')
+end
+
+-- A list set for the character stays when every character's is cleared (seen in play, not reproduced:
+-- the trinkets read None everywhere after that).
+do
+  local S = game()
+  S.set('trinkets.preference', {'A', 'B'}, 'account')
+  S.set('trinkets.preference', {'C'}, 'character')
+  S.clear('trinkets.preference', 'account')
+  assert(S.stored('trinkets.preference', 'character')[1] == 'C' and S.get('trinkets.preference')[1] == 'C')
+  assert(S.under('trinkets.preference', 'profile')[1] == 'C', 'the profile tab shows the character\'s')
+end

@@ -23,46 +23,54 @@ return {
 
         M.imbues = {
             { name = "Fire dmg (staff)", weapon = "staff", tiers = {
-                { name = "Scroll of Imbue Lesser Flame", level = 5, ids = { 274947 }, enchant = 8700, icon = 4549170 },
-                { name = "Scroll of Imbue Flame", level = 25, ids = { 277497 }, enchant = 8713, icon = 4549170 },
-                { name = "Scroll of Imbue Greater Flame", level = 46, ids = { 277500 }, enchant = 8716, icon = 4549170 },
+                { "Lesser Flame", 5, { 274947 }, 8700, 4549170 },
+                { "Flame", 25, { 277497 }, 8713, 4549170 },
+                { "Greater Flame", 46, { 277500 }, 8716, 4549170 },
             } },
             { name = "Frost dmg (staff)", weapon = "staff", tiers = {
-                { name = "Scroll of Imbue Frost", level = 16, ids = { 277485 }, enchant = 8709, icon = 4549168 },
-                { name = "Scroll of Imbue Greater Frost", level = 46, ids = { 277501 }, enchant = 8717, icon = 4549168 },
+                { "Frost", 16, { 277485 }, 8709, 4549168 },
+                { "Greater Frost", 46, { 277501 }, 8717, 4549168 },
             } },
             { name = "Fire resistance (staff)", weapon = "staff", tiers = {
-                { name = "Scroll of Imbue Baleflame", level = 16, ids = { 277487 }, enchant = 8706, icon = 4549170 },
+                { "Baleflame", 16, { 277487 }, 8706, 4549170 },
             } },
             { name = "Frost resistance (staff)", weapon = "staff", tiers = {
-                { name = "Scroll of Imbue Balefrost", level = 25, ids = { 277496 }, enchant = 8714, icon = 4549168 },
+                { "Balefrost", 25, { 277496 }, 8714, 4549168 },
             } },
             { name = "Spell hit (staff)", weapon = "staff", tiers = {
-                { name = "Scroll of Imbue Accuracy", level = 25, ids = { 277494 }, enchant = 8711, icon = 4549172 },
+                { "Accuracy", 25, { 277494 }, 8711, 4549172 },
             } },
             { name = "Spell crit (staff)", weapon = "staff", tiers = {
-                { name = "Scroll of Imbue Precision", level = 46, ids = { 277502 }, enchant = 8718, icon = 4549172 },
+                { "Precision", 46, { 277502 }, 8718, 4549172 },
             } },
             { name = "Arcane Missiles (staff)", weapon = "staff", tiers = {
-                { name = "Scroll of Imbue Striking", level = 16, ids = { 277486 }, enchant = 8708, icon = 4549172 },
+                { "Striking", 16, { 277486 }, 8708, 4549172 },
             } },
             { name = "Wand speed (staff)", weapon = "staff", tiers = {
-                { name = "Scroll of Imbue Quickening", level = 25, ids = { 277495 }, enchant = 8712, icon = 4549172 },
+                { "Quickening", 25, { 277495 }, 8712, 4549172 },
             } },
             { name = "Spellbreak (staff)", weapon = "staff", tiers = {
-                { name = "Scroll of Imbue Spellbreak", level = 46, ids = { 277503 }, enchant = 8700, icon = 4549170 },
+                { "Spellbreak", 46, { 277503 }, 8700, 4549170 },
             } },
             { name = "Chill and freeze (dagger)", weapon = "dagger", tiers = {
-                { name = "Scroll of Imbue Chillknife", level = 5, ids = { 275067 }, enchant = 8698, icon = 4549168 },
-                { name = "Scroll of Imbue Iceknife", level = 16, ids = { 277488 }, enchant = 8710, icon = 4549168 },
+                { "Chillknife", 5, { 275067 }, 8698, 4549168 },
+                { "Iceknife", 16, { 277488 }, 8710, 4549168 },
             } },
             { name = "Mana restore (dagger)", weapon = "dagger", tiers = {
-                { name = "Scroll of Imbue Manablade", level = 25, ids = { 277498 }, enchant = 8715, icon = 4549172 },
+                { "Manablade", 25, { 277498 }, 8715, 4549172 },
             } },
             { name = "Fire Blast reset (sword)", weapon = "sword", tiers = {
-                { name = "Scroll of Imbue Spark", level = 16, ids = { 277489 }, enchant = 8707, icon = 4549170 },
+                { "Spark", 16, { 277489 }, 8707, 4549170 },
             } },
         }
+
+        -- An imbue scroll is written { name, level, ids, enchant, icon } above, its name without
+        -- "Scroll of Imbue " (see tiers.named).
+        for _, line in ipairs(M.imbues) do
+            for _, tier in ipairs(tiers.named(line.tiers, { "name", "level", "ids", "enchant", "icon" })) do
+                tier.name = "Scroll of Imbue " .. tier.name
+            end
+        end
 
         -- The dropdown's labels, in order.
         function M.imbueNames()
