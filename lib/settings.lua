@@ -141,6 +141,13 @@ return {
             configs = {}
             store.characters[me] = type(store.characters[me]) == "table" and store.characters[me] or {}
 
+            -- The first time the pack loads on this account: one chat line on where things are.
+            if not store.welcomed then
+                store.welcomed = true
+                print("|cff69ccf0TrapAuras:|r click the Trap button on the minimap for the settings, and right-click"
+                    .. " it to pick how you play; Ctrl+Shift+click hides any icon for a while.")
+            end
+
             -- A profile lent before a reload or a logout: back now if the time is up, else when it is.
             local lent = M.lent()
 

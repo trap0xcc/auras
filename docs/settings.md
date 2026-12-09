@@ -195,7 +195,7 @@ return {
   as the game saved them.
 - `make install RESET_CONFIG=1` also empties every layer (account, every
   character, every profile) before the file is taken; without the file that is a
-  clean start from the defaults.
+  clean start from the defaults, and the first-run note shows again.
 - `make config` writes the settings the game has saved to `build/config.lua` in
   the same shape, so `diff config.local.lua build/config.lua` shows what was
   changed in the game since. The game writes them on `/reload` or logout.

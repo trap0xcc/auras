@@ -607,3 +607,13 @@ do
   saved.borrowed.Trap = {base = false, stack = {}}
   assert(S.lent() == nil, 'nothing lent')
 end
+
+-- The first time the pack loads on the account, one chat line on where things are; never again.
+do
+  local said = {}
+  local S = game('Trap', {print = function(text) said[#said + 1] = text end})
+  S.arrive(); S.arrive()
+  local n = 0
+  for _, text in ipairs(said) do if text:find('minimap', 1, true) then n = n + 1 end end
+  assert(n == 1, 'once: ' .. n)
+end
