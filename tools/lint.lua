@@ -2,9 +2,10 @@
 -- an upload. Every aura is built as `make export` builds it (debug code removed),
 -- each of its code fields is written to a file of its own, and luacheck reads them all.
 --
--- Not reported: reading a global luacheck does not know (the game's API is all such globals, so
--- wago's list of them decides, not ours), and lines over 120 characters (rows of item data).
--- Everything else fails: unused locals and arguments, globals set, shadowing, syntax errors.
+-- Reading a global is allowed only for the names in tools/lint-globals.lua (the game's API, the
+-- addons the pack looks for, the pack's own shared globals), so a misspelt function fails here
+-- rather than in play. Not reported: lines over 120 characters (rows of item data). Everything
+-- else fails: unused locals and arguments, globals set, shadowing, syntax errors.
 --
 -- `-- luacheck:` comments in the code are ignored, as wago.io ignores them (seen 2026-12-07):
 -- the review here must not look cleaner than wago's. Wago also reports reading `_G` and game or
@@ -40,7 +41,14 @@ for _, e in ipairs(repo.scan('auras').entries) do
 end
 
 local function clean(status) return status == 0 or status == true end
-local ok = clean(os.execute(("luacheck --codes --no-color --quiet --std lua51 --globals aura_env WeakAuras --ignore 113 631 -- '%s'"):format(dir)))
+-- The allowed globals go in through a config file, as a command line of a hundred names would.
+local config = dir .. '/luacheckrc'
+local rc = assert(io.open(config, 'w'))
+rc:write('read_globals = {\n')
+for _, name in ipairs(dofile('tools/lint-globals.lua')) do rc:write(('  %q,\n'):format(name)) end
+rc:write('}\n')
+rc:close()
+local ok = clean(os.execute(("luacheck --config '%s' --codes --no-color --quiet --std lua51 --globals aura_env WeakAuras --ignore 631 -- '%s'"):format(config, dir)))
 os.execute(("rm -rf -- '%s'"):format(dir))
 -- The tooling too, for what is plainly a mistake (an unused local, argument or value). Shadowing
 -- and line length are left alone: the tools reuse short names on purpose.

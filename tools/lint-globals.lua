@@ -1,0 +1,37 @@
+-- The globals the pack's built code may read, for make lint (tools/lint.lua): luacheck reports
+-- any other global it reads (W113), so a misspelt game function fails the lint instead of failing
+-- in play. Using a new game function, frame or addon global means adding it here, on purpose.
+-- Taken from what the code read on 2026-12-09; check a new name exists on WoW Forever first.
+return {
+    -- Other addons (each read only when present)
+    "AucAdvanced", "Auctionator", "AuraSyncSettings", "LibStub", "TSM_API",
+
+    -- The pack's own globals: shared tables and named frames (written as _G.TrapAurasX, see AGENTS.md)
+    "DaddyChill", "TrapAurasBandageWatcher", "TrapAurasBankList", "TrapAurasBombMacrosWatcher",
+    "TrapAurasMailList", "TrapAurasPotionWatcher", "TrapAurasRegenWatcher", "TrapAurasShoppingList", "TrapAurasShort", "TrapAurasSpellMacrosWatcher",
+    "TrapAurasSurplus", "TrapAurasSurplusMail",
+
+    -- The game's frames, fonts and constants
+    "ATTACHMENTS_MAX_RECEIVE", "ATTACHMENTS_MAX_SEND", "AuctionFrame", "AuctionFrameBrowse_Search",
+    "AuctionHouseFrame", "BANK_CONTAINER", "BankFrame", "BrowseName", "Enum", "GameFontHighlightSmall", "GameTooltip", "InboxFrame",
+    "MAX_ACCOUNT_MACROS", "MerchantFrame", "NUM_BAG_SLOTS", "NUM_BANKBAGSLOTS",
+    "NUM_TOTAL_EQUIPPED_BAG_SLOTS", "PixelUtil", "PlayerName", "SendMailFrame",
+    "TooltipDataProcessor", "UIErrorsFrame", "UIParent", "UISpecialFrames",
+
+    -- The game's functions and API namespaces
+    "AuraUtil", "BuyMerchantItem", "C_ChatInfo", "C_Container", "C_EventUtils", "C_MerchantFrame", "CreateFrame",
+    "ChatEdit_GetActiveWindow", "ChatEdit_InsertLink", "ChatFrame_OpenChat", "C_Item", "ClearCursor",
+    "ClickSendMailItemButton", "C_MountJournal", "C_PetJournal", "C_Spell", "C_Timer",
+    "C_TradeSkillUI", "C_UnitAuras", "CursorHasItem", "GetCursorPosition", "GetInboxHeaderInfo",
+    "GetInboxInvoiceInfo", "GetInboxItem", "GetInboxNumItems", "GetInventoryItemCooldown",
+    "GetInventoryItemID", "GetItemCooldown", "GetItemInfo", "GetItemInfoInstant", "GetItemSpell",
+    "GetMacroIndexByName", "GetMacroInfo", "GetMerchantItemID", "GetMerchantItemInfo",
+    "GetMerchantItemMaxStack", "GetMerchantNumItems", "GetMoney", "GetNumMacros",
+    "GetProfessionInfo", "GetProfessions", "GetSendMailItem", "GetSpellLink", "GetTime",
+    "GetWeaponEnchantInfo", "InCombatLockdown", "IsAltKeyDown", "IsControlKeyDown", "IsInInstance",
+    "IsMounted", "IsResting", "issecretvalue", "IsShiftKeyDown", "IsSpellKnown", "IsSwimming",
+    "RegisterStateDriver", "SendChatMessage", "SetMacroItem", "SetMacroSpell", "TakeInboxItem",
+    "TakeInboxMoney", "time", "UnitAura", "UnitCanAssist", "UnitClass", "UnitCreatureType",
+    "UnitExists", "UnitFactionGroup", "UnitIsDeadOrGhost", "UnitIsFriend", "UnitIsPlayer",
+    "UnitIsUnit", "UnitLevel", "UnitName", "UnitRace",
+}

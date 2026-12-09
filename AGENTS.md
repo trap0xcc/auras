@@ -73,8 +73,10 @@
   `_G.TrapAurasX`. A variable or argument used only by a debug log is declared
   inside the debug block, or left out. Wago ignores `-- luacheck:` comments, so
   do not add them; its remaining warnings (reading `_G`, and game or addon
-  globals missing from its WoW Forever list) are accepted.
-- Debug-only code (logging, diagnostics) goes between `--@debug@` and
+  globals missing from its WoW Forever list) are accepted. A global the code
+  reads must be listed in `tools/lint-globals.lua`: add a new game function,
+  frame or addon global there on purpose, after checking it exists on WoW
+  Forever.- Debug-only code (logging, diagnostics) goes between `--@debug@` and
   `--@end-debug@` lines so a release build removes it; never call `log` outside
   such a block. Every click handler (`OnClick`, `PostClick`, `OnMouseUp`) logs
   the press at its top, in such a block; a test checks it.
