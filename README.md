@@ -165,7 +165,7 @@ the files. People who only import the pack never need AuraSync.
 ```sh
 cp .env.example .env.local   # set the two paths to your game folders
 direnv allow                 # or export the two variables yourself
-make install                 # then /reload in the game
+make install                 # then /reload twice: to apply, then to save
 make pull                    # after editing in /fa and a /reload
 make test && make validate && make lint   # before committing
 ```
