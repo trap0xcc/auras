@@ -223,7 +223,7 @@ return {
                 return state.hide(allstates)
             end
 
-            local tooMany = over and th.max ~= math.huge and count - th.max or 0
+            local tooMany = over and count - th.max or 0
 
             list("TrapAurasSurplus", allstates, tooMany > 0 and not extra.made
                 and { id = itemId, extra = tooMany, per = per } or nil)

@@ -4,15 +4,29 @@ How to set up the tooling, what each command does, and the day-to-day workflow
 of editing auras in files and in the game. [README.md] has the overview;
 [docs/architecture.md] explains how the build and the companion addon work.
 
+**The short version**, on Linux with GNU Make and rootless Podman:
+
+```sh
+make image                    # once: build the tooling container
+cp .env.example .env.local    # then set your two game paths (below)
+make test                     # everything checks out
+make install                  # stage the pack for the game
+```
+
+Then `/reload` twice in the game: the first applies the pack, the second saves
+it. The rest of this page explains each step and what can go wrong.
+
 **Compatibility:** reviewed against [ForeverAuras `83ab020`] (WoW Forever
 interface `16001`, internal DB version `90`) and used daily on ForeverAuras
 1.4.0 (`91`). Back up with `make backup`, and use the smoke test below in a
 disposable client before trusting anything the other documents do not list as
 verified.
 
-**Use `make export` for distribution.** The pinned addon's native `/fa` and chat
-exporters can leak the installed `_fa_sync` ownership marker, even on duplicates
-where the copied marker no longer confers ownership.
+**Use `make export` for distribution.** Every aura the tooling installs carries
+`_fa_sync`, a small table that marks it as managed from this repository (see
+"Ownership" in [docs/architecture.md]). The pinned addon's native `/fa` and chat
+exporters can leak that marker, even on copies where it no longer means
+anything.
 
 ## Setup and commands
 

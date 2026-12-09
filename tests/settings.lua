@@ -395,6 +395,7 @@ do
   resting, bag = false, false; assert(not P.inTown())
   -- an inn: town at once, and still when a bag is unrolled there later
   now = 40; resting = true; assert(P.inTown() == true, 'an inn')
+  now = 59; assert(P.inTown() == true, 'still the inn, looked at again')
   now = 60; bag = true; assert(P.inTown() == true, 'the bag in an inn: still town')
 end
 
@@ -405,4 +406,22 @@ do
   assert(S.lend('Hardcore', 5) == false and S.lent() == nil)
   S.lend('Raiding', 5)
   assert(S.lend('Raiding', 5) == false and #S.lent() == 1)
+end
+
+-- Two profiles lent to end at the same moment: the one under can never come back, so it goes.
+do
+  local S = game('Trap', {time = function() return 0 end, print = function() end, C_Timer = {After = function() end}})
+  S.lend('Raiding', 5); S.lend('Farming', 5)
+  assert(#S.lent() == 1 and S.lent()[1][1] == 'Farming')
+end
+
+-- A buff that does not stack has one stack (the game may say 0), and none without it.
+do
+  local _, env = game()
+  local P = env.TrapAurasLibrary.require('player-state')
+  local count
+  rawset(env, 'AuraUtil', {FindAuraByName = function(name) if count then return name, 1, count end end})
+  assert(P.buffStacks('Well-Rested') == nil)
+  count = 0; assert(P.buffStacks('Well-Rested') == 1)
+  count = 2; assert(P.buffStacks('Well-Rested') == 2)
 end

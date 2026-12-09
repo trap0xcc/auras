@@ -139,9 +139,9 @@ icon's click and the mount macro do).
 Decided 2026-12-08: it keeps only the card. Its fourth line says how to open the
 settings: the Trap button on the minimap, or, should that ever fail, a macro
 with `/click TrapAurasSettings` (the library makes a named button for it;
-`/click` on a named button made by aura code works, seen with Daddy Chill).
-Nothing set in the old tab is carried over: everyone starts again from the
-defaults.
+`/click` on a named button made by aura code works, seen with the Hiding aura's
+`/click DaddyChill`). Nothing set in the old tab is carried over: everyone
+starts again from the defaults.
 
 ## How the auras' code reads them
 
@@ -242,12 +242,12 @@ character's):
   could never come back; picking a profile for good clears the lot. The tooltip
   lists each and when it gives way. Its picture is Trap Launcher
   (`Ability_Hunter_TrapLauncher`, picked in the client from about thirty).
-- It cannot be hidden, and Ctrl+Shift+click and Daddy Chill do not touch it
+- It cannot be hidden, and hiding (Ctrl+Shift+click, a chill) does not touch it
   (decided 2026-12-08): it is how you reach the settings, chilling included.
-- **What is hidden** (decided 2026-12-09: the Daddy Chill switch under the
-  Combat panel went): its tooltip says how many icons are hidden, or that
-  everything is, and for how long; Ctrl+Shift+click on it brings them all back,
-  or with nothing hidden hides the whole pack for Fiddly Bits' Minutes.
+- **What is hidden** (decided 2026-12-09: the hiding switch under the Combat
+  panel went): its tooltip says how many icons are hidden, or that everything
+  is, and for how long; Ctrl+Shift+click on it brings them all back, or with
+  nothing hidden hides the whole pack for Fiddly Bits' Minutes.
 - **Right-click on a reminder with tiers** (decided 2026-12-09) opens its "Tier
   to stock" choices, the one in use in green; the pick is kept where the value
   came from (the profile, the character or every character), or for this
@@ -286,13 +286,13 @@ Each step is installed and played before the next:
   So a character is kept by the player frame's text (`PlayerName`), and by
   `UnitName` only while that is empty; it is noted when it enters the world, so
   the window lists every one played since, and Forget removes one.
+- The library reads AuraSync's global from aura code, so `config.local.lua`
+  reaches the game: the account's trinkets and the minimap button's place come
+  back after every install (2026-12-09).
 
 ## Still to find out in the client
 
-- Whether the library reads AuraSync's global from aura code, so that
-  `config.local.lua` reaches the game (reading another addon's globals worked
-  for `RXPCData`).
-- That the player frame has its text by the time a character enters the world,
-  and with an addon that replaces the player frame.
+- That the player frame has its text by the time a character enters the world
+  with an addon that replaces the player frame (with the game's own it does).
 - How large `aura_env.saved` can grow before it slows a `/reload` (ForeverAuras
   shows a warning past a set size).

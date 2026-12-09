@@ -112,10 +112,12 @@ Changed or built without a look in the game. Each is one glance.
 
 - **Where `General - Use Bandage` goes.** The Combat bar icon for the best
   bandage exists but never loads until it has a spot on the bar.
-- **Elixir reminder defaults.** The six elixir and scroll reminders default to
-  lines that suit a caster and nag everyone else. Default them to None?
-- **Weapon Oils** defaults to Wizard Oil and nags melee classes. Default to
-  None, or load only for classes with mana?
+- **Elixir and oil defaults by class.** The six elixir and scroll reminders
+  default to lines that suit a caster, and Weapon Oils is on for everyone. A
+  proposal waits on the branch `class-defaults`: a warrior's own stat
+  (strength), a rogue's or hunter's (agility), health regeneration instead of
+  mana for the two without mana, and the oil reminder off for warriors, rogues
+  and hunters.
 - **Flask icon** shows anywhere out of town when you carry a flask. Limit it to
   dungeons and raids?
 - **English only.** Eleven click macros and six buff checks use English names,

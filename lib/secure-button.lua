@@ -327,7 +327,7 @@ return {
                         log.print("secure-button", "click", "sent away", region.id)
                         --@end-debug@
 
-                        -- Through Daddy Chill, which may ask how long first (its time slider).
+                        -- Through General - Hiding, which may ask how long first (its time slider).
                         if _G.TrapAurasSendAway then
                             _G.TrapAurasSendAway(region.id)
                         else

@@ -25,7 +25,7 @@ env.sendAway = function(id)
         _G.TrapAurasAway = _G.TrapAurasAway or {}
         _G.TrapAurasAway[id] = true
 
-        -- The time first (Daddy Chill alone hears it), then TRAP_CHILL for the aura itself to hide
+        -- The time first (this aura alone hears it), then TRAP_CHILL for the aura itself to hide
         -- (seen in the client: with only the first, the icon stayed until the next TRAP_CHILL).
         if minutes then
             WeakAuras.ScanEvents("DADDYCHILL_TIME", minutes)

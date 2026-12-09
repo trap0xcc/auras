@@ -118,7 +118,7 @@ for _, mode in ipairs({false, true}) do
     assert(#printed == 0, 'a release build prints nothing')
   end
 end
--- Ctrl+Shift+click sends the aura away instead of running the action (see General - Daddy Chill).
+-- Ctrl+Shift+click sends the aura away instead of running the action (see General - Hiding).
 do
   local M, r = load('secure-button', false), region()
   r.id = 'Some Aura'

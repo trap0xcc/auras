@@ -56,8 +56,8 @@ for _, e in ipairs(entries) do
   local f = io.open(path, 'rb')
   if f then
     local text = f:read('*a'); f:close()
-    -- Daddy Chill's button is never shown or pressed: it only gives /click a name to call.
-    if text:find('CreateFrame%(%s*"Button"') and not text:find('secure%-button') and e.data.id ~= 'General - Daddy Chill' then
+    -- The Hiding aura's DaddyChill button is never shown or pressed: it only gives /click a name to call.
+    if text:find('CreateFrame%(%s*"Button"') and not text:find('secure%-button') and e.data.id ~= 'General - Hiding' then
       assert(text:find('require("log").print', 1, true), path .. ': a hand-built button must log presses in debug builds')
     end
   end

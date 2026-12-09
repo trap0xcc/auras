@@ -72,7 +72,7 @@ return {
   height = 42,
   icon = true,
   iconSource = -1,
-  id = "General - Daddy Chill",
+  id = "General - Hiding",
   information = {},
   internalVersion = 91,
   inverse = false,

@@ -621,7 +621,7 @@ add({ key = "sleeping.campfire", section = "Camping", group = "Sleeping Bag", na
         add({ key = "temporary.minutes", section = "Fiddly Bits", group = "Profile for a While", name = "Minutes", type = "number",
               min = 0.1, max = 240, default = const(5),
               desc = "How long a profile picked with Ctrl+Shift+click in the minimap button's list stays in use before the one before it comes back." })
-        add({ key = "chill.minutes", leaf = "minutes", auras = { "General - Daddy Chill" }, section = "Fiddly Bits", group = "Hiding",
+        add({ key = "chill.minutes", leaf = "minutes", auras = { "General - Hiding" }, section = "Fiddly Bits", group = "Hiding",
               name = "Minutes", type = "number", min = 0.1, max = 240, default = const(5),
               desc = "How long an icon stays hidden after Ctrl+Shift+click, and how long the whole pack does. Hiding another icon starts the time again." })
 

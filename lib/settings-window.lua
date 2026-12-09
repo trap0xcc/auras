@@ -1028,7 +1028,7 @@ return {
                 require("log").print("settings-window", "click", "minimap", tostring(mouse))
                 --@end-debug@
                 -- Ctrl+Shift+click: everything hidden comes back; with nothing hidden, the whole pack
-                -- hides for Fiddly Bits' Minutes (General - Daddy Chill does both).
+                -- hides for Fiddly Bits' Minutes (General - Hiding does both).
                 if IsControlKeyDown() and IsShiftKeyDown() then
                     -- Anything hidden: it all comes back. Else everything hides, once the slider has a
                     -- time (seen in the client: hiding before it was settled read as a glitch).
@@ -1077,7 +1077,7 @@ return {
 
             launcher.OnTooltipShow = function(tip)
                 local lent, base = settings.lent()
-                -- What is hidden, and until when (General - Daddy Chill keeps it in TrapAurasHidden).
+                -- What is hidden, and until when (General - Hiding keeps it in TrapAurasHidden).
                 local hidden = _G.TrapAurasHidden
 
                 tip:AddDoubleLine("TrapAuras", trap and trap.version or "", 1, 0.82, 0, 0.6, 0.6, 0.6)

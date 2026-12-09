@@ -3,20 +3,50 @@
 Speculative: nothing here is planned or started. An idea moves to [docs/todo.md]
 when someone decides to do it.
 
+## Next (high priority)
+
+What the user has in mind next (2026-12-09), roughly in order. Each may be
+started on a branch for review.
+
+- **Trinkets on a bar of their own.** Take the two trinkets off the Combat bar
+  and put them, with the Swap Trinket offers, on one bar beside it.
+- **A Combat bar you can arrange.** Choose which combat aura goes in which
+  place. The places stay fixed (their click buttons cannot move in a fight), so
+  "arranging" means each aura reads its place from a setting; the backdrop and
+  its wells follow the size.
+- **More classes.** Priest or rogue next (a rogue bank alt is there to level):
+  their reminders, buffs, combat actions and cooldowns.
+- **Cooldowns on the Combat bar.** A Combat button shows its own cooldown (swipe
+  and time), and the same cooldown stays in CDs only for what is not on the bar.
+- **When a Combat button lights up.** Today buttons brighten on simple health or
+  mana lines. Make it say when the action is worth most: Evocation when about
+  90% of what it gives would go to use, or below 15% mana (a first step waits on
+  the branch `evocation-threshold`: 46% and below, if Evocation gives 60% here);
+  a potion when the heal would not be wasted. For trinkets, general rules rather
+  than one per trinket: read what a trinket's use does (its spell: a heal, mana,
+  a shield, a damage or stat burst) and light it on the matching condition (low
+  health, low mana, in combat with a target), with a per-trinket exception only
+  where a rule cannot tell.
+- **Pictures and animations.** Short animated GIFs in the README of what the
+  pack does (a reminder in town with its tooltip, a buff clicked up, the Combat
+  bar lighting up, the settings window), and screenshots on the wago page. Today
+  neither shows a single picture.
+
 ## Where to start
 
 A suggested order for discussing these (2026-12-08), most value for the least
 work first. Each is described in its section below.
 
-1. **Say who it is for**, **pictures** and **a way to report a problem**: text
-   and screenshots only, and they decide whether a visitor imports it.
+1. **Say who it is for** and **a way to report a problem** (pictures are under
+   Next): text and screenshots only, and they decide whether a visitor imports
+   it.
 2. **A short first-run note**: Ctrl+Shift+click is the main control and nothing
    tells a new player.
 3. **The bank counts**: stops town reminders asking you to buy what is banked.
 4. **Profession tools** and **a repair reminder**: small, on the existing stock
    pattern, and useful to every class.
-5. **Reagents and ammunition for the other classes** and **a Combat bar you can
-   arrange**: the larger step that opens the pack to non-mages.
+5. **Reagents and ammunition for the other classes** (with more classes, under
+   Next): the larger step that opens the pack to non-mages.
 
 ## For players
 
@@ -27,20 +57,11 @@ work first. Each is described in its section below.
   the pack. To work out: which buffs can be refreshed early at all (a stronger
   elixir replaces, the same one may be refused), reading the time left where the
   game allows it, and how the icon should say "still up, about to end".
-- **A Combat bar you can arrange.** The bar is fixed at two rows of four, and
-  each place belongs to one aura, chosen for an undead mage. For other classes
-  it should be possible to choose how many places there are and which action
-  goes in each. To work out: the icons must stay at fixed places (their buttons
-  cannot move in a fight), so "assigning" means each aura reading its place from
-  a setting; the backdrop and its wells would follow the size; and the other
-  classes need actions of their own to put there.
-- **Swap a shopping-list item for a lower tier** (the user, 2026-12-08; to
-  discuss). When the best tier is not for sale (Brilliant Wizard Oil at 45), a
-  way on the list itself to choose the tier below instead. Several reminders
-  already have a "Tier to stock" setting; this would make it reachable from the
-  shopping list, where the problem shows. To decide: how it looks (a menu on the
-  line, arrows beside the name), whether it changes the reminder's own setting
-  or only the list, and how it is saved.
+- **Swap a shopping-list item for a lower tier** (the user, 2026-12-08). When
+  the best tier is not for sale (Brilliant Wizard Oil at 45), choose the tier
+  below on the list itself. Every reminder with tiers now has "Tier to stock"
+  and a right-click menu on its icon (2026-12-09); the same menu on a
+  shopping-list line, changing the reminder's setting, is what is left.
 - **One "how much do I stock" setting** for the whole pack: a single factor on a
   Controls aura that every reminder reads, instead of three numbers on each of
   thirty reminders.
@@ -52,8 +73,6 @@ work first. Each is described in its section below.
   Dragon's Breath and Tea with Sugar. Combat uses it only for the mage's gem.
 - **More consumables:** Zanza, the Blasted Lands buffs, Rumsey Rum, Winterfall
   Firewater, elixirs that mix two stats. They fit the same table as the elixirs.
-- **Hiding presets:** hide only the reminders, or only one group, and list what
-  is hidden on the switch's tooltip.
 - **Key bindings** for the click icons.
 - **Other languages:** buffs matched by spell id and macros by item id, so the
   pack works on a client that is not English.
@@ -103,9 +122,6 @@ work first. Each is described in its section below.
 
 ## For adoption
 
-- **Pictures on the README and the wago page.** Neither shows a single
-  screenshot today. One picture each of Items in town, the Buffs row, the Combat
-  panel and a reminder's tooltip would explain the pack faster than the text.
 - **A repair reminder.** Low durability is the other thing that ends a hardcore
   run in a dungeon. An icon in town when any worn item is below a setting (say
   50%), and out of town when one is close to breaking. Fits the Items group.
@@ -134,11 +150,12 @@ work first. Each is described in its section below.
   share. To work out: health is a hidden value in combat on this client, so
   "fell low" may only be readable afterwards, or from the game's own low-health
   trigger.
-- **A way to report a problem.** The repository has no issue templates and the
-  README names no place for questions. A bug template asking for the pack
-  version, the client build and what the self-check prints (see above), and a
-  line on the README and the wago page saying where to ask, would turn confused
-  players into reports instead of uninstalls.
+- **A way to report a problem** (waits on the branch `issue-templates`). The
+  repository has no issue templates and the README names no place for questions.
+  A bug template asking for the pack version, the client build and what the
+  self-check prints (see above), and a line on the README and the wago page
+  saying where to ask, would turn confused players into reports instead of
+  uninstalls.
 - **Profession tools.** Mining already has its pick reminder. A skinning knife,
   a fishing pole, a blacksmith hammer and a herbalist's or engineer's tools
   (where the profession needs one) are the same "you left it in the bank"
@@ -158,9 +175,10 @@ work first. Each is described in its section below.
 - **Role presets.** A caster, melee or tank choice on one Controls aura that
   sets sensible elixir, oil and food defaults, instead of every class being
   nagged about caster lines (see the elixir and oil defaults in [docs/todo.md]).
-- **A short first-run note.** The first time the pack loads, one chat line
-  saying how to hide an icon (Ctrl+Shift+click) and where the settings are.
-  Ctrl+Shift+click is the pack's main control and nothing tells a new user.
+- **A short first-run note** (waits on the branch `first-run-note`). The first
+  time the pack loads, one chat line saying how to hide an icon
+  (Ctrl+Shift+click) and where the settings are. Ctrl+Shift+click is the pack's
+  main control and nothing tells a new user.
 - **A sound for the last one.** No aura plays a sound today. Out of town, a
   short sound when a life-saving reminder (healing potions, bandages, a mana
   potion) drops to its warning level would reach a player who is not looking at

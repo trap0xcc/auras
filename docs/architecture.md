@@ -312,10 +312,8 @@ Each aura's folder under `auras/trap` is its name in lower case with dashes
 (`General - Pet` is `buffs/general-pet`). Auras are found by name in a few
 places, which must follow a rename: the `auras` of each setting in
 `lib/setting-list.lua`, `settings.config("General - Buff Food")` and
-`settings.config("General - Camp Item")`, the Buffs group's sort function, and
-Daddy Chill, which looks for the `General - Swap Trinket N` icons so it can sit
-below their row while that shows. The installer orders a group's children
-alphabetically.
+`settings.config("General - Camp Item")`, and the Buffs group's sort function.
+The installer orders a group's children alphabetically.
 
 ## Settings
 
@@ -752,42 +750,43 @@ counts as sent, so a second click adds nothing and the list shrinks to what is
 still to go. It does not send: aura code cannot (ForeverAuras blocks `SendMail`
 and the Send button), and the mail is yours to look over.
 
-## Daddy Chill
+## Hiding
 
-`General - Daddy Chill`, in the group `Controls`, is a switch that hides the
-pack for a few minutes.
+`General - Hiding`, in the group `Controls`, hides auras for a while. It shows
+nothing itself (since 2026-12-09); the Trap button on the minimap is its face.
+Two words used below: a **chill** hides the whole pack; an aura **sent away** is
+hidden on its own.
 
-**Starting it.** Aura code cannot add a slash command (`SlashCmdList` is blocked
-in the aura sandbox, see `AuraEnvironment.lua`). So the aura's init code makes a
-named button that is never shown, and the switch is typed as
-`/click DaddyChill 10`: the word after the name, normally a mouse button, is the
-minutes (5 when left out, 0 stops). Clicking the switch's own icon also stops
-it.
+**Starting it.** Ctrl+Shift+click on an icon sends that aura away;
+Ctrl+Shift+click on the minimap button starts a chill when nothing is hidden,
+and brings everything back when something is. Both start only once the time
+slider (`settings-window` `M.slider`) has a time: OK takes it; Escape, a click
+elsewhere or four seconds alone take nothing. Typing `/click DaddyChill 10` also
+starts a chill: aura code cannot add a slash command (`SlashCmdList` is blocked
+in the aura sandbox, the restricted environment ForeverAuras runs aura code in),
+so the init code makes a named button that is never shown; the word after its
+name, normally a mouse button, is the minutes (5 when left out, 0 stops).
 
-**How the others hide.** The click sends a `DADDYCHILL` event. The switch's
-trigger sets the shared global `TrapAurasChillUntil` to the time the chill ends,
-shows an icon with the time left, clears the flag when the time is up or combat
-starts, and sends `TRAP_CHILL` at every change. Every other aura ends with the
-same small trigger, `source("shared:not-chilling.lua", "function")`, which
-listens for `TRAP_CHILL` and is false while the flag is in the future. All
-triggers are required, so the aura hides. That trigger carries no library code.
-With the Daddy Chill aura deleted the flag is never set and every aura works as
-before, which keeps the auras independent.
+**How the others hide.** The switch's trigger keeps two shared globals:
+`TrapAurasChillUntil`, when a chill ends, and `TrapAurasAway`, the auras sent
+away by name. It sends `TRAP_CHILL` at every change. Every other aura ends with
+the same small trigger, `source("shared:not-chilling.lua", "function")`, which
+listens for `TRAP_CHILL` and is false while a chill runs or its aura is away.
+All triggers of an aura are required, so the aura hides. That trigger carries no
+library code; with the Hiding aura deleted nothing is ever hidden. What is
+hidden, how many and until when goes in `TrapAurasHidden`, for the minimap
+button's tooltip.
 
-**One aura at a time.** Ctrl+Shift+click on any icon of the pack sends that aura
-away: its name goes into the global `TrapAurasAway`, the same trigger hides it
-(in combat too), and the switch's icon shows how many are away and a clock. The
-clock is the **Minutes** option of the switch (5 by default), and each aura sent
-away starts it afresh; when it runs out they all return (after the fight, if you
-are in one). Clicking the switch's icon, `/click DaddyChill 0` or a reload
-brings them back at once. Ctrl+Shift+click on the switch's own icon hides the
-whole pack for the same number of minutes, which is the way to start a chill
-without typing anything: hide one icon, then the switch. Two paths take the
-click on an ordinary icon:
+**How long.** The slider's time, starting from the Hiding **Minutes** setting
+(Fiddly Bits, 5 by default). The first aura of a hiding takes it; the rest of
+that hiding go at once, for the same time, each starting the clock afresh. When
+everything is back the next hiding starts from the setting again.
+
+**The click on an icon.** Two paths take it:
 
 - **An icon under a click button.** The button has `ctrl-shift-type*` set to a
   type the game does not know, so the secure click does nothing, and its
-  `PostClick` records the aura.
+  `PostClick` hands the aura to `TrapAurasSendAway`.
 - **Any other icon.** The "not chilling" trigger lists each aura's region in
   `TrapAurasIcons`. While Ctrl and Shift are held (the switch listens for
   `MODIFIER_STATE_CHANGED`) those regions take the mouse and the click; on
@@ -795,11 +794,11 @@ click on an ordinary icon:
   of the time.
 
 **In combat.** Click buttons cannot be hidden or shown in a fight (see "Click
-buttons"), so: nothing is sent away in combat; a chill cannot be started in
-combat; and stopping the switch in combat ends the chill at once but brings the
-sent-away auras back only when the fight is over. A click button sends its aura
-away only while the switch exists (its init sets `TrapAurasSwitch`), so without
-the Daddy Chill aura nothing can be hidden that could not be brought back.
+buttons"), so nothing is sent away and no chill starts in combat; combat ends a
+chill; and ending one in combat brings sent-away auras back only after the
+fight. A click button sends its aura away only while the switch exists (its init
+sets `TrapAurasSwitch`), so without the Hiding aura nothing can be hidden that
+could not be brought back.
 
 **Into a dungeon or raid.** The switch also listens for `PLAYER_ENTERING_WORLD`
 and `ZONE_CHANGED_NEW_AREA`; when `IsInInstance()` turns to a dungeon or raid, a

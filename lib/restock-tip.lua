@@ -266,7 +266,7 @@ return {
                     return self.trapRightClick(self)
                 end
 
-                -- Shift alone: with Ctrl as well the click belongs to Daddy Chill.
+                -- Shift alone: with Ctrl as well the click belongs to General - Hiding.
                 if IsShiftKeyDown() and not IsControlKeyDown() and type(state) == "table" and state.itemId then
                     M.link(state.itemId)
                 end

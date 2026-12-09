@@ -44,6 +44,13 @@ local items = {}
 local env = setmetatable({C_Item = {GetItemCount = function(id) return items[id] or 0 end, GetItemIconByID = function(id) return id == 1710 and 134835 or 134400 end}}, {__index = _G})
 local T = load('potion-tiers', env)
 local TT = load('tiers', env)
+do -- a drink or a food counts from the very level it opens at
+  local D, F = load('drinks', env), load('foods', env)
+  items[18300], items[8932] = 1, 1                 -- Hyjal Nectar (55), Alterac Swiss (45)
+  assert(D.pick(55) == 18300 and D.pick(54) == nil, 'a drink at its level')
+  assert(F.pick(45) == 8932 and F.pick(44) == nil, 'a food at its level')
+  items[18300], items[8932] = nil, nil
+end
 for level, want in pairs({[1] = 6, [3] = 6, [12] = 5, [20] = 4, [35] = 3, [40] = 2, [49] = 1, [60] = 0, [70] = 0}) do
   assert(TT.grace(level, 6, 60) == want, 'grace(' .. level .. ') = ' .. TT.grace(level, 6, 60))
 end
@@ -174,6 +181,9 @@ assert(variables.over == 'bool')
 owned[1710] = 3                                                                        -- level 30: Greater Healing is the best tier
 local states = {}
 assert(potions(states) == false and states[''] == nil)                                 -- 3 > critical, out of town
+game.TrapAurasShopping = {on = true}
+assert(potions(states) == true and states[''].show and states[''].resting, 'at a mailbox, vendor or auction house: the town stock, out of town too')
+game.TrapAurasShopping = nil; states = {}
 state.resting = true
 assert(potions(states) == true and states[''].stacks == 3 and states[''].icon == 134835)
 assert(states[''].range == '(20)')
@@ -322,6 +332,8 @@ assert(tn(CT.campfire, 250, true) == 'Basic Campfire Kit,Journeyman Campfire Kit
 assert(tn(CT.campfire, 153, true) == 'Basic Campfire Kit,Journeyman Campfire Kit')
 assert(load('stock', sk).read({grace = 40, allTiers = true}).grace == true)
 assert(load('stock', sk).read({grace = 40, allTiers = false}).grace == 40)
+assert(load('stock', sk).read({rate = 2.5, urgent = 1.5, supply = 3}).town == 8, 'a part item in town rounds up (7.5 is 8)')
+assert(load('stock', sk).read({rate = 2.5, urgent = 1.5, supply = 3}).critical == 4, 'and out of town (3.75 is 4)')
 assert(tn(CT.lines.bombs, 190) == 'Big Bronze Bomb,Iron Grenade,Big Iron Bomb')  -- grace 15 at 190, 17 at 175
 assert(tn(CT.lines.bombs, 205) == 'Big Iron Bomb,Mithril Frag Bomb')
 do -- bombs: the best one by stun (default), damage or blast radius
@@ -363,6 +375,7 @@ do -- "Tier to stock": Lowest asks for the Fish Bowl at Fishing 225, and the Rac
   assert(name == 'Fish Bowl', tostring(name))
   assert(select(2, T.counted(CT.campLine(7).tiers, 225, 0, 300, 1)) == 'Fishing Rack', 'best: the Rack')
   assert(T.counted(CT.campLine(7).tiers, 10, 0, 300, 5) == 0, 'nothing usable: 0, as count gives')
+  assert(select(2, T.stocked(CT.campLine(7).tiers, 300, 0, 300, nil)) == 'Fishing Rack', 'no choice given: one tier lower')
 end
 for _, line in ipairs(CT.camp) do assert(line.name ~= 'Campfire', 'a campfire is not a choice') end
 for _, line in ipairs({CT.campfire, unpack(CT.camp)}) do
@@ -510,6 +523,10 @@ do
   assert(attrs.macrotext == '/cast Conjure Food(Rank 5)' and st.itemId == 8075, 'Sweet Roll makes 6 at 54 (2.25 a level): Sourdough still')
   local M = load('conjured', env)
   assert(M.makes(M.kinds.water.ranks[7], 60) == 10 and M.makes(M.kinds.water.ranks[8], 60) == 20 and M.makes(M.kinds.food.ranks[6], 60) == 20 and M.makes(M.kinds.water.ranks[1], 60) == 20)
+  items[8077], items[8078] = 2, 20
+  local was = rawget(env, 'IsSpellKnown'); env.IsSpellKnown = function() return false end
+  assert(M.stock('water', {rank = 5}, 50) == 22 and M.stock('water', {rank = 5}, 49) == 2, 'a rank counts from the very level it opens at')
+  env.IsSpellKnown, items[8077], items[8078] = was, nil, nil
 end
 assert(not shows('Mage - Conjured Food'))
 assert(shows('Mage - Conjured Food', function() known[587] = true end))
@@ -940,6 +957,12 @@ do
       tooltip.hooked(tooltip)
       assert(type(scripts.OnMouseUp) == 'function' and not table.concat(added, ' / '):find('Shift%-click'), table.concat(added, ' / '))
       scripts.OnMouseUp(owner); assert(chat == nil, 'a plain click does nothing')
+      local right = 0
+      owner.trapRightClick = function() right = right + 1 end
+      scripts.OnMouseUp(owner, 'LeftButton'); assert(right == 0, 'a left click is not the tier menu\'s')
+      scripts.OnMouseUp(owner, 'RightButton')
+      assert(right == 1 and chat == nil, 'a right-click goes to the icon\'s own (the tier menu), a left one does not')
+      owner.trapRightClick = nil
       shift = true; scripts.OnMouseUp(owner)
       assert(chat == 'link:102' and highlighted and inserted == nil, 'the item link, selected, in a new chat box')
       scripts.OnMouseUp(owner)
@@ -951,7 +974,7 @@ do
       assert(searched == nil and inserted == 'link:102', 'the same at the auction house: no search')
       assert(R.search(102) == true and searched == 'Item 102', 'the search itself is for the shopping list')
       g.IsControlKeyDown = function() return true end; inserted = nil
-      scripts.OnMouseUp(owner); assert(inserted == nil, 'Ctrl+Shift+click is Daddy Chill\'s')
+      scripts.OnMouseUp(owner); assert(inserted == nil, 'Ctrl+Shift+click is the Hiding aura\'s')
       -- an icon under a click button is not given the click
       owner = {trapRegion = {state = {itemId = 102}}, SetScript = function() error('must not be set') end}
       tooltip.hooked(tooltip)
@@ -1556,10 +1579,10 @@ for _, e in ipairs(auras.entries) do
   end
 end
 
--- Daddy Chill: an event starts it for some minutes, combat or the clock ends it, and every other
+-- Hiding: an event starts it for some minutes, combat or the clock ends it, and every other
 -- aura has a last trigger that is false while it lasts (and true when the flag was never set).
 do
-  local def = built('General - Daddy Chill')
+  local def = built('General - Hiding')
   local now, later, sent = 100, {}, {}
   local fighting = false
   local place
@@ -1603,7 +1626,7 @@ do
   end
   for _, e in ipairs(auras.entries) do
     local kind = e.path:match('/trap/(%a+)/[^/]+/aura%.lua$')
-    if not e.ref and kind and e.data.id ~= 'General - Daddy Chill' then
+    if not e.ref and kind and e.data.id ~= 'General - Hiding' then
       local b = bundle.build(e, modules, false)
       local last = b.triggers[#b.triggers].trigger
       assert(last.events == 'TRAP_CHILL TRAP_LIBRARY' and last.custom_type == 'status' and b.triggers.disjunctive == 'all', e.data.id .. ': the last trigger is "not chilling", and all triggers are needed')
@@ -1653,7 +1676,7 @@ do
   -- The clock of the auras sent away: each one sent starts it afresh, and when it runs out they return.
   do
     local was = env.aura_env.id
-    env.aura_env.id, env.aura_env.config = 'General - Daddy Chill', {general = {chill = {minutes = 2}}}
+    env.aura_env.id, env.aura_env.config = 'General - Hiding', {general = {chill = {minutes = 2}}}
     later = {}
     env.TrapAurasAway = {['Engineering - Bombs'] = true}; chill(all, 'TRAP_CHILL')
     assert(H().expirationTime == now + 120, 'the Minutes option sets how long')
@@ -1672,7 +1695,7 @@ do
   -- starts from the option again.
   do
     local was = env.aura_env.id
-    env.aura_env.id = 'General - Daddy Chill'
+    env.aura_env.id = 'General - Hiding'
     sliders, later = {}, {}
     env.WeakAuras.ScanEvents = function(event, m) sent[#sent + 1] = event; chill(all, event, m) end
     env.aura_env.sendAway('Engineering - Bombs')
@@ -1827,6 +1850,19 @@ do
   assert(row() == '601,-,-,-' and macro[2] == nil, 'a spare on cooldown is not offered, and its button is cleared')
   tick(); worn[13].cd, worn[14].cd = {now - 95, 120, 1}, {now - 280, 300, 1}   -- 25 and 20 left
   assert(row() == '-,-,-,-' and macro[1] == nil, 'under 30 seconds left, waiting is faster than the 30 seconds equipping costs')
+  tick(); worn[13].cd, worn[14].cd = {now - 90, 120, 1}, {now - 270, 300, 1}   -- exactly 30 left in each
+  assert(row() == '-,-,-,-', 'exactly 30 seconds left: not worth it either')
+  tick(); worn[13].cd, worn[14].cd = {now - 20, 120, 1}, {now - 200, 300, 1}   -- 100 left in each
+  assert(row() == '601,-,-,-' and macro[1] == '/equipslot 13 Trinket 601', 'the same wait in both: the first slot first')
+  do -- the next spare to come off cooldown says when to look again
+    local was4, was5 = bags[4], bags[5]
+    kinds[604] = 'INVTYPE_TRINKET'
+    bags[4], bags[5] = {603, now - 10, 60, 1}, {604, now - 40, 60, 1}           -- 50 and 20 left
+    local _, soon = T.spares()
+    assert(math.abs(soon - 20) < 0.001, 'the sooner of the two: ' .. tostring(soon))
+    bags[4], bags[5] = was4, was5
+    worn[13].cd, worn[14].cd = {now - 95, 120, 1}, {now - 280, 300, 1}   -- back as before: 25 and 20 left
+  end
   tick(); worn[13] = nil
   assert(row() == '601,-,-,-' and macro[1] == '/equipslot 13 Trinket 601', 'an empty slot is worth filling')
   tick(); worn[13] = {id = 501, cd = {now - 10, 120, 1}}; combat = true
