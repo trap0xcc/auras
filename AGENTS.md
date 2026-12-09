@@ -36,6 +36,20 @@
   carries, and stays quiet with one chat line when the library is missing or
   built from other code. Respect secure-action and hardware-event requirements
   and secret/restricted values; do not assume unverified game API behavior.
+- Work on branches named for what they change, started from `rebase-target`,
+  never on one catch-all branch: one per proposal, and topic branches for small
+  upkeep (`docs-upkeep`, `test-coverage`). A branch builds on another only when
+  it needs that branch's work. Keep every branch ready for `git merge --ff-only`
+  into `rebase-target`: rebased onto it, and its history rewritten into clean,
+  logical commits (squash fixups and reorder freely; the reflog is the backup,
+  so no backup branches). When `rebase-target` moves, rebase every branch onto
+  it and delete the branches it now contains.
+- Commits follow the Linux kernel's standards. Each is one logical change that
+  passes `make test`, `make validate` and `make lint` on its own, with its docs
+  in the same commit. The subject is `area: imperative summary`
+  (`items: add a repair reminder`), about 60 characters at most, no full stop.
+  The body, wrapped at 72 columns, says what was wrong or missing and why this
+  fixes it, then what was not verified in the client.
 - Run `make test`, `make validate` and `make lint`; extend temporary fixtures
   and mocks. Never run an install against live game data without explicit
   authorization, or write game SavedVariables externally at all. Distinguish
