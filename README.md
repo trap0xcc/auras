@@ -129,6 +129,12 @@ bags, so a bar is never left on an outgrown rank.
   already have, and its default stock levels are generous. On a hardcore
   character, where a death is for good, the Hardcore profile goes further.
 
+## Something wrong, or an idea?
+
+Open an issue on [GitHub][issues]: there is a short form for a problem and one
+for an idea. For a problem, the pack's version (top right of the Trap button's
+tooltip) and any Lua error text help most.
+
 ## From source
 
 To build the import string yourself, for instance from the latest source rather
@@ -198,3 +204,4 @@ Licensed under the [MIT licence].
 [docs/architecture.md]: docs/architecture.md
 [AGENTS.md]: AGENTS.md
 [MIT licence]: LICENSE
+[issues]: https://github.com/trap0xcc/auras/issues

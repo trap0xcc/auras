@@ -47,3 +47,6 @@ Hardcore, Dungeoning, Raiding, Roleplay and Farming.
 ## More
 
 Source, full macro list and releases: [github.com/trap0xcc/auras](https://github.com/trap0xcc/auras)
+
+Something wrong, or an idea? Open an issue there:
+[github.com/trap0xcc/auras/issues](https://github.com/trap0xcc/auras/issues)
