@@ -21,25 +21,34 @@ return {
         local M = {}
 
         M.food = {
-            { name = "Conjured Muffin", spells = { 587, 8736 }, item = 5349, icon = 133952, level = 6, use = 1 },
-            { name = "Conjured Bread", spells = { 597 }, item = 1113, icon = 133951, level = 12, use = 5 },
-            { name = "Conjured Rye", spells = { 990 }, item = 1114, icon = 133968, level = 22, use = 15 },
-            { name = "Conjured Pumpernickel", spells = { 6129 }, item = 1487, icon = 133950, level = 32, use = 25 },
-            { name = "Conjured Sourdough", spells = { 10144 }, item = 8075, icon = 133964, level = 42, use = 35 },
-            { name = "Conjured Sweet Roll", spells = { 10145 }, item = 8076, icon = 133989, level = 52, use = 45, per = 2.25 },
-            { name = "Conjured Cinnamon Roll", spells = { 28612 }, item = 22895, icon = 134029, level = 60, use = 55, base = 10, top = 65 },
+            { "Conjured Muffin", { 587, 8736 }, 5349, 133952, 6, 1 },
+            { "Conjured Bread", { 597 }, 1113, 133951, 12, 5 },
+            { "Conjured Rye", { 990 }, 1114, 133968, 22, 15 },
+            { "Conjured Pumpernickel", { 6129 }, 1487, 133950, 32, 25 },
+            { "Conjured Sourdough", { 10144 }, 8075, 133964, 42, 35 },
+            { "Conjured Sweet Roll", { 10145 }, 8076, 133989, 52, 45, 2.25 },
+            { "Conjured Cinnamon Roll", { 28612 }, 22895, 134029, 60, 55, nil, 10, 65 },
         }
 
         M.water = {
-            { name = "Conjured Water", spells = { 5504 }, item = 5350, icon = 132793, level = 4, use = 1 },
-            { name = "Conjured Fresh Water", spells = { 5505 }, item = 2288, icon = 132794, level = 10, use = 5 },
-            { name = "Conjured Purified Water", spells = { 5506 }, item = 2136, icon = 132816, level = 20, use = 15 },
-            { name = "Conjured Spring Water", spells = { 6127 }, item = 3772, icon = 132797, level = 30, use = 25 },
-            { name = "Conjured Mineral Water", spells = { 10138 }, item = 8077, icon = 132796, level = 40, use = 35 },
-            { name = "Conjured Sparkling Water", spells = { 10139 }, item = 8078, icon = 132798, level = 50, use = 45 },
-            { name = "Conjured Crystal Water", spells = { 10140 }, item = 8079, icon = 132805, level = 60, use = 55, base = 10, top = 65 },
-            { name = "Mountain Spring Water", spells = { 468766 }, item = 231778, icon = 132830, level = 60, use = 55, base = 20, top = 65 },
+            { "Conjured Water", { 5504 }, 5350, 132793, 4, 1 },
+            { "Conjured Fresh Water", { 5505 }, 2288, 132794, 10, 5 },
+            { "Conjured Purified Water", { 5506 }, 2136, 132816, 20, 15 },
+            { "Conjured Spring Water", { 6127 }, 3772, 132797, 30, 25 },
+            { "Conjured Mineral Water", { 10138 }, 8077, 132796, 40, 35 },
+            { "Conjured Sparkling Water", { 10139 }, 8078, 132798, 50, 45 },
+            { "Conjured Crystal Water", { 10140 }, 8079, 132805, 60, 55, nil, 10, 65 },
+            { "Mountain Spring Water", { 468766 }, 231778, 132830, 60, 55, nil, 20, 65 },
         }
+
+        -- A rank is written { name, spells, item, icon, level, use, per, base, top } above, the last
+        -- three only where they are not the usual; named here.
+        for _, list in ipairs({ M.food, M.water }) do
+            for i, row in ipairs(list) do
+                list[i] = { name = row[1], spells = row[2], item = row[3], icon = row[4], level = row[5], use = row[6],
+                            per = row[7], base = row[8], top = row[9] }
+            end
+        end
 
         -- The armor spells, one entry per thing you might want up. Ranks run worst to best; Ice Armor
         -- replaces Frost Armor, so they are one choice. `name` is the spell's name, which is also its

@@ -168,12 +168,14 @@ return {
     },
     [2] = {
       trigger = {
+        check = "event",
+        custom = source("shared:out-of-town.lua", "function+libs"),
+        custom_hide = "timed",
+        custom_type = "status",
         debuffType = "HELPFUL",
-        event = "Conditions",
-        type = "unit",
+        events = "PLAYER_UPDATE_RESTING UNIT_AURA:player TRAP_LIBRARY",
+        type = "custom",
         unit = "player",
-        use_resting = false,
-        use_unit = true,
       },
       untrigger = {},
     },

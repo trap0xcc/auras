@@ -327,8 +327,13 @@ return {
                         log.print("secure-button", "click", "sent away", region.id)
                         --@end-debug@
 
-                        _G.TrapAurasAway[region.id] = true
-                        WeakAuras.ScanEvents("TRAP_CHILL")
+                        -- Through Daddy Chill, which may ask how long first (its time slider).
+                        if _G.TrapAurasSendAway then
+                            _G.TrapAurasSendAway(region.id)
+                        else
+                            _G.TrapAurasAway[region.id] = true
+                            WeakAuras.ScanEvents("TRAP_CHILL")
+                        end
                     end
 
                     return

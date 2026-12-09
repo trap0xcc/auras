@@ -15,7 +15,7 @@
 return {
     name = "settings-window",
     dependencies = { "settings", "panel", "log", "rounded-panel" },
-    init = function(require)
+    init = function(require, trap)
         local settings, panel = require("settings"), require("panel")
         local M = {}
 
@@ -36,7 +36,7 @@ return {
         -- The sections in the order the window lists them: those for every character first, in the
         -- order they first appear in setting-list; then those for a class, a race and a profession,
         -- each kind under its heading (`settings.list.areas`). Returns the list, and each one's kind.
-        local AREAS = { "Items", "Classes", "Races", "Professions", "Odds & Ends" }
+        local AREAS = { "Bars", "Items", "Equipment", "Classes", "Races", "Professions", "Odds & Ends" }
 
         local function sections()
             local seen, groups, areaOf = {}, { [""] = {} }, {}
@@ -126,11 +126,21 @@ return {
                 popup.away:SetFrameStrata("FULLSCREEN")
                 popup.away:EnableMouse(true)
                 popup.away:Hide()
-                popup.away:SetScript("OnMouseDown", function()
+                popup.away:SetScript("OnMouseDown", function(_, mouse)
                     --@debug@
-                    require("log").print("settings-window", "click", "away")
+                    require("log").print("settings-window", "click", "away", tostring(mouse))
                     --@end-debug@
                     popup:Hide()
+
+                    -- A right-click on another reminder with tiers opens its menu at once (seen in
+                    -- the client: the click only closed this one, and took a second).
+                    if mouse == "RightButton" then
+                        for _, region in pairs(_G.TrapAurasIcons or {}) do
+                            if region.trapRightClick and region:IsVisible() and region:IsMouseOver() then
+                                return region.trapRightClick(region)
+                            end
+                        end
+                    end
                 end)
                 popup.away:RegisterEvent("PLAYER_REGEN_DISABLED")
                 popup.away:SetScript("OnEvent", function()
@@ -213,20 +223,41 @@ return {
             end
 
             -- Under the anchor, toward the middle of the screen (the minimap button sits at an edge).
-            local x, y = anchor:GetCenter()
+            local x, y
+
+            if anchor ~= "cursor" then
+                x, y = anchor:GetCenter()
+            end
+
             local right = x and x > UIParent:GetWidth() / 2
             local below = not y or y > UIParent:GetHeight() / 3
 
             popup:ClearAllPoints()
-            popup:SetPoint((below and "TOP" or "BOTTOM") .. (right and "RIGHT" or "LEFT"), anchor,
-                (below and "BOTTOM" or "TOP") .. (right and "RIGHT" or "LEFT"), 0, below and -2 or 2)
+
+            -- At the mouse instead (`anchor` "cursor"), dropping down from just under it, its corner a
+            -- little behind the pointer (tier-menu); up from
+            -- it only where there is no room below.
+            if anchor == "cursor" then
+                local cx, cy = GetCursorPosition()
+                local scale = UIParent:GetEffectiveScale()
+                local down = cy / scale - 2 >= popup:GetHeight()
+
+                right = cx / scale > UIParent:GetWidth() / 2
+                popup:SetPoint((down and "TOP" or "BOTTOM") .. (right and "RIGHT" or "LEFT"), UIParent, "BOTTOMLEFT",
+                    cx / scale + (right and 8 or -8), cy / scale + (down and -2 or 2))
+            else
+                popup:SetPoint((below and "TOP" or "BOTTOM") .. (right and "RIGHT" or "LEFT"), anchor,
+                    (below and "BOTTOM" or "TOP") .. (right and "RIGHT" or "LEFT"), 0, below and -2 or 2)
+            end
+
+            popup:SetClampedToScreen(true)
             popup:Show()
             popup.away:Show()
         end
 
         -- A dropdown: a dark box with the name (or None) and an arrow; a click anywhere on it opens
         -- the list. `dim` shows a value this level does not set itself.
-        local function dropdown(parent, value, names, pick, none, dim, width)
+        local function dropdown(parent, value, names, pick, none, dim, width, show)
             local box = CreateFrame("Button", nil, parent)
 
             width = width or 240
@@ -262,7 +293,7 @@ return {
                 if popup and popup:IsShown() then
                     popup:Hide()
                 else
-                    choose(self, names, pick, none)
+                    choose(self, names, pick, none, show)
                 end
             end)
 
@@ -446,7 +477,23 @@ return {
 
                 return ROW + tall + 18
             elseif s.type == "choice" then
-                dropdown(parent, value, s.order and (s.order(settings.who())) or s.values or s.choices(), keep, not s.values, not set, CHOICE):SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+                -- A setting with an `order` lists the choices that suit this character first, and
+                -- the rest dimmed (the camp items of professions you have not got).
+                local names, suits = s.values or s.choices(), nil
+
+                if s.order then
+                    names, suits = s.order(settings.who())
+                end
+
+                local rank = {}
+
+                for i, name in ipairs(names) do
+                    rank[name] = i
+                end
+
+                dropdown(parent, value, names, keep, not s.values, not set, CHOICE, suits and function(name)
+                    return rank[name] > suits and (GREY .. name .. "|r") or name
+                end):SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
 
                 return ROW + 4
             elseif s.type == "list" then
@@ -824,6 +871,116 @@ return {
             end
         end
 
+        -- The same list, for other code (tier-menu).
+        M.choose = choose
+
+        -- A time slider at the mouse, before a timer starts (hiding, a profile for a while):
+        -- `minutes` to begin with, `text` before the time ("Hide for"), and `accept` called with the
+        -- time when OK is pressed, and only then (decided 2026-12-09): Escape, a click elsewhere,
+        -- four seconds left alone (the mouse not on it), or another slider opening does nothing. From six seconds to four hours, in
+        -- steps that grow as they go (a log scale), the starting time among them.
+        local STEPS = { 0.1, 1 / 6, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 240 }
+        local slider
+
+        function M.slider(minutes, text, accept)
+            if not slider then
+                slider = CreateFrame("Frame", "TrapAurasTimeSlider", UIParent)
+                panel.base(slider, 270)
+                slider:SetHeight(48)
+                slider:SetFrameStrata("FULLSCREEN_DIALOG")
+                slider.text = panel.label(slider, "GameFontHighlightSmall", "TOP", 0, -8)
+                slider.bar = CreateFrame("Slider", nil, slider)
+                slider.bar:SetOrientation("HORIZONTAL")
+                slider.bar:SetSize(190, 16)
+                slider.bar:SetPoint("BOTTOMLEFT", 10, 8)
+                slider.bar:SetValueStep(1)
+                slider.bar:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+
+                local track = slider.bar:CreateTexture(nil, "BACKGROUND")
+
+                track:SetColorTexture(1, 1, 1, 0.2)
+                track:SetHeight(4)
+                track:SetPoint("LEFT")
+                track:SetPoint("RIGHT")
+                slider.bar:SetScript("OnValueChanged", function(_, value)
+                    local m = slider.steps[math.floor(value + 0.5)]
+
+                    slider.idle = 0
+                    slider.picked = m
+                    slider.text:SetText(slider.label .. " " .. settings.duration(m))
+                end)
+                button(slider, "OK", 50, function()
+                    slider:Hide()
+                    slider.accept(slider.picked)
+                end):SetPoint("BOTTOMRIGHT", -8, 6)
+                -- Left alone, it goes, taking nothing.
+                slider:SetScript("OnUpdate", function(self, elapsed)
+                    self.idle = self:IsMouseOver() and 0 or self.idle + elapsed
+
+                    if self.idle >= 4 then
+                        self:Hide()
+                    end
+                end)
+                table.insert(UISpecialFrames, "TrapAurasTimeSlider")
+                -- A click anywhere else puts it away and does nothing more, as Escape does: a frame
+                -- over the whole screen, just under it, takes that click.
+                slider.away = CreateFrame("Frame", nil, UIParent)
+                slider.away:SetAllPoints(UIParent)
+                slider.away:SetFrameStrata("FULLSCREEN")
+                slider.away:EnableMouse(true)
+                slider.away:Hide()
+                slider.away:SetScript("OnMouseDown", function()
+                    --@debug@
+                    require("log").print("settings-window", "click", "away from the slider")
+                    --@end-debug@
+                    slider:Hide()
+                end)
+                slider:SetScript("OnHide", function()
+                    slider.away:Hide()
+                end)
+                -- That frame would hold back the action bars in a fight: a fight puts it all away.
+                slider.away:RegisterEvent("PLAYER_REGEN_DISABLED")
+                slider.away:SetScript("OnEvent", function()
+                    slider:Hide()
+                end)
+            end
+
+            local steps, at = {}, 1
+
+            for _, m in ipairs(STEPS) do
+                if m > minutes and #steps > 0 and steps[#steps] < minutes then
+                    steps[#steps + 1] = minutes
+                end
+
+                steps[#steps + 1] = m
+            end
+
+            if minutes > steps[#steps] or minutes < steps[1] then
+                table.insert(steps, minutes > steps[#steps] and #steps + 1 or 1, minutes)
+            end
+
+            for i, m in ipairs(steps) do
+                if m == minutes then
+                    at = i
+                end
+            end
+
+            local x, y = GetCursorPosition()
+            local scale = UIParent:GetEffectiveScale()
+
+            slider.steps, slider.label, slider.accept = steps, text, accept
+            slider.picked, slider.idle = minutes, 0
+            slider.bar:SetMinMaxValues(1, #steps)
+            slider.bar:SetValue(at)
+            slider.text:SetText(text .. " " .. settings.duration(minutes))
+            slider:ClearAllPoints()
+            -- With its OK button under the mouse, so a click takes the time it starts with.
+            slider:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMLEFT", x / scale + 33, y / scale - 17)
+            slider:SetClampedToScreen(true)
+            slider:Show()
+            slider.away:Show()
+        end
+
         function M.toggle()
             if InCombatLockdown() then
                 return
@@ -870,7 +1027,19 @@ return {
                 --@debug@
                 require("log").print("settings-window", "click", "minimap", tostring(mouse))
                 --@end-debug@
-                if mouse ~= "RightButton" then
+                -- Ctrl+Shift+click: everything hidden comes back; with nothing hidden, the whole pack
+                -- hides for Fiddly Bits' Minutes (General - Daddy Chill does both).
+                if IsControlKeyDown() and IsShiftKeyDown() then
+                    -- Anything hidden: it all comes back. Else everything hides, once the slider has a
+                    -- time (seen in the client: hiding before it was settled read as a glitch).
+                    if _G.TrapAurasHidden then
+                        WeakAuras.ScanEvents("DADDYCHILL", 0)
+                    else
+                        M.slider((settings.get("chill.minutes")), "Hide everything for", function(m)
+                            WeakAuras.ScanEvents("DADDYCHILL", m)
+                        end)
+                    end
+                elseif mouse ~= "RightButton" then
                     M.toggle()
                 elseif popup and popup:IsShown() then
                     popup:Hide()
@@ -880,21 +1049,67 @@ return {
 
                     local active = settings.profile()
 
+                    -- Ctrl+Shift+click: that profile for a while (Fiddly Bits), on top of any lent
+                    -- already, once the slider has a time (not the profile in use, see lend).
                     choose(frame, settings.profiles(), function(name)
-                        settings.use(name)
+                        if IsControlKeyDown() and IsShiftKeyDown() then
+                            if name ~= settings.profile() then
+                                M.slider((settings.get("temporary.minutes")), name .. " for", function(m)
+                                    settings.lend(name, m)
+                                    M.refresh()
+                                end)
+                            end
+                        else
+                            settings.use(name)
+                        end
+
                         M.refresh()
                     end, false, function(name)
                         return name == active and ("|cff40ff40" .. name .. "|r") or name
                     end)
                 end
             end
-            launcher.OnTooltipShow = function(tip)
-                local active = settings.profile()
+            -- Laid out as other addons' minimap buttons are (Questie's): the name and the version,
+            -- then what is going on, then what each click does, the groups a blank line apart.
+            local function pair(tip, left, right, r, g, b)
+                tip:AddDoubleLine(left, right, 0.3, 0.75, 1, r or 1, g or 1, b or 1)
+            end
 
-                tip:AddLine("|cff69ccf0TrapAuras|r")
-                tip:AddLine("Profile: " .. active, 1, 1, 1)
-                tip:AddLine("Click: settings", 0.6, 0.6, 0.6)
-                tip:AddLine("Right-click: pick a profile", 0.6, 0.6, 0.6)
+            launcher.OnTooltipShow = function(tip)
+                local lent, base = settings.lent()
+                -- What is hidden, and until when (General - Daddy Chill keeps it in TrapAurasHidden).
+                local hidden = _G.TrapAurasHidden
+
+                tip:AddDoubleLine("TrapAuras", trap and trap.version or "", 1, 0.82, 0, 0.6, 0.6, 0.6)
+                -- The state, as sentences rather than click-and-what pairs: the profile in use (green, as
+                -- in the profile list), when a borrowed one gives way, and what is hidden.
+                tip:AddLine(" ")
+                tip:AddLine("Profile: |cff40ff40" .. settings.profile() .. "|r", 1, 1, 1)
+
+                -- Each one lent gives way to the next: "then Raiding in 28 minutes", ... and the last
+                -- to the profile from before them all.
+                for i, loan in ipairs(lent or {}) do
+                    local next = lent[i + 1]
+
+                    tip:AddLine("   then " .. (next and next[1] or base) .. " in "
+                        .. settings.duration(math.max(0, loan[2] - time()) / 60), 0.6, 0.6, 0.6)
+                end
+
+                if hidden then
+                    local left = math.max(0, (hidden.expirationTime or 0) - GetTime())
+
+                    tip:AddLine((hidden.chilling and "Everything hidden"
+                        or (hidden.stacks .. (hidden.stacks == 1 and " aura hidden" or " auras hidden")))
+                        .. (left > 0 and (" for " .. settings.duration(left / 60)) or ""), 1, 0.82, 0)
+                end
+
+                tip:AddLine(" ")
+                pair(tip, "Left Click", "Settings")
+                pair(tip, "Right Click", "Pick a profile")
+                tip:AddLine(" ")
+                pair(tip, "Ctrl + Shift + Click", hidden and "Show everything"
+                    or ("Hide everything for " .. settings.duration(settings.get("chill.minutes"))))
+                pair(tip, "Ctrl + Shift + Click a profile", "Use it for " .. settings.duration(settings.get("temporary.minutes")))
             end
 
             if not icons:IsRegistered("TrapAuras") then

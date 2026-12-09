@@ -44,8 +44,8 @@ return {
 
         -- Total charges of the oils of the tiers that count, then the best tier's name, icon, item and
         -- tooltip note.
-        function M.count(choice, level, maxGrace)
-            return tiers.count(M.line(choice), level, maxGrace, 60, true)
+        function M.count(choice, level, maxGrace, tier)
+            return tiers.counted(M.line(choice), level, maxGrace, 60, tier, true)
         end
 
         -- The oil to put on the weapon: the best of the line you prefer that you carry and can use, else the

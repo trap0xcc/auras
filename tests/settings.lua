@@ -287,3 +287,122 @@ do
   assert(S.stored('trinkets.preference', 'character')[1] == 'C' and S.get('trinkets.preference')[1] == 'C')
   assert(S.under('trinkets.preference', 'profile')[1] == 'C', 'the profile tab shows the character\'s')
 end
+
+-- Bars: an aura shows by its group's setting, which Roleplay turns off for all four.
+do
+  local S, env = game()
+  local parents = {['Mage - Blink'] = 'CDs', ['General - Pots'] = 'Items', ['Trinket Swap'] = 'Trinkets'}
+  rawset(env, 'ForeverAuras', {GetData = function(id) return {parent = parents[id]} end})
+  rawset(env, '_G', env)
+  assert(S.shown('Mage - Blink') and S.shown('General - Pots') and S.shown('Trinket Swap'))
+  S.set('show.cds', false, 'account')
+  assert(not S.shown('Mage - Blink') and S.shown('General - Pots'))
+  S.clear('show.cds', 'account'); S.use('Roleplay')
+  assert(not S.shown('Mage - Blink') and not S.shown('General - Pots') and S.shown('Trinket Swap'), 'Roleplay: no bars, the rest as before')
+  assert(S.shown('Unknown Aura'), 'an aura of no known group shows')
+end
+
+-- Profiles for a while, as a stack: each one lent goes on top, those under it that would end sooner
+-- go, and when the top one ends the next comes back, then the profile from before them all; after a
+-- reload too. Picking a profile for good clears the lot.
+do
+  local now, timers = 1000, {}
+  local S = game('Trap', {time = function() return now end, print = function() end,
+    C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}})
+  S.use('Hardcore')
+  S.lend('Raiding', 30)                                   -- until 2800
+  S.lend('Farming', 2)                                    -- until 1120
+  local lent, base = S.lent()
+  assert(S.profile() == 'Farming' and #lent == 2 and lent[1][1] == 'Farming' and lent[2][1] == 'Raiding' and base == 'Hardcore')
+  S.expire(); assert(S.profile() == 'Farming', 'too early: nothing')
+  now = 1120; timers[#timers]()
+  assert(S.profile() == 'Raiding' and #S.lent() == 1, 'two minutes of Farming, then Raiding')
+  now = 2800; S.expire()
+  assert(S.profile() == 'Hardcore' and S.lent() == nil, 'then back to the start')
+  -- a longer one clears those under it, which could never come back
+  now = 3000
+  S.lend('Raiding', 2); S.lend('Farming', 10)
+  lent = S.lent()
+  assert(#lent == 1 and lent[1][1] == 'Farming', 'Raiding would end first: gone')
+  -- after a reload or a login, once the time is up
+  now = 9000; S.arrive(); timers[#timers]()
+  assert(S.profile() == 'Hardcore', 'a login after the time: back at once')
+  -- picking one for good clears them all
+  S.lend('Raiding', 30); S.lend('Farming', 2); S.use('Dungeoning'); now = 99999; S.expire()
+  assert(S.profile() == 'Dungeoning' and S.lent() == nil)
+end
+
+-- Durations in words.
+do
+  local S = game()
+  assert(S.duration(0.1) == '6 seconds' and S.duration(1) == '1 minute' and S.duration(5) == '5 minutes')
+  assert(S.duration(2.5) == '2 minutes 30 seconds' and S.duration(1 / 60) == '1 second', S.duration(2.5))
+end
+
+-- Right-click on a reminder with tiers: its choices, the one in use marked; a pick is kept where
+-- the value came from, for this character while it is the default.
+do
+  local S, env = game()
+  local menu, window = env.TrapAurasLibrary.require('tier-menu'), env.TrapAurasLibrary.require('settings-window')
+  local scripts, mouse = {}, false
+  local region = {EnableMouse = function(_, on) mouse = on end, SetScript = function(_, k, fn) scripts[k] = fn end}
+  rawset(env, 'TrapAurasIcons', {['General - Camp Items'] = region, ['General - Bandages'] = {}})
+  rawset(env, 'InCombatLockdown', function() return false end)
+  local shown, picked
+  window.choose = function(_, names, pick, _, show) shown = {names = names, show = show}; picked = pick end
+  menu.attach('General - Bandages')                      -- no tiers: nothing, and no error on a bare table
+  menu.attach('General - Camp Items')
+  assert(mouse and scripts.OnMouseUp, 'the icon takes the mouse')
+  scripts.OnMouseUp(region, 'LeftButton'); assert(not shown, 'a left click opens nothing')
+  scripts.OnMouseUp(region, 'RightButton')
+  assert(shown.names[5] == 'Lowest' and shown.show('Best I can use'):find('ff40ff40'), 'the one in use in green')
+  assert(shown.show('Lowest') == 'Lowest', 'no line in the state: just the choice')
+  local line = env.TrapAurasLibrary.require('craft-tiers').campLine(7).tiers
+  rawset(env, 'C_Item', {GetItemIconByID = function() return 4777763 end})
+  region.state = {tierLine = line, tierValue = 225, tierTop = 300}
+  scripts.OnMouseUp(region, 'RightButton')
+  assert(shown.show('Lowest') == 'Lowest:  |T4777763:0|t Fish Bowl (skill 20): +8% all stats' and shown.show('Best I can use'):find('Fishing Rack (skill 140)', 1, true), shown.show('Lowest'))
+  picked('Lowest')
+  assert(S.get('stock.campItems.tier') == 'Lowest' and select(2, S.get('stock.campItems.tier')) == 'character')
+  S.use('Raiding'); S.set('stock.campItems.tier', 'One tier lower', 'profile')
+  scripts.OnMouseUp(region, 'RightButton'); picked('Two tiers lower')
+  assert(S.stored('stock.campItems.tier', 'profile') == 'Two tiers lower', 'kept in the profile, where it came from')
+end
+
+-- A character on the Hardcore ruleset starts on Hardcore; anyone else on Questing.
+do
+  assert(game().profile() == 'Questing')
+  local S = game('Trap', {C_GameRules = {IsHardcoreActive = function() return true end}})
+  assert(S.profile() == 'Hardcore' and S.get('stock.healingPotions.grace') == 0)
+  S.use('Raiding'); assert(S.profile() == 'Raiding', 'a pick still wins')
+end
+
+-- In town: resting in an inn or a city, not in the sleeping bag (its Resting buff); a bag unrolled
+-- in an inn is still town.
+do
+  local _, env = game()
+  local P = env.TrapAurasLibrary.require('player-state')
+  local resting, bag = false, false
+  rawset(env, 'IsResting', function() return resting end)
+  rawset(env, 'AuraUtil', {FindAuraByName = function(name) if name == 'Resting' and bag then return name end end})
+  local now = 0
+  rawset(env, 'GetTime', function() return now end)
+  assert(P.inTown() == false)
+  -- the bag: rested first, its buff half a second later (as seen in the client)
+  resting = true; assert(P.inTown() == true, 'rested: town, for now')
+  now = 0.5; bag = true; assert(P.inTown() == false, 'the buff followed: it was the bag, in the wild')
+  now = 30; assert(P.inTown() == false, 'and it stays so')
+  resting, bag = false, false; assert(not P.inTown())
+  -- an inn: town at once, and still when a bag is unrolled there later
+  now = 40; resting = true; assert(P.inTown() == true, 'an inn')
+  now = 60; bag = true; assert(P.inTown() == true, 'the bag in an inn: still town')
+end
+
+-- The profile in use lent again is nothing to do.
+do
+  local S = game('Trap', {time = function() return 0 end, print = function() end, C_Timer = {After = function() end}})
+  S.use('Hardcore')
+  assert(S.lend('Hardcore', 5) == false and S.lent() == nil)
+  S.lend('Raiding', 5)
+  assert(S.lend('Raiding', 5) == false and #S.lent() == 1)
+end

@@ -380,4 +380,10 @@ panel.watch:SetScript("OnUpdate", function(self, elapsed)
     end
 end)
 
+-- A changed setting or profile changes what the reminders want (seen in the client: the list kept
+-- the old amounts after a profile switch); look again once they have recounted.
+require("settings").watch(aura_env.id, function()
+    C_Timer.After(0.3, refresh)
+end)
+
 refresh()

@@ -153,8 +153,8 @@ return {
             return false
         end
 
-        function M.count(list, level, maxGrace)
-            return tiers.count(list, level, maxGrace, 60)
+        function M.count(list, level, maxGrace, tier)
+            return tiers.counted(list, level, maxGrace, 60, tier)
         end
 
         return M

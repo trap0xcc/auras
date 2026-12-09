@@ -44,11 +44,12 @@ that layer.
   character's own settings. Which profile is active is kept per character; a
   character that has not picked one uses Questing.
 - **The pack ships six profiles** (decided 2026-12-08): Questing (the plain
-  defaults, and the one in use until you pick another), Hardcore, Dungeoning,
-  Raiding, Roleplay and Farming. They set nothing; a setting's default is given
-  the active profile (`who.profile`) and may answer for it. So a shipped profile
-  changes only defaults: anything you set, in the profile or for a character,
-  still wins. Their changes are in `lib/setting-list.lua`, beside `PROFILES`:
+  defaults, and the one in use until you pick another; on the Hardcore ruleset
+  that is Hardcore), Hardcore, Dungeoning, Raiding, Roleplay and Farming. They
+  set nothing; a setting's default is given the active profile (`who.profile`)
+  and may answer for it. So a shipped profile changes only defaults: anything
+  you set, in the profile or for a character, still wins. Their changes are in
+  `lib/setting-list.lua`, beside `PROFILES`:
   - Hardcore: food, water, bandages, healing and swiftness potions, and the
     emergency potions (Free Action, Limited Invulnerability) warn at 2 hours and
     stock 8 in town; and no reminder has grace, so the next tier is asked for as
@@ -56,11 +57,12 @@ that layer.
   - Dungeoning: healing and mana potions at 4 an hour.
   - Raiding: the same, emergency potions stock 8, flasks and elixirs warn when
     you have none anywhere, and the camp reminders are off.
-  - Roleplay: no flask, elixir or emergency potion reminders.
-  - Farming: the same, and none of the buffs a fight would want: the icons do
-    not offer elixirs, scrolls, a flask, buff food, an oil, an imbue, a camp or
-    a familiar scroll (each has an "Offer" setting of its own), and their
-    reminders are off.
+  - Roleplay: none of the bars: no item reminders, buff icons, combat bar or
+    cooldowns (each bar has a Show setting of its own, under Bars).
+  - Farming: no flask, elixir or emergency potion reminders, and none of the
+    buffs a fight would want: the icons do not offer elixirs, scrolls, a flask,
+    buff food, an oil, an imbue, a camp or a familiar scroll (each has an
+    "Offer" setting of its own), and their reminders are off.
 
   A shipped profile cannot be deleted: its button says Reset, which empties it
   back to its defaults.
@@ -207,12 +209,13 @@ character's):
   best first (the order of its default), then the rest.
 - **Left:** the sections (decided 2026-12-08, after a look in the client).
   General (pet, mount) first; then, each kind under its heading (`areas` in
-  `lib/setting-list.lua`): Items (Camping, Regen, Potions, Flasks,
-  Elixirs/Scrolls, Weapon Oil, Reagents, Trinkets), Classes (Mage, with conjured
-  food and water), Races (Undead), Professions (Engineering, Mining), and last
-  Odds & Ends (Shenanigans, the quips; Fiddly Bits, how long hiding lasts). A
-  section lists its settings under a heading for each reminder or thing, one
-  setting a line: its label, then its control (a number with its range, a box, a
+  `lib/setting-list.lua`): Bars (Item, Buff, Combat and Cooldown Bar: whether
+  each shows), Items (Camping, Regen, Potions, Flasks, Elixirs/Scrolls, Weapon
+  Oil, Reagents), Equipment (Trinkets), Classes (Mage, with conjured food and
+  water), Races (Undead), Professions (Engineering, Mining), and last Odds &
+  Ends (Shenanigans, the quips; Fiddly Bits, how long hiding lasts). A section
+  lists its settings under a heading for each reminder or thing, one setting a
+  line: its label, then its control (a number with its range, a box, a
   dropdown); a list of names or of lines goes under the label. Hovering a label
   tells what the setting does and where its value comes from. Changing a setting
   keeps the page where it was. Names are in Title Case.
@@ -231,10 +234,26 @@ character's):
   `LibDBIcon-1.0` (its `embeds.xml`), and its sandbox does not block `LibStub`.
 - A click opens or closes the window; a right-click opens the list of profiles,
   the one in use in green, to pick the one this character uses. Its tooltip
-  names the profile in use. Its picture is Trap Launcher
+  names the profile in use. Ctrl+Shift+click on a profile uses it for a while (a
+  time slider, from Fiddly Bits' 5 minutes), then the one before comes back,
+  after a reload or a login too. They stack (decided 2026-12-09): one lent on
+  top of another gives way to it when it ends, and the last to the profile from
+  before them all; one lent for longer than those under it clears them, as they
+  could never come back; picking a profile for good clears the lot. The tooltip
+  lists each and when it gives way. Its picture is Trap Launcher
   (`Ability_Hunter_TrapLauncher`, picked in the client from about thirty).
 - It cannot be hidden, and Ctrl+Shift+click and Daddy Chill do not touch it
   (decided 2026-12-08): it is how you reach the settings, chilling included.
+- **What is hidden** (decided 2026-12-09: the Daddy Chill switch under the
+  Combat panel went): its tooltip says how many icons are hidden, or that
+  everything is, and for how long; Ctrl+Shift+click on it brings them all back,
+  or with nothing hidden hides the whole pack for Fiddly Bits' Minutes.
+- **Right-click on a reminder with tiers** (decided 2026-12-09) opens its "Tier
+  to stock" choices, the one in use in green; the pick is kept where the value
+  came from (the profile, the character or every character), or for this
+  character while it was the default. The icon takes the mouse for this, so
+  clicks no longer pass through it (a reminder is a button of sorts). Not in a
+  fight (`lib/tier-menu.lua`).
 
 ## Steps
 

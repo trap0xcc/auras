@@ -244,7 +244,8 @@ return {
 
         -- Shift-click on a reminder's icon links its item in chat (see M.link). The icon is given the
         -- click the first time its tooltip shows, which is before anyone can click it. An icon under
-        -- a click button is left alone: the button takes its clicks.
+        -- a click button is left alone: the button takes its clicks. A right-click goes to the icon's
+        -- `trapRightClick` when it has one (tier-menu): one handler serves both, whichever came first.
         local function clickable(tooltip)
             local owner = tooltip.GetOwner and tooltip:GetOwner()
 
@@ -254,13 +255,16 @@ return {
 
             owner.trapSearch = true
 
-            owner:SetScript("OnMouseUp", function(self)
+            owner:SetScript("OnMouseUp", function(self, button)
                 local state = self.state
 
                 --@debug@
-                require("log").print("restock-tip", "click", IsShiftKeyDown() and "shift" or "plain",
+                require("log").print("restock-tip", "click", tostring(button), IsShiftKeyDown() and "shift" or "plain",
                     type(state) == "table" and tostring(state.itemId) or "no item")
                 --@end-debug@
+                if button == "RightButton" and self.trapRightClick then
+                    return self.trapRightClick(self)
+                end
 
                 -- Shift alone: with Ctrl as well the click belongs to Daddy Chill.
                 if IsShiftKeyDown() and not IsControlKeyDown() and type(state) == "table" and state.itemId then
@@ -299,6 +303,11 @@ return {
                     else
                         tooltip:AddDoubleLine(text, coins(price), 0.7, 0.7, 0.7, 1, 1, 1)
                     end
+                end
+
+                -- A reminder with a "Tier to stock" setting takes a right-click for it (tier-menu).
+                if state.tierLine then
+                    tooltip:AddLine("Right-click: pick the tier to stock", 0.3, 0.75, 1)
                 end
 
                 tooltip:Show()

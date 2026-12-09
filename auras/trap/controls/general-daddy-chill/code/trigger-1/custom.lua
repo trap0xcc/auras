@@ -6,21 +6,32 @@
 --
 -- One aura at a time can be sent away with Ctrl+Shift+click on its icon: its name goes into the
 -- global TrapAurasAway and it stays hidden (combat or not) until the clock runs out, the switch is
--- stopped or the interface is reloaded. Each aura sent away starts that clock afresh. While any are
--- away this icon shows how many, and the time left.
+-- stopped or the interface is reloaded. Each aura sent away starts that clock afresh.
+--
+-- Nothing of it shows on screen: what is hidden, how many and until when goes in the global
+-- TrapAurasHidden, which the minimap button's tooltip shows (Ctrl+Shift+click there brings it all
+-- back; see settings-window).
 --
 -- How long: the "Minutes" option of this aura (5 unless changed), for a chill with no number and for
--- auras sent away alike.
+-- auras sent away alike. The first aura of a hiding is sent with the time picked on the slider
+-- (DADDYCHILL_TIME, see the init code): it holds for the rest of that hiding, and the next one, once
+-- everything is back, starts from the option again.
 --
 -- Each change is announced with the TRAP_CHILL event, which the "not chilling" triggers listen for.
 -- An aura that never sees the flags simply works as usual.
-return function(allstates, event, minutes)
+return function(_, event, minutes)
     local now = GetTime()
     local env = aura_env
-    local default = tonumber(require("settings").config(env.id).minutes) or 5
+    local default = env.minutes or tonumber(require("settings").config(env.id).minutes) or 5
 
     if default <= 0 then
         default = 5
+    end
+
+    -- The time picked on the slider for this hiding, for the rest of it.
+    if event == "DADDYCHILL_TIME" then
+        env.minutes = tonumber(minutes)
+        default = env.minutes or default
     end
 
     -- In a fight click buttons cannot be hidden or shown with their icons. So a chill cannot start
@@ -63,10 +74,6 @@ return function(allstates, event, minutes)
         -- A chill asked for again starts over: the clock and the swipe both run from now.
         env.chillStart = length > 0 and now or nil
 
-        -- Put the icon where it belongs before it shows (see the init code).
-        if env.place then
-            env.place()
-        end
 
         -- A chill hides everything, so the auras that were sent away one by one are simply part of
         -- it (their count and their clock go, and they return with the rest); stopping the switch
@@ -100,7 +107,6 @@ return function(allstates, event, minutes)
 
     local ends = _G.TrapAurasChillUntil
     local chilling = ends ~= nil and ends > now
-    local state = allstates[""]
     local gone = 0
 
     for _ in pairs(_G.TrapAurasAway or {}) do
@@ -137,22 +143,17 @@ return function(allstates, event, minutes)
         env.awayUntil = nil
     end
 
+    local was = _G.TrapAurasHidden
+
     if not chilling and gone == 0 then
-        if state and state.show then
-            state.show, state.changed = false, true
+        -- Everything is back: the next hiding starts from the option again.
+        env.minutes = nil
+        _G.TrapAurasHidden = nil
 
-            return true
-        end
-
-        return false
+        return was ~= nil
     end
 
-    -- Make sure the icon takes the click that stops it all (see the init code).
-    if env.armClick then
-        env.armClick()
-    end
-
-    local started = chilling and (env.chillStart or state and state.started or now) or false
+    local started = chilling and (env.chillStart or was and was.started or now) or false
     -- The clock on the icon: the chill's while one runs, else the one of the auras sent away.
     local from, to = started, chilling and ends or nil
 
@@ -160,17 +161,13 @@ return function(allstates, event, minutes)
         from, to = env.awayStart, env.awayUntil
     end
 
-    allstates[""] = {
+    _G.TrapAurasHidden = {
         show = true,
-        changed = true,
-        progressType = to and "timed" or "static",
         duration = to and to - from or 0,
         expirationTime = to or 0,
         started = started,
-        -- The clock hides the icon only when nothing else keeps it up.
-        autoHide = chilling and gone == 0,
+        chilling = chilling,
         stacks = gone,
-        name = chilling and "Chilling" or "Hidden auras",
     }
 
     return true

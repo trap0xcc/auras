@@ -8,7 +8,7 @@ return function(allstates)
         return stock.hide(allstates)
     end
 
-    local count, name, icon, id, note = scrolls.count(list, level, th.grace)
+    local count, name, icon, id, note = scrolls.count(list, level, th.grace, th.tier)
 
-    return stock.update(allstates, th, count, IsResting(), name, icon, { itemId = id, note = note })
+    return stock.update(allstates, th, count, stock.inTown(), name, icon, { itemId = id, note = note })
 end

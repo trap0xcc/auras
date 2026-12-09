@@ -42,8 +42,9 @@ Everything sits in one group, `Trap`, in four main parts:
   shows when you are below a full stock, and turns red when you carry more than
   you need. The tooltip lists the tiers of the item and their auction price.
 - **Buffs**: an icon for each buff you could have and do not (armor, intellect,
-  food, weapon oil, elixirs, scrolls, a flask, a pet, a camp item). Click it to
-  cast the spell or use the item. They show out of combat only.
+  food, weapon oil, elixirs, scrolls, a flask, a pet, a camp item, a sleeping
+  bag). Click it to cast the spell or use the item. They show out of combat
+  only.
 - **Combat**: a small fixed grid of icons you click during a fight to stay alive
   and keep going: potions, mana gem, Evocation, Ice Block, trinkets,
   Cannibalize. Each is dim until it is needed and always in the same spot.
@@ -54,7 +55,8 @@ when a worn one is on cooldown. **Controls** holds helpers that are not icons: a
 shopping list beside the auction window, which at a vendor lists what that
 vendor sells of it with a click to buy, and lists beside the mailbox and the
 bank that take what you are short of. Ctrl+Shift+click on any icon hides it for
-a few minutes.
+a few minutes; the Trap button on the minimap says what is hidden, and
+Ctrl+Shift+click on it brings everything back.
 
 ### Bar macros
 

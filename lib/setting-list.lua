@@ -135,6 +135,8 @@ return {
         local EMERGENCY = { Hardcore = { urgent = 2, supply = 8 }, Raiding = { supply = 8 },
                             Roleplay = { enabled = false }, Farming = { enabled = false } }
         local BUFF = { Raiding = { urgent = 0 }, Roleplay = { enabled = false }, Farming = { enabled = false } }
+        -- Roleplay: none of the bars (items, buffs, combat, cooldowns); the rest is untouched.
+        local QUIET = { Roleplay = { show = false } }
         local CAMP = { Raiding = { enabled = false }, Farming = { enabled = false } }
         -- Farming: none of the buffs a fight would want (elixirs, scrolls, buff food, oils, imbues,
         -- a camp, a familiar), neither offered nor reminded of.
@@ -487,23 +489,26 @@ Gotta scrollmax.]]
               desc = "Which profession's camp items to carry and put down: the best of them your skill can use, like any reminder's tiers. A campfire is put down first when none is nearby, then the item. Camp Items (the stock reminder) follows this choice. Only one camp feature can be down at a time." })
         add({ key = "camp.offer", section = "Camping", group = "Camp Item", name = "Offer a campfire and camp item", type = "toggle",
               default = by(const(true), FARM, "offer"), desc = "Off: the Camp Item icon never offers a campfire kit or a camp item to put down." })
-        reminder("Camping", "Camp Item", "stock.campItems", "General - Camp Items", { profiles = CAMP, rate = 1, urgent = 1, supply = 4, grace = 40, graceMax = 100 })
-        reminder("Camping", "Campfire Kits", "stock.campfireKits", "General - Campfire Kits", { profiles = CAMP, rate = 2, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 2 })
+        reminder("Camping", "Camp Item", "stock.campItems", "General - Camp Items", { profiles = CAMP, rate = 1, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 1 })
+add({ key = "sleeping.campfire", section = "Camping", group = "Sleeping Bag", name = "Only by a campfire", type = "toggle",
+              default = const(false), desc = "On: the Sleeping Bag icon shows only with a campfire nearby." })
+        reminder("Camping", "Sleeping Bag", "stock.sleepingBag", "General - No Sleeping Bag", { only = true })
+                reminder("Camping", "Campfire Kits", "stock.campfireKits", "General - Campfire Kits", { profiles = CAMP, rate = 2, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 2 })
 
         -- Regen: eating, drinking and bandages
-        reminder("Regen", "Food", "stock.food", "General - Food", { profiles = LIFE, rate = 10, urgent = 1, supply = 4, grace = 6 })
-        reminder("Regen", "Water", "stock.water", "General - Water", { profiles = LIFE, rate = 10, urgent = 1, supply = 4, grace = 6 })
+        reminder("Regen", "Food", "stock.food", "General - Food", { profiles = LIFE, rate = 10, urgent = 1, supply = 4, grace = 6, tier = 1 })
+        reminder("Regen", "Water", "stock.water", "General - Water", { profiles = LIFE, rate = 10, urgent = 1, supply = 4, grace = 6, tier = 1 })
         add({ key = "food.stat", leaf = "stat", auras = { "General - Buff Food" }, section = "Regen", group = "Buff Food",
               name = "Buff food stat", type = "choice", values = STATS, default = const(STATS[4]),
               desc = "Which stat of buff food to keep stocked (Buff Food) and to eat (Stat Food)." })
         add({ key = "food.offer", section = "Regen", group = "Buff Food", name = "Offer buff food you carry", type = "toggle",
               default = by(const(true), FARM, "offer"), desc = "Off: the Stat Food icon never offers buff food to eat." })
-        reminder("Regen", "Buff Food", "stock.buffFood", "General - Buff Food", { profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6 })
+        reminder("Regen", "Buff Food", "stock.buffFood", "General - Buff Food", { profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
         reminder("Regen", "Bandages", "stock.bandages", "General - Bandages", { profiles = LIFE, rate = 12, urgent = 1, supply = 4 })
 
         -- Potions
-        reminder("Potions", "Healing", "stock.healingPotions", "General - Pots", { profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6 })
-        reminder("Potions", "Mana", "stock.manaPotions", "General - Mana Pots", { profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6 })
+        reminder("Potions", "Healing", "stock.healingPotions", "General - Pots", { profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
+        reminder("Potions", "Mana", "stock.manaPotions", "General - Mana Pots", { profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
         reminder("Potions", "Free Action", "stock.freeAction", "General - Free Action Potions", { profiles = EMERGENCY, rate = 1, urgent = 1, supply = 4 })
         reminder("Potions", "Limited Invulnerability", "stock.invulnerability", "General - Limited Invulnerability Potions", { profiles = EMERGENCY, rate = 0.5, urgent = 1, supply = 4 })
         reminder("Potions", "Swiftness", "stock.swiftness", "General - Swiftness Pots", { profiles = LIFE, rate = 1, urgent = 1, supply = 4 })
@@ -536,7 +541,7 @@ Gotta scrollmax.]]
               desc = "Your preferred oil. The Weapon Oils reminder keeps it stocked and the Oil buff offers it first; if you do not carry it, the buff offers any other Wizard or Mana oil, but only on a weapon with no oil." })
         add({ key = "oil.offer", section = "Weapon Oil", group = "Weapon Oil", name = "Offer an oil you carry", type = "toggle",
               default = by(const(true), FARM, "offer"), desc = "Off: the Oil icon never offers an oil to put on." })
-        reminder("Weapon Oil", "Weapon Oil", "stock.oils", "General - Weapon Oils", { profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6 })
+        reminder("Weapon Oil", "Weapon Oil", "stock.oils", "General - Weapon Oils", { profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
 
         -- Reagents more than one class uses
         reminder("Reagents", "Light Feathers", "stock.lightFeathers", "Mage - Light Feathers", { rate = 3, urgent = 1, supply = 4 })
@@ -552,9 +557,9 @@ Gotta scrollmax.]]
               desc = "Your preferred imbue scroll. The Imbue Scroll reminder keeps it stocked and the Imbue buff offers it first; if you do not carry it, the buff offers any other scroll that suits the weapon in your hands (staff, dagger or sword), but only on a weapon with no imbue." })
         add({ key = "imbue.offer", section = "Mage", group = "Imbue", name = "Offer an imbue you carry", type = "toggle",
               default = by(const(true), FARM, "offer"), desc = "Off: the Imbue icon never offers an imbue scroll to use." })
-        reminder("Mage", "Imbue", "stock.imbueScrolls", "Mage - Imbue Scrolls", { profiles = FARM, rate = 1, urgent = 1, supply = 4, grace = 6 })
+        reminder("Mage", "Imbue", "stock.imbueScrolls", "Mage - Imbue Scrolls", { profiles = FARM, rate = 1, urgent = 1, supply = 4, grace = 6, tier = 1 })
         reminder("Mage", "Evocation Scrolls", "stock.evocationScrolls", "Mage - Evocation Scrolls", { rate = 1, urgent = 1, supply = 4 })
-        reminder("Mage", "Familiar Scrolls", "stock.familiarScrolls", "Mage - Familiar Scrolls", { profiles = FARM, rate = 1, urgent = 1, supply = 4, grace = 6 })
+        reminder("Mage", "Familiar Scrolls", "stock.familiarScrolls", "Mage - Familiar Scrolls", { profiles = FARM, rate = 1, urgent = 1, supply = 4, grace = 6, tier = 1 })
         reminder("Mage", "Portal Runes", "stock.portalRunes", "Mage - Portal Runes", { rate = 1, urgent = 1, supply = 4 })
         reminder("Mage", "Teleport Runes", "stock.teleportRunes", "Mage - Teleport Runes", { rate = 1, urgent = 1, supply = 4 })
         reminder("Mage", "Arcane Powder", "stock.arcanePowder", "Mage - Arcane Powder", { rate = 2, urgent = 1, supply = 4 })
@@ -579,9 +584,16 @@ Gotta scrollmax.]]
         add({ key = "bombs.focus", leaf = "focus", auras = { "Engineering - Bombs" }, section = "Engineering", group = "Bombs",
               name = "Best bomb is the one with", type = "choice", values = FOCUS, default = const(FOCUS[1]),
               desc = "Which bomb counts as the best one you can make use of: the one that stuns longest, hits hardest, or has the widest blast. Bombs that are worse at that than a lower-skill bomb are not counted." })
-        reminder("Engineering", "Bombs", "stock.bombs", "Engineering - Bombs", { enabled = knows("Engineering"), rate = 4, urgent = 1, supply = 4, grace = 40, graceMax = 100 })
-        reminder("Engineering", "Target Dummies", "stock.targetDummies", "Engineering - Target Dummies", { enabled = knows("Engineering"), rate = 1, urgent = 1, supply = 4, grace = 40, graceMax = 100 })
+        reminder("Engineering", "Bombs", "stock.bombs", "Engineering - Bombs", { enabled = knows("Engineering"), rate = 4, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 1 })
+        reminder("Engineering", "Target Dummies", "stock.targetDummies", "Engineering - Target Dummies", { enabled = knows("Engineering"), rate = 1, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 1 })
         reminder("Mining", "Mining Picks", "stock.miningPicks", "Mining - Mining Picks", { only = true, enabled = knows("Mining") })
+
+        -- Bars: each of the pack's rows of icons, shown or not (see settings.shown)
+        for _, bar in ipairs({ { "Item Bar", "items", "the item reminders (Items)" }, { "Buff Bar", "buffs", "the buff icons (Buffs)" },
+                { "Combat Bar", "combat", "the combat bar (Combat)" }, { "Cooldown Bar", "cds", "the cooldown icons (CDs)" } }) do
+            add({ key = "show." .. bar[2], section = bar[1], group = bar[1], name = "Show", type = "toggle",
+                  default = by(const(true), QUIET, "show"), desc = "Off: none of " .. bar[3] .. " shows." })
+        end
 
         -- Trinkets
         add({ key = "trinkets.preference", section = "Trinkets", group = "Trinkets", name = "Preferred trinkets", type = "list", size = 2,
@@ -606,15 +618,19 @@ Gotta scrollmax.]]
               desc = "What the target dummy macro may say, one quip per line (up to 110 characters). %s becomes the dummy's name. Change, delete or add lines; with none it stays quiet." })
 
         -- Fiddly bits
+        add({ key = "temporary.minutes", section = "Fiddly Bits", group = "Profile for a While", name = "Minutes", type = "number",
+              min = 0.1, max = 240, default = const(5),
+              desc = "How long a profile picked with Ctrl+Shift+click in the minimap button's list stays in use before the one before it comes back." })
         add({ key = "chill.minutes", leaf = "minutes", auras = { "General - Daddy Chill" }, section = "Fiddly Bits", group = "Hiding",
-              name = "Minutes", type = "number", min = 1, max = 120, default = const(5),
+              name = "Minutes", type = "number", min = 0.1, max = 240, default = const(5),
               desc = "How long an icon stays hidden after Ctrl+Shift+click, and how long the whole pack does. Hiding another icon starts the time again." })
 
         -- The sections the window lists under a heading after General: the items you carry, those
         -- for one class, race or profession, and last the least important.
         list.profiles = PROFILES
-        list.areas = { Camping = "Items", Regen = "Items", Potions = "Items", Flasks = "Items",
-                       ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Reagents = "Items", Trinkets = "Items",
+        list.areas = { ["Item Bar"] = "Bars", ["Buff Bar"] = "Bars", ["Combat Bar"] = "Bars", ["Cooldown Bar"] = "Bars",
+                       Camping = "Items", Regen = "Items", Potions = "Items", Flasks = "Items",
+                       ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Reagents = "Items", Trinkets = "Equipment",
                        Mage = "Classes", Undead = "Races", Engineering = "Professions", Mining = "Professions",
                        Shenanigans = "Odds & Ends", ["Fiddly Bits"] = "Odds & Ends" }
 

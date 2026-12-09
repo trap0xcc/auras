@@ -12,5 +12,5 @@ return function(allstates)
 
     local count, name, icon, id = stock.items({ 213564 })
 
-    return stock.update(allstates, th, count, IsResting(), name, icon, { itemId = id })
+    return stock.update(allstates, th, count, stock.inTown(), name, icon, { itemId = id })
 end

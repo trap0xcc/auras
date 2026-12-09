@@ -141,6 +141,13 @@ return {
             configs = {}
             store.characters[me] = type(store.characters[me]) == "table" and store.characters[me] or {}
 
+            -- A profile lent before a reload or a logout: back now if the time is up, else when it is.
+            local lent = M.lent()
+
+            if lent then
+                C_Timer.After(math.max(0, lent[1][2] - time()), M.expire)
+            end
+
             if known and known ~= me then
                 known = me
                 changed()
@@ -209,8 +216,13 @@ return {
                     end
                 end
 
+                -- The Hardcore ruleset (seen in the client 2026-12-09: C_GameRules is there and says
+                -- false on a PvE character; not yet seen true, the ruleset is not out).
+                local rules = _G.C_GameRules
+
                 who = { class = class, race = race, level = UnitLevel("player") or 1,
-                        faction = UnitFactionGroup("player"), professions = professions }
+                        faction = UnitFactionGroup("player"), professions = professions,
+                        hardcore = rules and rules.IsHardcoreActive and rules.IsHardcoreActive() == true }
             end
 
             return who
@@ -225,6 +237,26 @@ return {
             w.profile = profile or M.profile()
 
             return s.default(w)
+        end
+
+        -- Whether aura `id` may show by its bar's setting (setting-list's "show." keys): its group is
+        -- its parent in ForeverAuras' data. Asked from each aura's own trigger (shared:not-chilling),
+        -- where GetData answers (it fails outside an aura's run, see conjured). An aura whose group is
+        -- not known (yet) shows.
+        local bars = { Items = "show.items", Buffs = "show.buffs", Combat = "show.combat", CDs = "show.cds" }
+        local parents = {}
+
+        function M.shown(id)
+            if not parents[id] then
+                local fa = _G.ForeverAuras
+                local d = fa and fa.GetData and fa.GetData(id)
+
+                parents[id] = d and d.parent
+            end
+
+            local key = bars[parents[id]]
+
+            return not key or M.get(key) ~= false
         end
 
         -- The value of setting `key`, the layer it came from ("profile", "character", "account" or
@@ -350,10 +382,16 @@ return {
         -- This character's active profile (the first the pack ships, Questing, until it picks
         -- another), and every profile's name: the pack's
         -- own first, in their order, then the player's in alphabetical order.
+        -- The profile of a character that has not picked one: Hardcore on the Hardcore ruleset,
+        -- else Questing.
+        function M.first()
+            return M.who().hardcore and "Hardcore" or M.list.profiles[1]
+        end
+
         function M.profile()
             local mine = character()
 
-            return mine and mine.profile or M.list.profiles[1]
+            return mine and mine.profile or M.first()
         end
 
         function M.profiles()
@@ -379,10 +417,135 @@ return {
             return shipped[name] == true
         end
 
-        function M.use(name)
+        local function use(name)
             character(true).profile = name
             changed()
         end
+
+        -- Profiles for a while (Ctrl+Shift+click in the minimap button's list), per character, as a
+        -- stack: { base = the profile before them all (false: none), stack = { { name, ends }, ... } },
+        -- the one in use last, `ends` a time(). Each one lent goes on top; any under it that would end
+        -- sooner goes, since it could never come back. When the top one ends the next comes back,
+        -- and after the last the base. Picking a profile for good clears it all. Kept in the saved
+        -- data, so a reload or a login after the time is up goes back too.
+        local function borrowed()
+            store.borrowed = type(store.borrowed) == "table" and store.borrowed or {}
+
+            return store.borrowed
+        end
+
+        -- This character's loans (nil for none; one kept in an older shape is dropped).
+        local function loans()
+            local mine = borrowed()[M.me()]
+
+            if mine and type(mine.stack) ~= "table" then
+                mine, borrowed()[M.me()] = nil, nil
+            end
+
+            return mine
+        end
+
+        -- Picks the profile this character uses, for good (profiles used for a while are forgotten).
+        function M.use(name)
+            borrowed()[M.me()] = nil
+            use(name)
+        end
+
+        -- The profiles lent, the one in use first, as { name, ends }, and the one after them all
+        -- (nil when there are none).
+        function M.lent()
+            local mine = loans()
+
+            if mine and #mine.stack > 0 then
+                local out = {}
+
+                for i = #mine.stack, 1, -1 do
+                    out[#out + 1] = mine.stack[i]
+                end
+
+                return out, mine.base or M.first()
+            end
+        end
+
+        -- The ones whose time is up go, and the next comes back (early calls change nothing); a
+        -- look again when the next one ends.
+        function M.expire()
+            local mine = loans()
+
+            if not mine then
+                return
+            end
+
+            local before = #mine.stack
+
+            while #mine.stack > 0 and time() >= mine.stack[#mine.stack][2] - 1 do
+                table.remove(mine.stack)
+            end
+
+            if #mine.stack == before then
+                return
+            end
+
+            local top = mine.stack[#mine.stack]
+
+            if top then
+                use(top[1])
+                C_Timer.After(math.max(0, top[2] - time()), M.expire)
+            else
+                borrowed()[M.me()] = nil
+                use(mine.base or nil)
+            end
+
+            print("|cff69ccf0TrapAuras:|r back to the profile " .. M.profile() .. ".")
+        end
+
+        -- A number of minutes in words: "6 seconds", "1 minute", "2 minutes 30 seconds".
+        function M.duration(minutes)
+            local total = math.floor(minutes * 60 + 0.5)
+            local m, s = math.floor(total / 60), total % 60
+            local parts = {}
+
+            if m > 0 then
+                parts[#parts + 1] = m .. (m == 1 and " minute" or " minutes")
+            end
+
+            if s > 0 or m == 0 then
+                parts[#parts + 1] = s .. (s == 1 and " second" or " seconds")
+            end
+
+            return table.concat(parts, " ")
+        end
+
+        -- Uses profile `name` for `minutes`, on top of any lent already (see borrowed). Not the one
+        -- in use: it would only give way to itself.
+        function M.lend(name, minutes)
+            if name == M.profile() then
+                return false
+            end
+
+            local mine = loans()
+
+            if not mine then
+                local own = character()
+
+                mine = { base = own and own.profile or false, stack = {} }
+                borrowed()[M.me()] = mine
+            end
+
+            local ends = time() + minutes * 60
+
+            while #mine.stack > 0 and mine.stack[#mine.stack][2] <= ends do
+                table.remove(mine.stack)
+            end
+
+            mine.stack[#mine.stack + 1] = { name, ends }
+            use(name)
+            C_Timer.After(minutes * 60, M.expire)
+            print("|cff69ccf0TrapAuras:|r the profile " .. name .. " for " .. M.duration(minutes) .. ".")
+
+            return true
+        end
+
 
         -- The characters with settings of their own, and this one, by name.
         function M.characters()
@@ -437,7 +600,7 @@ return {
             end
 
             if given.reset then
-                store.account, store.characters, store.profiles = {}, {}, {}
+                store.account, store.characters, store.profiles, store.borrowed = {}, {}, {}, {}
             end
 
             local function take(into, from)

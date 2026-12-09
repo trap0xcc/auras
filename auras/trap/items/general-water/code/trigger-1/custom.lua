@@ -7,7 +7,7 @@ return function(allstates)
     end
 
     local th = stock.read(require("settings").config(aura_env.id))
-    local count, name, icon, id, note = tiers.count(drinks.tiers(), UnitLevel("player"), th.grace)
+    local count, name, icon, id, note = tiers.counted(drinks.tiers(), UnitLevel("player"), th.grace, nil, th.tier)
 
-    return stock.update(allstates, th, count, IsResting(), name, icon, { itemId = id, note = note })
+    return stock.update(allstates, th, count, stock.inTown(), name, icon, { itemId = id, note = note })
 end

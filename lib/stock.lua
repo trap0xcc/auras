@@ -12,7 +12,7 @@
 -- red maximum while the in-town warning is off).
 return {
     name = "stock",
-    dependencies = { "item-info", "restock-tip", "single-state" },
+    dependencies = { "item-info", "player-state", "restock-tip", "single-state", "tiers" },
     init = function(require)
         local items = require("item-info")
         local state = require("single-state")
@@ -109,6 +109,11 @@ return {
             end
 
             entries[allstates] = entry
+        end
+
+        -- In town, for the reminders (player-state.inTown: not the sleeping bag's rest).
+        function M.inTown()
+            return require("player-state").inTown()
         end
 
         -- Hide the reminder (nothing to remind about, or the item cannot be used by you).
@@ -223,7 +228,16 @@ return {
             list("TrapAurasSurplus", allstates, tooMany > 0 and not extra.made
                 and { id = itemId, extra = tooMany, per = per } or nil)
 
+            -- A reminder with a "Tier to stock" setting counted its line just now (tiers.last): the
+            -- line goes in the state, for its right-click menu (tier-menu).
+            local tiers = require("tiers")
+            local line = th.tier and tiers.last
+
+            tiers.last = nil
+
             return state.show(allstates, {
+                tierLine = line and line.tiers or false, tierValue = line and line.value or false,
+                tierTop = line and line.top or false,
                 stacks = count, over = over, resting = resting, name = name or false, icon = icon or false,
                 range = M.range(th, resting),
                 itemId = itemId, note = extra.note or false,
@@ -244,7 +258,7 @@ return {
 
             local count, name, icon, id = M.items(ids)
 
-            return M.update(allstates, th, count, IsResting(), name, icon, { itemId = id })
+            return M.update(allstates, th, count, M.inTown(), name, icon, { itemId = id })
         end
 
         return M

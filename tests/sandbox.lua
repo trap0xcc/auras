@@ -25,6 +25,9 @@ return function(env, debug, load)
   for _, name in ipairs(blocked) do env[name] = function() end end
   if rawget(env, '_G') == nil then env._G = env end
   if env.WeakAuras == nil then env.WeakAuras = {ScanEvents = function() end} end
+  -- The game's clock and timers, standing still, unless a test brings its own.
+  if env.GetTime == nil then env.GetTime = function() return 0 end end
+  if env.C_Timer == nil then env.C_Timer = {After = function() end} end
   -- Who is playing, for the settings (a test that cares sets its own).
   local character = {
     UnitName = function() return 'Tester' end,

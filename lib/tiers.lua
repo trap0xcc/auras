@@ -97,6 +97,19 @@ return {
         -- "> Arcane Elixir (level 37): +20 spell damage, 30 min". A tier you cannot use yet is grey. `chosen` is the tier the reminder names (the best one that
         -- counts when left out) and `counted` a set of the tiers that count (worked out from your
         -- level or skill and the grace when left out).
+        -- A tier as the tooltip and the right-click menu write it: "Fish Bowl (skill 20): +8% all
+        -- stats", and how long it lasts where the line says (elixirs, scrolls, flasks).
+        function M.text(tier, top)
+            local text = (tier.name or items.name(tier.ids[1]) or "?") .. " ("
+                .. ((top or 60) > 60 and "skill " or "level ") .. tier.level .. ")"
+
+            if tier.bonus and tier.bonus ~= "" then
+                text = text .. ": " .. tier.bonus .. (tier.minutes and tier.minutes > 0 and (", " .. tier.minutes .. " min") or "")
+            end
+
+            return text
+        end
+
         function M.describe(tiers, value, maxGrace, top, chosen, counted)
             if not counted then
                 local active = M.active(tiers, value, maxGrace, top)
@@ -108,17 +121,11 @@ return {
                 end
             end
 
-            local unit = (top or 60) > 60 and "skill " or "level "
             local lines = { "Tiers (> wanted, + also counts):" }
 
             for _, tier in ipairs(tiers) do
                 local mark = tier == chosen and "> " or counted[tier] and "+ " or "   "
-                local text = mark .. (tier.name or items.name(tier.ids[1]) or "?") .. " (" .. unit .. tier.level .. ")"
-
-                -- What it gives and for how long, where the line says (elixirs, scrolls, flasks).
-                if tier.bonus and tier.bonus ~= "" then
-                    text = text .. ": " .. tier.bonus .. (tier.minutes and tier.minutes > 0 and (", " .. tier.minutes .. " min") or "")
-                end
+                local text = mark .. M.text(tier, top)
 
                 if tier.level > value then
                     text = "|cff808080" .. text .. "|r"
@@ -137,6 +144,8 @@ return {
         -- `uses` counts charges instead of items (an oil with 3 of its 5 charges left is 3). Then the
         -- tooltip note, unless `bare` (a caller that writes its own).
         function M.count(tiers, value, maxGrace, top, uses, bare)
+            M.last = { tiers = tiers, value = value, top = top }
+
             local active = M.active(tiers, value, maxGrace, top)
             local total, best = 0, active[#active]
             local shown, most
@@ -205,7 +214,7 @@ return {
         -- that tier, any better one you carry (it will be used all the same), and lower ones by the
         -- usual grace. Returns the count, then the wanted tier's name, icon, item and tooltip note;
         -- nil while even the first tier is out of reach.
-        function M.stocked(tiers, value, maxGrace, top, choice)
+        function M.stocked(tiers, value, maxGrace, top, choice, uses)
             local usable = {}
 
             for i, tier in ipairs(tiers) do
@@ -215,6 +224,8 @@ return {
             end
 
             if #usable == 0 then
+                M.last = { tiers = tiers, value = value, top = top }
+
                 return nil
             end
 
@@ -226,7 +237,7 @@ return {
                 upTo[i] = tiers[i]
             end
 
-            local count, name, icon, id = M.count(upTo, value, maxGrace, top, nil, true)
+            local count, name, icon, id = M.count(upTo, value, maxGrace, top, uses, true)
 
             for _, tier in ipairs(M.active(upTo, value, maxGrace, top)) do
                 counted[tier] = true
@@ -238,11 +249,44 @@ return {
                 counted[tier] = true
 
                 for _, item in ipairs(tier.ids) do
-                    count = count + (C_Item.GetItemCount(item) or 0)
+                    count = count + (C_Item.GetItemCount(item, false, uses) or 0)
                 end
             end
 
+            M.last = { tiers = tiers, value = value, top = top }
+
             return count, name, icon, id, M.describe(tiers, value, maxGrace, top, tiers[target], counted)
+        end
+
+        -- `last`: the line, measure and top of the latest count, which the reminder that asked for
+        -- it hands on to its state (stock.update), so its right-click menu can name each choice.
+
+        -- The tier "Tier to stock" choice `choice` asks for (the same as `stocked`), with its icon,
+        -- written as the tooltip writes it (M.text); nil while even the first tier is out of reach.
+        function M.choiceText(tiers, value, top, choice)
+            local usable = {}
+
+            for i, tier in ipairs(tiers) do
+                if tier.level <= value then
+                    usable[#usable + 1] = i
+                end
+            end
+
+            local tier = tiers[usable[math.max(1, #usable - (steps[tonumber(choice) or 2] or 1))]]
+
+            return tier and ("|T" .. items.icon(tier.ids[1], tier.icon) .. ":0|t " .. M.text(tier, top))
+        end
+
+        -- A reminder's count with its "Tier to stock" (`choice`; nil or 1, the best you can use, is a
+        -- plain `count`). 0 while even the first tier is out of reach, as `count` gives.
+        function M.counted(tiers, value, maxGrace, top, choice, uses)
+            if not choice or choice == 1 then
+                return M.count(tiers, value, maxGrace, top, uses)
+            end
+
+            local count, name, icon, id, note = M.stocked(tiers, value, maxGrace, top, choice, uses)
+
+            return count or 0, name, icon, id, note
         end
 
         return M

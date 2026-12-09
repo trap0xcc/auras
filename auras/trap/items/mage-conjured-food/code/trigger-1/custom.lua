@@ -24,6 +24,6 @@ return function(allstates)
     end
 
     -- `made`: conjured, not bought, so it stays off the shopping list.
-    return stock.update(allstates, th, count, IsResting(), plan.name, plan.icon,
+    return stock.update(allstates, th, count, stock.inTown(), plan.name, plan.icon,
         { itemId = plan.item, made = true, note = note })
 end

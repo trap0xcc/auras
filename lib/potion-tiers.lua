@@ -59,8 +59,8 @@ return {
         end
 
         -- Total potions of the tiers that count, and the best tier's name and icon (icon is nil if unknown).
-        function M.count(line, playerLevel, maxGrace)
-            return tiers.count(M.lines[line], playerLevel, maxGrace, 60)
+        function M.count(line, playerLevel, maxGrace, tier)
+            return tiers.counted(M.lines[line], playerLevel, maxGrace, 60, tier)
         end
 
         return M

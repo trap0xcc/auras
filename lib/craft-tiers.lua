@@ -154,18 +154,28 @@ return {
 
         local measures = { "stun", "damage", "radius" }
 
+        local kept = {}
+
+        -- The same table for the same choice, so a reminder's state does not change every time.
         function M.bombs(choice)
             local line = M.lines.bombs
             local measure = measures[tonumber(choice) or 1] or measures[1]
-            local kept, most = {}, 0
+
+            if kept[measure] then
+                return kept[measure]
+            end
+
+            local list, most = {}, 0
 
             for _, tier in ipairs(line.tiers) do
                 if tier[measure] >= most then
-                    kept[#kept + 1], most = tier, tier[measure]
+                    list[#list + 1], most = tier, tier[measure]
                 end
             end
 
-            return { skill = line.skill, tiers = kept }
+            kept[measure] = { skill = line.skill, tiers = list }
+
+            return kept[measure]
         end
 
         -- Whether your rank is high enough for the line's first tier. An unknown rank (nil: no
@@ -228,7 +238,7 @@ return {
                 count, name, icon, id, note = M.count(line, rank, th.grace)
             end
 
-            return stock.update(allstates, th, count, IsResting(), name, icon, { itemId = id, note = note })
+            return stock.update(allstates, th, count, stock.inTown(), name, icon, { itemId = id, note = note })
         end
 
         return M

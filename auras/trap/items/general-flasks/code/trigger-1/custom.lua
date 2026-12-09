@@ -14,5 +14,5 @@ return function(allstates)
         return stock.hide(allstates)
     end
 
-    return stock.update(allstates, th, count, IsResting(), name, icon, { itemId = id, note = note })
+    return stock.update(allstates, th, count, stock.inTown(), name, icon, { itemId = id, note = note })
 end

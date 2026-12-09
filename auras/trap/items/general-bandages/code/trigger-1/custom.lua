@@ -41,5 +41,5 @@ return function(allstates, event)
         btn:EnableMouse(count < th.town and not InCombatLockdown())
     end
 
-    return stock.update(allstates, th, count, IsResting(), name, icon, { itemId = id })
+    return stock.update(allstates, th, count, stock.inTown(), name, icon, { itemId = id })
 end

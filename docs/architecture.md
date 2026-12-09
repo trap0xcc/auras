@@ -149,8 +149,9 @@ library code and authored fields before wrapping them, and also drops comments,
 blank lines and indentation from library code. `lib/log.lua` has no off switch:
 every call to it is inside such a block, and it is marked `debugOnly`, so a
 release library leaves it out. The initializer's optional second argument is
-`build`, currently `{debug = boolean}`. `make install` builds debug unless
-`DEBUG=0`; `make export` always builds release.
+`build`, currently `{debug = boolean, version = "v1.2.3" or "develop"}`.
+`make install` builds debug unless `DEBUG=0`; `make export` always builds
+release.
 
 **Logging.** `log.print` prints to chat and appends a timestamped line to the
 global `TrapAurasLog` when it exists (capped at 500). AuraSync creates that
@@ -461,9 +462,13 @@ dropped it), or you have not learned the spell that needs it.
 rank. `lib/tiers.lua` is the engine: the best tier you can use counts, and so
 does the previous one for a grace period that falls to nothing at level 60 (or
 rank 300). The **Always count lower tiers** option counts every tier you can
-use. Reminders with a **Tier to stock** setting (elixirs, scrolls, Campfire
-Kits) ask for a tier below the best, one lower by default. A dropdown stores the
-position of its choice, so lists only ever grow at the end.
+use. Every reminder with tiers has a **Tier to stock** setting (camp items,
+food, water, buff food, potions, oils, imbue and familiar scrolls, bombs, target
+dummies: the best by default; elixirs, scrolls and Campfire Kits: one lower by
+default), relative to the best you can use so it follows you as you level
+(2026-12-09: a fixed item would go stale; one kept out of the way in the
+settings is still open). A dropdown stores the position of its choice, so lists
+only ever grow at the end.
 
 The item lists live in small libraries, each with its provenance in its header,
 all from WoW Forever 1.60.1.71139 item data:

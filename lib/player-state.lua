@@ -46,6 +46,56 @@ return {
             return false
         end
 
+        -- Whether you are in town: resting in an inn or a city. The Cozy Sleeping Bag rests you too
+        -- (seen in the client: IsResting true, with a buff named Resting that an inn does not give),
+        -- so while that buff is on, the answer from before it is kept: a bag unrolled in the wild is
+        -- not town, one unrolled in an inn still is. The buff comes about half a second after the rest
+        -- (seen in the client 2026-12-09), so a rest counts as town at once, and when the buff follows
+        -- within a few seconds that rest was the bag's, and the answer from before it comes back.
+        -- (After a reload in the bag, until it is rolled up, the bag counts as the wild.)
+        local town, before, began = false, false, nil
+
+        function M.inTown()
+            local resting = IsResting() and true or false
+
+            if M.hasBuff("Resting") then
+                -- The reminders look again: they counted that moment as town.
+                if began and GetTime() - began < 5 then
+                    town = before
+                    C_Timer.After(0, function()
+                        WeakAuras.ScanEvents("PLAYER_UPDATE_RESTING")
+                    end)
+                end
+
+                began = nil
+
+                return resting and town
+            end
+
+            if resting and not town then
+                town, before, began = true, false, GetTime()
+            elseif not resting then
+                town, began = false, nil
+            end
+
+            return town
+        end
+
+        -- How many stacks of buff `name` you have (1 for one that does not stack), nil without it.
+        -- AuraUtil.FindAuraByName answers the name, the icon and the count (seen in the client: aura code
+        -- has no UnitAura, and calling it here was "attempt to call a nil value").
+        function M.buffStacks(name)
+            local found, _, count
+
+            if AuraUtil and AuraUtil.FindAuraByName then
+                found, _, count = AuraUtil.FindAuraByName(name, "player", "HELPFUL")
+            end
+
+            if found then
+                return (tonumber(count) or 0) > 0 and count or 1
+            end
+        end
+
         -- The imbue on the main hand weapon: whether there is one, and its enchant id (nil if the game does
         -- not say). Verified in the client: GetWeaponEnchantInfo answers (has, milliseconds left, charges,
         -- enchant id) for the main hand. It reports the imbue only, not an oil beside it. (A mage's off hand

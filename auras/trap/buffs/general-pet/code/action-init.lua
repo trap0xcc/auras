@@ -34,7 +34,7 @@ local function pick()
     -- In town (resting) a familiar scroll is not spent: only a pet with no bonus is summoned there.
     local tier, id
 
-    if not IsResting() then
+    if not require("player-state").inTown() then
         tier, id = scrolls.bestInBags(scrolls.familiar, UnitLevel("player"))
     end
 

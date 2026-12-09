@@ -357,6 +357,13 @@ do -- a choice is a profession's camp items, in skill order, each saying what it
 end
 assert(CT.campfire.name == 'Campfire' and CT.usable(CT.campfire, 1) and not CT.usable(CT.campfire, 0))
 assert(CT.campLine(999).name == 'Fishing' and CT.campLine(nil).name == 'Fishing', 'an unknown choice: Fishing')
+do -- "Tier to stock": Lowest asks for the Fish Bowl at Fishing 225, and the Rack you carry still counts
+  local T = load('tiers', sk)
+  local _, name = T.counted(CT.campLine(7).tiers, 225, 0, 300, 5)
+  assert(name == 'Fish Bowl', tostring(name))
+  assert(select(2, T.counted(CT.campLine(7).tiers, 225, 0, 300, 1)) == 'Fishing Rack', 'best: the Rack')
+  assert(T.counted(CT.campLine(7).tiers, 10, 0, 300, 5) == 0, 'nothing usable: 0, as count gives')
+end
 for _, line in ipairs(CT.camp) do assert(line.name ~= 'Campfire', 'a campfire is not a choice') end
 for _, line in ipairs({CT.campfire, unpack(CT.camp)}) do
   assert(K.names[line.skill], line.name .. ': unknown skill ' .. line.skill)
@@ -408,6 +415,7 @@ for _, id in ipairs({'Engineering - Bombs', 'Engineering - Target Dummies', 'Gen
   g.TrapAurasLibrary.require('settings').relearn()   -- as SKILL_LINES_CHANGED does in the game
   run(states)
   assert(states[''] and states[''].show and states[''].stacks == 0, id .. ': empty stock must remind')
+  assert(type(states[''].tierLine) == 'table' and states[''].tierValue == 300, id .. ': its line in the state, for the right-click menu')
   counts[4394], counts[10586], counts[16005], counts[16023], counts[279966], counts[279981] = 9, 9, 9, 9, 9, 9   -- 279966: the Fishing Hut, the best at 300
   assert(set(g.aura_env.config, 'rate', 2))
   run(states)
@@ -592,6 +600,44 @@ do
   assert(go(FISH, function() counts[BOWL], counts[ANVIL] = 1, 1; buffs['Campfire Nearby'], buffs['Blessing of Kings'] = true, true end) == ANVIL)
   assert(not go(FISH, function() counts[BOWL] = 1; buffs['Campfire Nearby'], buffs['Blessing of Kings'] = true, true end), 'only the bowl, blocked')
   assert(macros[#macros] == 'macrotext=nil')
+end
+
+-- Sleeping Bag: offered while carried, ready and Well-Rested is short of three stacks.
+do
+  local def = built('General - Sleeping Bag')
+  local stacks, ready, macros = nil, true, {}
+  local g = worldGame({}); g.aura_env.id = 'General - Sleeping Bag'
+  g.aura_env.button = {SetAttribute = function(_, k, v) macros[#macros + 1] = tostring(k) .. '=' .. tostring(v) end}
+  g.AuraUtil = {FindAuraByName = function(name) if name == 'Well-Rested' and stacks then return name, 1, stacks end end}
+  g.C_Container = {GetItemCooldown = function() return ready and 0 or 100, ready and 0 or 15 end}
+  local run = setfenv(data.compile('return ' .. def.triggers[2].trigger.custom, 'trigger'), g)()
+  local function go() local st = {}; run(st); return st[''] and st[''].show end
+  -- only by a campfire, when asked
+  counts = {[211527] = 1}
+  g.TrapAurasLibrary.require('settings').set('sleeping.campfire', true, 'account')
+  assert(not go(), 'no campfire')
+  g.TrapAurasLibrary.require('settings').set('sleeping.campfire', false, 'account')
+  counts = {}
+  assert(not go(), 'not carried')
+  counts[211527] = 1
+  assert(go() and macros[#macros]:find('^macrotext=/use '), 'carried, ready, no buff: offered')
+  stacks = 2; assert(go(), 'two stacks: still')
+  stacks = 3; assert(not go() and macros[#macros] == 'macrotext=nil', 'three: done')
+  stacks, ready = nil, false; assert(not go(), 'on cooldown')
+end
+
+-- No Sleeping Bag: only for a character that has carried it, then whenever it is not in the bags.
+do
+  local def = built('General - No Sleeping Bag')
+  local g = worldGame({}); g.aura_env.id = 'General - No Sleeping Bag'
+  local run = trigger(def, g)
+  local function go() local st = {}; run(st); return st[''] and st[''].show end
+  counts = {}
+  assert(not go(), 'never carried: nothing')
+  counts[211527] = 1; assert(not go(), 'carried: nothing to say')
+  counts = {}; assert(go(), 'gone since: a reminder')
+  g.TrapAurasLibrary.require('settings').set('stock.sleepingBag.enabled', false, 'account')
+  assert(not go(), 'turned off')
 end
 print('stock and potion tier tests passed')
 
@@ -1397,7 +1443,7 @@ end
 -- Arcane Intellect: wanted when it is missing, or a lower rank than the best you have learned.
 do
   local def = built('Mage - Arcane Intellect')
-  assert(def.triggers[1].trigger.custom_type == 'stateupdate' and def.triggers[2].trigger.event == 'Conditions', 'the resting condition stays')
+  assert(def.triggers[1].trigger.custom_type == 'stateupdate' and def.triggers[2].trigger.events == 'PLAYER_UPDATE_RESTING UNIT_AURA:player TRAP_LIBRARY', 'the out-of-town condition stays')
   local up, byName = {}, false
   local function wanted(setup)
     local g = worldGame({}); g.aura_env.id = def.id
@@ -1530,28 +1576,17 @@ do
   local made, click = {}, nil
   env.UIParent = {}
   env.CreateFrame = function(kind, name, parent) made[#made + 1] = {kind, name, parent}; return {SetScript = function(_, script, fn) if script == 'OnClick' then click = fn end end} end
-  local scripts, mouse = {}, false
-  env.aura_env = {id = 'Engineering - Bombs', region = {EnableMouse = function(_, on) mouse = on end, SetScript = function(_, name, fn) scripts[name] = fn end}}
-  local keys = false
-  env.IsControlKeyDown, env.IsShiftKeyDown = function() return keys end, function() return keys end
+  env.aura_env = {id = 'Engineering - Bombs', region = {EnableMouse = function() end, SetScript = function() end}}
   setfenv(data.compile(def.actions.init.custom, 'init'), env)()
-  local stopped
-  env.WeakAuras.ScanEvents = function(event, minutes) stopped = {event, minutes} end
-  scripts.OnMouseUp(nil, 'RightButton')
-  assert(mouse and stopped[1] == 'DADDYCHILL' and stopped[2] == 0, 'a click on the icon, with any button, stops the chill')
-  keys = true; scripts.OnMouseUp(nil, 'LeftButton'); keys = false
-  assert(stopped[1] == 'DADDYCHILL' and stopped[2] == nil, 'Ctrl+Shift+click on the switch itself hides the whole pack, for the default time')
-  keys = true; scripts.OnMouseUp(nil, 'LeftButton'); keys = false
-  assert(stopped[1] == 'DADDYCHILL' and stopped[2] == nil, 'Ctrl+Shift+click on the switch itself hides the whole pack, for the default time')
-  local _, chillData = built('General - Daddy Chill')
-  assert(chillData.xOffset == 0 and chillData.yOffset < -201, 'centred, below the Combat rows')
+  local sliders = {}
+  env.TrapAurasLibrary.require('settings-window').slider = function(m, text, fn) sliders[#sliders + 1] = {m, text, fn} end
   assert(def.actions.init.do_custom and made[1][1] == 'Button' and made[1][2] == 'DaddyChill' and made[1][3] == env.UIParent)
   local got = {}
   env.WeakAuras.ScanEvents = function(event, minutes) got = {event, minutes} end
   click(nil, '10'); assert(got[1] == 'DADDYCHILL' and got[2] == 10)
   click(nil, 'LeftButton'); assert(got[1] == 'DADDYCHILL' and got[2] == nil, 'no number: the default')
   env.WeakAuras.ScanEvents = function(event) sent[#sent + 1] = event end
-  assert(def.triggers[1].trigger.events == 'PLAYER_ENTERING_WORLD PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED MODIFIER_STATE_CHANGED ZONE_CHANGED_NEW_AREA DADDYCHILL TRAP_CHILL TRAP_LIBRARY' and not def.load.use_combat)
+  assert(def.triggers[1].trigger.events == 'PLAYER_ENTERING_WORLD PLAYER_REGEN_DISABLED PLAYER_REGEN_ENABLED MODIFIER_STATE_CHANGED ZONE_CHANGED_NEW_AREA DADDYCHILL DADDYCHILL_TIME TRAP_CHILL TRAP_LIBRARY' and not def.load.use_combat)
   local n = 0
   -- One spelling per set of events: two triggers that listen for the same events list them in the
   -- same order (the order means nothing to the game, and equal text is smaller in an export).
@@ -1576,7 +1611,7 @@ do
       n = n + 1
     end
   end
-  assert(n == 116, n)
+  assert(n == 118, n)
   local _, anyData = built('Engineering - Bombs')
   local reader = setfenv(data.compile('return ' .. bundle.build((function()
     for _, e in ipairs(auras.entries) do if not e.ref and e.data.id == 'Engineering - Bombs' then return e end end
@@ -1586,19 +1621,18 @@ do
   env.TrapAurasLibrary = nil
   assert(reader() == false, 'no Trap - Library (yet): nothing shows, not even an icon whose code waits for it')
   env.TrapAurasLibrary = library
-  assert(reader() == true and chill(all, 'OPTIONS') == false and all[''] == nil, 'nothing set: reminders work as usual')
-  local armed = 0
-  env.aura_env.armClick = function() armed = armed + 1 end
-  assert(chill(all, 'DADDYCHILL', '10') == true and all[''].show and all[''].expirationTime == 700 and all[''].duration == 600)
+  assert(reader() == true and chill(all, 'OPTIONS') == false and env.TrapAurasHidden == nil, 'nothing set: reminders work as usual')
+  -- Nothing shows on screen: what is hidden goes to TrapAurasHidden, for the minimap button's tooltip.
+  local function H() return env.TrapAurasHidden or {} end
+  assert(chill(all, 'DADDYCHILL', '10') == true and H().show and H().expirationTime == 700 and H().duration == 600)
   assert(env.TrapAurasChillUntil == 700 and sent[#sent] == 'TRAP_CHILL' and reader() == false, 'ten minutes of chill')
-  assert(armed >= 1, 'starting a chill makes sure the icon takes the click that stops it')
   now = 300
-  assert(chill(all, 'DADDYCHILL', '10') == true and all[''].expirationTime == 900 and all[''].duration == 600, 'asked for again: the clock and the swipe both start over (the swipe used to keep the first start)')
+  assert(chill(all, 'DADDYCHILL', '10') == true and H().expirationTime == 900 and H().duration == 600, 'asked for again: the clock and the swipe both start over (the swipe used to keep the first start)')
   now = 400
-  assert(chill(all, 'PLAYER_REGEN_DISABLED') == true and not all[''].show and env.TrapAurasChillUntil == nil and reader() == true, 'combat ends it')
+  assert(chill(all, 'PLAYER_REGEN_DISABLED') == true and not H().show and env.TrapAurasChillUntil == nil and reader() == true, 'combat ends it')
   assert(chill(all, 'PLAYER_REGEN_DISABLED') == false, 'and combat without chill changes nothing')
-  chill(all, 'DADDYCHILL'); assert(env.TrapAurasChillUntil == 700 and all[''].show, 'five minutes when no number is given')
-  chill(all, 'DADDYCHILL', 0); assert(env.TrapAurasChillUntil == nil and not all[''].show and reader() == true, '0 stops it')
+  chill(all, 'DADDYCHILL'); assert(env.TrapAurasChillUntil == 700 and H().show, 'five minutes when no number is given')
+  chill(all, 'DADDYCHILL', 0); assert(env.TrapAurasChillUntil == nil and not H().show and reader() == true, '0 stops it')
   chill(all, 'DADDYCHILL', 1); local ends = env.TrapAurasChillUntil
   now = ends + 1; local count = #sent
   for _, t in ipairs(later) do t[2]() end
@@ -1609,29 +1643,54 @@ do
   assert(reader() == false, 'an aura that was sent away stays hidden')
   env.aura_env.id = 'General - Pots'; assert(reader() == true, 'the others are not touched'); env.aura_env.id = 'Engineering - Bombs'
   all = {}
-  assert(chill(all, 'TRAP_CHILL') == true and all[''].show and all[''].stacks == 2 and all[''].autoHide == false, 'the switch shows how many are away')
-  assert(all[''].progressType == 'timed' and all[''].duration == 300 and all[''].expirationTime == now + 300, 'on a clock of the default five minutes')
-  assert(chill(all, 'PLAYER_REGEN_DISABLED') == true and all[''].show and reader() == false, 'combat does not bring them back')
+  assert(chill(all, 'TRAP_CHILL') == true and H().show and H().stacks == 2 and H().chilling == false, 'the switch shows how many are away')
+  assert(H().duration == 300 and H().expirationTime == now + 300, 'on a clock of the default five minutes')
+  assert(chill(all, 'PLAYER_REGEN_DISABLED') == true and H().show and reader() == false, 'combat does not bring them back')
   chill(all, 'DADDYCHILL', 3)
-  assert(all[''].progressType == 'timed' and all[''].stacks == 0 and all[''].autoHide == true and env.TrapAurasAway == nil, 'a chill on top takes them in: the count goes, and everything returns together when it ends')
+  assert(H().stacks == 0 and H().chilling == true and env.TrapAurasAway == nil, 'a chill on top takes them in: the count goes, and everything returns together when it ends')
   chill(all, 'DADDYCHILL', 0)
-  assert(env.TrapAurasAway == nil and not all[''].show and reader() == true, 'stopping the switch brings everything back')
+  assert(env.TrapAurasAway == nil and not H().show and reader() == true, 'stopping the switch brings everything back')
   -- The clock of the auras sent away: each one sent starts it afresh, and when it runs out they return.
   do
     local was = env.aura_env.id
     env.aura_env.id, env.aura_env.config = 'General - Daddy Chill', {general = {chill = {minutes = 2}}}
     later = {}
     env.TrapAurasAway = {['Engineering - Bombs'] = true}; chill(all, 'TRAP_CHILL')
-    assert(all[''].duration == 120 and all[''].expirationTime == now + 120, 'the Minutes option sets how long')
+    assert(H().duration == 120 and H().expirationTime == now + 120, 'the Minutes option sets how long')
     local first = now
     now = now + 60
     env.TrapAurasAway['Mage - Blink'] = true; chill(all, 'TRAP_CHILL')
-    assert(all[''].stacks == 2 and all[''].expirationTime == now + 120 and all[''].duration == 120, 'another one sent away: the clock starts over')
+    assert(H().stacks == 2 and H().expirationTime == now + 120 and H().duration == 120, 'another one sent away: the clock starts over')
     later[1][2]()
     assert(env.TrapAurasAway ~= nil, 'the first clock is stale and does nothing')
     now = now + 121; later[2][2](); chill(all, 'TRAP_CHILL')
-    assert(env.TrapAurasAway == nil and not all[''].show and reader() == true and first, 'time is up: everything is back')
+    assert(env.TrapAurasAway == nil and not H().show and reader() == true and first, 'time is up: everything is back')
     env.aura_env.id, env.aura_env.config = was, nil
+  end
+  -- The first one hidden waits for the time slider: its time (OK, or untouched) hides it and holds
+  -- for the rest of that hiding; Escape hides nothing; once everything is back the next hiding
+  -- starts from the option again.
+  do
+    local was = env.aura_env.id
+    env.aura_env.id = 'General - Daddy Chill'
+    sliders, later = {}, {}
+    env.WeakAuras.ScanEvents = function(event, m) sent[#sent + 1] = event; chill(all, event, m) end
+    env.aura_env.sendAway('Engineering - Bombs')
+    assert(#sliders == 1 and sliders[1][1] == 5 and sliders[1][2] == 'Hide for' and env.TrapAurasAway == nil, 'the slider first, nothing hidden yet')
+    sliders[1][3](30)
+    assert(env.TrapAurasAway['Engineering - Bombs'] and H().expirationTime == now + 1800, 'hidden for the slider\'s time')
+    env.aura_env.sendAway('Mage - Blink')
+    assert(#sliders == 1 and H().stacks == 2 and H().expirationTime == now + 1800, 'the next one: at once, the same time')
+    chill(all, 'DADDYCHILL', 0)
+    env.aura_env.sendAway('Engineering - Bombs')
+    assert(#sliders == 2 and sliders[2][1] == 5 and env.TrapAurasAway == nil, 'all back, then again: the slider, from the option')
+    -- Escape: the slider's accept is never called, so nothing is hidden
+    assert(env.TrapAurasHidden == nil)
+    sliders[2][3](5)
+    assert(H().expirationTime == now + 300)
+    chill(all, 'DADDYCHILL', 0)
+    env.WeakAuras.ScanEvents = function(event) sent[#sent + 1] = event end
+    env.aura_env.id = was
   end
   -- In a fight: a chill cannot start; stopping ends the chill at once, and the auras that were sent
   -- away return when the fight is over (their click buttons cannot be shown before).
@@ -1641,17 +1700,17 @@ do
   env.TrapAurasAway = {['Engineering - Bombs'] = true}; chill(all, 'TRAP_CHILL')
   fighting = true
   chill(all, 'DADDYCHILL', 0)
-  assert(env.TrapAurasChillUntil == nil and env.TrapAurasAway and all[''].show and all[''].stacks == 1, 'stopped in a fight: the chill ends, the hidden aura waits')
+  assert(env.TrapAurasChillUntil == nil and env.TrapAurasAway and H().show and H().stacks == 1, 'stopped in a fight: the chill ends, the hidden aura waits')
   fighting = false
   chill(all, 'PLAYER_REGEN_ENABLED')
-  assert(env.TrapAurasAway == nil and not all[''].show and reader() == true, 'and comes back after the fight')
+  assert(env.TrapAurasAway == nil and not H().show and reader() == true, 'and comes back after the fight')
   assert(chill(all, 'PLAYER_REGEN_ENABLED') == false, 'the end of any other fight changes nothing')
   -- Walking into a dungeon or raid ends a chill (and only the walking in: being inside does not stop one
   -- started there).
   chill(all, 'DADDYCHILL', 5); assert(env.TrapAurasChillUntil)
   assert(chill(all, 'ZONE_CHANGED_NEW_AREA') == false and env.TrapAurasChillUntil, 'another zone outdoors: still chilling')
   place = 'party'
-  assert(chill(all, 'PLAYER_ENTERING_WORLD') == true and env.TrapAurasChillUntil == nil and not all[''].show and sent[#sent] == 'TRAP_CHILL', 'into a dungeon: the chill is over')
+  assert(chill(all, 'PLAYER_ENTERING_WORLD') == true and env.TrapAurasChillUntil == nil and not H().show and sent[#sent] == 'TRAP_CHILL', 'into a dungeon: the chill is over')
   chill(all, 'DADDYCHILL', 5)
   assert(chill(all, 'ZONE_CHANGED_NEW_AREA') == false and env.TrapAurasChillUntil, 'already inside: a chill started there stays')
   place = nil; chill(all, 'PLAYER_ENTERING_WORLD'); place = 'raid'; chill(all, 'PLAYER_ENTERING_WORLD')
@@ -1670,7 +1729,6 @@ do
     env.pairs = pairs
     local mods = {}
     env.IsControlKeyDown, env.IsShiftKeyDown, env.IsAltKeyDown = function() return mods.ctrl end, function() return mods.shift end, function() return mods.alt end
-    env.aura_env.armClick = nil
     setfenv(data.compile(def.actions.init.custom, 'init'), env)()
     assert(type(env.aura_env.armIcons) == 'function')
     mods.ctrl = true
@@ -1680,8 +1738,8 @@ do
     assert(env.TrapAurasSwitch == true, 'the switch says it exists')
     fighting = true; icon.up(); fighting = false
     assert(env.TrapAurasAway == nil, 'not in a fight')
-    icon.up()
-    assert(env.TrapAurasAway['Mage - Blink'] == true and sent[#sent] == 'TRAP_CHILL', 'the click sends that aura away')
+    env.TrapAurasHidden = nil; local before = #sliders; icon.up(); assert(#sliders == before + 1, 'the first one: the slider'); sliders[#sliders][3](5)
+    assert(env.TrapAurasAway['Mage - Blink'] == true and sent[#sent] == 'TRAP_CHILL', 'the click sends that aura away, once the slider has a time, and tells the auras')
     mods.shift = nil; env.TrapAurasAway = nil; icon.up()      -- the keys were let go unseen: an ordinary click
     assert(env.TrapAurasAway == nil and icon.mouse == false and icon.up == nil, 'a click without the keys puts the icons back')
     mods.shift = true; chill(all, 'MODIFIER_STATE_CHANGED'); icon.up()
@@ -2020,7 +2078,7 @@ do
     bg.GetTime = function() return clock end
     bg.aura_env.button = {SetAttribute = function(_, k, v) if k == 'item' then used[n] = v end end}
     icons[n] = trigger(bdef, bg)
-    assert(bd.load.use_combat == false and bd.triggers[2].trigger.use_resting == false and bdef.actions.init.custom:find('hideInCombat', 1, true), 'out of combat, out of town, with a click button')
+    assert(bd.load.use_combat == false and bd.triggers[2].trigger.events == 'PLAYER_UPDATE_RESTING UNIT_AURA:player TRAP_LIBRARY' and bdef.actions.init.custom:find('hideInCombat', 1, true), 'out of combat, out of town, with a click button')
   end
   local function row()
     clock = (clock or 0) + 1                            -- the offers are worked out once per moment
@@ -2156,41 +2214,6 @@ end
 do
   local _, bg = built('General - Combat Backdrop')
   assert(bg.textureWrapMode == 'CLAMP' and bg.texture == 'Interface\\Buttons\\WHITE8X8')
-end
-
--- The Swap Trinket row sits just below the Combat backdrop. The Daddy Chill icon sits in that same
--- strip while there is no row, and moves down by the row and one gap while there is, so the three
--- never touch and the gaps are equal (the switch and the row once overlapped).
-do
-  local _, bg = built('General - Combat Backdrop')
-  local _, chill = built('General - Daddy Chill')
-  local _, swap = built('General - Swap Trinket 1')
-  local row
-  for _, e in ipairs(auras.entries) do if e.data.id == 'Trinkets' then row = e.data end end
-  local bottom = bg.yOffset - bg.height / 2
-  assert(chill.yOffset + chill.height / 2 <= bottom - 4, 'the switch is clear of the backdrop')
-  assert(row.selfPoint == 'BOTTOM' and row.yOffset + swap.height <= bottom - 4, 'so is the trinket row')
-  local gap = bottom - (row.yOffset + swap.height)
-  assert(chill.xOffset == row.xOffset and bottom - (chill.yOffset + chill.height / 2) == gap, 'with no trinket row the switch is as far below the backdrop as the row would be')
-  local def = built('General - Daddy Chill')
-  local icons, shifted, tick = {}, nil, nil
-  local region = {SetYOffsetRelative = function(_, y) shifted = y end, EnableMouse = function() end, SetScript = function() end}
-  local env = sandbox(setmetatable({aura_env = {region = region}, TrapAurasIcons = icons, WeakAuras = {ScanEvents = function() end}, GetTime = function() return 100 end,
-    CreateFrame = function() return setmetatable({SetScript = function(_, name, fn) if name == 'OnUpdate' then tick = fn end end}, {__index = function() return function() end end}) end,
-  }, {__index = _G}))
-  env._G = env
-  setfenv(data.compile(def.actions.init.custom, 'init'), env)()
-  tick(nil, 0.3); assert(shifted == 0, 'no spare trinket icons at all: it stays up')
-  local spare = {visible = false}
-  function spare:IsVisible() return self.visible end
-  icons['General - Swap Trinket 2'] = spare
-  tick(nil, 0.3); assert(shifted == 0, 'a hidden spare does not move it')
-  spare.visible = true; tick(nil, 0.3)
-  assert(shifted == -(swap.height + gap), 'a spare showing: down by the row and one gap, so it is as far below the row as the row is below the backdrop')
-  env.TrapAurasChillUntil = 1e12; env.aura_env.place()
-  assert(shifted == 0, 'a chill starting: up at once, since the row is about to hide with everything else')
-  env.TrapAurasChillUntil = nil; tick(nil, 0.3); assert(shifted == -(swap.height + gap))
-  spare.visible = false; tick(nil, 0.3); assert(shifted == 0, 'and back up when the row goes')
 end
 
 -- Every icon aura whose first trigger cannot name an icon by itself has a stand-in, so the list in /fa

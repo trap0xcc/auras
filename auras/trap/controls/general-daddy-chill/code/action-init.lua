@@ -14,52 +14,34 @@ button:SetScript("OnClick", function(_, minutes)
     WeakAuras.ScanEvents("DADDYCHILL", tonumber(minutes))
 end)
 
--- Clicking the icon (any mouse button) stops the chill early and brings back every aura that was sent
--- away. The icon is only there while chilling or while something is away.
--- The trigger calls this again each time a chill starts: the icon may not exist yet when this code
--- first runs, and ForeverAuras can switch the icon's mouse off again when it rebuilds it.
 local env = aura_env
 
-env.armClick = function()
-    local region = env.region
+-- Sends aura `id` away. The first one of a hiding waits for the time slider (settings-window): OK
+-- takes a time and hides it; anything else hides nothing. The rest of that hiding
+-- goes at once, for the same time. Click buttons send their aura away through this too
+-- (TrapAurasSendAway, see secure-button).
+env.sendAway = function(id)
+    local function away(minutes)
+        _G.TrapAurasAway = _G.TrapAurasAway or {}
+        _G.TrapAurasAway[id] = true
 
-    if not region then
-        return
-    end
-
-    region:EnableMouse(true)
-
-    region:SetScript("OnMouseUp", function()
-        --@debug@
-        require("log").print("daddy-chill", "click",
-            (IsControlKeyDown() and IsShiftKeyDown()) and "hide everything" or "stop and bring everything back")
-        --@end-debug@
-
-        -- Ctrl+Shift+click on the switch itself hides the whole pack, for the default time.
-        if IsControlKeyDown() and IsShiftKeyDown() then
-            WeakAuras.ScanEvents("DADDYCHILL")
-
-            return
+        -- The time first (Daddy Chill alone hears it), then TRAP_CHILL for the aura itself to hide
+        -- (seen in the client: with only the first, the icon stayed until the next TRAP_CHILL).
+        if minutes then
+            WeakAuras.ScanEvents("DADDYCHILL_TIME", minutes)
         end
 
-        WeakAuras.ScanEvents("DADDYCHILL", 0)
-    end)
+        WeakAuras.ScanEvents("TRAP_CHILL")
+    end
 
-    region:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText("Daddy Chill")
-        GameTooltip:AddLine("Click to stop chilling and bring back every hidden aura.", 1, 1, 1, true)
-        GameTooltip:AddLine("Ctrl+Shift+click any other icon to hide just that one.", 0.6, 0.6, 0.6, true)
-        GameTooltip:AddLine("Ctrl+Shift+click this one to hide them all.", 0.6, 0.6, 0.6, true)
-        GameTooltip:Show()
-    end)
+    if _G.TrapAurasHidden then
+        return away()
+    end
 
-    region:SetScript("OnLeave", function()
-        GameTooltip:Hide()
-    end)
+    require("settings-window").slider(tonumber((require("settings").get("chill.minutes"))) or 5, "Hide for", away)
 end
 
-env.armClick()
+_G.TrapAurasSendAway = env.sendAway
 
 -- Ctrl+Shift+click on an icon of the pack sends that one aura away (the "not chilling" trigger of each
 -- aura puts its icon in TrapAurasIcons and hides it while its name is in TrapAurasAway). Icons do not
@@ -105,10 +87,7 @@ env.armIcons = function(held)
                     return
                 end
 
-                _G.TrapAurasAway = _G.TrapAurasAway or {}
-                _G.TrapAurasAway[id] = true
-
-                WeakAuras.ScanEvents("TRAP_CHILL")
+                env.sendAway(id)
             end)
         elseif region.trapMouseWas ~= nil then
             region:EnableMouse(region.trapMouseWas)
@@ -116,54 +95,4 @@ env.armIcons = function(held)
             region.trapMouseWas, region.trapMouseUp = nil, nil
         end
     end
-end
-
--- Where the icon sits: just under the Combat panel, and one row lower while the Swap Trinket row is
--- showing there (the row's 32 plus the gap of 6). The spare trinket icons are found by name in
--- TrapAurasIcons; without them the icon simply stays up. During a chill the row is hidden with
--- everything else, so the icon is up, and the trigger calls `place` the moment a chill starts: the
--- icon then appears where it belongs and does not jump (it used to show a row low for a moment).
--- The region's relative offset is used, the same one a condition would set.
-local LOWER = -38
-
-env.place = function()
-    local region = env.region
-
-    if not region or not region.SetYOffsetRelative then
-        return
-    end
-
-    local shift = 0
-
-    if not (_G.TrapAurasChillUntil and _G.TrapAurasChillUntil > GetTime()) then
-        for index = 1, 4 do
-            local icon = _G.TrapAurasIcons and _G.TrapAurasIcons["General - Swap Trinket " .. index]
-
-            if icon and icon.IsVisible and icon:IsVisible() then
-                shift = LOWER
-            end
-        end
-    end
-
-    if region.trapShift ~= shift then
-        region.trapShift = shift
-        region:SetYOffsetRelative(shift)
-    end
-end
-
--- A frame of its own looks a few times a second, for the row coming and going outside a chill.
-if env.region and CreateFrame then
-    local watcher = env.region.trapShiftWatcher or CreateFrame("Frame")
-    local waited = 0
-
-    env.region.trapShiftWatcher = watcher
-
-    watcher:SetScript("OnUpdate", function(_, elapsed)
-        waited = waited + elapsed
-
-        if waited >= 0.25 then
-            waited = 0
-            env.place()
-        end
-    end)
 end

@@ -7,6 +7,11 @@ client. Speculative ideas are in [docs/ideas.md].
 
 Changed or built without a look in the game. Each is one glance.
 
+- **No Sleeping Bag** (2026-12-09): on a character that has carried the Cozy
+  Sleeping Bag, put it in the bank: the reminder shows; take it out: it goes.
+- **Hardcore ruleset** (2026-12-09, once it is out): a new character on it
+  starts on the Hardcore profile (the minimap tooltip says so); a PvE one on
+  Questing. `C_GameRules.IsHardcoreActive` has only been seen saying false.
 - **Troll - Berserking** (2026-12-08): on a troll, after using Berserking, the
   icon shows in CDs with its cooldown counting down. It tracks spell 20554 (the
   mana version); a warrior's or rogue's Berserking has its own id but the same
@@ -52,18 +57,17 @@ Changed or built without a look in the game. Each is one glance.
   seen: the macro with the question-mark icon and `#showtooltip` showing the
   drink, and the food while Shift is held (`SetMacroItem` from aura code). If it
   shows nothing, pick a fixed icon and drop that code.
-- **Hiding on a clock** (2026-12-06): Ctrl+Shift+click an icon and the switch
-  shows a countdown (5 minutes, or the switch's Minutes option); hiding another
-  restarts it; when it runs out the icons return. Ctrl+Shift+click the switch
-  itself hides everything for the same time. A chill asked for twice restarts
-  its swipe. The switch does not jump when a chill starts.
+- **Hiding on a clock** (2026-12-09: no switch on screen any more): Ctrl+Shift+
+  click an icon and the minimap button's tooltip says how many are hidden and
+  for how long (5 minutes, or Fiddly Bits' Minutes); hiding another restarts it;
+  when it runs out the icons return. Ctrl+Shift+click on the minimap button
+  brings them all back at once.
 - **Preferred trinkets** (2026-12-06): name one or two in the settings window
   (Trinkets). With a preferred trinket in your bags and off cooldown, the swap
   row offers it even though what you wear is ready; after the click it is worn
   and the offer is gone.
 - **Combat panel wells** (2026-12-06): crisp one-pixel dividers at your UI
-  scale, no glow around dim icons; the switch sits under the panel and drops a
-  row while spare trinkets show.
+  scale, no glow around dim icons.
 - **Food and Water** (new reminders): on a low-level character the food reminder
   names Tough Hunk of Bread and the water one Refreshing Spring Water, the
   tooltip lists the tiers, and any food or drink of your level counts. A mage
@@ -83,7 +87,7 @@ Changed or built without a look in the game. Each is one glance.
   carry). If you can place one you were not offered, this is wrong.
 - **Bandages:** hovering the craft button shows the reminder's tooltip.
 - **Ctrl+Shift+click** hides one icon, on an icon with a click button and on one
-  without; a click on the switch brings it back.
+  without; Ctrl+Shift+click on the minimap button brings it back.
 - **Walking into a dungeon or raid** ends a chill.
 - **Ice Block and Find Minerals** show by "spell known": Find Minerals for a
   miner without the tracking buff, and for nobody else.
@@ -101,6 +105,11 @@ Changed or built without a look in the game. Each is one glance.
 
 ## To build
 
+- **Sleeping Bag reminder only once the quest is open** (2026-12-09): today
+  General - No Sleeping Bag counts any character that has carried the bag. It
+  should also need the quest chain that gives it to be open to the character
+  (its level, say) or done, so a level 1 is never reminded. Needs the quest's id
+  and level.
 - **Tune the shipped profiles** (2026-12-08): define what each of Questing,
   Hardcore, Dungeoning, Raiding, Roleplay and Farming is for, and tune their
   defaults to it. Today's values are a first guess (see "The pack ships six
@@ -117,11 +126,6 @@ Changed or built without a look in the game. Each is one glance.
   while their action cools down) counts the GCD as a cooldown. Find which icons
   do it and ignore a cooldown as short as the GCD (1.5 seconds or less, or the
   GCD spell's own).
-- **A direct way to hide the whole pack for a while.** Today: Ctrl+Shift+click
-  one icon, then Ctrl+Shift+click the switch that appears, and the whole pack
-  hides for the switch's Minutes. (Typing `/click DaddyChill 10` also works, but
-  nobody will find it; aura code cannot add a slash command.) Still wanted: a
-  control that is there before anything is hidden.
 
 ## To decide
 

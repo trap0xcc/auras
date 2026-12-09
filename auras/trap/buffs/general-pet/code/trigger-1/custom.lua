@@ -10,7 +10,7 @@ return function()
 
     -- Out of town a familiar scroll in the bags is always worth a reminder, even with another pet out.
     -- In town a scroll is not spent: only a pet with no bonus is offered there.
-    local resting = IsResting()
+    local resting = require("player-state").inTown()
     local hasScroll =
     C_Item.GetItemCount(277493) > 0 or
     C_Item.GetItemCount(277483) > 0 or

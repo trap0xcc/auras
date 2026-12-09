@@ -124,8 +124,8 @@ return {
         end
 
         -- Count the foods that count for `choice` (a dropdown position) at this level.
-        function M.count(choice, playerLevel, maxGrace)
-            return tiers.count(line(choice), playerLevel, maxGrace, 60)
+        function M.count(choice, playerLevel, maxGrace, tier)
+            return tiers.counted(line(choice), playerLevel, maxGrace, 60, tier)
         end
 
         -- The food to eat now: the item you hold most of in the best tier you can use that you carry.

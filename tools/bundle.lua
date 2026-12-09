@@ -272,7 +272,7 @@ local function head(kind, modules, debug, own)
   elseif kind == 'function' then
     lines[1] = '(function()\n' .. lines[1]
   elseif kind == 'library' then
-    lines[#lines + 1] = ('local trapBuild = {debug = %s}\nlocal modules = {\n'):format(tostring(debug == true))
+    lines[#lines + 1] = ('local trapBuild = {debug = %s, version = %q}\nlocal modules = {\n'):format(tostring(debug == true), data.version_text())
     for _, name in ipairs(data.keys(modules)) do
       if debug or not modules[name].debugOnly then
         lines[#lines + 1] = ('  [%q] = function()\n%s\n  end,\n'):format(name, carried(modules[name], debug))
