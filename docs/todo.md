@@ -144,13 +144,6 @@ Changed or built without a look in the game. Each is one glance.
 - **English only.** Eleven click macros and six buff checks use English names,
   and so does Cannibalize's list of damage-over-time effects. The README says
   so. Converting the item macros to ids is the easy half.
-- **Descriptions on the six elixir and scroll reminders.** Every other aura and
-  group now has a description (the text on its Information tab). These six do
-  not: giving them one, of any length, grows the import string from 129K to
-  136K, because their definitions then stop lining up with each other in the
-  compression window. Either accept the 7K, or find what to trim from their
-  options so a description fits. (Measured before the library aura, when each
-  carried its libraries; measure again.)
 
 [docs/architecture.md]: architecture.md
 [docs/settings.md]: settings.md

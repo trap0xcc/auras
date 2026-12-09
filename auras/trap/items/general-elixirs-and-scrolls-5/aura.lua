@@ -77,6 +77,7 @@ return {
   cooldownSwipe = true,
   cooldownTextDisabled = false,
   desaturate = false,
+  desc = "Low on the elixir or scroll chosen for this reminder.",
   displayIcon = 134825,
   frameStrata = 1,
   height = 42,
