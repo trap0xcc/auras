@@ -1,5 +1,5 @@
 return {
     "food-tiers",
-    "group-config",
+    "settings",
     "stock",
 }

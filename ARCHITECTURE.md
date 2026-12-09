@@ -67,9 +67,8 @@ not a transaction across files.
 
 ## Runtime libraries
 
-Shared code lives in `lib/`. A build copies the modules an aura uses into that
-aura, so every aura is self-contained, and at run time the copies share one
-running instance.
+Shared code lives in `lib/`. A build puts every module into one hidden aura,
+`Trap - Library`; every other aura that uses a module looks it up there.
 
 **A module** `lib/foo.lua` returns
 `{name = "foo", dependencies = {...}, init = function(require) ... end}`. The
@@ -81,75 +80,76 @@ name. Its version is the pack's: the one the build was given, else `develop`
 `vendor/runtime/` and state its own version; there is none today. The libraries
 in `vendor/` are host-only and are never embedded in auras.)
 
-**Which fields get libraries.** Only the fields the author marks: write
-`source("code/init.lua", "libs")` for a chunk, or `"function+libs"` /
-`"expression+libs"`. An unmarked field is emitted exactly as authored, so
-unrelated code (the "not chilling" trigger, custom text) never carries library
-code. A mark without a `dependencies.lua`, or on a field that is not executable
-code, is an error. `make pull` keeps the mark because it lives in the
-definition.
+**The library aura.** Its init is written
+`source("code/action-init.lua", "library")`. The build puts every module there
+(whole, minified in a release build), then code that publishes them as
+`_G.TrapAurasLibrary` (in the aura sandbox `_G` is one table all auras share,
+see `AuraEnvironment.lua`). A module runs its initializer the first time
+something asks for it, once; everyone shares that instance. Treat a returned
+library as immutable, keep frames, counters and callbacks in each aura's own
+`aura_env`, and pass state to library functions explicitly: a module must never
+capture `aura_env`.
 
-**What a marked field contains.** A small loader, the modules that field can
-reach (found from the `require("name")` calls in its code and, recursively, in
-the modules' code), and the authored code, which sees a local `require`. For a
-function field the wrapper is an expression that builds and returns the authored
-function, keeping its parameters and return values.
+**Which fields use it.** Only the fields the author marks: write
+`source("code/init.lua", "libs")` for a chunk, or `"function+libs"`. An unmarked
+field is emitted exactly as authored, so unrelated code (the "not chilling"
+trigger, custom text) never looks the library up. A mark without a
+`dependencies.lua`, or on a field that is not a chunk or a function, is an
+error. `make pull` keeps the mark because it lives in the definition.
 
-**Pruning.** Unused code is dropped per aura. A module member written at the
-library's standard indentation (`function M.x(...)` ... `end` at 8 spaces, or
-`M.x = ...` including a multi-line table) stays only if the code built into that
-aura uses it through its module: `M.x` in the module itself,
-`require("module").x`, or `name.x` where `name` is a local that was assigned
-`require("module")`. So `tiers.count` does not keep another library's `count`.
-Where a module is used less plainly (copied to another name, passed on, indexed
-with `[ ]`), the rule falls back to the member's name after any dot, which can
-only keep too much. Keep library members at that indentation and call them as
-`module.name(...)`; a member reached only as `M[name]` inside its own module
-would be pruned. A comment in a library is not a use, so a header may name
-members freely; an aura's own code is read whole, comments included, because one
-of its strings could hold `--` (no library string does). Strings, though, are
-read as code: a module local named like a word in one of its strings (`player`
-beside `"/use [@player] ..."`) counts as used, is kept, and `make lint` then
-reports it unused. Name such a local differently.
+**What a marked field contains.** The library's id (a hash of the release
+library's code), a local `require` that the authored code sees, and a few fixed
+lines around it:
+
+- A chunk (an init) starts at once when the library is there. When it is not
+  yet, it waits in `_G.TrapAurasWaiting`, keeping its own `aura_env` (when the
+  library later runs it, the game's `aura_env` is the library's). After ten
+  seconds with no library, one line in chat says the library aura is missing.
+- A function (a trigger) answers nothing until the library is there.
+- An aura built for another library (a different id) does not start, and the
+  library says so once in chat.
+
+**When the library comes up.** The game decides the order of the inits, not
+their names (seen in the client: an aura's init, then the library's, then
+another aura's). The library first starts every aura that waited, then publishes
+itself, then sends `TRAP_LIBRARY`. Every trigger that uses the library lists
+that event (a test checks it), so it runs again then. Many icons show from
+native triggers alone (a cooldown, a known spell) while their click button is
+set up by library code; so the "not chilling" trigger that every aura ends with
+is false while there is no library, and lists `TRAP_LIBRARY` too (seen in the
+client: with the library off, Evocation, Blink and others showed and their
+clicks did nothing). A waiting aura whose init fails must not stop the others:
+each starts in a coroutine, which catches its error (pcall is blocked), and the
+error is raised again a moment later through `C_Timer.After`. Coroutines work in
+aura code (seen in the client 2026-12-08: a debug build logged "started 4 auras
+that loaded before it").
 
 **Nothing unused left behind.** wago.io runs a code review (luacheck) over an
-upload and reports every unused local and every global set. So after pruning, a
-module's own top-level locals that only dropped members used go too (a
-`local function`, or a `local` whose value has no side effect: a `require`, a
-table, a literal), and a module that requires nothing more takes no `require`
-parameter. In a release build a handler whose body was only a debug log takes no
-parameters. Globals the pack shares are written `_G.TrapAurasX`. Wago still
-reports reading `_G` and game or addon globals its WoW Forever list lacks
-(`AuctionHouseFrame`, `Auctionator`, `issecretvalue`...); those are accepted,
-and `-- luacheck:` comments do not help (wago ignores them). Modules never touch
-`aura_env` (a test reads `lib/` for it), so the loader does not hide it. Long
-data lines (over 120 characters) are left as they are.
-
-**One running instance.** The loader keeps instances in the shared table
-`_G.TrapAurasModules` (in the aura sandbox `_G` is one table all auras share,
-see `AuraEnvironment.lua`). An instance is keyed by the module's name and a hash
-of the code that was built (after pruning, with the keys of the modules it uses,
-and debug or release). The first aura to ask runs the initializer; the others
-reuse the result. Auras that kept different parts of a module get different keys
-and so never share an instance, which is why the version number is only
-bookkeeping. Treat a returned library as immutable, keep frames, counters and
-callbacks in each aura's own `aura_env`, and pass state to library functions
-explicitly: a module must never capture `aura_env`.
+upload and reports every unused local and every global set. A module that
+requires nothing in a release build takes no `require` parameter, and in a
+release build a handler whose body was only a debug log takes no parameters. The
+generated names start with `trap` so they cannot shadow an aura's own. Globals
+the pack shares are written `_G.TrapAurasX`. Wago still reports reading `_G` and
+game or addon globals its WoW Forever list lacks (`AuctionHouseFrame`,
+`Auctionator`, `issecretvalue`...); those are accepted, and `-- luacheck:`
+comments do not help (wago ignores them). Long data lines (over 120 characters)
+are left as they are.
 
 **No error handling.** Aura code cannot call `pcall`, `xpcall`, `setfenv`,
 `getfenv`, `loadstring` or `securecall`: `AuraEnvironment.lua` answers those
 names with a function that does nothing, and ForeverAuras 1.4.0 behaved the same
-in the client. So the loader and the modules never catch errors; a failing
-initializer raises and publishes nothing. `tests/sandbox.lua` emulates the
-blocked names in tests.
+in the client. So the modules never catch errors; a failing initializer raises
+and publishes nothing, and the next request tries again. `tests/sandbox.lua`
+emulates the blocked names in tests and loads the library into each test's
+environment, so module code sees the test's mocks.
 
 **Debug and release.** Code only a debug build needs sits between a `--@debug@`
 line and a `--@end-debug@` line. A release build deletes those blocks from
 library code and authored fields before wrapping them, and also drops comments,
-blank lines and indentation. `lib/log.lua` has no off switch: every call to it
-is inside such a block, so a release build, which includes only the modules its
-code still requires, leaves it out. The initializer's optional second argument
-is `build`, currently `{debug = boolean}`. `make install` builds debug unless
+blank lines and indentation from library code. `lib/log.lua` has no off switch:
+every call to it is inside such a block, and it is marked `debugOnly`, so a
+release library leaves it out. The initializer's optional second argument is
+`build`, currently `{debug = boolean}`. `make install` builds debug unless
 `DEBUG=0`; `make export` always builds release.
 
 **Logging.** `log.print` prints to chat and appends a timestamped line to the
@@ -161,14 +161,30 @@ variables are written only on `/reload` or logout, and `/chatlog` wrote nothing
 to `Logs/` in the client, so the log cannot be followed with `tail -f`.
 
 **Installs can be pulled back; exports cannot.** An installed field is wrapped
-in marker comments (`--[=[TrapAuras:bundle:1:<mode>]=]`,
+in marker comments (`--[=[TrapAuras:bundle:2:<kind>]=]`,
 `--[=[TrapAuras:authored:1]=]`, `--[=[TrapAuras:end:1]=]`) so `make pull` can
-find the authored code again; it validates the wrapper, keeps the authored Lua
-and ignores edits to the generated part. A pulled field that equals the repo's
-file with its debug blocks removed counts as unchanged. An export is built with
-the clean flag and carries no markers. Importing a bundle the tooling recognises
-is refused, with instructions to restore the original source and dependencies,
-rather than silently producing an aura with missing library code.
+find the authored code again. Generated code sits only before the authored
+marker and after the end marker; pull checks the fixed part after the end
+marker, keeps the authored Lua and ignores edits to the generated head. Fields
+from before the library aura (`bundle:1`) are still read back. A pulled field
+that equals the repo's file with its debug blocks removed counts as unchanged.
+An export is built with the clean flag and carries no markers. Importing a
+bundle the tooling recognises is refused, with instructions to restore the
+original source and dependencies, rather than silently producing an aura with
+missing library code.
+
+**A library aura, seen in the client (2026-12-08).** A spike tried one hidden
+aura whose init publishes a library in a sandbox global, and two auras that use
+it, all in one group:
+
+- The inits ran A, the library, then B: not in name order (the library's name
+  sorted last). Each aura's trigger ran straight after its own init, so A's
+  first found no library. An aura cannot count on the library at its init.
+- A trigger that looks the library up on each run found it once it was there.
+- A version the library carries was read correctly (`library v1 too old`).
+- With the library aura set to load Never, the others showed `no library` and
+  raised no errors.
+- An icon aura with alpha 0 and size 1 shows nothing on screen.
 
 ## Shared source files
 
@@ -186,10 +202,10 @@ belongs in `lib/`; a shared file is the glue that would otherwise be copied.
 
 It also shrinks the export string a great deal. LibSerialize writes a string it
 has already written as a short reference, so a built field that comes out
-byte-identical in several auras (the same shared file, and the same pruned
-libraries behind it) is in the import string once. Moving five auras' own copies
-of the hidden macro button onto `shared:macro-button-hidden.lua` took the Trap
-string from 149,877 to 142,412 characters (2026-12-07).
+byte-identical in several auras (the same shared file) is in the import string
+once. Moving five auras' own copies of the hidden macro button onto
+`shared:macro-button-hidden.lua` took the Trap string from 149,877 to 142,412
+characters (2026-12-07).
 
 ## Deployment and source-verified integration
 
@@ -283,93 +299,52 @@ checks that its load conditions agree:
   The exceptions are the auras about mana (`General - Mana Pots`,
   `General - Use Mana Potion`, `General - Water`), which load only for the
   classes that have mana.
-- `Mage - ` loads for the mage class, `Undead - ` for the undead race.
+- `Mage - ` loads for the mage class, `Undead - ` for the undead race,
+  `Troll - ` for the troll race.
 - `Engineering - ` and `Mining - ` are for anyone with that profession.
   ForeverAuras has no load condition for a profession, so their own triggers
   hide them without it (and again if you drop the profession).
+- `Trap - ` is the pack's own machinery, not something for a kind of player:
+  `Trap - Library`. No class or race condition.
 
 Each aura's folder under `auras/trap` is its name in lower case with dashes
 (`General - Pet` is `buffs/general-pet`). Auras are found by name in a few
-places, which must follow a rename: `group-config.read("General - Buff Food")`
-and `read("General - Camp Item")`, the Buffs group's sort function, and Daddy
-Chill, which looks for the `General - Swap Trinket N` icons so it can sit below
-their row while that shows. The installer orders a group's children
+places, which must follow a rename: the `auras` of each setting in
+`lib/setting-list.lua`, `settings.config("General - Buff Food")` and
+`settings.config("General - Camp Item")`, the Buffs group's sort function, and
+Daddy Chill, which looks for the `General - Swap Trinket N` icons so it can sit
+below their row while that shows. The installer orders a group's children
 alphabetically.
 
-## Custom Options layout
+## Settings
 
-Every aura with options opens with the same card of three description elements:
-the pack's name as a large coloured title, a small grey line with the version
-and the author, and a small grey line with the repository's address. The version
-line is written `version("...%s...")`, so it shows the version the build was
-given, or `develop` (see "Versions and releases" in `DEVELOPING.md`), like the
-modules' (a build-time call like `source()`, kept by `make pull`); identical
-text, so the merged view shows it once. For breathing room there is a blank line
-(a description whose text is one space) under the card and at the end of every
-section. Options are in collapsible option groups (sections), on the aura they
-are about. The top level follows the name prefix: everything a `General - ` aura
-has is inside a **General** group, and likewise **Mage**, **Undead**,
-**Engineering** and **Mining**. Inside those:
+What a player can change is a setting in `Trap - Library`, set in its window
+(the Trap button on the minimap); `CONFIG.md` has the whole design. Every
+setting is in `lib/setting-list.lua`, named for what it is
+(`stock.healingPotions.rate`, `food.stat`, `quips.gap`), with a default worked
+out for the character.
 
-- Every low-item reminder has the same general sections, in this order:
-  **Items** (uses per hour, warn at hours, stock in town hours) and **Tiers**
-  (grace, always count lower tiers). They appear once under General and once
-  under Mage. Each Items section opens with a description element (text only, no
-  key) saying the values are best set on the aura itself, since typing one with
-  a group selected writes it to every reminder in the group; the text is
-  identical everywhere so the merged view shows it once per section.
-- A reminder with a choice has that section after them: `bombs` (Bomb type),
-  `food` (Buff food stat). The Imbue Scroll and Weapon Oils reminders have their
-  `imbue` / `oil` section (Preferred imbue, Preferred oil) *first*, and so do
-  the Imbue and Oil buffs: the reminder stocks its preference and the buff
-  offers its own first (see "Imbues and oils"), and because the sections are
-  identical the parent view shows each once and edits both.
-- The other buffs have only their own: `campfire` (Camp item), `armor` (Armor),
-  `pet` (Default pet, Summon pets with no bonus).
+An aura's code reads its settings with
+`require("settings").config(aura_env.id)`: a flat table by the names the code
+knew them by when they were Custom Options (`rate`, `urgent`, `supply`, `grace`,
+`allTiers`, `tier`, `line`, `stat`...), which is each setting's `leaf`; a choice
+from a fixed list reads as its number in the list. A setting several auras read
+(the flask, the oil, the imbue, the camp item, the gap between quips) lists them
+all in its `auras`, so one value serves the reminder and the buff. An aura reads
+another's by its name (`settings.config("General - Buff Food").stat`), anywhere:
+triggers, frame scripts, timers. A change sends `TRAP_LIBRARY`.
 
-Cannibalize has an **Undead** group with its own section (Also consume, Include
-buff food), listed after Shenanigans. **Shenanigans** stays at the top level,
-outside the prefix groups, because a mage aura and an undead aura share it:
-Comprehend Scrolls, Cannibalize and the bomb macros
-(`Engineering - Bomb Macros`, a quip box for bombs and one for target dummies)
-each have one Shenanigans section with Quip every N clicks (the same on all) and
-that aura's own quips (`comprehendLines`, `cannibalizeLines`, `bombLines`,
-`dummyLines`: a multi-line box, one quip per line). Chat sent by code is refused
-in a fight, so none of them speaks there. The pack's quips are the default value
-of that box and are kept nowhere else, so a player can change or delete any of
-them; `lib/quip-rhythm.lua` only reads the box and decides when to speak, and an
-empty box never speaks.
+The pack's quips are the default of the `quips.*` settings and are kept nowhere
+else, so a player can change or delete any of them; `lib/quip-rhythm.lua` only
+reads them and decides when to speak, and an empty list never speaks. Chat sent
+by code is refused in a fight, so none of them speaks there.
 
-The options screen draws a section inside a group at the same indent as the
-group, so a nested section's name starts with `    - ` (four spaces, a dash):
-`    - Items`. A test holds that.
-
-**How the parent view merges them.** Selecting a group lists its children's
-options merged by ForeverAuras' `mergeOptions` (WeakAuras `AuthorOptions.lua`):
-two options are the same when type, name, key, groupType, limitType and size
-match; each aura's options are walked in order with a cursor that only moves
-forward (a match is merged into the existing entry, anything else is appended);
-a matching section's options are merged the same way, so Shenanigans shows once
-with all three settings while each quip aura alone shows only its own. The
-consequence for the order: within an aura, options that an earlier aura
-(children go in tree order, alphabetical) has already listed must come before
-the new ones, or they are listed again. That is why the general sections come
-first and a choice section last, and why Grace has the same name everywhere. A
-test replays the merge at every depth and checks that nothing is listed twice,
-and pins the order the sections come out in. With the whole pack selected the
-top groups appear in the order their first aura introduces them (General, Mage,
-Shenanigans, Undead, Engineering, Mining), not alphabetically.
-
-An aura's `aura_env.config` has only its own, one level down per group
-(`config.general.items.rate`); nothing is inherited through the hierarchy, and
-the screen shows a group's children's options, not the group's own, so there is
-nothing to set on a group.
-
-A choice that two auras need sits on the one that owns it and the other reads it
-with `group-config` (`require("group-config").read("Imbue").imbue`; cached two
-seconds): the camp item (Camp Item) and the buff food stat (Buff Food).
-`stock.read` and `group-config.flatten` read sections as if their values were at
-the top.
+Each aura's Custom Options tab keeps only the card: the pack's name as a large
+coloured title, a small grey line with the version and the author (written
+`version("...%s...")`, so it shows the version the build was given, or
+`develop`), a small grey line with the repository's address, and a line saying
+where the settings are (the minimap button, or `/click TrapAurasSettings`). The
+text is identical on every aura, so the merged view shows it once.
 
 ## Click buttons
 
@@ -436,8 +411,8 @@ things:
 1. Trigger 1 is the game's own Health or Power trigger. The aura's alpha is 0.3,
    and a condition on that trigger sets it to 1 while the percent is low. The
    threshold lives in the aura's Conditions tab, because a condition cannot read
-   Custom Options. The icon is dim rather than invisible because its button
-   cannot be switched off by health or mana.
+   the settings. The icon is dim rather than invisible because its button cannot
+   be switched off by health or mana.
 2. A custom trigger covers what the addon can know: the item is carried or worn,
    the spell is known, it is off cooldown. `lib/action-icon.lua` is the shared
    code. While something is on cooldown it sets a timer that fires
@@ -461,9 +436,9 @@ aura's icon from it.
 
 The Items auras ("low on X") all work the same way, through `lib/stock.lua`.
 
-**Thresholds.** A reminder's Custom Options hold hours, not item counts. From
-those the library derives three counts: `critical` (show anywhere at or below
-it), `town` (in town, show below it) and `max` (in town, show in red above it).
+**Thresholds.** A reminder's settings hold hours, not item counts. From those
+the library derives three counts: `critical` (show anywhere at or below it),
+`town` (in town, show below it) and `max` (in town, show in red above it).
 Nothing else repeats a threshold, so nothing can drift.
 
 **Hours, not counts.** The options are `rate` (uses per hour), `urgent` (hours
@@ -499,7 +474,9 @@ all from WoW Forever 1.60.1.71139 item data:
 - `food-tiers`: Buff food, by the stat chosen in a dropdown.
 - `scroll-tiers`: Familiar scrolls; imbue scrolls by the effect chosen.
 - `craft-tiers`: Bombs, target dummies, campfire kits and camp items, by
-  profession rank (`lib/skills.lua`).
+  profession rank (`lib/skills.lua`). The camp items are one line per profession
+  (Fish Bowl, Fishing Rack, Fishing Hut), and the Camp Item setting chooses the
+  profession; each tier says what it gives in the tooltip.
 - `consumable-lines`: Elixirs, scrolls and flasks (see their own section).
 - `conjured`: which rank of Conjure Water or Food to cast: the best one whose
   cast makes at least "Switch rank at" (a new rank makes 2, and 2 more a level).
@@ -629,8 +606,7 @@ in CDs show the cooldowns of the trinkets in the bags (same library,
 `cooldown`), looking like every other CD icon; in combat the numbers are secret,
 so an icon that was running is left as it is. What is worn stays until it is on
 cooldown and something ready can replace it, with one exception: up to two
-**preferred trinkets**, named in the Custom Options of
-`General - Swap Trinket 1` (the other three icons read them from there). A
+**preferred trinkets**, the setting `trinkets.preference` (see [CONFIG.md]). A
 preferred trinket lying in the bags ready to wear is offered first, into a slot
 that holds something else, even when nothing is on cooldown, so the trinkets you
 want to end up wearing come back on. Out of combat only (the auras load out of
@@ -838,8 +814,8 @@ The small libraries most auras use:
 - `player-state`: buffs, item cooldowns, weapon enchants, tooltip text.
 - `skills`: a profession's rank (0 without the profession; an unreadable rank
   hides the profession reminders).
-- `group-config`: flattens an aura's option groups, and reads another aura's
-  options by name (cached, because `GetData` copies the whole aura).
+- `settings`, `setting-list`, `settings-window`: the settings, their list and
+  the window (see "Settings" and `CONFIG.md`).
 - `panel`: the text line and frame look of the list panels.
 
 Dropdown choices are stored by position, so lists only grow at the end. A
@@ -849,3 +825,4 @@ dropdown's text comes from its library (`campLabels`, `imbueLabels`,
 [Tulkas22/ForeverAuras `83ab0205cc8725fc5f635f97e04d06dbc80ea181`]: https://github.com/Tulkas22/ForeverAuras/tree/83ab0205cc8725fc5f635f97e04d06dbc80ea181
 [LibSerialize v1.0.0]: https://github.com/rossnichols/LibSerialize/tree/31948db085e95807abf4dde4725b14e971df1dcb
 [LibDeflate 1.0.2]: https://github.com/SafeteeWoW/LibDeflate/tree/6831edcaa915154e7769d622e0de72ee5d25a882
+[CONFIG.md]: CONFIG.md

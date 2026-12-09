@@ -6,8 +6,8 @@
 -- imbue lasts on a weapon, so an aura tracks the line you choose. Re-derive from the game data
 -- if the scrolls change.
 --
--- The order of `imbues` is the order of a Custom Options dropdown, and the saved choice is its
--- position, so only ever add a line at the end.
+-- The order of `imbues` is the order of its setting in lib/setting-list.lua (a test holds them the same):
+-- the code reads that choice as its position in this list.
 return {
     name = "scroll-tiers",
     dependencies = { "tiers" },

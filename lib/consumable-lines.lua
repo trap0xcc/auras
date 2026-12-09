@@ -1,7 +1,7 @@
 -- Elixirs, stat scrolls and flasks, as "lines": the items of one line give the same kind of bonus, so
 -- they replace each other, and you use the best one you can. Items of different lines can be up at the
 -- same time. A reminder (the Elixirs and Scrolls auras, and Flasks) follows one line, chosen in its
--- Custom Options; a line has a kind (elixir, scroll or flask).
+-- settings; a line has a kind (elixir, scroll or flask).
 -- The Elixir and Scroll buff icons follow no line: they offer whatever you carry (`offers`).
 --
 -- From WoW Forever 1.60.1.71139 item data (ItemSparse, ItemEffect; the buff is the item's spell), written

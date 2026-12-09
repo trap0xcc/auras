@@ -1,0 +1,273 @@
+# Settings
+
+One settings window for the whole pack, in place of each aura's Custom Options
+tab, which is global and fixed: settings per character or for every character,
+named profiles, defaults that fit the character, and lists built from what you
+actually have. Steps 1 to 3 are built (2026-12-08); step 4 is design. The
+decisions are dated.
+
+## What it does
+
+- **Per character or for all.** Each setting can be kept for this character only
+  or for every character, and the window shows which one is in effect.
+- **Profiles.** Named sets of settings for what you are doing: dungeon, raid,
+  PvP, RP, travel, world PvE, AoE farming. A dungeon wants every low-item
+  reminder; AoE farming wants fewer reagent reminders. Switched from the minimap
+  button's right-click menu (step 2).
+- **Defaults that fit the character.** A default is worked out from class, race,
+  professions and level, so a new character starts close to right with nothing
+  set.
+- **Lists from your own data.** For example every mount you own, each with a box
+  to leave it out of the random mount.
+- **One place.** The Trap button on the minimap opens the window; minimap button
+  managers can collect it.
+
+## Layers
+
+A setting's value is the first one found, top to bottom:
+
+| Layer     | Holds                            | Shared by           |
+| --------- | -------------------------------- | ------------------- |
+| Profile   | What the active profile sets     | Characters using it |
+| Character | What this character sets         | This character      |
+| Account   | What you set for every character | All characters      |
+| Default   | The pack's, for this character   | Everyone            |
+
+Each layer holds only the settings it sets, so a profile that only turns off
+reagent reminders leaves everything else as it was. The window shows where each
+value comes from, and keeps a change for this character, for every character, or
+in the active profile (chosen at the top of the window). "Reset" drops it from
+that layer.
+
+- **Profiles are account-wide and lie on top** (decided 2026-12-08): a "Raiding"
+  profile is made once, every character can use it, and what it sets beats that
+  character's own settings. Which profile is active is kept per character; a
+  character that has not picked one uses Questing.
+- **The pack ships six profiles** (decided 2026-12-08): Questing (the plain
+  defaults, and the one in use until you pick another), Hardcore, Dungeoning,
+  Raiding, Roleplay and Farming. They set nothing; a setting's default is given
+  the active profile (`who.profile`) and may answer for it. So a shipped profile
+  changes only defaults: anything you set, in the profile or for a character,
+  still wins. Their changes are in `lib/setting-list.lua`, beside `PROFILES`:
+  - Hardcore: food, water, bandages, healing and swiftness potions, and the
+    emergency potions (Free Action, Limited Invulnerability) warn at 2 hours and
+    stock 8 in town.
+  - Dungeoning: healing and mana potions at 4 an hour.
+  - Raiding: the same, emergency potions stock 8, flasks and elixirs warn when
+    you have none anywhere, and the camp reminders are off.
+  - Roleplay and Farming: no flask, elixir or emergency potion reminders.
+
+  A shipped profile cannot be deleted: its button says Reset, which empties it
+  back to its defaults.
+
+## The settings and their names
+
+Every setting is in one list, `lib/setting-list.lua`, by a name that says what
+it is, not which aura uses it (decided 2026-12-08): `pet.name`,
+`trinkets.preference`, `mount.skip`. A dotted name is nested in the stored
+tables and in `config.local.lua` (`trinkets = { preference = {...} }`). An entry
+gives the window's section, label and line of help, and the kind of value:
+
+- `toggle`, `text`;
+- `choice`: one name picked from a list the game gives when the window opens
+  (your pets, your mounts), or none;
+- `list`: a few names, each picked like a `choice` (the preferred trinkets, from
+  what you wear and carry);
+- `choices`: any number of names ticked from such a list (the mounts to leave
+  out).
+
+Names are picked, never typed.
+
+`profile` is not a setting name: in a character's table it is the active
+profile.
+
+## Defaults
+
+A default is always a function of the character (decided 2026-12-08), which
+returns the value and, optionally, why:
+
+```lua
+default = function(who)
+  if who.level < 20 then return 1 end
+  if who.class == "WARRIOR" then return 3 end
+  if who.professions.Alchemy then return 4, "you make your own" end
+  return 2
+end
+```
+
+- `who` holds `class`, `race`, `level`, `faction` and `professions` (name to
+  skill rank), read by the library. A default reads only `who` and calls no game
+  function, so it gives the same answer in a test as in the game. A test runs
+  every default for a spread of characters and checks the kind of value.
+- The window shows the reason beside a default, so it is clear why two
+  characters differ.
+- The library works the defaults out again when the level or a profession's rank
+  changes (not on every weapon skill point), then tells the pack.
+
+## How it is kept and read
+
+Everything is kept in `Trap - Library`'s `aura_env.saved`. ForeverAuras keeps
+that across `/reload` (seen in the client), for the whole account, serialized,
+compressed and encoded in the aura's `information.saved` (its
+`AuraEnvironment.lua`). AuraSync keeps it on install; an export leaves it out.
+
+```lua
+{
+  account = { pet = { name = "Mini Diablo" } },
+  characters = { ["First Last"] = { profile = "Raiding", mount = {...} } },
+  profiles = { Raiding = {...} },
+  minimap = {...},   -- where the minimap button sits (LibDBIcon)
+  applied = "...",   -- the last install whose config.local.lua was taken
+}
+```
+
+Auras read a setting with `require("settings").get("pet.name")`, which works
+anywhere: triggers, frame scripts, timers. A change sends `TRAP_LIBRARY`, which
+every trigger that uses the library already listens for; code that runs on game
+events asks to hear of changes with `settings.watch(aura_env.id, fn)` (the Pet
+icon's click and the mount macro do).
+
+## The Custom Options tab
+
+Decided 2026-12-08: it keeps only the card. Its fourth line says how to open the
+settings: the Trap button on the minimap, or, should that ever fail, a macro
+with `/click TrapAurasSettings` (the library makes a named button for it;
+`/click` on a named button made by aura code works, seen with Daddy Chill).
+Nothing set in the old tab is carried over: everyone starts again from the
+defaults.
+
+## How the auras' code reads them
+
+Each aura reads its settings with `require("settings").config(aura_env.id)`, a
+flat table by the names its code knew them by as Custom Options (each setting's
+`leaf`): `rate`, `tier`, `stat`... A choice from a fixed list (a tier, a flask,
+an elixir line, a camp item) is stored by its name and reads as its number in
+the list, as the code expects. A setting several auras read lists them all in
+its `auras`: one flask, oil, imbue, camp item or quip gap serves both the
+reminder and the buff. See "Settings" in `ARCHITECTURE.md`.
+
+## `config.local.lua`, `RESET_CONFIG` and `make config`
+
+For development: `config.local.lua` (git ignores it) holds your own settings,
+every layer in one file, shaped like the store (decided 2026-12-08; see
+`config.local.example.lua`):
+
+```lua
+return {
+  account = { pet = { name = "Mini Diablo" } },
+  characters = { ["First Last"] = { profile = "Raiding" } },
+  profiles = { Raiding = { pet = { plain = false } } },
+}
+```
+
+- `make install` checks it against the settings (a wrong name or kind of value
+  stops the install) and puts it in the deployment. AuraSync offers it to the
+  library as the global `AuraSyncSettings`, and the library takes it once per
+  install, over what is set in the game. Values the file does not name are left
+  as they are. The pack never needs AuraSync: without it there is nothing to
+  take.
+- `minimap` and `window` in the same file say where the Trap button and the
+  settings window sit (`minimapPos`, the button's angle; `x`, `y`, `w`, `h`), so
+  a reset does not send them back to their defaults. `make config` writes them
+  as the game saved them.
+- `make install RESET_CONFIG=1` also empties every layer (account, every
+  character, every profile) before the file is taken; without the file that is a
+  clean start from the defaults.
+- `make config` writes the settings the game has saved to `build/config.lua` in
+  the same shape, so `diff config.local.lua build/config.lua` shows what was
+  changed in the game since. The game writes them on `/reload` or logout.
+
+## The window
+
+Plain frames from the library, built like the shopping list panel (no Blizzard
+option panels or dropdown menus, which taint easily from addon code).
+
+A setting has a value at each level, so the window edits one level at a time
+(decided 2026-12-08, after the first version showed only the value in effect,
+which was confusing: a value set for every character then read as the
+character's):
+
+- **Tabs:** "Every character", "Character" and "Profile". Beside the Character
+  tab, a dropdown picks any character that has settings (this one first); beside
+  the Profile tab, one picks a profile, with Delete (Reset for a shipped one)
+  and a box to make a new one.
+- **Each setting** shows the value it has at that level ("set for every
+  character"), or says it is not set there and shows, dimmed, what it falls back
+  to ("not set for Cuda: uses every character"). Changing it sets it at that
+  level; Clear takes it away; Move sends it to another level (every character,
+  this character, a profile) and takes it away here.
+- The window opens on this character's level (decided 2026-12-08).
+- **Camp item** lists first the professions you can put something down with,
+  best first (the order of its default), then the rest.
+- **Left:** the sections (decided 2026-12-08, after a look in the client).
+  General (pet, mount) first; then, each kind under its heading (`areas` in
+  `lib/setting-list.lua`): Items (Camping, Regen, Potions, Flasks,
+  Elixirs/Scrolls, Weapon Oil, Reagents, Trinkets), Classes (Mage, with conjured
+  food and water), Races (Undead), Professions (Engineering, Mining), and last
+  Odds & Ends (Shenanigans, the quips; Fiddly Bits, how long hiding lasts). A
+  section lists its settings under a heading for each reminder or thing, one
+  setting a line: its label, then its control (a number with its range, a box, a
+  dropdown); a list of names or of lines goes under the label. Hovering a label
+  tells what the setting does and where its value comes from. Changing a setting
+  keeps the page where it was. Names are in Title Case.
+- The window can be dragged and resized (the grip in its corner), and keeps its
+  place and size.
+- **Pickers** look like dropdowns (a dark box with an arrow) and list what the
+  game says you have.
+- Escape or the X closes it, and it closes when a fight starts: some settings
+  change secure buttons, which cannot change in combat; it comes back when the
+  fight ends if it was open, as `/fa` does.
+
+## The minimap button
+
+- A `LibDBIcon-1.0` button, which is how minimap button managers collect
+  buttons. ForeverAuras itself loads `LibStub`, `LibDataBroker-1.1` and
+  `LibDBIcon-1.0` (its `embeds.xml`), and its sandbox does not block `LibStub`.
+- A click opens or closes the window; a right-click opens the list of profiles,
+  the one in use marked, to pick the one this character uses. Its tooltip names
+  the profile in use. Its picture is Trap Launcher
+  (`Ability_Hunter_TrapLauncher`, picked in the client from about thirty).
+- It cannot be hidden, and Ctrl+Shift+click and Daddy Chill do not touch it
+  (decided 2026-12-08): it is how you reach the settings, chilling included.
+
+## Steps
+
+Each step is installed and played before the next:
+
+1. **The base** (built 2026-12-08). The `settings` module with its layers and
+   storage, the minimap button, `/click TrapAurasSettings`, the window, and the
+   first settings: the default pet and pets with no bonus, the preferred
+   trinkets, and the mount (one to always use, and the mounts you own to leave
+   out). `config.local.lua`, `RESET_CONFIG` and `make config` work with the new
+   storage.
+2. **Profiles** (built 2026-12-08). Made and deleted in the window's Profile
+   tab, and picked for this character from the minimap button's right-click
+   menu.
+3. **Every setting** (built 2026-12-08). Every option moved to
+   `lib/setting-list.lua` with its default, the auras read `settings.config`,
+   `group-config` went, and the Custom Options tab keeps only the card.
+4. **New characters and automatic switching.** Optionally, a new character
+   starts from a character you chose, and a profile per kind of place (dungeon,
+   raid, battleground, the open world) switches by itself as you enter one.
+
+## Seen in the client
+
+- The `LibDBIcon-1.0` button registers from aura code and minimap button
+  managers collect it; the window and its Blizzard templates
+  (`UIPanelButtonTemplate`, `InputBoxTemplate`, `UICheckButtonTemplate`,
+  `UIPanelScrollFrameTemplate`, `UIPanelCloseButton`) work (2026-12-08).
+- `UnitName("player")` gives only a character's first name ("Cuda" for Cuda
+  Kernel, Cuda Bank and Cuda Test), while the player frame shows the whole name.
+  So a character is kept by the player frame's text (`PlayerName`), and by
+  `UnitName` only while that is empty; it is noted when it enters the world, so
+  the window lists every one played since, and Forget removes one.
+
+## Still to find out in the client
+
+- Whether the library reads AuraSync's global from aura code, so that
+  `config.local.lua` reaches the game (reading another addon's globals worked
+  for `RXPCData`).
+- That the player frame has its text by the time a character enters the world,
+  and with an addon that replaces the player frame.
+- How large `aura_env.saved` can grow before it slows a `/reload` (ForeverAuras
+  shows a warning past a set size).

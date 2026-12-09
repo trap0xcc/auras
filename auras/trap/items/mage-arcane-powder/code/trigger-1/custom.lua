@@ -6,5 +6,5 @@ return function(allstates)
         return require("stock").hide(allstates)
     end
 
-    return require("stock").fixed(allstates, aura_env.config, { 17020 })
+    return require("stock").fixed(allstates, require("settings").config(aura_env.id), { 17020 })
 end

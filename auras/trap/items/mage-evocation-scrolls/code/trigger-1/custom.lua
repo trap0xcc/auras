@@ -1,6 +1,6 @@
 return function(allstates)
     local stock, spells = require("stock"), require("mage-spells")
-    local th = stock.read(aura_env.config)
+    local th = stock.read(require("settings").config(aura_env.id))
 
     -- Conjured Mineral Water restores about as much as the scroll, so once you have it trained the scroll
     -- is not worth the effort.

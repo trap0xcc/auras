@@ -8,16 +8,14 @@ someone decides to do it.
 A suggested order for discussing these (2026-12-08), most value for the least
 work first. Each is described in its section below.
 
-1. **Export order** (in [TODO.md]): about 14% off the import string with no
-   change to any aura; needs one import checked in the client.
-2. **Say who it is for**, **pictures** and **a way to report a problem**: text
+1. **Say who it is for**, **pictures** and **a way to report a problem**: text
    and screenshots only, and they decide whether a visitor imports it.
-3. **A short first-run note**: Ctrl+Shift+click is the main control and nothing
+2. **A short first-run note**: Ctrl+Shift+click is the main control and nothing
    tells a new player.
-4. **The bank counts**: stops town reminders asking you to buy what is banked.
-5. **Profession tools** and **a repair reminder**: small, on the existing stock
+3. **The bank counts**: stops town reminders asking you to buy what is banked.
+4. **Profession tools** and **a repair reminder**: small, on the existing stock
    pattern, and useful to every class.
-6. **Reagents and ammunition for the other classes** and **a Combat bar you can
+5. **Reagents and ammunition for the other classes** and **a Combat bar you can
    arrange**: the larger step that opens the pack to non-mages.
 
 ## For players
@@ -140,54 +138,12 @@ work first. Each is described in its section below.
 
 ## Build size
 
-Measured 2026-12-08 (release build, `make size`): 1,106,901 characters of code
-in 122 auras, 142,198 in the Trap export string (from 1,192,440 and 156,660 on
-2026-12-07: the pruner ignores comments, unused options went, and more auras
-share identical fields). Each aura carries its libraries, so a library's size
-counts once per aura that uses it:
+Measured 2026-12-08 (release build, `make size`), after moving every library
+into `Trap - Library`: 258,039 characters of code in 124 auras (from 1,106,901),
+91,730 in the Trap export string (from 142,198). The library aura is 87,596 of
+that code, every module once, so trimming a library now saves its own size once
+rather than once per aura that used it. Ideas, none decided:
 
-| Library            | Auras | Each  | Total   |
-| ------------------ | ----- | ----- | ------- |
-| `restock-tip`      | 34    | 5,742 | 195,260 |
-| `secure-button`    | 38    | 4,507 | 171,270 |
-| `consumable-lines` | 16    | 7,563 | 121,012 |
-| `stock`            | 32    | 3,773 | 120,762 |
-| `tiers`            | 41    | 1,463 | 60,008  |
-
-These five are 60% of the built code, so trimming them pays 30 to 40 times over.
-Ideas, none decided:
-
-- **One aura with all the library code** (waiting on user feedback, 2026-12-08).
-  This would reverse the rule that every aura works on its own, so it needs
-  players' views first. Measured with the real encoder: every aura without its
-  bundled libraries, plus one hidden aura holding all 29 of them whole (about
-  87K):
-
-  | Measure       | Now       | One library aura | Saving |
-  | ------------- | --------- | ---------------- | ------ |
-  | Built code    | 1,106,901 | ~206,000         | −81%   |
-  | Export string | 142,198   | ~86,900          | −39%   |
-
-  Login would also compile about 0.2M characters of Lua instead of 1.1M. The
-  tooling would lose most of what only exists because every aura carries a copy:
-  pruning (about 220 lines of `tools/bundle.lua`) and its rules, the per-field
-  loader, code-hash instance keys and their tests, about 300 to 350 lines in
-  all. What it costs:
-
-  - One aura alone no longer works, and deleting or disabling the library aura
-    breaks the pack. With `pcall` blocked, each aura needs a "no library yet"
-    check so it stays quiet instead of erroring.
-  - The "works on its own" promise (README, wago) and the pick-your-auras
-    exporter go.
-  - It cannot be the Trap group: groups have no init code (confirmed by the
-    user). It would be a hidden child aura that always loads.
-  - Load order across auras is unknown, so auras would look the library up when
-    they run, not when they load; and an aura from a newer import could meet an
-    older library aura, so it needs a version check.
-
-  Before deciding: a client test with one hidden library aura and two auras that
-  use it (load order, `/reload`, the library aura deleted). Reordering the
-  export ([TODO.md]) keeps auras independent and gets about 14%.
 - **`restock-tip` does a lot for a tooltip.** It supports three price addons
   (Auctioneer only from its documentation), four ways to start an auction
   search, and both rewriting a price addon's Vendor and Auction lines and adding
@@ -253,11 +209,6 @@ screen still or making a moved button briefly inert.
   carry only what the note needs (the line and level) and `restock-tip` could
   write the lines when the tooltip opens. Needs care: the state must still
   change when the note would, or the tooltip goes stale.
-- **Export string by the numbers** (2026-12-07, at 150,605 characters): of it
-  about 31K is everything but code (custom options 77K raw, sub-regions 62K,
-  triggers 57K before compression). The 1.1M of code compresses to about 120K,
-  so code is still four fifths of what people paste; see export order in
-  [TODO.md].
 - **One way to write money.** The shopping list and the reminder tooltips show
   gold, silver and copper with the coin icons (`restock-tip`'s `coins`); the
   mail list writes "12g 34s 56c" with its own function. Moving `coins` into

@@ -2,22 +2,18 @@
 -- here on purpose, with a reason in the commit.
 --
 -- EXPORT is the one that costs people something: the length of the string they copy and import. It is
--- compressed, and the auras repeat the same libraries, so it grows far slower than the built code
--- (ten new auras of 17K each added about 6K to it). TOTAL and LARGEST are the built code in the game's
--- memory: every aura carries its own copy of the libraries it uses.
---
--- LARGEST matters to the export too: the compression only looks back about 32K characters, so an aura
--- whose whole definition (code plus options) nears that size no longer finds the copy of the shared
--- libraries in the aura before it, and the string jumps by thousands of characters for a small change.
--- Keep the big auras well under it (compact their data) before raising this number.
+-- compressed, so it grows far slower than the built code. TOTAL is the built code in the game's
+-- memory. LIBRARY is Trap - Library, which carries every module once; LARGEST is any other aura,
+-- whose code is its own plus a few lines that look the library up.
 local size = require('tools.size')
 local source, modules = require('tools.repo').scan('auras'), require('tools.bundle').modules('.')
 local result = size.measure(source, modules)
-local EXPORT, TOTAL, LARGEST = 151000, 1170000, 25000
+local EXPORT, TOTAL, LIBRARY, LARGEST = 106000, 330000, 150000, 12000
 
 assert(result.built <= TOTAL, ('the built auras carry %d characters of code, over the budget of %d (see make size)'):format(result.built, TOTAL))
 for _, row in ipairs(result.rows) do
-  assert(row.built <= LARGEST, ('%s carries %d characters of code, over the budget of %d for one aura (see make size)'):format(row.id, row.built, LARGEST))
+  local budget = row.id == 'Trap - Library' and LIBRARY or LARGEST
+  assert(row.built <= budget, ('%s carries %d characters of code, over the budget of %d for it (see make size)'):format(row.id, row.built, budget))
 end
 for _, row in ipairs(size.exports(source, modules)) do
   assert(row.size <= EXPORT, ('the export string of %s is %d characters, over the budget of %d (see make size)'):format(row.id, row.size, EXPORT))

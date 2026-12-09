@@ -1,10 +1,10 @@
 return {
     "bar-macro",
-    "quip-rhythm",
     "drinks",
     "foods",
-    "group-config",
     "log",
     "macro-item",
+    "quip-rhythm",
     "secure-button",
+    "settings",
 }

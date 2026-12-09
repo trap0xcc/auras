@@ -1,4 +1,4 @@
-.PHONY: help image backup recover logs import pull install validate size export test clean docs gamedata consumable-lines uids release lint wago
+.PHONY: help image backup recover logs config import pull install validate size export test clean docs gamedata consumable-lines uids release lint wago
 .DEFAULT_GOAL := help
 IMAGE ?= localhost/aurasync:dev
 PODMAN ?= podman
@@ -35,6 +35,7 @@ help:
 	  'make backup                     Copy game SavedVariables to backups/<timestamp>/ (install does this first)' \
 	  'make recover [BACKUP=<name>]    Print commands to point make pull at a backup (newest by default)' \
 	  'make logs [LINES=100]           Show AuraSync status and the debug log saved by the game' \
+	  'make config                     Write the settings the game saved to build/config.lua (to diff with config.local.lua)' \
 	  'make import [AURA=UID]          Discover and enroll persisted game auras' \
 	  'make pull                       Update enrolled source from persisted game auras' \
 	  'make install [DRY_RUN=1] [DEBUG=0] [RESET_CONFIG=1]  Stage complete source (debug logging on unless DEBUG=0)' \
@@ -83,6 +84,10 @@ recover:
 # Read-only: what the game last saved for AuraSync (after /reload or logout).
 logs:
 	@$(check_saved); $(run) --env LINES $(ro) $(saved) $(IMAGE) tools/main.lua log
+
+# The settings the game saved, in config.local.lua's shape, to build/config.lua.
+config:
+	@$(check_saved); $(run) $(rw) $(saved) $(IMAGE) tools/main.lua config
 
 import:
 	@$(check_saved); $(pick_tty); \

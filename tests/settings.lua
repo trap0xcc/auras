@@ -1,0 +1,238 @@
+-- The settings (lib/settings.lua, see CONFIG.md): the layers, what make install hands over, and every
+-- default for a spread of characters.
+local sandbox = require('tests.sandbox')
+local tools = require('tools.settings')
+local modules = require('tools.bundle').modules('.')
+
+-- A game with the library loaded, playing `name`.
+local function game(name, extra)
+  local env = setmetatable(extra or {}, {__index = _G})
+  local sent = {}
+  env.UnitName = function() return name or 'Trap' end
+  env.WeakAuras = {ScanEvents = function(event) sent[#sent + 1] = event end}
+  sandbox(env)
+  return env.TrapAurasLibrary.require('settings'), env, sent
+end
+
+-- The layers: profile over character over account over the default.
+do
+  local S, env, sent = game()
+  assert(select(1, S.get('pet.name')) == '' and select(2, S.get('pet.name')) == 'default')
+  S.set('pet.name', 'Account Pet', 'account')
+  assert(S.get('pet.name') == 'Account Pet' and select(2, S.get('pet.name')) == 'account' and sent[#sent] == 'TRAP_LIBRARY')
+  S.set('pet.name', 'Mine', 'character')
+  assert(S.get('pet.name') == 'Mine' and select(2, S.get('pet.name')) == 'character')
+  S.set('pet.name', 'Raid Pet', 'profile')
+  assert(S.profile() == 'Questing' and S.get('pet.name') == 'Raid Pet', 'Questing until another is picked, and it is a profile like any')
+  S.clear('pet.name', 'profile')
+  S.use('Raid Night')
+  S.set('pet.name', 'Raid Pet', 'profile')
+  assert(S.get('pet.name') == 'Raid Pet' and select(2, S.get('pet.name')) == 'profile' and S.profiles()[7] == 'Raid Night')
+  S.clear('pet.name', 'profile')
+  assert(S.get('pet.name') == 'Mine')
+  S.clear('pet.name', 'character')
+  assert(S.get('pet.name') == 'Account Pet')
+  -- what is kept is plain, and only what was set: a cleared value leaves no empty table behind
+  local saved = env.TrapAurasLibraryEnv.saved
+  assert(saved.account.pet.name == 'Account Pet' and saved.characters['Trap'].pet == nil and saved.profiles['Raid Night'].pet == nil)
+  -- a changed setting calls the code that asked to hear of it, one per name
+  local heard = 0
+  S.watch('General - Pet', function() heard = heard + 1 end)
+  S.watch('General - Pet', function() heard = heard + 10 end)
+  S.set('pet.plain', false, 'account')
+  assert(heard == 10)
+  -- another character on the same account sees the account layer and the profiles, not the rest
+  env.UnitName = function() return 'Alt' end
+  assert(S.get('pet.name') == 'Account Pet' and S.profile() == 'Questing' and S.profiles()[7] == 'Raid Night')
+  env.UnitName = function() return 'Trap' end
+  local ok = pcall(S.set, 'no.such', 1, 'account')
+  assert(not ok, 'an unknown setting is refused')
+end
+
+-- The window edits one level at a time: what a level sets itself, what it falls back to, any
+-- character's level, and profiles made and deleted.
+do
+  local S, env = game()
+  S.set('pet.name', 'Squirrel', 'account')
+  assert(S.stored('pet.name', 'account') == 'Squirrel' and S.stored('pet.name', 'character') == nil)
+  assert(S.under('pet.name', 'character') == 'Squirrel' and select(2, S.under('pet.name', 'character')) == 'account')
+  assert(S.under('pet.name', 'account') == '' and select(2, S.under('pet.name', 'account')) == 'default')
+  S.set('pet.name', 'Panda', 'character')
+  assert(S.stored('pet.name', 'account') == 'Squirrel', 'setting a character leaves every character\'s alone')
+  assert(S.under('pet.name', 'profile') == 'Panda' and select(2, S.under('pet.name', 'profile')) == 'character')
+  -- another character, edited from this one
+  S.set('pet.name', 'Zergling', 'character', 'Bank')
+  assert(S.stored('pet.name', 'character', 'Bank') == 'Zergling' and S.get('pet.name') == 'Panda')
+  assert(table.concat(S.characters(), ',') == 'Bank,Trap')
+  env.UnitName = function() return 'Bank' end
+  assert(S.get('pet.name') == 'Zergling')
+  env.UnitName = function() return 'Trap' end
+  -- profiles: made, edited before anyone uses them, used, deleted
+  S.create('Raid Night')
+  S.set('pet.name', 'Raid Pet', 'profile', 'Raid Night')
+  assert(S.get('pet.name') == 'Panda', 'a profile nobody uses changes nothing')
+  S.use('Raid Night')
+  assert(S.get('pet.name') == 'Raid Pet')
+  S.remove('Raid Night')
+  assert(S.profile() == 'Questing' and S.get('pet.name') == 'Panda' and #S.profiles() == 6)
+end
+
+-- A character's whole name comes from the player frame (UnitName gives the first name only in WoW
+-- Forever); each character is noted when it enters the world, and one can be forgotten.
+do
+  local S, env, sent = game('Cuda')
+  assert(S.me() == 'Cuda', 'no player frame text yet: the first name')
+  env.PlayerName = {GetText = function() return 'Cuda Kernel' end}
+  assert(S.me() == 'Cuda Kernel')
+  S.arrive()
+  local n = #sent
+  env.PlayerName = {GetText = function() return 'Cuda Bank' end}
+  S.arrive()
+  assert(#sent == n + 1, 'another name: the pack is told')
+  assert(table.concat(S.characters(), ',') == 'Cuda Bank,Cuda Kernel')
+  S.forget('Cuda Kernel')
+  assert(table.concat(S.characters(), ',') == 'Cuda Bank')
+end
+
+-- What make install hands over (config.local.lua, through AuraSync): taken once per install, over
+-- what the game had; a reset empties every layer first.
+do
+  local given = {id = 'one', account = {pet = {name = 'From File'}, nope = {x = 1}},
+    characters = {['Trap'] = {profile = 'Raiding', mount = {skip = {'Brown Horse'}}}},
+    profiles = {Raiding = {pet = {plain = false}}}}
+  local S, env = game('Trap', {AuraSyncSettings = given})
+  local saved = env.TrapAurasLibraryEnv.saved
+  assert(S.get('pet.name') == 'From File' and S.profile() == 'Raiding' and S.get('pet.plain') == false)
+  assert(S.get('mount.skip')[1] == 'Brown Horse' and saved.account.nope == nil, 'only known settings are taken')
+  S.set('pet.name', 'Changed In Game', 'account')
+  S.apply(given)
+  assert(S.get('pet.name') == 'Changed In Game', 'the same install is not taken twice')
+  S.apply({id = 'two', account = {pet = {name = 'Next Install'}}})
+  assert(S.get('pet.name') == 'Next Install' and S.profile() == 'Raiding', 'a new install wins, and leaves the rest')
+  S.apply({id = 'three', reset = true})
+  assert(S.get('pet.name') == '' and S.profile() == 'Questing' and next(saved.profiles) == nil, 'a reset: only the defaults')
+  -- where the minimap button and the window sit come back from the installer too
+  S.apply({id = 'four', reset = true, minimap = {minimapPos = 215}, window = {x = 10, y = 20, w = 700, h = 600}})
+  assert(S.minimap().minimapPos == 215 and S.window().w == 700, 'the button and the window where config.local.lua puts them')
+end
+
+-- Every default, for a spread of characters: a value of the setting's kind, from the character alone.
+do
+  local list = tools.list(modules)
+  local kinds = {text = 'string', toggle = 'boolean', number = 'number', choice = 'string', list = 'table', choices = 'table'}
+  local characters = {
+    {class = 'MAGE', race = 'Scourge', level = 1, faction = 'Horde', professions = {}},
+    {class = 'WARRIOR', race = 'Human', level = 60, faction = 'Alliance', professions = {Alchemy = 300, Mining = 1}},
+    {class = 'ROGUE', race = 'Orc', level = 25, faction = 'Horde', professions = {Engineering = 150}},
+  }
+  local n = 0
+  for key, s in pairs(list) do
+    for _, who in ipairs(characters) do
+      -- no game function: a default reads only the character it is given
+      local value = setfenv(s.default, {})(who)
+      assert(type(value) == kinds[s.type], key .. ': a default of the wrong kind for a level ' .. who.level .. ' ' .. who.class)
+      n = n + 1
+    end
+  end
+  assert(n >= 15, n)
+end
+
+-- Every profession reaches the defaults, the secondary ones included, by its English name (seen in
+-- the client: only the first came through, so a miner with Fishing got the Mining camp item).
+do
+  local list = {[1] = {'Bergbau', 300, 186}, [4] = {'Angeln', 150, 356}, [6] = {'Erste Hilfe', 225, 129}}
+  local S = game('Trap', {
+    GetProfessions = function() return 1, nil, nil, 4, nil, 6 end,
+    GetProfessionInfo = function(i) local p = list[i]; return p[1], 0, p[2], 300, 0, 0, p[3] end,
+  })
+  local who = S.who()
+  assert(who.professions.Mining == 300 and who.professions.Fishing == 150 and who.professions['First Aid'] == 225, 'all three, in English')
+  assert(S.get('camp.item'):find('^Fishing:'), 'every stat (Fishing 150) beats the Mining items: ' .. S.get('camp.item'))
+end
+
+-- The camp item by default: the best the character's professions can put down, by what it gives.
+do
+  local camp = tools.list(modules)['camp.item']
+  local function pick(class, professions)
+    local value, why = setfenv(camp.default, {})({class = class, race = 'Scourge', level = 45, faction = 'Horde', professions = professions})
+    return value:match('^(.-):'), why
+  end
+  assert(pick('MAGE', {}) == 'Fishing' and select(2, pick('MAGE', {})):find('no camp item', 1, true), 'nothing to put down: the fallback, said so')
+  assert(pick('MAGE', {Fishing = 150, Engineering = 300}) == 'Fishing', 'every stat beats a station')
+  assert(pick('MAGE', {Mining = 300, Engineering = 150}) == 'Engineering', 'a mage gets a station before melee attack power')
+  assert(pick('WARRIOR', {Mining = 300, Engineering = 150}) == 'Mining', 'a warrior gets the attack power')
+  assert(pick('MAGE', {Herbalism = 150, ['First Aid'] = 20}) == 'First Aid', 'staying alive before intellect')
+  assert(pick('PRIEST', {Herbalism = 300, Tailoring = 300}) == 'Herbalism' or pick('PRIEST', {Herbalism = 300, Tailoring = 300}) == 'Tailoring', 'a caster stat for a caster')
+  assert(pick('MAGE', {Fishing = 10}) == 'Fishing' and select(2, pick('MAGE', {Fishing = 10})):find('no camp item', 1, true), 'a rank too low does not count')
+  -- the hybrids use both kinds of stat; a hunter does not use melee attack power
+  assert(pick('PALADIN', {Mining = 300, Engineering = 300}) == 'Mining', 'a paladin uses attack power')
+  assert(pick('DRUID', {Mining = 140, Herbalism = 300}) == 'Herbalism', 'a druid takes the higher of either kind')
+  assert(pick('HUNTER', {Mining = 300, Engineering = 150}) == 'Engineering', 'a hunter gets a station before melee attack power')
+  assert(pick('MAGE', {Mining = 300}) == 'Mining', 'the only one there is, though it is last for a mage')
+  local _, why = pick('MAGE', {Engineering = 300})
+  assert(why == 'the best your Engineering makes', why)
+end
+
+-- What Cannibalize also uses by default: water for a class with mana, food for one without.
+do
+  local also = tools.list(modules)['cannibalize.also']
+  local function pick(class) return (setfenv(also.default, {})({class = class, professions = {}})) end
+  assert(pick('MAGE') == 'Water' and pick('PRIEST') == 'Water' and pick('PALADIN') == 'Water')
+  assert(pick('WARRIOR') == 'Food' and pick('ROGUE') == 'Food')
+end
+
+-- The mining pick reminder is on by default only for a miner.
+do
+  local picks = tools.list(modules)['stock.miningPicks.enabled']
+  local function on(professions) return (setfenv(picks.default, {})({class = 'MAGE', professions = professions})) end
+  assert(on({Mining = 1}) == true and on({Mining = 300, Engineering = 1}) == true)
+  assert(on({}) == false and on({Engineering = 300}) == false)
+  for _, key in ipairs({'stock.bombs.enabled', 'stock.targetDummies.enabled'}) do
+    local d = tools.list(modules)[key].default
+    assert(setfenv(d, {})({professions = {Engineering = 1}}) == true and setfenv(d, {})({professions = {Mining = 300}}) == false, key)
+  end
+end
+
+-- AuraSync offers the deployment's settings to the library as a global (and nothing without any).
+do
+  local function boot(deployment)
+    local env = setmetatable({print = function() end, UIParent = {CreateFontString = function() return setmetatable({}, {__index = function() return function() end end}) end},
+      CreateFrame = function() return setmetatable({}, {__index = function() return function() end end}) end, SlashCmdList = {}}, {__index = _G})
+    local addon = {deployment = deployment}
+    for _, file in ipairs({'Model.lua', 'Reconcile.lua', 'AuraSync.lua'}) do
+      setfenv(assert(loadfile('companion/' .. file)), env)('AuraSync', addon)
+    end
+    return env.AuraSyncSettings
+  end
+  local offered = boot({id = 'D1', settings = {account = {pet = {name = 'X'}}}, resetConfig = true})
+  assert(offered.id == 'D1' and offered.reset == true and offered.account.pet.name == 'X')
+  assert(boot({id = 'D2'}) == nil, 'no settings and no reset: nothing offered')
+end
+print('settings tests passed')
+
+-- The shipped profiles: listed first and set nothing, but their defaults are their own; a player's
+-- value in one still wins, and one is emptied, never removed.
+do
+  local S = game()
+  assert(table.concat(S.profiles(), ',') == 'Questing,Hardcore,Dungeoning,Raiding,Roleplay,Farming', table.concat(S.profiles(), ','))
+  assert(S.get('stock.healingPotions.rate') == 2 and select(2, S.get('stock.healingPotions.rate')) == 'default')
+  S.use('Raiding')
+  local rate, from, why = S.get('stock.healingPotions.rate')
+  assert(rate == 4 and from == 'default' and why == "the Raiding profile's default", why)
+  assert(S.get('stock.campItems.enabled') == false and S.get('stock.food.supply') == 4)
+  assert(S.under('stock.healingPotions.rate', 'profile', 'Hardcore') == 2, 'another profile: its own default')
+  assert(S.under('stock.food.supply', 'profile', 'Hardcore') == 8)
+  S.set('stock.healingPotions.rate', 6, 'profile')
+  assert(S.get('stock.healingPotions.rate') == 6, 'the player\'s own value in the profile wins')
+  S.remove('Raiding')
+  assert(S.profile() == 'Raiding' and S.get('stock.healingPotions.rate') == 4 and #S.profiles() == 6, 'emptied, still in use')
+  S.use('Questing')
+  assert(S.get('stock.healingPotions.rate') == 2)
+end
+
+-- The camp choices list the professions you can put something down with first, best first.
+do
+  local camp = tools.list(modules)['camp.item']
+  local order, usable = setfenv(camp.order, {})({class = 'MAGE', professions = {Mining = 300, Fishing = 150, ['First Aid'] = 10}})
+  assert(usable == 2 and order[1]:find('^Fishing:') and order[2]:find('^Mining:') and order[3]:find('^Alchemy:') and #order == 12, order[1])
+end

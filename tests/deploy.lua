@@ -280,23 +280,6 @@ for _, reset in ipairs({false, true}) do
   assert(reset or not reconcile.contentChanged(again.nodes[uid]))
 end
 
--- A value from the installer's config.local.lua (an entry's `override`) always wins: over the default,
--- over the game's value, and with a reset; the rest of the config follows the usual rules.
-for _, reset in ipairs({false, true}) do
-  local uid = ('C'):rep(11)
-  local live = {Cfg = {id = 'Cfg', uid = uid, regionType = 'icon', _fa_sync = {managed = true, uid = uid},
-    config = {general = {mail = {alt = 'InGame'}, other = 5}, plain = 1}}}
-  local want = {format = model.format, complete = true, id = ('R'):rep(22), interface = model.interface,
-    internal = model.internal, version = 'Fixture', resetConfig = reset or nil,
-    entries = {{ref = false, override = {general = {mail = {alt = 'Mybank'}}},
-      data = {id = 'Cfg', uid = uid, regionType = 'icon', config = {general = {mail = {alt = ''}, other = 9}, plain = 2}}}}}
-  reconcile.apply(mock(live), live, reconcile.plan(live, want, 'Fixture'), function() end, {})
-  local c = live.Cfg.config
-  assert(c.general.mail.alt == 'Mybank', 'the override wins' .. (reset and ' with a reset' or ''))
-  assert(c.general.other == (reset and 9 or 5) and c.plain == (reset and 2 or 1), 'the other values are reset or kept as usual')
-  assert(not reconcile.contentChanged(reconcile.plan(live, want, 'Fixture').nodes[uid]), 'applying it again changes nothing')
-end
-
 temp(function(root)
   local auras, fa, dest = root .. '/auras', root .. '/fake ForeverAuras', root .. '/fake AuraSync'
   local savedPath = root .. '/fake SavedVariables/ForeverAuras.lua'
@@ -326,24 +309,59 @@ temp(function(root)
 end)
 print('deployment and mocked ForeverAuras lifecycle tests passed')
 
--- config.local.lua: read at install, checked against the auras (a wrong name or setting stops the
--- install), and absent by default.
+-- config.local.lua: read at install, checked against the settings (a wrong name or kind stops the
+-- install), absent by default, and handed to the game in the deployment.
 temp(function(root)
-  local source = repo.scan('auras')
-  assert(next(deploy.overrides(source, root .. '/none.lua')) == nil, 'no file: no overrides')
+  local source, modules = repo.scan('auras'), require('tools.bundle').modules('.')
+  assert(deploy.settings(source, modules, root .. '/none.lua') == nil, 'no file: no settings')
   local path = root .. '/config.local.lua'
-  fs.atomic(path, 'return { ["General - Elixirs and Scrolls 1"] = { general = { tiers = { tier = 1 } } } }\n')
-  local o = deploy.overrides(source, path)
-  assert(o['General - Elixirs and Scrolls 1'].general.tiers.tier == 1)
+  fs.atomic(path, [[return {
+    account = { pet = { name = "Mini Diablo" }, trinkets = { preference = { "A", "B" } } },
+    characters = { ["Trap Doomhowl"] = { profile = "Raiding", mount = { skip = { "Brown Horse" } } } },
+    profiles = { Raiding = { pet = { plain = false } } },
+  }]])
+  local given, n = deploy.settings(source, modules, path)
+  assert(n == 4 and given.account.pet.name == 'Mini Diablo' and given.characters['Trap Doomhowl'].profile == 'Raiding')
   local function refused(text, why)
     fs.atomic(path, text)
-    local ok, err = pcall(deploy.overrides, source, path)
+    local ok, err = pcall(deploy.settings, source, modules, path)
     assert(not ok and tostring(err):find(why, 1, true), tostring(err))
   end
-  refused('return { ["General - No Such Aura"] = { x = 1 } }\n', 'no aura named General - No Such Aura')
-  refused('return { ["General - Elixirs and Scrolls 1"] = { general = { tiers = { tierr = 1 } } } }\n', 'has no setting config.general.tiers.tierr')
-  refused('return { ["General - Elixirs and Scrolls 1"] = { general = { tiers = { tier = "x" } } } }\n', 'should be a number')
+  refused('return { account = { pet = { nam = "x" } } }', 'there is no setting pet.nam')
+  refused('return { account = { pet = { name = 1 } } }', 'pet.name should be a string')
+  refused('return { account = { trinkets = { preference = "x" } } }', 'trinkets.preference should be a table')
+  refused('return { account = { trinkets = { preference = { 1 } } } }', 'is a list of names')
+  refused('return { everyone = {} }', 'expected account, characters, profiles, minimap or window')
+  refused('return { minimap = { minimapPos = "x" } }', 'minimap.minimapPos should be a number or true/false')
+  fs.atomic(path, 'return { minimap = { minimapPos = 215, hide = false }, window = { x = 1, y = 2, w = 700, h = 600 } }')
+  assert(deploy.settings(source, modules, path).minimap.minimapPos == 215, 'the button and window places are taken')
+  refused('return { characters = { [" "] = {} } }', 'a character is its name')
   -- the committed example is valid as it stands
-  assert(deploy.overrides(source, 'config.local.example.lua')['General - Elixirs and Scrolls 1'])
+  assert(deploy.settings(source, modules, 'config.local.example.lua').account.pet.name == 'Mini Diablo')
+  -- and the deployment carries them (or nothing)
+  fs.mkdir(root .. '/empty')
+  local fixture = repo.scan(root .. '/empty')
+  local deployment = deploy.build(fixture, modules, {}, 'Fixture', 91, false, true, {account = {pet = {name = 'X'}}})
+  assert(deployment.settings.account.pet.name == 'X' and deployment.resetConfig == true)
+  assert(deploy.build(fixture, modules, {}, 'Fixture', 91, false, false, false).settings == nil)
 end)
-print('local config override tests passed')
+
+-- make config: the settings Trap - Library saved (serialized, compressed and encoded by ForeverAuras),
+-- written back in config.local.lua's shape.
+temp(function(root)
+  local serialize = require('vendor.LibSerialize.LibSerialize')
+  local deflate = require('vendor.LibDeflate.LibDeflate')
+  local settings = require('tools.settings')
+  local store = {account = {pet = {name = 'Mini Diablo'}}, characters = {['Trap Doomhowl'] = {profile = 'Raiding'}}, profiles = {}, minimap = {minimapPos = 215}, applied = 'x'}
+  local text = deflate:EncodeForPrint(deflate:CompressDeflate(serialize:Serialize(store), {level = 1}))
+  local source = repo.scan('auras')
+  local uid = source.ids['Trap - Library'].data.uid
+  local savedPath = root .. '/ForeverAuras.lua'
+  fs.atomic(savedPath, 'ForeverAurasSaved = {dbVersion = 91, displays = {["Trap - Library"] = {id = "Trap - Library", regionType = "icon", uid = '
+    .. ('%q'):format(uid) .. ', information = {saved = ' .. ('%q'):format(text) .. '}}}}\n')
+  settings.export(source, savedPath, root .. '/build/config.lua')
+  local back = data.evaluate(data.read(root .. '/build/config.lua'), 'config.lua')
+  assert(back.account.pet.name == 'Mini Diablo' and back.characters['Trap Doomhowl'].profile == 'Raiding' and back.minimap.minimapPos == 215 and back.applied == nil)
+  settings.check(back, settings.list(require('tools.bundle').modules('.')), 'config.lua')
+end)
+print('local settings tests passed')

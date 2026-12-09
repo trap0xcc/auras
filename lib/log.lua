@@ -1,6 +1,8 @@
 return {
     name = "log",
     dependencies = {},
+    -- Only debug builds carry it: every call to it is in a --@debug@ block.
+    debugOnly = true,
     init = function()
         local M = { limit = 500 }
 

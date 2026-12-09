@@ -17,8 +17,7 @@
 return function(allstates, event, minutes)
     local now = GetTime()
     local env = aura_env
-    local config = env.config and env.config.general and env.config.general.chill
-    local default = tonumber(config and config.minutes) or 5
+    local default = tonumber(require("settings").config(env.id).minutes) or 5
 
     if default <= 0 then
         default = 5

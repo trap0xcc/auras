@@ -98,12 +98,18 @@ bags, so a bar is never left on an outgrown rank.
 
 ## Design goals
 
-- **Every aura works on its own.** Each one carries the library code it needs.
-  Delete everything but one aura, or import a single aura, and it still works.
-  Nothing depends on another aura or on the developer tooling.
+- **One pack, one library.** The shared code lives in a single hidden aura,
+  `Trap - Library`, which the rest of the pack needs. Each library is loaded
+  once rather than copied into every aura, which keeps the import string and
+  memory small. Turning off or deleting the other auras you don't want is fine.
+  If the library is missing or out of date, the pack stays quiet and says so
+  once in chat. Nothing depends on the developer tooling.
 - **Settings, not editing.** What you would want to change (how much to stock,
-  which elixir, which armor) is in the aura's Custom Options tab. You should
-  never have to edit a trigger or Lua to make the pack fit you.
+  which elixir, which armor) is a setting, in one window opened by the Trap
+  button on the minimap: for every character or just one, with defaults that fit
+  your class, race and professions, and profiles (dungeon, AoE farming...) you
+  switch with a right-click. You should never have to edit a trigger or Lua to
+  make the pack fit you.
 - **Low overhead.** You should never notice the pack in your frame rate. It
   leans on ForeverAuras' built-in checks (your class, being in combat, low
   mana), which are nearly free. Its own code handles only what those cannot
@@ -151,13 +157,13 @@ make pull                    # after editing in /fa and a /reload
 make test && make validate && make lint   # before committing
 ```
 
-| Path         | What it holds                                                  |
-| ------------ | -------------------------------------------------------------- |
-| `auras/`     | The auras. `auras/shared/` is code many of them include.       |
-| `lib/`       | Library modules; a build copies the ones an aura uses into it. |
-| `companion/` | The AuraSync addon.                                            |
-| `tools/`     | The tooling behind the `make` commands (runs in a container).  |
-| `tests/`     | Tests against a mocked game.                                   |
+| Path         | What it holds                                                 |
+| ------------ | ------------------------------------------------------------- |
+| `auras/`     | The auras. `auras/shared/` is code many of them include.      |
+| `lib/`       | Library modules; a build puts them all in the library aura.   |
+| `companion/` | The AuraSync addon.                                           |
+| `tools/`     | The tooling behind the `make` commands (runs in a container). |
+| `tests/`     | Tests against a mocked game.                                  |
 
 More detail:
 
@@ -167,6 +173,7 @@ More detail:
   has been verified in the client.
 - [TODO.md]: what is open, including what has only been tested against mocks.
 - [IDEAS.md]: ideas nobody has committed to.
+- [CONFIG.md]: the settings window: how settings are kept and read.
 - [AGENTS.md]: the rules for changing the code.
 
 Licensed under the [MIT licence].
@@ -178,6 +185,7 @@ Licensed under the [MIT licence].
 [Getting started]: #getting-started
 [TODO.md]: TODO.md
 [IDEAS.md]: IDEAS.md
+[CONFIG.md]: CONFIG.md
 [DEVELOPING.md]: DEVELOPING.md
 [ARCHITECTURE.md]: ARCHITECTURE.md
 [AGENTS.md]: AGENTS.md

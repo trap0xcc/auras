@@ -14,8 +14,9 @@
 --     with no mana gets nothing, and the press says so), at
 --     the best rank they can take (a rank goes on no one more than 10 levels below it, and the game
 --     does not lower it by itself): see below.
---   * Frost Armor becomes Ice Armor once you know it (the macro is offered again when your spells
---     change, and the update icon then shows).
+--   * Frost Armor becomes Ice Armor once you know it: the macro clicks a button that casts the one
+--     this character knows, so its text is the same for every character (macros are account-wide,
+--     and a text that followed the character was rewritten whenever another logged in).
 --
 -- NOT YET SEEN IN THE CLIENT; written from how Classic macros behave.
 local spells = require("mage-spells")
@@ -46,6 +47,21 @@ local list = {
     { "MageArmor-Trap", "/cast Mage Armor" },
 }
 
+local armor = _G.TrapAurasFrostArmor or CreateFrame("Button", "TrapAurasFrostArmor", UIParent, "SecureActionButtonTemplate")
+
+if not armor.trapReady then
+    armor.trapReady = true
+    armor:RegisterForClicks("AnyUp", "AnyDown")
+    armor:SetAttribute("useOnKeyDown", false)
+    armor:SetAttribute("type", "spell")
+end
+
+armor:SetScript("PostClick", function(self, mouse, down)
+    --@debug@
+    require("log").print("spell-macros", "click", tostring(mouse), down and "down" or "up", tostring(self:GetAttribute("spell")))
+    --@end-debug@
+end)
+
 local function offer()
     local macros = require("bar-macro")
 
@@ -53,16 +69,24 @@ local function offer()
         macros.offer(macro[1], "#showtooltip\n" .. macro[2])
     end
 
-    local ranks = spells.armors[1].ranks
-    local best = spells.best(ranks)
+    macros.offer("FrostArmor-Trap", "#showtooltip\n/click TrapAurasFrostArmor")
 
-    macros.offer("FrostArmor-Trap", "#showtooltip\n/cast " .. (best > 0 and ranks[best].name or "Frost Armor"))
+    -- The armor this character knows (a button cannot change in a fight: after it, again).
+    if not InCombatLockdown() then
+        local ranks = spells.armors[1].ranks
+        local best = spells.best(ranks)
+        local name = best > 0 and ranks[best].name or "Frost Armor"
+
+        armor:SetAttribute("spell", name)
+        macros.show("TrapAurasFrostArmor", name, true, true)
+    end
 end
 
 local watcher = TrapAurasSpellMacrosWatcher or CreateFrame("Frame", "TrapAurasSpellMacrosWatcher")
 
 watcher:UnregisterAllEvents()
 watcher:RegisterEvent("SPELLS_CHANGED")
+watcher:RegisterEvent("PLAYER_REGEN_ENABLED")
 watcher:SetScript("OnEvent", offer)
 
 offer()

@@ -5,6 +5,14 @@ local function say(text) print('AuraSync: ' .. text) end
 -- Debug builds of the log library append here; make logs reads it back from disk.
 -- Saved variables load after this file runs and replace the table, if one was saved.
 TrapAurasLog = TrapAurasLog or {}
+-- The settings of make install's config.local.lua, with the deployment's id and whether to reset
+-- first, for Trap - Library to take once when it starts (lib/settings.lua reads this global).
+if type(addon.deployment) == 'table' and (type(addon.deployment.settings) == 'table' or addon.deployment.resetConfig) then
+  local given = addon.deployment.settings or {}
+  AuraSyncSettings = {id = addon.deployment.id, reset = addon.deployment.resetConfig == true,
+    account = given.account, characters = given.characters, profiles = given.profiles,
+    minimap = given.minimap, window = given.window}
+end
 local function state()
   if type(AuraSyncSaved) ~= 'table' then AuraSyncSaved = {} end
   return AuraSyncSaved

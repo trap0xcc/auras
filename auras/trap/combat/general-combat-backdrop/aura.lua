@@ -80,7 +80,7 @@ return {
         custom_type = "status",
         debuffType = "HELPFUL",
         event = "Health",
-        events = "TRAP_CHILL",
+        events = "TRAP_CHILL TRAP_LIBRARY",
         names = {},
         spellIds = {},
         subeventPrefix = "SPELL",

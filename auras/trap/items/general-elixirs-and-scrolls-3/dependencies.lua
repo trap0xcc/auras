@@ -1,5 +1,5 @@
 return {
     "consumable-lines",
-    "group-config",
+    "settings",
     "stock",
 }

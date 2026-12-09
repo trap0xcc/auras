@@ -28,7 +28,7 @@ local function journalIcon(name)
 end
 
 -- What a click does and which icon to show: out of town the best familiar scroll you carry (Cat, then
--- Frog, then Rat), else the default pet from the options if you own it (with its own icon), else a random pet.
+-- Frog, then Rat), else the default pet from the settings if you own it (with its own icon), else a random pet.
 local function pick()
     local scrolls = require("scroll-tiers")
     -- In town (resting) a familiar scroll is not spent: only a pet with no bonus is summoned there.
@@ -43,11 +43,11 @@ local function pick()
         return "/use item:" .. id, C_Spell.GetSpellTexture(tier.spell) or DEFAULT_ICON, id
     end
 
-    local settings = require("group-config").flatten(env.config)
-    local pet = settings.pet
+    local settings = require("settings")
+    local pet = settings.get("pet.name")
 
     -- A pet from the journal gives no bonus: with that turned off there is nothing to summon.
-    if settings.plain == false then
+    if settings.get("pet.plain") == false then
         return nil, DEFAULT_ICON
     end
 
@@ -107,4 +107,5 @@ for _, event in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "PLAYER_REGEN_
 end
 
 watcher:SetScript("OnEvent", refresh)
+require("settings").watch(env.id, refresh)
 refresh()

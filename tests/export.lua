@@ -44,9 +44,12 @@ temp(function(root)
   local single = roundtrip(r.uids.CCCCCCCCCCC)
   assert(single.v == 1421 and single.c == nil and single.d.parent == nil)
   assert(single.d.information.keep and not single.d.information.saved and not single.d.authorMode)
+  -- An exported aura looks its library up in the library aura (and answers nothing without it).
   local env = setmetatable({}, {__index = _G}); env._G = env
   local fn = setfenv(assert(loadstring('return ' .. single.d.triggers[1].trigger.custom)), env)()
-  assert(fn() == 'standalone' and env.TrapAurasModules and not env.AuraSyncSaved)
+  assert(fn() == nil and not env.AuraSyncSaved)
+  env.TrapAurasLibrary = {id = bundle.id(modules), require = function(name) return name == 'message' and 'from the library' end}
+  assert(fn() == 'from the library')
   local text = single.d.triggers[1].trigger.custom
   assert(not text:find('TrapAuras:', 1, true) and not text:find('version', 1, true), 'an export carries no build markers')
   local dir = root .. '/build/exports'

@@ -139,7 +139,7 @@ return {
         custom_hide = "timed",
         custom_type = "status",
         debuffType = "HELPFUL",
-        events = "TRAP_CHILL",
+        events = "TRAP_CHILL TRAP_LIBRARY",
         type = "custom",
         unit = "player",
       },

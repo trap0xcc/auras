@@ -1,5 +1,5 @@
 return function(allstates)
     local crafts = require("craft-tiers")
 
-    return crafts.remind(allstates, aura_env.config, crafts.campfire)
+    return crafts.remind(allstates, require("settings").config(aura_env.id), crafts.campfire)
 end

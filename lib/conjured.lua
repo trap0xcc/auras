@@ -8,7 +8,8 @@
 -- learned, `per` more for each level after it, up to the level `top`. Worked out from the tables,
 -- Seen in the client (2026-12-06).
 --
--- For the reminders, what counts is the rank you would conjure and anything better you carry.
+-- For the reminders, what counts is the rank you would conjure and anything better you carry that
+-- you can eat or drink at your level (another mage's higher rank does not count until then).
 return {
     name = "conjured",
     dependencies = { "item-info", "mage-spells", "tiers" },
@@ -117,7 +118,7 @@ return {
                     bonus = known and ("a cast makes " .. M.makes(rank, level)) or rank.level <= level and "not trained" or nil,
                 }
 
-                if i >= plan.rank then
+                if i >= plan.rank and rank.level <= level then
                     counted[list[i]] = true
                     count = count + (C_Item.GetItemCount(rank.item) or 0)
                 end

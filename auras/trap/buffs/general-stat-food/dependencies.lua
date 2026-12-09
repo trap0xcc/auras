@@ -1,8 +1,8 @@
 return {
     "food-tiers",
-    "group-config",
     "item-info",
     "secure-attribute",
     "secure-button",
+    "settings",
     "single-state",
 }

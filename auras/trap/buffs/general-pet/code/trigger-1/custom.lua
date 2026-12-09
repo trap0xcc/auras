@@ -21,22 +21,8 @@ return function()
     end
 
     -- A pet from the journal gives no bonus, so with "Summon pets with no bonus" off there is nothing
-    -- to remind about. (The setting sits inside option groups, so look through them.)
-    local plain
-
-    local function find(config)
-        for key, value in pairs(config or {}) do
-            if type(value) == "table" then
-                find(value)
-            elseif key == "plain" then
-                plain = value
-            end
-        end
-    end
-
-    find(aura_env.config)
-
-    if plain == false then
+    -- to remind about.
+    if require("settings").get("pet.plain") == false then
         return false
     end
 

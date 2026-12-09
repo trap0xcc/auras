@@ -1,5 +1,5 @@
--- The thresholds of a "low on X" reminder, kept in one place (the aura's own config, shown in its
--- Custom Options tab) and used for the logic, the red colour and the text alike. They are counted in
+-- The thresholds of a "low on X" reminder, kept in one place (the reminder's settings, see
+-- lib/setting-list.lua) and used for the logic, the red colour and the text alike. They are counted in
 -- hours of play, from how many you use in an hour, and in whole stacks:
 --
 --   rate      how many you use in an hour of play
@@ -12,12 +12,11 @@
 -- red maximum while the in-town warning is off).
 return {
     name = "stock",
-    dependencies = { "group-config", "item-info", "restock-tip", "single-state" },
+    dependencies = { "item-info", "restock-tip", "single-state" },
     init = function(require)
         local items = require("item-info")
         local state = require("single-state")
         local tip = require("restock-tip")
-        local groups = require("group-config")
         local M = {}
 
         -- `max`: the town stock in whole stacks of the item (a stack of 1 until the game has told us the
@@ -35,12 +34,11 @@ return {
         -- The thresholds from an aura's config, with defaults for anything missing. `id`: the item that
         -- is counted, when the caller already knows it, so that `max` is in whole stacks of it.
         function M.read(config, id)
+            config = config or {}
             local th = { stack = id and items.stack(id) or nil }
 
-            -- Option groups (and groups inside groups) keep their values a level down; read them as if they
-            -- were at the top.
-            config = groups.flatten(config)
-
+            -- "Enabled": a reminder turned off shows nothing and asks for nothing (see M.update).
+            th.off = config.enabled == false
             th.rate = tonumber(config.rate) or 2
             th.urgent = tonumber(config.urgent) or 1
             th.supply = tonumber(config.supply) or 4
@@ -175,6 +173,10 @@ return {
         --   stack   how many count as one stack, when that is not the item's own stack size
         --   made    true for an item you make yourself: it stays off the shopping list
         function M.update(allstates, th, count, resting, name, icon, extra)
+            if th.off then
+                return M.hide(allstates)
+            end
+
             -- No item to name: nothing of the line is open to you yet (a mana potion at level 1), so
             -- there is nothing to remind about, and no tooltip could say what the icon means.
             local itemId = extra and extra.itemId

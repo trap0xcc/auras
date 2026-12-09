@@ -29,36 +29,12 @@ function M.target(path)
   return version == '@project-version@' and 'Dev' or version, internal
 end
 
--- The installer's own settings: config.local.lua at the top of the repository (gitignored), a table
--- of aura name -> the config values to force, shaped like that aura's `config`:
---     return { ["General - Surplus Mail"] = { general = { mail = { alt = "Mybank" } } } }
--- They are applied on every install, over the game's values and with RESET_CONFIG=1 too, and never
--- reach the repo's defaults or an export.
-function M.overrides(source, path)
+-- The installer's own settings: config.local.lua beside the aura tree (gitignored), shaped like the
+-- settings the library keeps (see CONFIG.md and tools/settings.lua). nil when there is none.
+function M.settings(source, modules, path)
   -- beside the aura tree, so another tree (a test's) is not given this repository's settings
   path = path or ((source.root:match('^(.*)/[^/]+$') or '.') .. '/config.local.lua')
-  if lfs.attributes(path, 'mode') ~= 'file' then return {} end
-  local overrides = data.evaluate(data.read(path), path)
-  assert(type(overrides) == 'table', path .. ': expected a table of aura name -> config values')
-  -- A key must lead to a setting the aura has: a mistyped one would otherwise do nothing, silently.
-  local function check(id, defaults, values, where)
-    for k, v in pairs(values) do
-      local here = where .. '.' .. tostring(k)
-      assert(type(defaults) == 'table' and defaults[k] ~= nil, path .. ': ' .. id .. ' has no setting ' .. here)
-      if type(v) == 'table' then
-        check(id, defaults[k], v, here)
-      else
-        assert(type(v) == type(defaults[k]), path .. ': ' .. id .. ': ' .. here .. ' should be a ' .. type(defaults[k]))
-      end
-    end
-  end
-  for id, values in pairs(overrides) do
-    local e = source.ids[id]
-    assert(e and not e.ref, path .. ': no aura named ' .. tostring(id))
-    assert(type(values) == 'table', path .. ': ' .. tostring(id) .. ': expected a table of config values')
-    check(id, e.data.config, values, 'config')
-  end
-  return overrides
+  return require('tools.settings').read(modules, path)
 end
 
 -- `make uids`: give every definition that has none its UID, in the source, so a new aura can be
@@ -84,8 +60,9 @@ function M.uids(source)
   return paths
 end
 
-function M.build(source, modules, installed, version, internal, debug, reset, overrides)
-  overrides = overrides or M.overrides(source)
+-- `settings`: config.local.lua's, already read (M.settings); false for none.
+function M.build(source, modules, installed, version, internal, debug, reset, settings)
+  if settings == nil then settings = M.settings(source, modules) end
   local reserved, ids, writes = {}, {}, {}
   for _, d in pairs(installed) do reserved[d.uid] = true end
   for _, e in ipairs(source.entries) do
@@ -105,6 +82,8 @@ function M.build(source, modules, installed, version, internal, debug, reset, ov
   end
   local deployment = {id = nonce(22), complete = true, format = model.format, version = version,
     interface = model.interface, internal = internal, entries = {}, resetConfig = reset or nil,
+    -- For Trap - Library to take once, through AuraSync (see lib/settings.lua).
+    settings = settings or nil,
     -- The git commit installed (Makefile), for AuraSync to show in the game.
     commit = os.getenv('COMMIT') ~= '' and os.getenv('COMMIT') or nil}
   for _, e in ipairs(source.entries) do
@@ -112,7 +91,7 @@ function M.build(source, modules, installed, version, internal, debug, reset, ov
     -- Source-first auras are authored in the target client's current format.
     if e.ref then d = repo.reference(d) else d.internalVersion = d.internalVersion or internal end
     d.uid = ids[e]
-    deployment.entries[#deployment.entries + 1] = {data = d, ref = e.ref, parent = ids[e.parent], override = overrides[e.data.id]}
+    deployment.entries[#deployment.entries + 1] = {data = d, ref = e.ref, parent = ids[e.parent]}
   end
   local plan = reconcile.plan(installed, deployment, version)
   return deployment, writes, plan
@@ -160,10 +139,11 @@ function M.install(source, modules, savedPath, faPath, destination, mode, debug,
   end
   if mode == 'check' then return end -- read-only first-install check before the destination exists
   io.stderr:write('Debug logging in auras: ' .. (debug and 'on' or 'off') .. '\n')
-  io.stderr:write('Config values set in the game: ' .. (reset and 'reset to the repo defaults' or 'kept') .. '\n')
-  local forced = 0
-  for _, e in ipairs(deployment.entries) do if e.override then forced = forced + 1 end end
-  if forced > 0 then io.stderr:write('Settings from config.local.lua: applied to ' .. forced .. (forced == 1 and ' aura\n' or ' auras\n')) end
+  io.stderr:write('Settings and config values set in the game: ' .. (reset and 'reset to the defaults' or 'kept') .. '\n')
+  if deployment.settings then
+    local _, n = M.settings(source, modules)
+    io.stderr:write('Settings from config.local.lua: ' .. n .. (n == 1 and ' value' or ' values') .. ', kept over the game\'s\n')
+  end
   io.stderr:write('Preview against persisted game state (live state may differ):\n')
   preview(plan)
   if mode == 'dry' then io.stderr:write('Dry run: no files written.\n'); return end

@@ -181,18 +181,6 @@ local function desiredData(n, parent)
       if live ~= nil and type(live) == type(default) then d.config[k] = copy(live) end
     end
   end
-  -- Values from the installer's own config.local.lua (not in the repo) come last and always win, over
-  -- the defaults, over what is set in the game, and with a reset too.
-  local override = n.entry and n.entry.override
-  if type(override) == 'table' then
-    d.config = type(d.config) == 'table' and d.config or {}
-    local function merge(into, from)
-      for k, v in pairs(from) do
-        if type(v) == 'table' and type(into[k]) == 'table' then merge(into[k], v) else into[k] = copy(v) end
-      end
-    end
-    merge(d.config, override)
-  end
   -- What the aura remembers for this player (aura_env.saved, kept by ForeverAuras in
   -- information.saved) is not in the repo: keep the game's, unless the deployment asks for a reset.
   if n.live and not n.reset and type(n.live.information) == 'table' and n.live.information.saved ~= nil then

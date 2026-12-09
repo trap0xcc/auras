@@ -44,8 +44,8 @@ local function game(debug, scrolls)
     },
     C_Item = {GetItemNameByID = function() return 'Scroll: Test' end},
     math = setmetatable({random = function(a, b) if b then return a end picks = picks % a + 1; return picks end}, {__index = math}),
-    aura_env = {config = data.copy(def.config), region = region},
-  }, {__index = _G}))
+    aura_env = {id = def.id, config = data.copy(def.config), region = region},
+  }, {__index = _G}), debug)
   env._G = env
   setfenv(data.compile(def.actions.init.custom, 'init'), env)()
   local trigger = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), env)()

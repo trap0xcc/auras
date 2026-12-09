@@ -1,6 +1,6 @@
 return function(allstates)
     local stock, spells = require("stock"), require("mage-spells")
-    local th = stock.read(aura_env.config)
+    local th = stock.read(require("settings").config(aura_env.id))
 
     -- Only worth carrying the rune once you know a spell that uses it.
     if not spells.knowsAny(spells.teleports) then

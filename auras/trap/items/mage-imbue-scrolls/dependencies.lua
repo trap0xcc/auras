@@ -1,5 +1,5 @@
 return {
-    "group-config",
     "scroll-tiers",
+    "settings",
     "stock",
 }

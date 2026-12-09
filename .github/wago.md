@@ -19,7 +19,6 @@ keeps the things that save your life in a fight in one fixed place.
 - Random mount macro, never the same mount twice in a row
 - Shenanigans: RP quips when you Cannibalize, comprehend a scroll or throw a bomb
 - Ctrl+Shift+click anything to hide it temporarily
-- Every aura works on its own, so import only the ones you want
 
 ## Getting started
 
@@ -38,8 +37,9 @@ keeps the things that save your life in a fight in one fixed place.
 When a macro is missing or out of date, an icon appears among the buffs; click
 it to update your macros.
 
-Settings are in each aura's Custom Options tab: how much to stock, which
-elixir, which armor, the quips, and more.
+Settings are in one window, opened by the Trap button on the minimap: how much
+to stock, which elixir, which armor, the quips, and more, for every character or
+just one, and in profiles you switch from the button's right-click menu.
 
 ## More
 

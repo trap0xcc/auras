@@ -52,7 +52,8 @@ Without direnv, export the variables however you like.
 | `make install DRY_RUN=1`      | Preview a deployment without writing files.                        |
 | `make install DEBUG=0`        | Stage a release build: no debug code at all.                       |
 | `make install`                | Stage the complete desired set.                                    |
-| `make install RESET_CONFIG=1` | Also reset every aura's `config` to the repo values.               |
+| `make install RESET_CONFIG=1` | Also reset every setting (and what auras remember).                |
+| `make config`                 | Write the settings the game saved to `build/config.lua`.           |
 | `make export`                 | Export the whole pack (`AURA=` one, `PICK=1` choose).              |
 | `make test`                   | Run host and mocked addon tests with fixtures.                     |
 | `make clean`                  | Remove generated `build/` only.                                    |
@@ -218,11 +219,9 @@ require("log").print("tag", "message", value)
 - **`make install`** (the default) keeps those blocks, so the aura prints
   `[TrapAuras tag] message value` to chat. Every button press is logged as
   `[TrapAuras secure-button] click LeftButton down ...`.
-- **`make install DEBUG=0` and every `make export`** remove the blocks, and a
-  module only they used (such as `log`) is left out of the built code. Release
-  builds also drop comments and indentation from library code.
-- **Either way**, library functions and data an aura does not use are pruned
-  from it, so an aura carries only what it uses.
+- **`make install DEBUG=0` and every `make export`** remove the blocks, and the
+  `log` module is left out of `Trap - Library`. Release builds also drop
+  comments and indentation from library code.
 
 In a debug build each logged line is also kept in `TrapAurasLog`, a saved
 variable AuraSync declares (the last 500 lines). After a `/reload` or logout the
@@ -315,24 +314,27 @@ on the host.
 An export needs every aura to have its UID. `make uids` assigns one to any new
 aura, and a test fails while one is missing, so a release never trips on it.
 
-## Config defaults
+## Settings
 
-An aura's `config` table in the repo holds defaults only. `make install` keeps
-the value already set in the game for every key the repo still declares (same
-type), and uses the repo value for new keys. `make install RESET_CONFIG=1`
-overwrites the game's values. `make pull` never overwrites repo defaults with
-game values; an option that exists only in the game is added with its current
-value. To change a default, edit `aura.lua` and install with `RESET_CONFIG=1`.
+Every setting and its default is in `lib/setting-list.lua` (see [CONFIG.md]); no
+aura has options of its own any more. To change a default, edit it there.
 
-Settings of your own that should survive all of that (which tier of an elixir to
-stock, say) go in `config.local.lua` at the top of the repository, which git
-ignores; copy `config.local.example.lua` to start. It maps an aura's name to
-config values shaped like that aura's `config`, and every install applies them
-last: over the defaults, over the game's values, and with `RESET_CONFIG=1` too.
-They never reach the repo's defaults or an export. A name or setting that does
-not exist stops the install with a message.
+Your own values go in `config.local.lua` at the top of the repository, which git
+ignores; copy `config.local.example.lua` to start. It holds settings by name for
+every character (`account`), for one (`characters["First Last"]`, with the
+profile it uses) and per profile (`profiles`), and every install hands them to
+the game, where they win over what was set there, once per install.
+`make install RESET_CONFIG=1` first empties every setting. A name or value that
+does not fit stops the install with a message. Nothing in it reaches the
+repository or an export.
+
+`make config` writes the settings the game has saved (after a `/reload` or
+logout) to `build/config.lua` in the same shape, so
+`diff config.local.lua build/config.lua` shows what you changed in the game
+since, to copy back into `config.local.lua` if you want to keep it.
 
 [README.md]: README.md
+[CONFIG.md]: CONFIG.md
 [ARCHITECTURE.md]: ARCHITECTURE.md
 [ForeverAuras `83ab020`]: https://github.com/Tulkas22/ForeverAuras/tree/83ab0205cc8725fc5f635f97e04d06dbc80ea181
 [direnv]: https://direnv.net/

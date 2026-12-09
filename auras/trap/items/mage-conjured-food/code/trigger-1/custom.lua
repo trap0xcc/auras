@@ -1,7 +1,8 @@
 return function(allstates)
+    local config = require("settings").config(aura_env.id)
     local stock, conjured = require("stock"), require("conjured")
     local level = UnitLevel("player")
-    local plan = conjured.plan("food", conjured.setting(aura_env.config, "food"), level)
+    local plan = conjured.plan("food", conjured.setting(config, "food"), level)
     local button = aura_env.button
 
     if not plan then
@@ -12,7 +13,7 @@ return function(allstates)
         return stock.hide(allstates)
     end
 
-    local th = stock.read(aura_env.config, plan.item)
+    local th = stock.read(config, plan.item)
     local count, note = conjured.stock("food", plan, level)
 
     -- Casting the spell makes more, so only offer the click when there is room for more. The rank

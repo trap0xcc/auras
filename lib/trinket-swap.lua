@@ -2,8 +2,7 @@
 -- on cooldown (see the Swap Trinket auras). Whatever you wear is worn until it is on cooldown and
 -- something ready can take its place.
 --
--- Preferred trinkets: up to two names, set in the Custom Options of `General - Swap Trinket 1` and
--- read from there by all four icons. A preferred trinket that lies in your bags ready to wear (off
+-- Preferred trinkets: the setting trinkets.preference (see setting-list), names in order. A preferred trinket that lies in your bags ready to wear (off
 -- cooldown, or with nothing to use) is offered first, into a slot that holds something else, whether
 -- or not that something is on cooldown: so the trinkets you want to end up wearing come back on.
 -- NOT VERIFIED IN THE CLIENT.
@@ -18,7 +17,7 @@
 -- `cooling` and `cooldown` are for the cooldown icons of the trinkets in the bags (CDs group).
 return {
     name = "trinket-swap",
-    dependencies = { "group-config", "item-info", "secure-attribute", "single-state" },
+    dependencies = { "item-info", "secure-attribute", "settings", "single-state" },
     init = function(require)
         local items, button, state = require("item-info"), require("secure-attribute"), require("single-state")
         local M = {}
@@ -80,12 +79,9 @@ return {
 
         -- The names of the preferred trinkets, lower case, as a set (see the top of this file).
         function M.wanted()
-            local config = require("group-config").read("General - Swap Trinket 1")
             local set = {}
 
-            for _, key in ipairs({ "trinket1", "trinket2" }) do
-                local name = config[key]
-
+            for _, name in ipairs(require("settings").get("trinkets.preference")) do
                 if type(name) == "string" and name:find("%S") then
                     set[name:gsub("^%s+", ""):gsub("%s+$", ""):lower()] = true
                 end

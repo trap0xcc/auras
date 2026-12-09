@@ -1,5 +1,5 @@
 return {
     "craft-tiers",
-    "group-config",
+    "settings",
     "stock",
 }

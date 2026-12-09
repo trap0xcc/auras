@@ -5,7 +5,8 @@
 -- On WoW Forever every mount runs at the speed your riding gives (no mount spell carries a speed in
 -- the game data, build 1.60.1, and seen in the client 2026-12-06), so any usable mount will do.
 --
--- "Mount" in the Custom Options names one to use whenever it can be used instead of drawing.
+-- The setting mount.only names one to use whenever it can be used instead of drawing, and
+-- mount.skip the mounts never drawn (see setting-list).
 --
 -- The macro clicks a hidden button that casts the mount's spell, set out of combat (see
 -- bar-macro for how the macro is made). NOT YET SEEN IN THE CLIENT.
@@ -25,11 +26,15 @@ button:SetScript("PostClick", function(self, mouse, down)
     --@end-debug@
 end)
 
--- The mounts you have collected and can use here: their spell names. The one named in the options
--- alone, when it is among them.
+-- The mounts you have collected and can use here, but those left out: their names. The one the
+-- settings name alone, when it is among them.
 local function usable()
-    local wanted = require("group-config").flatten(env.config).mount
-    local list = {}
+    local settings = require("settings")
+    local wanted, skip, list = settings.get("mount.only"), {}, {}
+
+    for _, name in ipairs(settings.get("mount.skip")) do
+        skip[name] = true
+    end
 
     wanted = type(wanted) == "string" and wanted:match("^%s*(.-)%s*$"):lower() or ""
 
@@ -41,7 +46,9 @@ local function usable()
                 return { name }
             end
 
-            list[#list + 1] = name
+            if not skip[name] then
+                list[#list + 1] = name
+            end
         end
     end
 
@@ -133,5 +140,8 @@ for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_MOUNT_DISPLAY_CHANGED"
 end
 
 watcher:SetScript("OnEvent", draw)
+require("settings").watch(env.id, function()
+    draw()
+end)
 
 draw()

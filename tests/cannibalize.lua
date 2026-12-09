@@ -44,8 +44,8 @@ local function game(debug, known)
     SendChatMessage = function(text, channel) said[#said + 1] = {text, channel} end,
     math = setmetatable({random = function(a, b) if b then return a end picks = picks % a + 1; return picks end}, {__index = math}),
     UIParent = {GetEffectiveScale = function() return 1 end}, RegisterStateDriver = function() end,
-    aura_env = {config = options, region = {GetEffectiveAlpha = function() return 1 end, GetFrameLevel = function() return 1 end, IsVisible = function() return true end, GetCenter = function() return 500, 300 end, GetEffectiveScale = function() return 1 end, GetWidth = function() return 52 end, GetHeight = function() return 42 end, GetFrameStrata = function() return 'MEDIUM' end}},
-  }, {__index = _G}))
+    aura_env = {id = def.id, config = options, region = {GetEffectiveAlpha = function() return 1 end, GetFrameLevel = function() return 1 end, IsVisible = function() return true end, GetCenter = function() return 500, 300 end, GetEffectiveScale = function() return 1 end, GetWidth = function() return 52 end, GetHeight = function() return 42 end, GetFrameStrata = function() return 'MEDIUM' end}},
+  }, {__index = _G}), debug)
   env._G = env
   setfenv(data.compile(def.actions.init.custom, 'init'), env)()
   return {attrs = attrs, scripts = scripts, printed = printed, state = state, named = named, said = said, known = known}

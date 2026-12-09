@@ -27,6 +27,8 @@ local function main(command, mode)
   elseif command == 'install' then
     require('tools.deploy').install(source, require('tools.bundle').modules('.'),
       '/game-saved/ForeverAuras.lua', '/game-fa', '/game-aurasync', mode, os.getenv('DEBUG') ~= '0', os.getenv('RESET_CONFIG') == '1')
+  elseif command == 'config' then
+    require('tools.settings').export(source, '/game-saved/ForeverAuras.lua', 'build/config.lua')
   elseif command == 'uids' then
     local paths = require('tools.deploy').uids(source)
     for _, path in ipairs(paths) do io.stderr:write('UID assigned: ' .. path .. '\n') end

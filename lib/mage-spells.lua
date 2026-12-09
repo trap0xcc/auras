@@ -13,8 +13,6 @@
 -- left out) at the `level` it is learned, `per` (2) more for each level after, up to the level `top`
 -- (nine levels on). `use` is the level needed to eat or drink the item (ItemSparse RequiredLevel,
 -- as in drinks and foods). See conjured.
---
--- The order of `water` is the order of a Custom Options dropdown, so only add to the end.
 return {
     name = "mage-spells",
     dependencies = { "item-info" },
@@ -46,7 +44,7 @@ return {
         -- The armor spells, one entry per thing you might want up. Ranks run worst to best; Ice Armor
         -- replaces Frost Armor, so they are one choice. `name` is the spell's name, which is also its
         -- buff's name and what a macro casts (the macro casts your highest rank). The order is the
-        -- order of a Custom Options dropdown, so only add to the end.
+        -- order of the setting armor.kind in setting-list (a test holds them the same).
         M.armors = {
             { name = "Frost/Ice Armor", info = "+armor, slows attackers (Frost 1, Ice 30)", ranks = {
                 { name = "Frost Armor", spells = { 168 } },

@@ -53,101 +53,14 @@ return {
     },
     [4] = {
       fontSize = "medium",
-      text = " ",
+      text = "|cff9d9d9dSettings: the Trap button on the minimap, or a macro with /click TrapAurasSettings|r",
       type = "description",
-      width = 2,
-    },
-    [5] = {
-      collapse = false,
-      desc = "Chatter and other nonsense.",
-      groupType = "simple",
-      key = "shenanigans",
-      limitType = "none",
-      name = "Shenanigans",
-      size = 10,
-      subOptions = {
-        [1] = {
-          default = 3,
-          desc = "Say a quip about once every this many clicks (it varies a little). 1 is every click; 0 turns quips off.",
-          key = "quipGap",
-          max = 10,
-          min = 0,
-          name = "Quip every N clicks",
-          step = 1,
-          type = "number",
-          useDesc = true,
-          width = 1,
-        },
-        [2] = {
-          default = "Fire in the hole!\
-Bombs away!\
-Take cover!\
-Incoming!\
-Everybody down!\
-Heads up!\
-Clear the blast radius!\
-Throwing %s, take cover!\
-%s incoming!\
-Cover your ears!",
-          desc = "What the bomb macro may say, one quip per line (up to 110 characters). %s becomes the bomb's name. Change, delete or add lines; with none it stays quiet.",
-          key = "bombLines",
-          multiline = true,
-          name = "Bomb quips",
-          type = "input",
-          useDesc = true,
-          width = 2,
-        },
-        [3] = {
-          default = "Hit this instead of me, please.\
-%s has volunteered as tribute.\
-Look, a distraction!\
-Made him myself. He has my eyes.\
-Everyone loves %s. Mobs especially.\
-Professional decoy, amateur conversationalist.",
-          desc = "What the target dummy macro may say, one quip per line (up to 110 characters). %s becomes the dummy's name. Change, delete or add lines; with none it stays quiet.",
-          key = "dummyLines",
-          multiline = true,
-          name = "Target dummy quips",
-          type = "input",
-          useDesc = true,
-          width = 2,
-        },
-        [4] = {
-          fontSize = "medium",
-          text = " ",
-          type = "description",
-          width = 2,
-        },
-      },
-      type = "group",
-      useCollapse = true,
-      useDesc = true,
       width = 2,
     },
   },
   color = {1, 1, 1, 1},
   conditions = {},
-  config = {
-    shenanigans = {
-      bombLines = "Fire in the hole!\
-Bombs away!\
-Take cover!\
-Incoming!\
-Everybody down!\
-Heads up!\
-Clear the blast radius!\
-Throwing %s, take cover!\
-%s incoming!\
-Cover your ears!",
-      dummyLines = "Hit this instead of me, please.\
-%s has volunteered as tribute.\
-Look, a distraction!\
-Made him myself. He has my eyes.\
-Everyone loves %s. Mobs especially.\
-Professional decoy, amateur conversationalist.",
-      quipGap = 3,
-    },
-  },
+  config = {},
   cooldown = true,
   cooldownEdge = false,
   cooldownSwipe = true,
@@ -195,7 +108,7 @@ Professional decoy, amateur conversationalist.",
         custom_type = "status",
         debuffType = "HELPFUL",
         event = "Health",
-        events = "TRAP_CHILL",
+        events = "TRAP_CHILL TRAP_LIBRARY",
         names = {},
         spellIds = {},
         subeventPrefix = "SPELL",

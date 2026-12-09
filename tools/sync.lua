@@ -238,7 +238,7 @@ function M.pull(source, displays, byUID)
         ref.id, ref.regionType = d.id, d.regionType
         stage(extracted, path, repo.text(ref, e.refs))
       else
-        extract(d, path, e.template, e.refs, occupied, extracted, function() return #bundle.dependencies(e) > 0 end, source.root)
+        extract(d, path, e.template, e.refs, occupied, extracted, function() return bundle.bundled(e) end, source.root)
         updated = updated + 1
       end
     elseif not e.ref then

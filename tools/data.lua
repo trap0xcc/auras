@@ -122,10 +122,12 @@ end
 
 -- A source() mode is nil (a statement chunk), "function" or "expression", optionally
 -- with "+libs" (or just "libs" for a chunk): the field calls require() and gets the
--- aura's library loader. Returns the base mode and whether the loader is wanted.
+-- lookup of the library aura. "library" is the init of the library aura itself, which gets every
+-- module. Returns the base mode, whether the lookup is wanted and whether it is the library.
 function M.mode(mode)
   if mode == nil then return nil, false end
   if mode == 'libs' then return nil, true end
+  if mode == 'library' then return nil, false, true end
   local base = mode:match('^(%a+)%+libs$')
   local libs = base ~= nil
   base = base or mode
@@ -193,12 +195,12 @@ function M.definition(path, record)
     return (format or '%s'):format(M.version_text())
   end
   local value = M.evaluate(read(path), path, {version = version, source = function(name, mode)
-    local base, libs = M.mode(mode)
+    local base, libs, library = M.mode(mode)
     local p = M.ref_path(dir, name, record == 'pull')
     assert(not M.definition_names[p:match('[^/]+$')] and p:match('[^/]+$') ~= 'dependencies.lua', 'reserved source filename: ' .. p)
     if record then
       local token = {}
-      refs[token] = {name = name, mode = mode, libs = libs}
+      refs[token] = {name = name, mode = mode, libs = libs, library = library}
       return token
     end
     -- Files end with one newline that native code strings don't carry.

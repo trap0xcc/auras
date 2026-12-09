@@ -53,133 +53,8 @@ return {
     },
     [4] = {
       fontSize = "medium",
-      text = " ",
+      text = "|cff9d9d9dSettings: the Trap button on the minimap, or a macro with /click TrapAurasSettings|r",
       type = "description",
-      width = 2,
-    },
-    [5] = {
-      collapse = false,
-      desc = "Chatter and other nonsense.",
-      groupType = "simple",
-      key = "shenanigans",
-      limitType = "none",
-      name = "Shenanigans",
-      size = 10,
-      subOptions = {
-        [1] = {
-          default = 3,
-          desc = "Say a quip about once every this many clicks (it varies a little). 1 is every click; 0 turns quips off.",
-          key = "quipGap",
-          max = 10,
-          min = 0,
-          name = "Quip every N clicks",
-          step = 1,
-          type = "number",
-          useDesc = true,
-          width = 1,
-        },
-        [2] = {
-          default = "Om nom nom.\
-Delicious flesh.\
-Mmm, still warm.\
-Don't mind me, just having a snack.\
-Waste not, want not.\
-You gonna finish that?\
-Needs salt.\
-The Forsaken don't do leftovers.\
-Brains are overrated anyway.\
-Fresh off the bone.\
-One corpse a day keeps the healer away.\
-This one's a bit gamey.\
-The Dark Lady would want me to eat well.\
-Mind if I take a bite? You weren't using it.\
-Nothing like a light snack between murders.\
-It's not cannibalism if I'm technically dead.\
-Chew with my mouth closed? I don't have lips.\
-Five second rule applies to corpses, right?\
-Second breakfast is served.\
-Free range, organic, locally sourced.\
-Bone appetit.\
-Tastes like chicken.",
-          desc = "What Cannibalize may say, one quip per line (up to 110 characters). Change, delete or add lines; with none it stays quiet.",
-          key = "cannibalizeLines",
-          multiline = true,
-          name = "Cannibalize quips",
-          type = "input",
-          useDesc = true,
-          width = 2,
-        },
-        [3] = {
-          fontSize = "medium",
-          text = " ",
-          type = "description",
-          width = 2,
-        },
-      },
-      type = "group",
-      useCollapse = true,
-      useDesc = true,
-      width = 2,
-    },
-    [6] = {
-      collapse = false,
-      desc = "Settings of the undead auras.",
-      groupType = "simple",
-      key = "undead",
-      limitType = "none",
-      name = "Undead",
-      size = 10,
-      subOptions = {
-        [1] = {
-          collapse = false,
-          desc = "What goes with the Cannibalize cast.",
-          groupType = "simple",
-          key = "cannibalize",
-          limitType = "none",
-          name = "    - Cannibalize",
-          size = 10,
-          subOptions = {
-            [1] = {
-              default = 1,
-              desc = "What a click uses after the Cannibalize cast, in the order named. Conjured water and food are used first, then the strongest you carry.",
-              key = "also",
-              name = "Also consume",
-              type = "select",
-              useDesc = true,
-              values = {
-                [1] = "Water",
-                [2] = "Food",
-                [3] = "Food, then water",
-                [4] = "Nothing",
-                [5] = "Water, then food",
-              },
-              width = 2,
-            },
-            [2] = {
-              default = false,
-              desc = "Off: \"well fed\" buff food is never eaten with Cannibalize. On: it is eaten when you carry no other food.",
-              key = "buffFood",
-              name = "Include buff food",
-              type = "toggle",
-              useDesc = true,
-              width = 2,
-            },
-            [3] = {
-              fontSize = "medium",
-              text = " ",
-              type = "description",
-              width = 2,
-            },
-          },
-          type = "group",
-          useCollapse = true,
-          useDesc = true,
-          width = 2,
-        },
-      },
-      type = "group",
-      useCollapse = true,
-      useDesc = true,
       width = 2,
     },
   },
@@ -200,39 +75,7 @@ Tastes like chicken.",
       },
     },
   },
-  config = {
-    shenanigans = {
-      cannibalizeLines = "Om nom nom.\
-Delicious flesh.\
-Mmm, still warm.\
-Don't mind me, just having a snack.\
-Waste not, want not.\
-You gonna finish that?\
-Needs salt.\
-The Forsaken don't do leftovers.\
-Brains are overrated anyway.\
-Fresh off the bone.\
-One corpse a day keeps the healer away.\
-This one's a bit gamey.\
-The Dark Lady would want me to eat well.\
-Mind if I take a bite? You weren't using it.\
-Nothing like a light snack between murders.\
-It's not cannibalism if I'm technically dead.\
-Chew with my mouth closed? I don't have lips.\
-Five second rule applies to corpses, right?\
-Second breakfast is served.\
-Free range, organic, locally sourced.\
-Bone appetit.\
-Tastes like chicken.",
-      quipGap = 3,
-    },
-    undead = {
-      cannibalize = {
-        also = 1,
-        buffFood = false,
-      },
-    },
-  },
+  config = {},
   cooldown = true,
   cooldownEdge = false,
   cooldownSwipe = true,
@@ -869,7 +712,7 @@ Tastes like chicken.",
         custom_hide = "timed",
         custom_type = "status",
         debuffType = "HELPFUL",
-        events = "TRAP_CHILL",
+        events = "TRAP_CHILL TRAP_LIBRARY",
         type = "custom",
         unit = "player",
       },

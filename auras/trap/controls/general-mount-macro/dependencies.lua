@@ -1,5 +1,5 @@
 return {
     "bar-macro",
-    "group-config",
     "log",
+    "settings",
 }

@@ -1,5 +1,5 @@
 return {
-    "group-config",
     "oil-tiers",
+    "settings",
     "stock",
 }

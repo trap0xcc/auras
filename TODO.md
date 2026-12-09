@@ -7,6 +7,32 @@ client. Speculative ideas are in [IDEAS.md].
 
 Changed or built without a look in the game. Each is one glance.
 
+- **Troll - Berserking** (2026-12-08): on a troll, after using Berserking, the
+  icon shows in CDs with its cooldown counting down. It tracks spell 20554 (the
+  mana version); a warrior's or rogue's Berserking has its own id but the same
+  name, which the cooldown trigger goes by.
+- **Every setting in the window, and profiles** (2026-12-08, see [CONFIG.md]):
+  every option has moved from the Custom Options tabs to the settings window,
+  and nothing set in the old tabs carried over. After an install and two
+  `/reload`s:
+  - every section opens and reads well (headings, one setting a line, a number
+    with its range, quips in a tall box), and hovering a label explains it;
+  - a reminder still follows its numbers: change Uses per hour on one, and its
+    icon and the shopping list follow at once;
+  - the flask, oil, imbue and camp item choices serve both the reminder and the
+    buff;
+  - a quip box keeps an edit;
+  - Profile tab: make one, set something in it; right-click the minimap button,
+    pick it (marked "in use"), and it takes effect; pick None;
+  - `make config` shows what you set.
+- **The library aura** (2026-12-08): every library now lives in `Trap - Library`
+  (see "Runtime libraries" in [ARCHITECTURE.md]). After an install and two
+  `/reload`s, and again after a fresh login: no Lua errors, and one aura from
+  each group works as before (a reminder with its tooltip, a Buffs icon and its
+  click, a Combat icon, a cooldown icon, the shopping list at a vendor). Then
+  set `Trap - Library` to load Never and `/reload`: the pack shows nothing, and
+  after ten seconds one chat line says the library aura is missing. Set it back
+  afterwards.
 - **Conjure-Trap for a target** (2026-12-07): with a lower-level friendly player
   targeted, the macro conjures the best rank they can eat or drink (for example
   Purified Water for a level 22), and your own rank again with no target.
@@ -16,14 +42,6 @@ Changed or built without a look in the game. Each is one glance.
   (nothing cast, an error line); nobody (your best, on you). The
   `Mage - Arcane Intellect` buff icon also acted oddly in play: note when it
   shows and what its click casts.
-- **The luacheck clean-up of the build** (2026-12-06): the loader no longer
-  hides `aura_env`, and pruning now also drops unused module locals. After an
-  install with `DEBUG=0`, one aura from each group still works, and the
-  Cannibalize, Comprehend and bomb quips still speak.
-- **The pruner change** (2026-12-05): after an install, one aura from each group
-  still works (a reminder with its tooltip, a Buffs icon and its click, a Combat
-  icon, a cooldown icon). An error would read "attempt to call field 'x' (a nil
-  value)".
 - **Spell, wand and bomb macros** (2026-12-06): `Mage - Spell Macros`,
   `General - Wand Macro` and `Engineering - Bomb Macros`. Check that a spell
   macro casts the best rank, that `Wand-Trap` pressed repeatedly keeps shooting,
@@ -38,11 +56,10 @@ Changed or built without a look in the game. Each is one glance.
   restarts it; when it runs out the icons return. Ctrl+Shift+click the switch
   itself hides everything for the same time. A chill asked for twice restarts
   its swipe. The switch does not jump when a chill starts.
-- **Preferred trinkets** (2026-12-06): name one or two on
-  `General - Swap Trinket 1`. With a preferred trinket in your bags and off
-  cooldown, the swap row offers it even though what you wear is ready; after the
-  click it is worn and the offer is gone. Check also that the three other swap
-  icons pick the setting up (they read it from the first).
+- **Preferred trinkets** (2026-12-06): name one or two in the settings window
+  (Trinkets). With a preferred trinket in your bags and off cooldown, the swap
+  row offers it even though what you wear is ready; after the click it is worn
+  and the offer is gone.
 - **Combat panel wells** (2026-12-06): crisp one-pixel dividers at your UI
   scale, no glow around dim icons; the switch sits under the panel and drops a
   row while spare trinkets show.
@@ -118,15 +135,9 @@ Changed or built without a look in the game. Each is one glance.
   not: giving them one, of any length, grows the import string from 129K to
   136K, because their definitions then stop lining up with each other in the
   compression window. Either accept the 7K, or find what to trim from their
-  options so a description fits.
-- **Export order.** Ordering the auras inside the import string so that
-  neighbours share libraries would cut it 10 to 16% (gzip estimate). Measured
-  with the real encoder (2026-12-07): sorting by which libraries an aura uses
-  saves only 2%, because the copies differ after pruning; putting next to each
-  other the auras that carry the same pruned library code (greedy, most shared
-  characters first, groups first) takes it from 150,682 to about 129,800, 14%
-  less. The pinned ForeverAuras source builds the tree from each aura's `parent`
-  and the group's `controlledChildren`, so the order should not matter, but that
-  is source review: it needs the clean import above first.
+  options so a description fits. (Measured before the library aura, when each
+  carried its libraries; measure again.)
 
+[ARCHITECTURE.md]: ARCHITECTURE.md
+[CONFIG.md]: CONFIG.md
 [IDEAS.md]: IDEAS.md

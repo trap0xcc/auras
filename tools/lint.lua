@@ -1,5 +1,5 @@
 -- make lint: luacheck over the code a release build carries, the same kind of review wago.io runs on
--- an upload. Every aura is built as `make export` builds it (libraries pruned, debug code removed),
+-- an upload. Every aura is built as `make export` builds it (debug code removed),
 -- each of its code fields is written to a file of its own, and luacheck reads them all.
 --
 -- Not reported: reading a global luacheck does not know (the game's API is all such globals, so

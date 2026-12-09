@@ -1,9 +1,10 @@
 return function(allstates)
+    local config = require("settings").config(aura_env.id)
     local stock, scrolls = require("stock"), require("scroll-tiers")
-    local th = stock.read(aura_env.config)
+    local th = stock.read(config)
     local level = UnitLevel("player")
     -- The imbue to keep stocked; the Imbue buff offers it first, and any other that suits your weapon.
-    local list = scrolls.imbueLine(require("group-config").flatten(aura_env.config).imbue).tiers
+    local list = scrolls.imbueLine(config.imbue).tiers
 
     if not scrolls.usable(list, level) then
         return stock.hide(allstates)

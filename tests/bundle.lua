@@ -11,18 +11,40 @@ local function fails(fn, pattern)
   assert(not ok and tostring(err):match(pattern), tostring(err))
 end
 
--- What an author does by hand: write source("...", "libs") for fields that call require().
-local function opt_in(auras, entry, ...)
+-- What an author does by hand: write source("...", "libs") for fields that call require(), or
+-- source("...", "library") for the library aura's init.
+local function opt_in(auras, entry, mode, ...)
   local raw, refs = data.definition(entry.path, true)
   for _, path in ipairs({...}) do
     local t = raw
     for i = 1, #path - 1 do t = t[path[i]] end
     local ref = assert(refs[t[path[#path]]], 'not a source() field')
     local base = data.mode(ref.mode)
-    ref.mode = base and base .. '+libs' or 'libs'
+    ref.mode = mode == 'library' and 'library' or base and base .. '+libs' or 'libs'
   end
   fs.atomic(entry.path, repo.text(raw, refs))
   return repo.scan(auras).uids[entry.data.uid]
+end
+
+-- A fixture library aura in `auras`, built with the modules of `root`.
+local function libraryAura(auras)
+  local d = {id = 'Lib', uid = 'LLLLLLLLLLL', regionType = 'icon', actions = {init = {custom = '-- the library'}}}
+  assert(sync.import(repo.scan(auras), {Lib = d}, {d.uid}) == 1)
+  return opt_in(auras, repo.scan(auras).uids[d.uid], 'library', {'actions', 'init', 'custom'})
+end
+
+-- A game environment with the blocked names and its own _G, and no library yet.
+local function game(extra)
+  local env = sandbox(setmetatable(extra or {}, {__index = _G}), false, false)
+  env.sent, env.printed, env.timers = {}, {}, {}
+  env.WeakAuras = {ScanEvents = function(event) env.sent[#env.sent + 1] = event end}
+  env.print = function(...) env.printed[#env.printed + 1] = table.concat({...}, ' ') end
+  env.C_Timer = {After = function(s, fn) env.timers[#env.timers + 1] = {s, fn} end}
+  return env
+end
+local function run(text, env, own)
+  env.aura_env = own
+  return setfenv(data.compile(text, 'action'), env)()
 end
 
 temp(function(root)
@@ -45,84 +67,144 @@ local state = aura_env
 state.callback = function() return lib.state(state), lib.leaf end]]},
       start = {custom = 'aura_env.plain = true'}},
     triggers = {{trigger = {custom = [[function(a, ...) return require('branch').leaf, a, ... end]],
-      customVariables = [[{ value = require('branch').leaf.version }]]}}}}
-  local db = {Test = d}
+      customVariables = [[{ value = 1 }]]}}}}
   fs.mkdir(auras)
-  assert(sync.import(repo.scan(auras), db, {d.uid}) == 1)
+  local library = libraryAura(auras)
+  assert(sync.import(repo.scan(auras), {Test = d}, {d.uid}) == 1)
   local entry = repo.scan(auras).uids[d.uid]
   local deps = entry.dir .. '/dependencies.lua'
   fs.atomic(deps, 'return {"branch"}\n')
-  entry = opt_in(auras, entry, {'actions', 'init', 'custom'}, {'triggers', 1, 'trigger', 'custom'},
-    {'triggers', 1, 'trigger', 'customVariables'})
-  local old = bundle.build(entry, bundle.modules(root))
+  entry = opt_in(auras, entry, 'libs', {'actions', 'init', 'custom'}, {'triggers', 1, 'trigger', 'custom'})
+  local modules = bundle.modules(root)
+  local lib1, old = bundle.build(library, modules), bundle.build(entry, modules)
   assert(old.unknown == 'do not wrap' and old.actions.start.custom == 'aura_env.plain = true') -- not opted in
-  local env = sandbox(setmetatable({count = 0}, {__index = _G})); env._G = env
-  local function activate(def, value)
-    local state = {value = value}
-    env.aura_env = state
-    setfenv(data.compile(def.actions.init.custom, 'action'), env)()
-    local t = def.triggers[1].trigger
-    local run = setfenv(data.compile('return ' .. t.custom, 'trigger'), env)()
-    local vars = setfenv(data.compile('return ' .. t.customVariables, 'variables'), env)()
-    local leaf, a, b, c = run(3, nil, 4)
-    assert(a == 3 and b == nil and c == 4 and vars.value == leaf.version)
-    return state, leaf
-  end
-  local a, aLeaf = activate(old, 1)
-  local b, bLeaf = activate(old, 2)
-  assert(a.callback() == 1 and b.callback() == 2 and aLeaf == bLeaf and env.count == 1 and env.require == require)
+  assert(old.triggers[1].trigger.customVariables == '{ value = 1 }')
+  local function trigger(def, env) return run('return ' .. def.triggers[1].trigger.custom, env, {}) end
+
+  -- An aura whose init runs before the library's waits; the library runs it, with the aura's own
+  -- aura_env, before it is published, then tells every trigger it is there.
+  local env = game({count = 0})
+  local a = {value = 1}
+  run(old.actions.init.custom, env, a)
+  assert(a.callback == nil and #env.TrapAurasWaiting == 1 and env.TrapAurasLibrary == nil)
+  assert(trigger(old, env)(3) == nil, 'no library: the trigger answers nothing')
+  run(lib1.actions.init.custom, env, {value = 'the library'})
+  assert(a.callback() == 1 and env.TrapAurasWaiting == nil and env.TrapAurasLibrary and env.sent[1] == 'TRAP_LIBRARY')
+  local aLeaf, x, y, z = trigger(old, env)(3, nil, 4)
+  assert(x == 3 and y == nil and z == 4 and aLeaf.version == '1.2.3')
+  -- One that runs after it starts at once, and the two share one instance of each module.
+  local b = {value = 2}
+  run(old.actions.init.custom, env, b)
+  assert(b.callback() == 2 and select(2, b.callback()) == aLeaf and env.count == 1 and env.require == require)
+  -- Nothing waited for ten seconds and found no library, so no message.
+  assert(#env.timers == 1 and #env.printed == 0)
+  env.timers[1][2]()
+  assert(#env.printed == 0)
+
+  -- No library at all: the aura stays quiet and one line in chat says why.
+  local missing = game({count = 0})
+  run(old.actions.init.custom, missing, {value = 1})
+  run(old.actions.init.custom, missing, {value = 2})
+  assert(#missing.timers == 1 and missing.timers[1][1] == 10)
+  missing.timers[1][2]()
+  assert(#missing.printed == 1 and missing.printed[1]:find('Trap - Library aura is missing', 1, true))
+
+  -- A waiting aura whose init fails does not stop the others or the library; its error comes later.
+  local broken = game({count = 0})
+  local started = false
+  broken.TrapAurasWaiting = {{bundle.id(modules), function() error('first fails') end},
+    {bundle.id(modules), function(get) started = get('leaf').version == '1.2.3' end}}
+  run(lib1.actions.init.custom, broken, {})
+  assert(started and broken.TrapAurasLibrary and broken.sent[1] == 'TRAP_LIBRARY' and #broken.timers == 1)
+  fails(broken.timers[1][2], 'first fails')
+
+  -- Built with another library: the aura does not run, and the library says so once.
   fs.atomic(lib .. 'leaf.lua', leaf('2.0.0'))
   local newer = bundle.build(entry, bundle.modules(root))
-  local c, cLeaf = activate(newer, 3)
-  assert(cLeaf ~= aLeaf and cLeaf.version == '2.0.0' and aLeaf.version == '1.2.3' and env.count == 2)
-  assert(c.callback() == 3 and a.callback() == 1)
-  local edited = data.copy(newer)
-  edited.actions.init.custom = edited.actions.init.custom:gsub('local modules =', 'local broken %% =')
-  local authored = data.read(entry.path)
+  assert(bundle.id(bundle.modules(root)) ~= bundle.id(modules))
+  local c = {value = 3}
+  run(newer.actions.init.custom, env, c)
+  run(newer.actions.init.custom, env, {value = 4})
+  assert(c.callback == nil and #env.printed == 1 and env.printed[1]:find('another version', 1, true))
+  assert(trigger(newer, env)() == nil)
+  -- ... and with the library it was built with, it does.
+  local fresh = game({count = 0})
+  run(bundle.build(library, bundle.modules(root)).actions.init.custom, fresh, {})
+  run(newer.actions.init.custom, fresh, c)
+  assert(select(2, c.callback()).version == '2.0.0')
+
+  -- Pull takes back only the authored code, whatever happened to the generated part.
+  local edited, editedLib = data.copy(newer), bundle.build(library, bundle.modules(root))
+  edited.actions.init.custom = edited.actions.init.custom:gsub('local trapId =', 'local broken %% =')
+  editedLib.actions.init.custom = editedLib.actions.init.custom:gsub('local modules =', 'local broken %% =')
+  local authored, authoredLib = data.read(entry.path), data.read(library.path)
   for _ = 1, 2 do
-    local live = {Test = edited}
-    assert(sync.pull(repo.scan(auras), live, model.live(live)) == 1)
+    local live = {Test = edited, Lib = editedLib}
+    assert(sync.pull(repo.scan(auras), live, model.live(live)) == 2)
     assert(data.read(entry.path) == authored and data.read(deps) == 'return {"branch"}\n')
+    assert(data.read(library.path) == authoredLib and data.read(library.dir .. '/code/action-init.lua') == '-- the library\n')
     assert(data.serialize(bundle.build(repo.scan(auras).uids[d.uid], bundle.modules(root))) == data.serialize(newer))
   end
+  -- A field built before the library aura (bundle:1) still comes back.
+  local v1 = {actions = {init = {custom = '--[=[TrapAuras:bundle:1:chunk]=]\nlocal require = (function()\n  return 1\nend)()\n'
+    .. '--[=[TrapAuras:authored:1]=]\naura_env.x = 1\n--[=[TrapAuras:end:1]=]'}},
+    triggers = {{trigger = {custom = '--[=[TrapAuras:bundle:1:function]=]\n(function()\nlocal require = (function()\n  return 1\nend)()\n'
+    .. '--[=[TrapAuras:authored:1]=]\nreturn (\nfunction() return 2 end\n--[=[TrapAuras:end:1]=]\n)\nend)()'}}}}
+  bundle.reverse(v1, 'fixture', true)
+  assert(v1.actions.init.custom == 'aura_env.x = 1' and v1.triggers[1].trigger.custom == 'function() return 2 end')
   local malformed = data.copy(old)
   malformed.actions.init.custom = malformed.actions.init.custom:gsub('TrapAuras:end:1', 'TrapAuras:end:999')
   fails(function() bundle.reverse(malformed, 'fixture', true) end, 'malformed')
+  local retailed = data.copy(old)
+  retailed.actions.init.custom = retailed.actions.init.custom .. '\n'
+  fails(function() bundle.reverse(retailed, 'fixture', true) end, 'bad tail')
   fails(function() bundle.reverse(data.copy(old), 'fixture', false) end, 'already bundled')
   fs.atomic(deps, 'return {"leaf"}')
   fails(function() bundle.build(entry, bundle.modules(root)) end, 'requires undeclared module branch')
   fs.atomic(deps, 'return {"missing"}')
   fails(function() bundle.build(entry, bundle.modules(root)) end, 'missing module missing')
+  fs.atomic(deps, 'return {"branch"}')
+  entry = opt_in(auras, repo.scan(auras).uids[d.uid], 'libs', {'triggers', 1, 'trigger', 'customVariables'})
+  fails(function() bundle.build(entry, bundle.modules(root)) end, 'statement and function code')
   fs.atomic(lib .. 'leaf.lua', "return {name='leaf',version='1.0.0',dependencies={'branch'},init=function() return {} end}")
   fails(function() bundle.modules(root) end, 'cycle')
   fs.atomic(lib .. 'leaf.lua', leaf('01.0.0'))
   fails(function() bundle.modules(root) end, 'semantic version')
 end)
 temp(function(root)
-  -- The debug flag is fixed at build time and reaches modules as `build`.
+  -- The debug flag is fixed when the library is built and reaches modules as `build`; a debug-only
+  -- module is in the debug library only. The id is the same for both.
   fs.atomic(root .. '/lib/probe.lua',
     "return {name = 'probe', version = '1.0.0', dependencies = {}, init = function(require, build) return {debug = build.debug} end}")
+  fs.atomic(root .. '/lib/noisy.lua', "return {name = 'noisy', dependencies = {}, debugOnly = true, init = function() return {} end}")
   local auras = root .. '/auras'
-  local d = {id = 'Probe', uid = 'BBBBBBBBBBB', regionType = 'icon',
-    actions = {init = {custom = "aura_env.probe = require('probe')"}}}
   fs.mkdir(auras)
-  assert(sync.import(repo.scan(auras), {Probe = d}, {d.uid}) == 1)
-  local entry = repo.scan(auras).uids[d.uid]
-  fs.atomic(entry.dir .. '/dependencies.lua', 'return {"probe"}\n')
-  entry = opt_in(auras, entry, {'actions', 'init', 'custom'})
+  local library = libraryAura(auras)
   local modules = bundle.modules(root)
-  local env = sandbox(setmetatable({}, {__index = _G})); env._G = env
-  local function run(def)
-    env.aura_env = {}
-    setfenv(data.compile(def.actions.init.custom, 'action'), env)()
-    return env.aura_env.probe
+  local function probe(debug)
+    local text = bundle.build(library, modules, debug).actions.init.custom
+    local env = game()
+    run(text, env, {})
+    return env.TrapAurasLibrary.require('probe'), text
   end
-  local release, debug = run(bundle.build(entry, modules)), run(bundle.build(entry, modules, true))
-  assert(release.debug == false and debug.debug == true and release ~= debug)
-  assert(run(bundle.build(entry, modules, true)) == debug) -- same flag still shares one instance
-  local live = {Probe = bundle.build(entry, modules, true)}
-  bundle.reverse(live.Probe, 'fixture', true) -- reversal ignores the flag
-  assert(live.Probe.actions.init.custom == "aura_env.probe = require('probe')")
+  local release, releaseText = probe(false)
+  local debug, debugText = probe(true)
+  assert(release.debug == false and debug.debug == true)
+  assert(not releaseText:find('noisy', 1, true) and debugText:find('["noisy"]', 1, true) and not debugText:find('debugOnly', 1, true))
+  local live = {Lib = bundle.build(library, modules, true)}
+  bundle.reverse(live.Lib, 'fixture', true) -- reversal ignores the flag
+  assert(live.Lib.actions.init.custom == '-- the library')
+  -- The library's own code can use its modules (it runs before the waiting auras start); only ones
+  -- that exist.
+  fs.atomic(library.dir .. '/code/action-init.lua', "aura_env.probe = require('probe')\n")
+  local env = game()
+  local started
+  env.TrapAurasWaiting = {{bundle.id(modules), function() started = env.TrapAurasLibrary end}}
+  local own = {}
+  run(bundle.build(repo.scan(auras).uids['LLLLLLLLLLL'], modules).actions.init.custom, env, own)
+  assert(own.probe.debug == false and started == nil and env.TrapAurasLibrary, 'its own code first, then the waiting, then published')
+  fs.atomic(library.dir .. '/code/action-init.lua', "local x = require('nope')\n")
+  fails(function() bundle.build(repo.scan(auras).uids['LLLLLLLLLLL'], modules) end, 'missing module nope')
 end)
 temp(function(root)
   -- A failing initializer raises, publishes nothing, and a later request retries.
@@ -132,20 +214,24 @@ temp(function(root)
   local d = {id = 'Flaky', uid = 'CCCCCCCCCCC', regionType = 'icon',
     actions = {init = {custom = "aura_env.flaky = require('flaky')"}}}
   fs.mkdir(auras)
+  local library = libraryAura(auras)
   assert(sync.import(repo.scan(auras), {Flaky = d}, {d.uid}) == 1)
   local entry = repo.scan(auras).uids[d.uid]
   fs.atomic(entry.dir .. '/dependencies.lua', 'return {"flaky"}\n')
-  entry = opt_in(auras, entry, {'actions', 'init', 'custom'})
-  local code = bundle.build(entry, bundle.modules(root)).actions.init.custom
-  local env = sandbox(setmetatable({aura_env = {}, broken = true}, {__index = _G})); env._G = env
-  local ok, err = pcall(setfenv(data.compile(code, 'action'), env))
+  entry = opt_in(auras, entry, 'libs', {'actions', 'init', 'custom'})
+  local modules = bundle.modules(root)
+  local code = bundle.build(entry, modules).actions.init.custom
+  local env = game({broken = true})
+  run(bundle.build(library, modules).actions.init.custom, env, {})
+  local own = {}
+  local ok, err = pcall(run, code, env, own)
   assert(not ok and tostring(err):find('boom', 1, true))
   env.broken = false
-  setfenv(data.compile(code, 'action'), env)()
-  assert(env.aura_env.flaky.ok == true)
+  run(code, env, own)
+  assert(own.flaky.ok == true)
 end)
 temp(function(root)
-  -- Only fields marked "libs" get the loader, and a mark that cannot take effect is an error.
+  -- Only fields marked "libs" get the lookup, and a mark that cannot take effect is an error.
   fs.atomic(root .. '/lib/probe.lua', "return {name = 'probe', version = '1.0.0', dependencies = {}, init = function() return {} end}")
   local auras = root .. '/auras'
   local d = {id = 'Rules', uid = 'DDDDDDDDDDD', regionType = 'icon',
@@ -154,14 +240,16 @@ temp(function(root)
   fs.mkdir(auras)
   assert(sync.import(repo.scan(auras), {Rules = d}, {d.uid}) == 1)
   local entry = repo.scan(auras).uids[d.uid]
-  local flagged = opt_in(auras, entry, {'actions', 'init', 'custom'})
+  local flagged = opt_in(auras, entry, 'libs', {'actions', 'init', 'custom'})
   fails(function() bundle.build(flagged, bundle.modules(root)) end, 'needs a dependencies.lua')
   fs.atomic(entry.dir .. '/dependencies.lua', 'return {"probe"}\n')
   flagged = repo.scan(auras).uids[d.uid]
   local built = bundle.build(flagged, bundle.modules(root))
-  assert(built.actions.init.custom:find('TrapAuras:bundle', 1, true))
+  assert(built.actions.init.custom:find('TrapAuras:bundle:2:chunk', 1, true))
   assert(built.actions.start.custom == 'aura_env.plain = true')
   assert(built.triggers[1].trigger.custom == 'function() return true end')
+  -- The aura's own aura_env is kept for a later run only where the code uses it.
+  assert(built.actions.init.custom:find('local aura_env = aura_env', 1, true))
   local raw, refs = data.definition(flagged.path, true)
   local token = {}
   refs[token] = {name = 'x.lua', mode = 'libs', libs = true}
@@ -172,10 +260,9 @@ temp(function(root)
 end)
 print('dependency and reversible bundle tests passed')
 
--- Release builds: debug blocks are removed, a module only they used is left out, and library members
--- nothing uses are pruned from each field.
+-- Release builds: debug blocks are removed, and the log module is left out of the library.
 do
-  local repo, modules = require('tools.repo'), bundle.modules('.')
+  local modules = bundle.modules('.')
   assert(bundle.strip('a\n--@debug@\nb\n--@end-debug@\nc') == 'a\nc')
   fails(function() bundle.strip('--@debug@\nx') end, 'unterminated')
   fails(function() bundle.strip('--@end-debug@') end, 'without')
@@ -183,45 +270,28 @@ do
   local camp = entry('General - Camp Item')
   local function field(def) return def.triggers[3].trigger.custom end
   local release, debug = field(bundle.build(camp, modules, false)), field(bundle.build(camp, modules, true))
-  assert(not release:find('TrapAurasLog', 1, true) and not release:find('log.print', 1, true) and not release:find('@debug@', 1, true)
-    and not release:find('["log"]', 1, true), 'no logging code in a release build')
-  assert(debug:find('TrapAurasLog', 1, true) and debug:find('["log"]', 1, true), 'a debug build keeps it')
-  assert(#release < #debug)
-  -- Unused members are pruned: nothing in Pots calls potion-tiers' own grace or active (only its tests do).
-  local pots = bundle.build(entry('General - Pots'), modules, false)
-  local trigger = pots.triggers[1].trigger.custom
-  assert(trigger:find('function M.count', 1, true) and trigger:find('function M.update', 1, true))
-  assert(not trigger:find('return tiers.grace(level, maxGrace, 60)', 1, true), 'unused member left in')
-  assert(not trigger:find('M.categories', 1, true) and not trigger:find('food-tiers', 1, true), 'unused module left in')
+  assert(not release:find('log', 1, true) and not release:find('@debug@', 1, true), 'no logging code in a release build')
+  assert(debug:find('require("log")', 1, true), 'a debug build keeps it')
+  local library = entry('Trap - Library')
+  local releaseLib, debugLib = bundle.build(library, modules, false).actions.init.custom, bundle.build(library, modules, true).actions.init.custom
+  assert(not releaseLib:find('["log"]', 1, true) and not releaseLib:find('TrapAurasLog', 1, true) and debugLib:find('["log"]', 1, true))
+  -- The library carries every module: none is left for an aura to carry.
+  for name, m in pairs(modules) do
+    assert(debugLib:find(('[%q] = function()'):format(name), 1, true), 'the library lacks ' .. name)
+    assert(m.debugOnly or releaseLib:find(('[%q]='):format(name), 1, true) or releaseLib:find(('[%q] = function()'):format(name), 1, true), 'the release library lacks ' .. name)
+  end
   -- Every built aura says where it comes from and which version it is (its Information tab and the
   -- import window show them); neither is source, so a pull drops them again.
-  local d = require('tools.data')
-  assert(pots.url == d.url and pots.semver == d.version(), 'a built aura carries the pack\'s address and version')
-  local back = repo.clean({id = 'x', url = d.url, semver = '1.2.3'})
+  local pots = bundle.build(entry('General - Pots'), modules, false)
+  assert(pots.url == data.url and pots.semver == data.version(), 'a built aura carries the pack\'s address and version')
+  local back = repo.clean({id = 'x', url = data.url, semver = '1.2.3'})
   assert(back.url == nil and back.semver == nil, 'and they do not come back into the source')
   assert(repo.clean({id = 'x', url = 'https://example.com/mine'}).url == 'https://example.com/mine', 'an address of your own is kept')
-  -- A member is kept for uses through its own module, not for the same name in another: the trinket
-  -- icon calls action-icon's `item` only, and nothing there asks either library's `itemReady`.
-  local trinket = bundle.build(entry('General - Use Trinket 1'), modules, false).triggers[3].trigger.custom
-  assert(trinket:find('function M.item(', 1, true) and not trinket:find('function M.itemReady', 1, true), 'a member only another member of the same name would use')
-  -- ... and the elixir icons do not carry consumable-lines' `count` just because tiers has one too.
-  local elixir = bundle.build(entry('General - Elixir 1'), modules, false).triggers[1].trigger.custom
-  assert(elixir:find('function M.offers', 1, true) and not elixir:find('function M.count(line', 1, true), 'a name shared with another library')
-  -- A comment is not a use: restock-tip's header names M.search, yet only the shopping list searches.
-  assert(trigger:find('function M.install', 1, true) and not trigger:find('function M.search', 1, true), 'a member only a comment names')
-  local list = bundle.build(entry('General - Shopping List'), modules, false).actions.init.custom
-  assert(list:find('function M.searchAll', 1, true), 'a member that is called is kept')
-  -- That reading of library code assumes no library string holds `--`; one that did would be cut
-  -- short with the comments, and the module would no longer compile.
-  for name, m in pairs(modules) do
-    local bare = m.source:gsub('%-%-%[%[.-%]%]', ''):gsub('%-%-[^\n]*', '')
-    assert(loadstring(bare, name), 'lib/' .. name .. '.lua: a string holds "--", which the pruner reads as a comment')
-  end
 end
 
 -- No release build of any aura carries logging or debug markers; debug builds still do for the ones that log.
 do
-  local repo, modules = require('tools.repo'), bundle.modules('.')
+  local modules = bundle.modules('.')
   local code = require('tools.code')
   local logged = 0
   for _, e in ipairs(repo.scan('auras').entries) do
@@ -236,7 +306,7 @@ do
       scan(true, function(text) if text:find('["log"]', 1, true) then logged = logged + 1 end end)
     end
   end
-  assert(logged > 0, 'debug builds must still include the log module')
+  assert(logged == 1, 'the debug library must include the log module')
 end
 
 -- Pulling from a release install must not delete the repo's debug blocks.
@@ -249,7 +319,7 @@ temp(function(root)
   assert(sync.import(repo.scan(auras), {Dbg = d}, {d.uid}) == 1)
   local entry = repo.scan(auras).uids[d.uid]
   fs.atomic(entry.dir .. '/dependencies.lua', 'return {"probe"}\n')
-  entry = opt_in(auras, entry, {'actions', 'init', 'custom'})
+  entry = opt_in(auras, entry, 'libs', {'actions', 'init', 'custom'})
   local file = entry.dir .. '/' .. 'code/action-init.lua'
   local before = data.read(file)
   assert(before:find('@debug@', 1, true))
@@ -266,40 +336,56 @@ temp(function(root)
   assert(data.read(file) == before)
 end)
 
--- Every module a built field can reach initialises (no missing member at load time), release and debug.
+-- Every module of the library initialises (no missing member at load time), release and debug, in a
+-- game that answers everything with something.
 do
-  local repo, modules = require('tools.repo'), bundle.modules('.')
-  local code = require('tools.code')
+  local modules = bundle.modules('.')
+  local library
+  for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == 'Trap - Library' then library = e end end
   local hole = {}
   hole.__index = function() return setmetatable({}, hole) end
   hole.__call = function() return setmetatable({}, hole) end
   local checked = 0
+  for _, debug in ipairs({false, true}) do
+    local env = sandbox(setmetatable({}, {__index = function(_, name)
+      local v = _G[name]
+      if v ~= nil or name:match('^TrapAuras') then return v end
+      return setmetatable({}, hole)
+    end}), debug, false)
+    env.WeakAuras = {ScanEvents = function() end}
+    setfenv(data.compile(bundle.build(library, modules, debug).actions.init.custom, 'Trap - Library'), env)()
+    for name, m in pairs(modules) do
+      if debug or not m.debugOnly then env.TrapAurasLibrary.require(name); checked = checked + 1 end
+    end
+  end
+  assert(checked > 50, 'modules initialised: ' .. checked)
+end
+
+-- A trigger that uses the library is run again when the library comes up (its init can come after
+-- the aura's): every one lists TRAP_LIBRARY in its events, unless it runs on every frame anyway.
+do
+  local listed = 0
   for _, e in ipairs(repo.scan('auras').entries) do
-    if not e.ref then
-      for _, debug in ipairs({false, true}) do
-        code.visit(bundle.build(e, modules, debug), function(t, k)
-          local text = t[k]
-          local a = text:find('local require = (function()', 1, true)
-          local b = text:find('\n--[=[TrapAuras:authored:1]=]', 1, true)
-          if a and b then
-            local boot = text:sub(a, b - 1)
-            local env = sandbox(setmetatable({}, {__index = function(_, name)
-              local v = _G[name]
-              if v ~= nil or name == 'TrapAurasModules' or name == 'TrapAurasLog' then return v end
-              return setmetatable({}, hole)
-            end}))
-            env._G = env
-            local get = setfenv(data.compile(boot .. '\nreturn require', e.data.id), env)()
-            for name in boot:gmatch('%["([%w%-]+)"%] = {key') do
-              local ok = env._G.TrapAurasModules and true
-              -- A field may only ask for the modules it declared, so init the ones the field itself requires.
-            end
-            for name in text:sub(b):gmatch('require%(%s*["\']([^"\']+)["\']%s*%)') do get(name) end
-            checked = checked + 1
+    for _, ref in pairs(not e.ref and e.refs or {}) do
+      if ref.libs and data.mode(ref.mode) == 'function' then
+        for i, t in ipairs(e.template.triggers or {}) do
+          if t.trigger and e.refs[t.trigger.custom] == ref and t.trigger.check ~= 'update' then
+            local events = ' ' .. (t.trigger.events or '') .. ' '
+            assert(events:find(' TRAP_LIBRARY ', 1, true), e.data.id .. ': trigger ' .. i .. ' uses the library but does not list TRAP_LIBRARY')
+            listed = listed + 1
           end
-        end)
+        end
       end
     end
   end
-  assert(checked > 100, 'fields initialised: ' .. checked)
+  assert(listed > 60, listed)
+end
+
+-- A debug library says how many auras it started that had loaded before it (make logs shows it).
+do
+  local printed, ran = {}, false
+  local env = setmetatable({print = function(...) printed[#printed + 1] = table.concat({...}, ' ') end,
+    TrapAurasWaiting = {{bundle.id(bundle.modules('.')), function() ran = true end}}}, {__index = _G})
+  sandbox(env, true)
+  assert(ran and table.concat(printed, '\n'):find('started 1 auras that loaded before it', 1, true), table.concat(printed, '\n'))
 end

@@ -1,7 +1,8 @@
 return function(allstates)
+    local config = require("settings").config(aura_env.id)
     local stock, foods = require("stock"), require("food-tiers")
-    local th = stock.read(aura_env.config)
-    local stat = require("group-config").flatten(aura_env.config).stat
+    local th = stock.read(config)
+    local stat = config.stat
     local count, name, icon, id, note = foods.count(stat, UnitLevel("player"), th.grace)
 
     -- Nothing to remind about until the first food of the stat opens (level 5 for most, 35 for some).

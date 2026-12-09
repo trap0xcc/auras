@@ -8,8 +8,8 @@
 -- twin of the same name joins the twin's tier. Holiday foods and foods whose buff is not one of
 -- the stats below are left out. Re-derive the table from the game data if the foods change.
 --
--- The order of `categories` is the order of the Custom Options dropdown, and the saved choice is
--- its position, so only ever add a category at the end.
+-- The order of `categories` is the order of its setting in lib/setting-list.lua (a test holds them the same):
+-- the code reads that choice as its position in this list.
 return {
     name = "food-tiers",
     dependencies = { "tiers" },

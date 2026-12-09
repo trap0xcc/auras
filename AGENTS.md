@@ -27,14 +27,16 @@
   everything and it is never typed in the source: a release build is given it
   (`VERSION=v1.2.3`, from the git tag) and any other build says `develop` (the
   `VERSION` file). Modules take it, and a definition shows it with
-  `version("%s")` (a built aura names a running module instance by a hash of its
-  code, so the number is bookkeeping); keep aura-specific state in `aura_env`
-  and pass it explicitly to shared functions. Distributed auras must never
-  depend on AuraSync, or on each other's code: every aura carries the library
-  code it needs and shares one running copy with the others, so any single aura
-  still works after the rest are deleted (no library-only or settings-only
-  auras). Respect secure-action and hardware-event requirements and
-  secret/restricted values; do not assume unverified game API behavior.
+  `version("%s")` (an aura checks the library by a hash of its code, so the
+  number is bookkeeping); keep aura-specific state in `aura_env` and pass it
+  explicitly to shared functions. Distributed auras must never depend on
+  AuraSync. All library code, and the settings, live in one hidden aura,
+  `Trap - Library`, which every other aura needs. An aura must not count on the
+  library when its own init runs (the game decides the order, not the names): it
+  waits through the small lookup it carries, and stays quiet with one chat line
+  when the library is missing or built from other code. Respect secure-action
+  and hardware-event requirements and secret/restricted values; do not assume
+  unverified game API behavior.
 - Run `make test`, `make validate` and `make lint`; extend temporary fixtures
   and mocks. Never run an install against live game data without explicit
   authorization, or write game SavedVariables externally at all. Distinguish
@@ -46,15 +48,22 @@
   `_fa_sync`. Preserve unmanaged configuration.
 - Aura code runs in a sandbox where `pcall`, `xpcall`, `setfenv`, `getfenv`,
   `loadstring` and `securecall` silently do nothing (see `ARCHITECTURE.md`).
-  Never use them in `lib/` modules or bundled loader code, and run module tests
-  with `tests/sandbox.lua`. Mock-only tests do not prove client behavior: a
-  pilot aura must be checked in the client after any change to bundling.
+  Never use them in `lib/` modules or generated library code, and run module
+  tests with `tests/sandbox.lua`. Mock-only tests do not prove client behavior:
+  a pilot aura must be checked in the client after any change to bundling.
 - Plain code that many auras carry unchanged goes in `auras/shared/` and is
   included with `source("shared:name.lua", mode)`; do not copy it into each
   aura.
 - A field that calls `require()` must be written `source(path, "libs")` (or
-  `"function+libs"`, `"expression+libs"`); only marked fields get the library
-  loader. Declare the modules in `dependencies.lua` as well.
+  `"function+libs"`); only marked fields get the library lookup, and
+  `Trap - Library`'s init is written `source(path, "library")`. Declare the
+  modules in `dependencies.lua` as well. A trigger that uses the library lists
+  `TRAP_LIBRARY` in its events (a test checks it).
+- A setting a player can change lives in `lib/setting-list.lua`, named for what
+  it is rather than for an aura (`trinkets.preference`), with a default that is
+  a function of the character and calls no game function; code reads it with
+  `require("settings").get(name)`. Do not add new Custom Options (see
+  `CONFIG.md`).
 - Never make a secure frame a child of an aura's region or anchor it to the
   region: ForeverAuras then cannot show, hide or move the aura in combat. Use
   `lib/secure-button.lua` (the button lives on `UIParent` and follows the region
@@ -68,10 +77,7 @@
 - Debug-only code (logging, diagnostics) goes between `--@debug@` and
   `--@end-debug@` lines so a release build removes it; never call `log` outside
   such a block. Every click handler (`OnClick`, `PostClick`, `OnMouseUp`) logs
-  the press at its top, in such a block; a test checks it. Library members are
-  pruned when unused: write them at the standard indentation as
-  `function M.name(...)` and call them as `module.name(...)` (see
-  `ARCHITECTURE.md`).
+  the press at its top, in such a block; a test checks it.
 - Markdown is kept readable as plain text: 80 columns, link targets as reference
   definitions at the bottom, code in fenced blocks, table columns padded so they
   line up. Keep table cells short; anything that needs a sentence is a list, not

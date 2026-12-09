@@ -53,72 +53,8 @@ return {
     },
     [4] = {
       fontSize = "medium",
-      text = " ",
+      text = "|cff9d9d9dSettings: the Trap button on the minimap, or a macro with /click TrapAurasSettings|r",
       type = "description",
-      width = 2,
-    },
-    [5] = {
-      collapse = false,
-      desc = "Chatter and other nonsense.",
-      groupType = "simple",
-      key = "shenanigans",
-      limitType = "none",
-      name = "Shenanigans",
-      size = 10,
-      subOptions = {
-        [1] = {
-          default = 3,
-          desc = "Say a quip about once every this many clicks (it varies a little). 1 is every click; 0 turns quips off.",
-          key = "quipGap",
-          max = 10,
-          min = 0,
-          name = "Quip every N clicks",
-          step = 1,
-          type = "number",
-          useDesc = true,
-          width = 1,
-        },
-        [2] = {
-          default = "I know some of these words.\
-Ah yes, %s. I comprehend every part of this and am not just staring at it.\
-Please hold while I read the terms and conditions of %s.\
-If I understand this scroll correctly, I understand nothing.\
-This scroll says 'do not read aloud'. Oops.\
-%s, now with 20 percent fewer words I recognise.\
-Just skimming %s. I'm sure there's no fine print.\
-Let me check this against my notes. Which I do not have.\
-Page one is the table of contents. This is going well.\
-I studied for this exam by not studying. Behold: %s.\
-%s is some arcane shit!\
-Aha! Words! I know some of those!\
-This handwriting is worse than a gnome's.\
-Reading is fundamental. Comprehending is optional.\
-Is it supposed to glow like that? Anyway, %s.\
-Seven pages of footnotes. Naturally.\
-I'm not sure I'm allowed to comprehend this much.\
-Is %s on the exam? It's always on the exam.\
-Chapter one of %s: abandon all hope of understanding.\
-I can't decipher this, I'll just give it to Claude.\
-This scrollslop was written by a clanker. I can tell.\
-Gotta scrollmax.",
-          desc = "What Comprehend Scroll may say, one quip per line (up to 110 characters). %s becomes the scroll's name. Change, delete or add lines; with none it stays quiet.",
-          key = "comprehendLines",
-          multiline = true,
-          name = "Comprehend quips",
-          type = "input",
-          useDesc = true,
-          width = 2,
-        },
-        [3] = {
-          fontSize = "medium",
-          text = " ",
-          type = "description",
-          width = 2,
-        },
-      },
-      type = "group",
-      useCollapse = true,
-      useDesc = true,
       width = 2,
     },
   },
@@ -137,33 +73,7 @@ Gotta scrollmax.",
       },
     },
   },
-  config = {
-    shenanigans = {
-      comprehendLines = "I know some of these words.\
-Ah yes, %s. I comprehend every part of this and am not just staring at it.\
-Please hold while I read the terms and conditions of %s.\
-If I understand this scroll correctly, I understand nothing.\
-This scroll says 'do not read aloud'. Oops.\
-%s, now with 20 percent fewer words I recognise.\
-Just skimming %s. I'm sure there's no fine print.\
-Let me check this against my notes. Which I do not have.\
-Page one is the table of contents. This is going well.\
-I studied for this exam by not studying. Behold: %s.\
-%s is some arcane shit!\
-Aha! Words! I know some of those!\
-This handwriting is worse than a gnome's.\
-Reading is fundamental. Comprehending is optional.\
-Is it supposed to glow like that? Anyway, %s.\
-Seven pages of footnotes. Naturally.\
-I'm not sure I'm allowed to comprehend this much.\
-Is %s on the exam? It's always on the exam.\
-Chapter one of %s: abandon all hope of understanding.\
-I can't decipher this, I'll just give it to Claude.\
-This scrollslop was written by a clanker. I can tell.\
-Gotta scrollmax.",
-      quipGap = 3,
-    },
-  },
+  config = {},
   cooldown = true,
   cooldownEdge = false,
   cooldownSwipe = true,
@@ -255,7 +165,7 @@ Gotta scrollmax.",
         custom_type = "status",
         debuffType = "HELPFUL",
         event = "Health",
-        events = "BAG_UPDATE_DELAYED PLAYER_ENTERING_WORLD GET_ITEM_INFO_RECEIVED PLAYER_REGEN_ENABLED",
+        events = "BAG_UPDATE_DELAYED PLAYER_ENTERING_WORLD GET_ITEM_INFO_RECEIVED PLAYER_REGEN_ENABLED TRAP_LIBRARY",
         names = {},
         spellIds = {},
         subeventPrefix = "SPELL",
@@ -284,7 +194,7 @@ Gotta scrollmax.",
         custom_hide = "timed",
         custom_type = "status",
         debuffType = "HELPFUL",
-        events = "TRAP_CHILL",
+        events = "TRAP_CHILL TRAP_LIBRARY",
         type = "custom",
         unit = "player",
       },

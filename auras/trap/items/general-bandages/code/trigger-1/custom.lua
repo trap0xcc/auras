@@ -30,7 +30,7 @@ return function(allstates, event)
         return stock.hide(allstates)
     end
 
-    local th = stock.read(aura_env.config, aura_env.bandageID)
+    local th = stock.read(require("settings").config(aura_env.id), aura_env.bandageID)
     local count, name, icon, id = stock.items({ aura_env.bandageID })
 
     -- Crafting is offered only below the town stock and outside combat; a click makes enough to reach

@@ -10,7 +10,7 @@
 local env = aura_env
 
 local function settings()
-    return require("group-config").flatten(env.config)
+    return require("settings").config(env.id)
 end
 
 -- One sayer per macro: its own rhythm, its own lines, the item's name for %s, and its channel

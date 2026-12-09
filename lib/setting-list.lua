@@ -1,0 +1,602 @@
+-- Every setting of the pack, by a name that says what it is (not which aura uses it). The settings
+-- window lists them, `settings.get` answers them, and `make install` checks config.local.lua against
+-- them. See CONFIG.md.
+--
+-- An entry:
+--   key      where the value lives, dotted: "trinkets.preference" is trinkets = { preference = ... }
+--   section  the window's section it is listed under; group, the heading it is listed under there
+--   name     its label; desc, what it does (the window shows it when the label is hovered)
+--   type     "toggle"; "number" (from `min` to `max`); "text" (`lines` for one entry per line);
+--            "choice" (one name: from the fixed `values`, or from `choices()`, "" for none); "list"
+--            (up to `size` names from `choices()`); "choices" (any of the names of `choices()`)
+--   choices  a function that reads the game when the window opens and returns the names to pick from
+--   default  a function of the character (`who`: class, race, level, faction, professions, the last
+--            a table of profession name -> skill rank) that returns the value, and optionally why.
+--            It only reads `who`, so it answers the same in a test as in the game.
+--   auras    the auras that read it with settings.config(aura_env.id), under `leaf`: the name their
+--            code knows it by (a choice from `values` reads as its number in the list there).
+return {
+    name = "setting-list",
+    dependencies = {},
+    init = function()
+        local function none()
+            return {}
+        end
+
+        local function empty()
+            return ""
+        end
+
+        -- Names in order, each once.
+        local function sorted(add)
+            local names, seen = {}, {}
+
+            add(function(name)
+                if name and name ~= "" and not seen[name] then
+                    seen[name] = true
+                    names[#names + 1] = name
+                end
+            end)
+            table.sort(names)
+
+            return names
+        end
+
+        -- The pets you own, by the name you gave them, else their kind's.
+        local function pets()
+            return sorted(function(keep)
+                local journal = C_PetJournal
+
+                for i = 1, journal and journal.GetNumPets and journal.GetNumPets() or 0 do
+                    local _, _, owned, custom, _, _, _, species = journal.GetPetInfoByIndex(i)
+
+                    if owned then
+                        keep(custom or species)
+                    end
+                end
+            end)
+        end
+
+        -- The mounts you have collected.
+        local function mounts()
+            return sorted(function(keep)
+                for _, id in ipairs(C_MountJournal and C_MountJournal.GetMountIDs() or {}) do
+                    local name, _, _, _, _, _, _, _, _, _, collected = C_MountJournal.GetMountInfoByID(id)
+
+                    if collected then
+                        keep(name)
+                    end
+                end
+            end)
+        end
+
+        -- The trinkets you wear and carry.
+        local function trinkets()
+            return sorted(function(keep)
+                local function add(id)
+                    if id and select(4, C_Item.GetItemInfoInstant(id)) == "INVTYPE_TRINKET" then
+                        keep(C_Item.GetItemNameByID(id))
+                    end
+                end
+
+                add(GetInventoryItemID("player", 13))
+                add(GetInventoryItemID("player", 14))
+
+                for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4 do
+                    for slot = 1, C_Container.GetContainerNumSlots(bag) do
+                        local info = C_Container.GetContainerItemInfo(bag, slot)
+
+                        add(info and info.itemID)
+                    end
+                end
+            end)
+        end
+
+        local function const(value)
+            return function()
+                return value
+            end
+        end
+
+        -- The profiles the pack ships. They set nothing themselves: a default sees the active one as
+        -- `who.profile` and may answer for it (see `by`), so a player's own values in a profile
+        -- still win, and a profile with nothing of its own is the plain defaults.
+        -- The first, Questing, is the plain defaults, and the profile of a character that has not
+        -- picked one.
+        local PROFILES = { "Questing", "Hardcore", "Dungeoning", "Raiding", "Roleplay", "Farming" }
+
+        -- `base`, unless `by[profile][field]` says otherwise for the active profile.
+        local function by(base, profiles, field)
+            if not profiles then
+                return base
+            end
+
+            return function(who)
+                local mine = who.profile and profiles[who.profile]
+
+                if mine and mine[field] ~= nil then
+                    return mine[field], "the " .. who.profile .. " profile's default"
+                end
+
+                return base(who)
+            end
+        end
+
+        -- What the shipped profiles change on a stock reminder, by kind of reminder (`d.profiles`
+        -- in `reminder` below). A field is one of the reminder's settings (`enabled`, `rate`,
+        -- `urgent`, `supply`).
+        --   Hardcore: a death is for good, so what keeps you alive is stocked deeper and warned of
+        --     sooner.
+        --   Dungeoning and Raiding: more potions drunk per hour; in a raid, flasks and elixirs warn
+        --     when you have none even out of town, and the camp is left at home.
+        --   Roleplay and Farming: no flasks, elixirs or emergency potions.
+        local LIFE = { Hardcore = { urgent = 2, supply = 8 } }
+        local DRINK = { Hardcore = { urgent = 2, supply = 8 }, Dungeoning = { rate = 4 }, Raiding = { rate = 4 } }
+        local EMERGENCY = { Hardcore = { urgent = 2, supply = 8 }, Raiding = { supply = 8 },
+                            Roleplay = { enabled = false }, Farming = { enabled = false } }
+        local BUFF = { Raiding = { urgent = 0 }, Roleplay = { enabled = false }, Farming = { enabled = false } }
+        local CAMP = { Raiding = { enabled = false } }
+
+        local TIERS = {
+            "Best I can use",
+            "One tier lower",
+            "Two tiers lower",
+            "Three tiers lower",
+            "Lowest",
+        }
+
+        -- One per profession, each with its camp items in the order its skill opens them (the same
+        -- as craft-tiers' campLabels, a test holds them so).
+        local CAMPS = {
+            "Alchemy: Mana Well, Fermenter, Alchemy Laboratory",
+            "Blacksmithing: Sharpening Wheel, Anvil, Master Forge",
+            "Cooking: Cookie's Feast, Iron Oven",
+            "Enchanting: Enchanted Lute, Arcane Salvager, Arcane Forge",
+            "Engineering: Reagent Bot, Repair Bot, Anarchist's Workbench",
+            "First Aid: First Aid Kit, Toxin Study, Plague Doctor's Laboratory",
+            "Fishing: Fish Bowl, Fishing Rack, Fishing Hut",
+            "Herbalism: Incense Candle, Greenhouse, Seed Hybridizer",
+            "Leatherworking: Camp Tent, Tanning Rack, Sewing Machine",
+            "Mining: Lodestone, Rock Garden, Molten Foundry",
+            "Skinning: Camp Chair, Field Guide, Trapper's Workbench",
+            "Tailoring: Faction Banner, Spinning Wheel, Loom",
+        }
+
+        local FLASKS = {
+            "None",
+            "Flask of Supreme Power (spell damage)",
+            "Flask of Distilled Wisdom (mana)",
+            "Flask of the Titans (health)",
+            "Flask of Chromatic Resistance",
+            "Flask of Natural Accuracy",
+            "Flask of Natural Aggression",
+            "Flask of Natural Precision",
+            "Flask of Natural Swiftness",
+        }
+
+        local STATS = {
+            "Stamina",
+            "Intellect",
+            "Spirit",
+            "Spell Damage",
+            "Healing Power",
+            "Strength",
+            "Agility",
+            "Attack Power",
+            "Critical Strike",
+            "Armor",
+            "Fishing Skill",
+        }
+
+        local LINES = {
+            "None",
+            "Elixir: spell power (Arcane)",
+            "Elixir: fire power",
+            "Elixir: frost power",
+            "Elixir: shadow power",
+            "Elixir: holy power",
+            "Elixir: nature power",
+            "Elixir: healing power (Cleric's)",
+            "Elixir: intellect (not with Scroll of Intellect or Arcane Intellect)",
+            "Elixir: spirit (not with Scroll of Spirit)",
+            "Elixir: mana regeneration (Mageblood)",
+            "Elixir: health (Fortitude)",
+            "Elixir: armor (Defense; not with Scroll of Protection)",
+            "Elixir: health regeneration (Troll's Blood)",
+            "Elixir: agility (not with Scroll of Agility)",
+            "Elixir: strength (not with Scroll of Strength)",
+            "Scroll of Intellect (not with intellect elixirs or Arcane Intellect)",
+            "Scroll of Stamina",
+            "Scroll of Spirit (not with spirit elixirs)",
+            "Scroll of Protection (armor; not with Defense elixirs)",
+            "Scroll of Agility (not with agility elixirs)",
+            "Scroll of Strength (not with strength elixirs)",
+        }
+
+        local OILS = {
+            "Wizard Oil (spell damage)",
+            "Mana Oil (mana regen)",
+            "Blessed Wizard Oil (vs undead)",
+        }
+
+        local ARMORS = {
+            "Frost/Ice Armor: +armor, slows attackers (Frost 1, Ice 30)",
+            "Mage Armor: +magic resist, regen while casting (level 34)",
+            "Molten Armor: fire damage when hit, +spell crit (from a rune)",
+        }
+
+        local IMBUES = {
+            "Fire dmg (staff): Lesser Flame 5, Flame 25, Greater Flame 46",
+            "Frost dmg (staff): Frost 16, Greater Frost 46",
+            "Fire resistance (staff): Baleflame 16",
+            "Frost resistance (staff): Balefrost 25",
+            "Spell hit (staff): Accuracy 25",
+            "Spell crit (staff): Precision 46",
+            "Arcane Missiles (staff): Striking 16",
+            "Wand speed (staff): Quickening 25",
+            "Spellbreak (staff): Spellbreak 46",
+            "Chill and freeze (dagger): Chillknife 5, Iceknife 16",
+            "Mana restore (dagger): Manablade 25",
+            "Fire Blast reset (sword): Spark 16",
+        }
+
+        local FOCUS = {
+            "Longest stun",
+            "Most damage",
+            "Largest blast radius",
+        }
+
+        local ALSO = {
+            "Water",
+            "Food",
+            "Food, then water",
+            "Nothing",
+            "Water, then food",
+        }
+
+        local BOMB_QUIPS = [[
+Fire in the hole!
+Bombs away!
+Take cover!
+Incoming!
+Everybody down!
+Heads up!
+Clear the blast radius!
+Throwing %s, take cover!
+%s incoming!
+Cover your ears!]]
+
+        local DUMMY_QUIPS = [[
+Hit this instead of me, please.
+%s has volunteered as tribute.
+Look, a distraction!
+Made him myself. He has my eyes.
+Everyone loves %s. Mobs especially.
+Professional decoy, amateur conversationalist.]]
+
+        local CANNIBALIZE_QUIPS = [[
+Om nom nom.
+Delicious flesh.
+Mmm, still warm.
+Don't mind me, just having a snack.
+Waste not, want not.
+You gonna finish that?
+Needs salt.
+The Forsaken don't do leftovers.
+Brains are overrated anyway.
+Fresh off the bone.
+One corpse a day keeps the healer away.
+This one's a bit gamey.
+The Dark Lady would want me to eat well.
+Mind if I take a bite? You weren't using it.
+Nothing like a light snack between murders.
+It's not cannibalism if I'm technically dead.
+Chew with my mouth closed? I don't have lips.
+Five second rule applies to corpses, right?
+Second breakfast is served.
+Free range, organic, locally sourced.
+Bone appetit.
+Tastes like chicken.]]
+
+        local COMPREHEND_QUIPS = [[
+I know some of these words.
+Ah yes, %s. I comprehend every part of this and am not just staring at it.
+Please hold while I read the terms and conditions of %s.
+If I understand this scroll correctly, I understand nothing.
+This scroll says 'do not read aloud'. Oops.
+%s, now with 20 percent fewer words I recognise.
+Just skimming %s. I'm sure there's no fine print.
+Let me check this against my notes. Which I do not have.
+Page one is the table of contents. This is going well.
+I studied for this exam by not studying. Behold: %s.
+%s is some arcane shit!
+Aha! Words! I know some of those!
+This handwriting is worse than a gnome's.
+Reading is fundamental. Comprehending is optional.
+Is it supposed to glow like that? Anyway, %s.
+Seven pages of footnotes. Naturally.
+I'm not sure I'm allowed to comprehend this much.
+Is %s on the exam? It's always on the exam.
+Chapter one of %s: abandon all hope of understanding.
+I can't decipher this, I'll just give it to Claude.
+This scrollslop was written by a clanker. I can tell.
+Gotta scrollmax.]]
+
+        -- The camp items a character is given by default: the best its professions can put down.
+        -- Best by what they give, in this order: every stat; staying alive (stamina, armor); the
+        -- character's own kind of stat (intellect, spirit and mana for a class that casts, strength
+        -- and melee attack power for one that fights in melee, both for the hybrids); crit; rested XP;
+        -- a crafting station or vendor; and last a kind of stat it does not use (melee attack power
+        -- for a mage or a hunter, intellect for a warrior). Within one kind, the higher skill (it
+        -- gives more). A profession counts from the skill its first camp item needs.
+        local campKinds = {
+            Fishing = { "all", 20 }, ["First Aid"] = { "alive", 20 }, Enchanting = { "alive", 20 },
+            Cooking = { "alive", 140 }, Alchemy = { "caster", 20 }, Herbalism = { "caster", 20 },
+            Tailoring = { "caster", 20 }, Blacksmithing = { "melee", 20 }, Mining = { "melee", 20 },
+            Skinning = { "crit", 20 }, Leatherworking = { "rested", 20 }, Engineering = { "station", 20 },
+        }
+        local casters = { MAGE = true, PRIEST = true, WARLOCK = true, HUNTER = true, PALADIN = true, SHAMAN = true, DRUID = true }
+        local melee = { WARRIOR = true, ROGUE = true, PALADIN = true, SHAMAN = true, DRUID = true }
+
+        -- The camp choices in that order: first the professions you can put something down with,
+        -- best first, then the rest as listed. (Without globals: a default runs in an empty
+        -- environment in the tests.)
+        local function campOrder(who)
+            local order = { all = 1, alive = 2, crit = 4, rested = 5, station = 6,
+                            caster = casters[who.class] and 3 or 7, melee = melee[who.class] and 3 or 7 }
+            local usable, rest = {}, {}
+
+            local function better(a, b)
+                return a.order < b.order or (a.order == b.order and a.rank > b.rank)
+            end
+
+            for i = 1, #CAMPS do
+                local label = CAMPS[i]
+                local skill = label:match("^(.-):")
+                local have = (who.professions or {})[skill]
+
+                if have and have >= campKinds[skill][2] then
+                    local c = { label = label, order = order[campKinds[skill][1]], rank = have }
+                    local at = #usable + 1
+
+                    while at > 1 and better(c, usable[at - 1]) do
+                        usable[at] = usable[at - 1]
+                        at = at - 1
+                    end
+
+                    usable[at] = c
+                else
+                    rest[#rest + 1] = label
+                end
+            end
+
+            local out = {}
+
+            for i = 1, #usable do
+                out[i] = usable[i].label
+            end
+
+            for i = 1, #rest do
+                out[#out + 1] = rest[i]
+            end
+
+            return out, #usable
+        end
+
+        local function bestCamp(who)
+            local order, usable = campOrder(who)
+
+            if usable == 0 then
+                return CAMPS[7], "no camp item from your professions"
+            end
+
+            return order[1], "the best your " .. order[1]:match("^(.-):") .. " makes"
+        end
+
+        -- On by default only for a character that knows `skill` (a profession's reminders).
+        local function knows(skill)
+            return function(who)
+                local rank = who.professions[skill]
+
+                if rank and rank > 0 then
+                    return true, "you know " .. skill
+                end
+
+                return false, "you do not know " .. skill
+            end
+        end
+
+        local list = {}
+
+        local function add(entry)
+            list[#list + 1] = entry
+        end
+
+        -- A stock reminder's settings, under `prefix`: how many you use in an hour of play, when to warn
+        -- anywhere and when in town, and where the reminder has them, the grace of lower tiers, counting
+        -- every lower tier, which tier to stock, and when a conjured rank is worth casting. `d` holds the
+        -- defaults (`graceMax`, the largest grace).
+        local function reminder(section, group, prefix, aura, d)
+            local auras = { aura }
+
+            add({ key = prefix .. ".enabled", leaf = "enabled", auras = auras, section = section, group = group,
+                  name = "Enabled", type = "toggle", default = by(d.enabled or const(true), d.profiles, "enabled"),
+                  desc = "Off: this reminder never shows, and adds nothing to the shopping, mail and bank lists." })
+
+            -- A reminder whose numbers are fixed (one mining pick) has only that.
+            if d.only then
+                return
+            end
+
+            add({ key = prefix .. ".rate", leaf = "rate", auras = auras, section = section, group = group,
+                  name = "Uses per hour", type = "number", min = 0.5, max = 1000, default = by(const(d.rate), d.profiles, "rate"),
+                  desc = "How many you use in an hour of play. The warnings are counted in hours of this." })
+            add({ key = prefix .. ".urgent", leaf = "urgent", auras = auras, section = section, group = group,
+                  name = "Warn at (hours left)", type = "number", min = -1, max = 24, default = by(const(d.urgent), d.profiles, "urgent"),
+                  desc = "Show the icon anywhere when you are down to this many hours of supply. 0 warns only when you have none; -1 turns this warning off." })
+            add({ key = prefix .. ".supply", leaf = "supply", auras = auras, section = section, group = group,
+                  name = "Stock in town (hours)", type = "number", min = -1, max = 100, default = by(const(d.supply), d.profiles, "supply"),
+                  desc = "In town (resting), show the icon when you have under this many hours of supply. 0 warns only when you have none; -1 turns this warning off." })
+
+            if d.tier then
+                add({ key = prefix .. ".tier", leaf = "tier", auras = auras, section = section, group = group,
+                      name = "Tier to stock", type = "choice", values = TIERS, default = const(TIERS[d.tier]),
+                      desc = "Which strength to keep in stock. The best you can use costs the most; a tier or two lower is usually most of the bonus for far less. Anything better that you carry still counts, and the buff icons always use the best you have." })
+            end
+
+            if d.grace then
+                add({ key = prefix .. ".grace", leaf = "grace", auras = auras, section = section, group = group,
+                      name = "Grace", type = "number", min = 0, max = d.graceMax or 20, default = const(d.grace),
+                      desc = "How long the previous tier still counts after a better one opens: levels for most items, skill points for the crafted ones. It shrinks as you near level 60 or skill 300." })
+                add({ key = prefix .. ".allTiers", leaf = "allTiers", auras = auras, section = section, group = group,
+                      name = "Always count lower tiers", type = "toggle", default = const(false),
+                      desc = "Count every lower tier you can use, however long ago a better one opened. Grace is ignored while this is on." })
+            end
+
+            if d.least then
+                add({ key = prefix .. ".least", leaf = "least", auras = auras, section = section, group = group,
+                      name = "Switch rank at (made per cast)", type = "number", min = 1, max = 20, default = const(d.least),
+                      desc = "A rank you have just trained makes only 2 a cast, and 2 more with each level. The rank before it is conjured until a cast of the new one makes at least this many. 1 always conjures the newest." })
+            end
+        end
+
+        -- The window lists the sections in the order they first appear here, and within a section
+        -- the headings (`group`) in the order they first appear.
+
+        -- General
+        add({ key = "pet.name", section = "General", group = "Pet", name = "Default pet", type = "choice", choices = pets, default = empty,
+              desc = "The pet to summon when you carry no familiar scroll. None: a random pet." })
+        add({ key = "pet.plain", section = "General", group = "Pet", name = "Summon pets with no bonus", type = "toggle", default = const(true),
+              desc = "Off: with no familiar scroll, no pet is summoned (a pet from your journal gives no stat bonus) and the Pet icon stays hidden." })
+        add({ key = "mount.only", section = "General", group = "Mount", name = "Mount", type = "choice", choices = mounts, default = empty,
+              desc = "A mount to use whenever it can be used, instead of drawing a random one. None: random." })
+        add({ key = "mount.skip", section = "General", group = "Mount", name = "Leave out of the random mount", type = "choices",
+              choices = mounts, default = none, desc = "Mounts the random mount never draws." })
+
+        -- Camping
+        add({ key = "camp.item", leaf = "camp", auras = { "General - Camp Item" }, section = "Camping", group = "Camp Item",
+              name = "Camp item", type = "choice", values = CAMPS, order = campOrder, default = bestCamp,
+              desc = "Which profession's camp items to carry and put down: the best of them your skill can use, like any reminder's tiers. A campfire is put down first when none is nearby, then the item. Camp Items (the stock reminder) follows this choice. Only one camp feature can be down at a time." })
+        reminder("Camping", "Camp Item", "stock.campItems", "General - Camp Items", { profiles = CAMP, rate = 1, urgent = 1, supply = 4, grace = 40, graceMax = 100 })
+        reminder("Camping", "Campfire Kits", "stock.campfireKits", "General - Campfire Kits", { profiles = CAMP, rate = 2, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 2 })
+
+        -- Regen: eating, drinking and bandages
+        reminder("Regen", "Food", "stock.food", "General - Food", { profiles = LIFE, rate = 10, urgent = 1, supply = 4, grace = 6 })
+        reminder("Regen", "Water", "stock.water", "General - Water", { profiles = LIFE, rate = 10, urgent = 1, supply = 4, grace = 6 })
+        add({ key = "food.stat", leaf = "stat", auras = { "General - Buff Food" }, section = "Regen", group = "Buff Food",
+              name = "Buff food stat", type = "choice", values = STATS, default = const(STATS[4]),
+              desc = "Which stat of buff food to keep stocked (Buff Food) and to eat (Stat Food)." })
+        reminder("Regen", "Buff Food", "stock.buffFood", "General - Buff Food", { rate = 2, urgent = 1, supply = 4, grace = 6 })
+        reminder("Regen", "Bandages", "stock.bandages", "General - Bandages", { profiles = LIFE, rate = 12, urgent = 1, supply = 4 })
+
+        -- Potions
+        reminder("Potions", "Healing", "stock.healingPotions", "General - Pots", { profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6 })
+        reminder("Potions", "Mana", "stock.manaPotions", "General - Mana Pots", { profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6 })
+        reminder("Potions", "Free Action", "stock.freeAction", "General - Free Action Potions", { profiles = EMERGENCY, rate = 1, urgent = 1, supply = 4 })
+        reminder("Potions", "Limited Invulnerability", "stock.invulnerability", "General - Limited Invulnerability Potions", { profiles = EMERGENCY, rate = 0.5, urgent = 1, supply = 4 })
+        reminder("Potions", "Swiftness", "stock.swiftness", "General - Swiftness Pots", { profiles = LIFE, rate = 1, urgent = 1, supply = 4 })
+        reminder("Potions", "Swim Speed", "stock.swimSpeed", "General - Swim Speed Pots", { rate = 1, urgent = 1, supply = 4 })
+
+        -- Flasks
+        add({ key = "flask.kind", leaf = "flask", auras = { "General - Flask", "General - Flasks" }, section = "Flasks", group = "Flask",
+              name = "Flask", type = "choice", values = FLASKS, default = const(FLASKS[2]),
+              desc = "Which flask the reminder keeps in stock and the buff icon offers when its bonus is not on you. Only one flask can be on you at a time. None turns both off." })
+        reminder("Flasks", "Flask", "stock.flasks", "General - Flasks", { profiles = BUFF, rate = 0.5, urgent = -1, supply = 2, grace = 6 })
+
+        -- Elixirs and scrolls
+        for i, d in ipairs({ { 2, 1, 3 }, { 11, 1, 2 }, { 12, 1, 1 }, { 13, 1, 2 }, { 19, 2, 1 }, { 18, 2, 1 } }) do
+            local prefix, group = "stock.elixirs" .. i, "Elixir or Scroll " .. i
+
+            add({ key = prefix .. ".line", leaf = "line", auras = { "General - Elixirs and Scrolls " .. i }, section = "Elixirs/Scrolls", group = group,
+                  name = "Elixir or scroll", type = "choice", values = LINES, default = const(LINES[d[1]]),
+                  desc = "Which elixir or scroll this reminder keeps in stock; None turns it off. An elixir and a scroll of the same stat do not stack." })
+            reminder("Elixirs/Scrolls", group, prefix, "General - Elixirs and Scrolls " .. i, { profiles = BUFF, rate = d[2], urgent = -1, supply = 4, grace = 6, tier = d[3] })
+        end
+
+        -- Weapon oil: the choice, then the reminder
+        add({ key = "oil.kind", leaf = "oil", auras = { "General - Oil", "General - Weapon Oils" }, section = "Weapon Oil", group = "Weapon Oil",
+              name = "Preferred oil", type = "choice", values = OILS, default = const(OILS[1]),
+              desc = "Your preferred oil. The Weapon Oils reminder keeps it stocked and the Oil buff offers it first; if you do not carry it, the buff offers any other Wizard or Mana oil, but only on a weapon with no oil." })
+        reminder("Weapon Oil", "Weapon Oil", "stock.oils", "General - Weapon Oils", { rate = 2, urgent = 1, supply = 4, grace = 6 })
+
+        -- Reagents more than one class uses
+        reminder("Reagents", "Light Feathers", "stock.lightFeathers", "Mage - Light Feathers", { rate = 3, urgent = 1, supply = 4 })
+
+        -- Mage
+        reminder("Mage", "Conjured Food", "stock.conjuredFood", "Mage - Conjured Food", { rate = 8, urgent = 1, supply = 4, least = 8 })
+        reminder("Mage", "Conjured Water", "stock.conjuredWater", "Mage - Conjured Water", { rate = 15, urgent = 1, supply = 4, least = 8 })
+        add({ key = "armor.kind", leaf = "armor", auras = { "Mage - Armor" }, section = "Mage", group = "Armor",
+              name = "Armor", type = "choice", values = ARMORS, default = const(ARMORS[1]),
+              desc = "Which armor spell to keep up and cast. It casts the highest rank you have learned." })
+        add({ key = "imbue.kind", leaf = "imbue", auras = { "Mage - Imbue", "Mage - Imbue Scrolls" }, section = "Mage", group = "Imbue",
+              name = "Preferred imbue", type = "choice", values = IMBUES, default = const(IMBUES[2]),
+              desc = "Your preferred imbue scroll. The Imbue Scroll reminder keeps it stocked and the Imbue buff offers it first; if you do not carry it, the buff offers any other scroll that suits the weapon in your hands (staff, dagger or sword), but only on a weapon with no imbue." })
+        reminder("Mage", "Imbue", "stock.imbueScrolls", "Mage - Imbue Scrolls", { rate = 1, urgent = 1, supply = 4, grace = 6 })
+        reminder("Mage", "Evocation Scrolls", "stock.evocationScrolls", "Mage - Evocation Scrolls", { rate = 1, urgent = 1, supply = 4 })
+        reminder("Mage", "Familiar Scrolls", "stock.familiarScrolls", "Mage - Familiar Scrolls", { rate = 1, urgent = 1, supply = 4, grace = 6 })
+        reminder("Mage", "Portal Runes", "stock.portalRunes", "Mage - Portal Runes", { rate = 1, urgent = 1, supply = 4 })
+        reminder("Mage", "Teleport Runes", "stock.teleportRunes", "Mage - Teleport Runes", { rate = 1, urgent = 1, supply = 4 })
+        reminder("Mage", "Arcane Powder", "stock.arcanePowder", "Mage - Arcane Powder", { rate = 2, urgent = 1, supply = 4 })
+
+        -- Undead
+        add({ key = "cannibalize.also", leaf = "also", auras = { "Undead - Use Cannibalize" }, section = "Undead", group = "Cannibalize",
+              name = "Also consume", type = "choice", values = ALSO,
+              -- water for a class with mana, food for one without (warriors and rogues)
+              default = function(who)
+                  if who.class == "WARRIOR" or who.class == "ROGUE" then
+                      return ALSO[2], "your class has no mana"
+                  end
+
+                  return ALSO[1], "your class uses mana"
+              end,
+              desc = "What a click uses after the Cannibalize cast, in the order named. Conjured water and food are used first, then the strongest you carry." })
+        add({ key = "cannibalize.buffFood", leaf = "buffFood", auras = { "Undead - Use Cannibalize" }, section = "Undead", group = "Cannibalize",
+              name = "Include buff food", type = "toggle", default = const(false),
+              desc = "Off: \"well fed\" buff food is never eaten with Cannibalize. On: it is eaten when you carry no other food." })
+
+        -- Professions
+        add({ key = "bombs.focus", leaf = "focus", auras = { "Engineering - Bombs" }, section = "Engineering", group = "Bombs",
+              name = "Best bomb is the one with", type = "choice", values = FOCUS, default = const(FOCUS[1]),
+              desc = "Which bomb counts as the best one you can make use of: the one that stuns longest, hits hardest, or has the widest blast. Bombs that are worse at that than a lower-skill bomb are not counted." })
+        reminder("Engineering", "Bombs", "stock.bombs", "Engineering - Bombs", { enabled = knows("Engineering"), rate = 4, urgent = 1, supply = 4, grace = 40, graceMax = 100 })
+        reminder("Engineering", "Target Dummies", "stock.targetDummies", "Engineering - Target Dummies", { enabled = knows("Engineering"), rate = 1, urgent = 1, supply = 4, grace = 40, graceMax = 100 })
+        reminder("Mining", "Mining Picks", "stock.miningPicks", "Mining - Mining Picks", { only = true, enabled = knows("Mining") })
+
+        -- Trinkets
+        add({ key = "trinkets.preference", section = "Trinkets", group = "Trinkets", name = "Preferred trinkets", type = "list", size = 2,
+              choices = trinkets, default = none,
+              desc = "Trinkets to wear whenever they are ready, the first before the second; the Swap Trinket row offers them first. Picked from what you wear and carry." })
+
+        -- Shenanigans: what the macros say
+        add({ key = "quips.gap", leaf = "quipGap", auras = { "Undead - Use Cannibalize", "Engineering - Bomb Macros", "Mage - Comprehend Scrolls" },
+              section = "Shenanigans", group = "Quips", name = "Quip every N uses", type = "number", min = 0, max = 10, default = const(3),
+              desc = "Say a quip about once every this many uses, by click or by key (it varies a little). 1 is every use; 0 turns quips off." })
+        add({ key = "quips.cannibalize", leaf = "cannibalizeLines", auras = { "Undead - Use Cannibalize" }, section = "Shenanigans", group = "Quips",
+              name = "Cannibalize quips", type = "text", lines = true, default = const(CANNIBALIZE_QUIPS),
+              desc = "What Cannibalize may say, one quip per line (up to 110 characters). Change, delete or add lines; with none it stays quiet." })
+        add({ key = "quips.comprehend", leaf = "comprehendLines", auras = { "Mage - Comprehend Scrolls" }, section = "Shenanigans", group = "Quips",
+              name = "Comprehend quips", type = "text", lines = true, default = const(COMPREHEND_QUIPS),
+              desc = "What Comprehend Scroll may say, one quip per line (up to 110 characters). %s becomes the scroll's name. Change, delete or add lines; with none it stays quiet." })
+        add({ key = "quips.bombs", leaf = "bombLines", auras = { "Engineering - Bomb Macros" }, section = "Shenanigans", group = "Quips",
+              name = "Bomb quips", type = "text", lines = true, default = const(BOMB_QUIPS),
+              desc = "What the bomb macro may say, one quip per line (up to 110 characters). %s becomes the bomb's name. Change, delete or add lines; with none it stays quiet." })
+        add({ key = "quips.dummies", leaf = "dummyLines", auras = { "Engineering - Bomb Macros" }, section = "Shenanigans", group = "Quips",
+              name = "Target dummy quips", type = "text", lines = true, default = const(DUMMY_QUIPS),
+              desc = "What the target dummy macro may say, one quip per line (up to 110 characters). %s becomes the dummy's name. Change, delete or add lines; with none it stays quiet." })
+
+        -- Fiddly bits
+        add({ key = "chill.minutes", leaf = "minutes", auras = { "General - Daddy Chill" }, section = "Fiddly Bits", group = "Hiding",
+              name = "Minutes", type = "number", min = 1, max = 120, default = const(5),
+              desc = "How long an icon stays hidden after Ctrl+Shift+click, and how long the whole pack does. Hiding another icon starts the time again." })
+
+        -- The sections the window lists under a heading after General: the items you carry, those
+        -- for one class, race or profession, and last the least important.
+        list.profiles = PROFILES
+        list.areas = { Camping = "Items", Regen = "Items", Potions = "Items", Flasks = "Items",
+                       ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Reagents = "Items", Trinkets = "Items",
+                       Mage = "Classes", Undead = "Races", Engineering = "Professions", Mining = "Professions",
+                       Shenanigans = "Odds & Ends", ["Fiddly Bits"] = "Odds & Ends" }
+
+        return list
+    end,
+}

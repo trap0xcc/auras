@@ -31,7 +31,7 @@ local env = sandbox(setmetatable({
   SetOverrideBindingClick = function(owner, priority, key, target, button)
     bindings[#bindings + 1] = {owner, priority, key, target, button}
   end,
-}, {__index = _G}))
+}, {__index = _G}), false, false)
 
 -- Load a module exactly as the bundle does: a descriptor, then init(require, build).
 local function load(name, debug, cache)
@@ -134,17 +134,17 @@ do
   held.ctrl, held.shift = true, true
   click(btn, 'LeftButton', true); click(btn, 'LeftButton', false)
   assert(env.TrapAurasAway == nil and pressed == 1, 'without the switch nothing is sent away (nothing could bring it back), and nothing else happens')
-  _G.TrapAurasSwitch = true
+  env.TrapAurasSwitch = true
   inCombat = true; click(btn, 'LeftButton', true); click(btn, 'LeftButton', false); inCombat = false
   assert(env.TrapAurasAway == nil, 'not in a fight: the button could not be hidden with its icon')
   click(btn, 'LeftButton', true)
   assert(env.TrapAurasAway == nil, 'not on the press')
   click(btn, 'LeftButton', false)
   assert(env.TrapAurasAway['Some Aura'] == true and scanned[#scanned] == 'TRAP_CHILL' and pressed == 1 and after == 1, 'sent away on the release, and nothing else happens')
-  held.alt = true; _G.TrapAurasAway = nil
+  held.alt = true; env.TrapAurasAway = nil
   click(btn, 'LeftButton', true); click(btn, 'LeftButton', false)
   assert(env.TrapAurasAway == nil and pressed == 2, 'with Alt too it is an ordinary click')
-  held.ctrl, held.shift, held.alt = nil, nil, nil; _G.TrapAurasAway = nil; _G.TrapAurasSwitch = nil
+  held.ctrl, held.shift, held.alt = nil, nil, nil; env.TrapAurasAway = nil; env.TrapAurasSwitch = nil
 end
 -- The button is placed over the region, follows it, and holds still in combat.
 do
@@ -214,12 +214,12 @@ do
   onEvent(); assert(shows() == before + 1, 'combat starts: the button is put over its hidden icon, which may come up during the fight')
   local anchor, to, rel, x, y = unpack(calls(btn, 'SetPoint')[#calls(btn, 'SetPoint')], 2)
   assert(x == 40 and y == 60, 'over the icon\'s place')
-  _G.TrapAurasChillUntil = 900; onEvent(); assert(shows() == before + 2, 'chilling: the same, since combat ends the chill')
+  env.TrapAurasChillUntil = 900; onEvent(); assert(shows() == before + 2, 'chilling: the same, since combat ends the chill')
   inCombat = true; onEvent(); assert(shows() == before + 2, 'never in combat'); inCombat = false
-  r.id = 'Away Aura'; _G.TrapAurasChillUntil, _G.TrapAurasAway = 900, {['Away Aura'] = true}
+  r.id = 'Away Aura'; env.TrapAurasChillUntil, env.TrapAurasAway = 900, {['Away Aura'] = true}
   local placed = shows(); onEvent(); assert(shows() == placed, 'an aura that was sent away does not get its button back')
-  _G.TrapAurasAway = nil
-  _G.TrapAurasChillUntil = nil  _G.TrapAurasChillUntil, _G.TrapAurasChillEnded = nil, nil
+  env.TrapAurasAway = nil
+  env.TrapAurasChillUntil = nil  env.TrapAurasChillUntil, env.TrapAurasChillEnded = nil, nil
   local hidden = M.attach(region(), nil, {macro = 'x', hideInCombat = true})
   assert(not script(hidden.trapWatcher) and #calls(hidden.trapWatcher, 'RegisterEvent') == 0)
 end
@@ -325,7 +325,7 @@ do
   local M = load('secure-button', false)
   local first, second = region(), region()
   first.id, second.id = 'Mage - Armor', 'Mage - Armor'
-  _G.TrapAurasButtonsV1 = nil
+  env.TrapAurasButtonsV1 = nil
   local before = #created
   local a = M.attach(first, nil, {macro = 'x'})
   local b = M.attach(second, nil, {macro = 'y'})            -- a new region for the same aura, no `existing`
@@ -428,24 +428,15 @@ end
 do
   local R = load('quip-rhythm', false)
   local function setting(id, key)
-    for _, e in ipairs(repo.scan('auras').entries) do
-      if not e.ref and e.data.id == id then
-        local found
-        local function walk(list)
-          for _, o in ipairs(list) do
-            if o.subOptions then walk(o.subOptions) end
-            if o.key == key then found = o end
-          end
+    for _, entry in ipairs(load('setting-list', false)) do
+      for _, aura in ipairs(entry.auras or {}) do
+        if aura == id and entry.leaf == key then
+          assert(entry.type == 'text' and entry.lines, id .. ': the quips are a setting of lines')
+          return entry.default()
         end
-        walk(e.data.authorOptions)
-        local value
-        local function cfg(t) for k, v in pairs(t) do if type(v) == 'table' then cfg(v) elseif k == key then value = v end end end
-        cfg(e.data.config)
-        assert(found and found.type == 'input' and found.multiline and found.default == value, id .. ': the quips are the setting\'s default')
-        return value
       end
     end
-    error(id .. ' is missing')
+    error(id .. ' has no setting ' .. key)
   end
 -- "Quip every N clicks" of 1 means every click (seen in the client: it used to skip every other one).
 do
@@ -526,7 +517,7 @@ do
 end
 
 -- A module is shared by every aura, so its code never touches aura_env (that would be whichever aura
--- happened to run it first). The loader does not hide it, so this is the guard.
+-- happened to run it first). Nothing hides it from them, so this is the guard.
 do
   local lfs = require('lfs')
   for name in lfs.dir('lib') do

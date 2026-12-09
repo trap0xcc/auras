@@ -1,9 +1,9 @@
 -- Closures below run later, when aura_env is some other aura's; keep this aura's own.
 local env = aura_env
 
--- The settings sit in an option group, so their values are one level down.
+-- This aura's settings (see lib/setting-list.lua), read on each use so a change counts at once.
 local function settings()
-    return require("group-config").flatten(env.config)
+    return require("settings").config(env.id)
 end
 
 -- Whether the next click speaks, and which line (see quip-rhythm).

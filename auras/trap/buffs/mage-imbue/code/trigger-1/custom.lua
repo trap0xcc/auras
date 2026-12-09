@@ -1,10 +1,10 @@
 return function(allstates)
-    local scrolls, group, player = require("scroll-tiers"), require("group-config"), require("player-state")
+    local scrolls, player = require("scroll-tiers"), require("player-state")
     local items, state, button = require("item-info"), require("single-state"), require("secure-attribute")
     -- The imbue you prefer comes first; any other scroll that suits the weapon in your hands is offered
-    -- when you do not carry it. (The setting sits in an option group, so its value is one level down.)
+    -- when you do not carry it.
     local kind = player.weaponKind(16)
-    local tier, id, line, preferred = scrolls.pick(group.flatten(aura_env.config).imbue, UnitLevel("player"), kind)
+    local tier, id, line, preferred = scrolls.pick(require("settings").config(aura_env.id).imbue, UnitLevel("player"), kind)
     local has, enchant = player.weaponEnchant()
 
     -- Wanted when a scroll that suits the weapon is carried and the weapon does not have it: the preferred

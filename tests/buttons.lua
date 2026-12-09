@@ -26,9 +26,9 @@ local function press(e, debug)
     aura_env = {region = setmetatable({GetFrameLevel = function() return 1 end}, {__index = function() return function() end end})},
   }, {__index = function(_, k)
     local v = _G[k]
-    if v ~= nil or k == 'TrapAurasModules' or k == 'TrapAurasLog' then return v end  -- the loader's own globals stay unset
+    if v ~= nil or k:match('^TrapAuras') then return v end  -- the pack's own globals stay unset
     return setmetatable({}, hole)
-  end}))
+  end}), debug)
   env._G = env
   setfenv(data.compile(def.actions.init.custom, 'init'), env)()
   local handler = scripts.PostClick or scripts.OnClick

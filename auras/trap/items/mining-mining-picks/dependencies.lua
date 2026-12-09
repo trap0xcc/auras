@@ -1,4 +1,5 @@
 return {
+    "settings",
     "skills",
     "stock",
 }

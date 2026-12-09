@@ -7,5 +7,10 @@ return function(allstates)
         return stock.hide(allstates)
     end
 
-    return stock.fixed(allstates, aura_env.config, { 2901 })
+    -- One pick, wherever you are: none is a reminder, more than one shows red. So it counts as in
+    -- town everywhere, with a stock of one; the only setting is whether it is on.
+    local th = stock.read({ enabled = require("settings").config(aura_env.id).enabled, rate = 1, urgent = 0, supply = 0 })
+    local count, name, icon, id = stock.items({ 2901 })
+
+    return stock.update(allstates, th, count, true, name, icon, { itemId = id })
 end

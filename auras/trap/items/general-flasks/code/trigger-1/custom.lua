@@ -1,7 +1,8 @@
 return function(allstates)
+    local config = require("settings").config(aura_env.id)
     local stock, lines = require("stock"), require("consumable-lines")
-    local th = stock.read(aura_env.config)
-    local line = lines.chosen(require("group-config").flatten(aura_env.config))
+    local th = stock.read(config)
+    local line = lines.chosen(config)
     local count, name, icon, id, note
 
     if line then

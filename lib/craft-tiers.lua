@@ -8,9 +8,8 @@
 -- target dummies are the three dummies; the camp items are the campfire kits and every camping
 -- feature that needs a campfire. Re-derive from the game data if the items change.
 --
--- `camp` is the camping features you can choose between (a campfire is always put down first, so
--- it is `campfire`, not a choice). Its order is the Custom Options dropdown's and the saved choice
--- is its position, so only ever add to the end.
+-- `camp` is the camping features you can choose between, one line per profession (a campfire is
+-- always put down first, so it is `campfire`, not a choice).
 return {
     name = "craft-tiers",
     dependencies = { "skills", "stock", "tiers" },
@@ -55,110 +54,96 @@ return {
             { name = "Expert Campfire Kit", level = 220, ids = { 279974 }, icon = 7808148 },
         } }
 
-        M.camp = {
-            { name = "Fish Bowl", skill = 356, tiers = { { level = 20, ids = { 279967 }, icon = 4777763 } } },
-            { name = "Alchemy Laboratory", skill = 171, tiers = { { level = 300, ids = { 279990 }, icon = 4777830 } } },
-            { name = "Anarchist's Workbench", skill = 202, tiers = { { level = 300, ids = { 279989 }, icon = 4624728 } } },
-            { name = "Anvil", skill = 164, tiers = { { level = 140, ids = { 279988 }, icon = 1020356 } } },
-            { name = "Arcane Forge", skill = 333, tiers = { { level = 300, ids = { 279987 }, icon = 3622205 } } },
-            { name = "Arcane Salvager", skill = 333, tiers = { { level = 140, ids = { 279985 }, icon = 986482 } } },
-            { name = "Camp Chair", skill = 393, tiers = { { level = 20, ids = { 279979 }, icon = 132761 } } },
-            { name = "Camp Tent", skill = 165, tiers = { { level = 20, ids = { 279978 }, icon = 134250 } } },
-            { name = "Cookie's Feast", skill = 185, tiers = { { level = 140, ids = { 279957 }, icon = 2066011 } } },
-            { name = "Enchanted Lute", skill = 333, tiers = { { level = 20, ids = { 279976 }, icon = 4631367 } } },
-            { name = "Faction Banner", skill = 197, tiers = { { level = 20, ids = { 279972, 279973 }, icon = 132484 } } },
-            { name = "Fermenter", skill = 171, tiers = { { level = 140, ids = { 279970 }, icon = 3566827 } } },
-            { name = "Field Guide", skill = 393, tiers = { { level = 140, ids = { 279969 }, icon = 133735 } } },
-            { name = "First Aid Kit", skill = 129, tiers = { { level = 20, ids = { 279968 }, icon = 133681 } } },
-            { name = "Fishing Hut", skill = 356, tiers = { { level = 300, ids = { 279966 }, icon = 132930 } } },
-            { name = "Fishing Rack", skill = 356, tiers = { { level = 140, ids = { 279965 }, icon = 1053359 } } },
-            { name = "Greenhouse", skill = 182, tiers = { { level = 140, ids = { 279964 }, icon = 134188 } } },
-            { name = "Incense Candle", skill = 182, tiers = { { level = 20, ids = { 279962 }, icon = 133751 } } },
-            { name = "Iron Oven", skill = 185, tiers = { { level = 300, ids = { 279982 }, icon = 629055 } } },
-            { name = "Lodestone", skill = 186, tiers = { { level = 20, ids = { 279960 }, icon = 134419 } } },
-            { name = "Loom", skill = 197, tiers = { { level = 300, ids = { 279959 }, icon = 2067081 } } },
-            { name = "Mana Well", skill = 171, tiers = { { level = 20, ids = { 279956 }, icon = 135738 } } },
-            { name = "Master Forge", skill = 164, tiers = { { level = 300, ids = { 279955 }, icon = 4374708 } } },
-            { name = "Molten Foundry", skill = 186, tiers = { { level = 300, ids = { 279952 }, icon = 5931157 } } },
-            { name = "Plague Doctor's Laboratory", skill = 129, tiers = { { level = 300, ids = { 279951 }, icon = 4626285 } } },
-            { name = "Reagent Bot", skill = 202, tiers = { { level = 20, ids = { 279950 }, icon = 133871 } } },
-            { name = "Repair Bot", skill = 202, tiers = { { level = 140, ids = { 279949 }, icon = 1336885 } } },
-            { name = "Rock Garden", skill = 186, tiers = { { level = 140, ids = { 279948 }, icon = 134385 } } },
-            { name = "Seed Hybridizer", skill = 182, tiers = { { level = 300, ids = { 279947 }, icon = 656440 } } },
-            { name = "Sewing Machine", skill = 165, tiers = { { level = 300, ids = { 279945 }, icon = 3622223 } } },
-            { name = "Sharpening Wheel", skill = 164, tiers = { { level = 20, ids = { 279944 }, icon = 135243 } } },
-            { name = "Spinning Wheel", skill = 197, tiers = { { level = 140, ids = { 279943 }, icon = 4777839 } } },
-            { name = "Tanning Rack", skill = 165, tiers = { { level = 125, ids = { 279941 }, icon = 4559256 } } },
-            { name = "Toxin Study", skill = 129, tiers = { { level = 140, ids = { 279940 }, icon = 463860 } } },
-            { name = "Trapper's Workbench", skill = 393, tiers = { { level = 300, ids = { 279938 }, icon = 5948139 } } },
-        }
+        -- The camp items by the profession that makes them, in tiers by the skill that opens them
+        -- (Fish Bowl, Fishing Rack, Fishing Hut), like any reminder's line: a better one you carry
+        -- counts, and the tooltip lists them all with what each gives (`bonus`). In the order of
+        -- the setting's values in lib/setting-list.lua (a test holds them the same), which the code
+        -- reads as a position in this list.
+        local function camp(name, skill, list)
+            local line = { name = name, skill = skill, tiers = {} }
 
-        -- The dropdown's labels, in order.
-        function M.campNames()
-            local names = {}
-
-            for i, item in ipairs(M.camp) do
-                names[i] = item.name
+            for i = 1, #list, 5 do
+                line.tiers[#line.tiers + 1] = { name = list[i], level = list[i + 1], ids = list[i + 2],
+                                                icon = list[i + 3], bonus = list[i + 4] }
             end
 
-            return names
+            return line
         end
 
-        -- What each camp item gives, for the dropdown's text only (so builds that do not format
-        -- the dropdown leave it out).
-        M.campInfo = {
-            ["Fish Bowl"] = "+8% all stats",
-            ["Alchemy Laboratory"] = "Mana regen + lab",
-            ["Anarchist's Workbench"] = "Workbench",
-            ["Anvil"] = "Strength + anvil",
-            ["Arcane Forge"] = "Armor/stats + forge",
-            ["Arcane Salvager"] = "Armor/stats + disenchant",
-            ["Camp Chair"] = "+2% crit",
-            ["Camp Tent"] = "Rested XP",
-            ["Cookie's Feast"] = "Stamina food",
-            ["Enchanted Lute"] = "+Armor, stats, resists",
-            ["Faction Banner"] = "+Spirit",
-            ["Fermenter"] = "Mana regen + reagents",
-            ["Field Guide"] = "+2% crit + Track Beasts",
-            ["First Aid Kit"] = "+Stamina",
-            ["Fishing Hut"] = "+8% stats + rare fish",
-            ["Fishing Rack"] = "+8% stats + fish",
-            ["Greenhouse"] = "Intellect + herbs",
-            ["Incense Candle"] = "+Intellect",
-            ["Iron Oven"] = "Advanced cooking",
-            ["Lodestone"] = "+melee AP",
-            ["Loom"] = "Spirit + loom",
-            ["Mana Well"] = "+mana regen",
-            ["Master Forge"] = "Strength + forge",
-            ["Molten Foundry"] = "Melee AP + foundry",
-            ["Plague Doctor's Laboratory"] = "Stamina + pots",
-            ["Reagent Bot"] = "Reagent vendor",
-            ["Repair Bot"] = "Repair vendor",
-            ["Rock Garden"] = "Melee AP + nodes",
-            ["Seed Hybridizer"] = "Intellect + seeds",
-            ["Sewing Machine"] = "Rested XP + sewing",
-            ["Sharpening Wheel"] = "+Strength",
-            ["Spinning Wheel"] = "Spirit + reagents",
-            ["Tanning Rack"] = "Rested XP + reagents",
-            ["Toxin Study"] = "Stamina + pots",
-            ["Trapper's Workbench"] = "+2% crit + trap",
+        M.camp = {
+            camp("Alchemy", 171, {
+                "Mana Well", 20, { 279956 }, 135738, "+mana regen",
+                "Fermenter", 140, { 279970 }, 3566827, "Mana regen + reagents",
+                "Alchemy Laboratory", 300, { 279990 }, 4777830, "Mana regen + lab" }),
+            camp("Blacksmithing", 164, {
+                "Sharpening Wheel", 20, { 279944 }, 135243, "+Strength",
+                "Anvil", 140, { 279988 }, 1020356, "Strength + anvil",
+                "Master Forge", 300, { 279955 }, 4374708, "Strength + forge" }),
+            camp("Cooking", 185, {
+                "Cookie's Feast", 140, { 279957 }, 2066011, "Stamina food",
+                "Iron Oven", 300, { 279982 }, 629055, "Advanced cooking" }),
+            camp("Enchanting", 333, {
+                "Enchanted Lute", 20, { 279976 }, 4631367, "+Armor, stats, resists",
+                "Arcane Salvager", 140, { 279985 }, 986482, "Armor/stats + disenchant",
+                "Arcane Forge", 300, { 279987 }, 3622205, "Armor/stats + forge" }),
+            camp("Engineering", 202, {
+                "Reagent Bot", 20, { 279950 }, 133871, "Reagent vendor",
+                "Repair Bot", 140, { 279949 }, 1336885, "Repair vendor",
+                "Anarchist's Workbench", 300, { 279989 }, 4624728, "Workbench" }),
+            camp("First Aid", 129, {
+                "First Aid Kit", 20, { 279968 }, 133681, "+Stamina",
+                "Toxin Study", 140, { 279940 }, 463860, "Stamina + pots",
+                "Plague Doctor's Laboratory", 300, { 279951 }, 4626285, "Stamina + pots" }),
+            camp("Fishing", 356, {
+                "Fish Bowl", 20, { 279967 }, 4777763, "+8% all stats",
+                "Fishing Rack", 140, { 279965 }, 1053359, "+8% stats + fish",
+                "Fishing Hut", 300, { 279966 }, 132930, "+8% stats + rare fish" }),
+            camp("Herbalism", 182, {
+                "Incense Candle", 20, { 279962 }, 133751, "+Intellect",
+                "Greenhouse", 140, { 279964 }, 134188, "Intellect + herbs",
+                "Seed Hybridizer", 300, { 279947 }, 656440, "Intellect + seeds" }),
+            camp("Leatherworking", 165, {
+                "Camp Tent", 20, { 279978 }, 134250, "Rested XP",
+                "Tanning Rack", 125, { 279941 }, 4559256, "Rested XP + reagents",
+                "Sewing Machine", 300, { 279945 }, 3622223, "Rested XP + sewing" }),
+            camp("Mining", 186, {
+                "Lodestone", 20, { 279960 }, 134419, "+melee AP",
+                "Rock Garden", 140, { 279948 }, 134385, "Melee AP + nodes",
+                "Molten Foundry", 300, { 279952 }, 5931157, "Melee AP + foundry" }),
+            camp("Skinning", 393, {
+                "Camp Chair", 20, { 279979 }, 132761, "+2% crit",
+                "Field Guide", 140, { 279969 }, 133735, "+2% crit + Track Beasts",
+                "Trapper's Workbench", 300, { 279938 }, 5948139, "+2% crit + trap" }),
+            camp("Tailoring", 197, {
+                "Faction Banner", 20, { 279972, 279973 }, 132484, "+Spirit",
+                "Spinning Wheel", 140, { 279943 }, 4777839, "Spirit + reagents",
+                "Loom", 300, { 279959 }, 2067081, "Spirit + loom" }),
         }
 
-        -- The dropdown's text, kept short so it fits: what the item gives, then the profession that
-        -- makes it and the skill it needs, for example "Fish Bowl: +8% all stats (Fishing 20)".
+        -- Fishing's: the camp item when the choice is unknown.
+        local FISHING = 7
+
+        -- The dropdown's labels, in order: the profession, then its camp items, for example
+        -- "Fishing: Fish Bowl, Fishing Rack, Fishing Hut".
         function M.campLabels()
             local labels = {}
 
-            for i, item in ipairs(M.camp) do
-                labels[i] = item.name .. ": " .. M.campInfo[item.name] .. " (" .. skills.names[item.skill] .. " "
-                    .. item.tiers[1].level .. ")"
+            for i, line in ipairs(M.camp) do
+                local names = {}
+
+                for j, tier in ipairs(line.tiers) do
+                    names[j] = tier.name
+                end
+
+                labels[i] = line.name .. ": " .. table.concat(names, ", ")
             end
 
             return labels
         end
 
+        -- The camp line chosen (by its position; Fishing's when unknown).
         function M.campLine(choice)
-            return M.camp[tonumber(choice) or 1] or M.camp[1]
+            return M.camp[tonumber(choice) or FISHING] or M.camp[FISHING]
         end
 
         -- The bombs to count by what you want most from them: how long they stun, how much damage they
@@ -200,15 +185,7 @@ return {
 
         -- Whether an item id is the Fish Bowl.
         function M.isFishBowl(id)
-            for _, tier in ipairs(M.camp[1].tiers) do
-                for _, item in ipairs(tier.ids) do
-                    if item == id then
-                        return true
-                    end
-                end
-            end
-
-            return false
+            return id == M.camp[FISHING].tiers[1].ids[1]
         end
 
         -- The camp items you carry: the item id of each camp line you hold something of.
