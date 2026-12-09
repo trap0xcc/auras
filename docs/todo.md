@@ -1,7 +1,7 @@
 # To do
 
 What is still open. An item leaves this file when it is done and seen in the
-client. Speculative ideas are in [IDEAS.md].
+client. Speculative ideas are in [docs/ideas.md].
 
 ## Check in the client
 
@@ -11,10 +11,10 @@ Changed or built without a look in the game. Each is one glance.
   icon shows in CDs with its cooldown counting down. It tracks spell 20554 (the
   mana version); a warrior's or rogue's Berserking has its own id but the same
   name, which the cooldown trigger goes by.
-- **Every setting in the window, and profiles** (2026-12-08, see [CONFIG.md]):
-  every option has moved from the Custom Options tabs to the settings window,
-  and nothing set in the old tabs carried over. After an install and two
-  `/reload`s:
+- **Every setting in the window, and profiles** (2026-12-08, see
+  [docs/settings.md]): every option has moved from the Custom Options tabs to
+  the settings window, and nothing set in the old tabs carried over. After an
+  install and two `/reload`s:
   - every section opens and reads well (headings, one setting a line, a number
     with its range, quips in a tall box), and hovering a label explains it;
   - a reminder still follows its numbers: change Uses per hour on one, and its
@@ -22,11 +22,12 @@ Changed or built without a look in the game. Each is one glance.
   - the flask, oil, imbue and camp item choices serve both the reminder and the
     buff;
   - a quip box keeps an edit;
-  - Profile tab: make one, set something in it; right-click the minimap button,
-    pick it (marked "in use"), and it takes effect; pick None;
+  - Profile tab: it shows the profile in use; picking another (or making one)
+    puts it in use, and its values take effect; the minimap button's list shows
+    the one in use in green;
   - `make config` shows what you set.
 - **The library aura** (2026-12-08): every library now lives in `Trap - Library`
-  (see "Runtime libraries" in [ARCHITECTURE.md]). After an install and two
+  (see "Runtime libraries" in [docs/architecture.md]). After an install and two
   `/reload`s, and again after a fresh login: no Lua errors, and one aura from
   each group works as before (a reminder with its tooltip, a Buffs icon and its
   click, a Combat icon, a cooldown icon, the shopping list at a vendor). Then
@@ -100,6 +101,11 @@ Changed or built without a look in the game. Each is one glance.
 
 ## To build
 
+- **Tune the shipped profiles** (2026-12-08): define what each of Questing,
+  Hardcore, Dungeoning, Raiding, Roleplay and Farming is for, and tune their
+  defaults to it. Today's values are a first guess (see "The pack ships six
+  profiles" in [docs/settings.md] and `PROFILES` in `lib/setting-list.lua`).
+
 - **Auras around decursing** (2026-12-07): today Decursive does it. Ideas: an
   icon when you or a party member has a curse you can remove, with a click that
   casts Remove Lesser Curse on them, and a mouseover-first macro for it.
@@ -138,6 +144,6 @@ Changed or built without a look in the game. Each is one glance.
   options so a description fits. (Measured before the library aura, when each
   carried its libraries; measure again.)
 
-[ARCHITECTURE.md]: ARCHITECTURE.md
-[CONFIG.md]: CONFIG.md
-[IDEAS.md]: IDEAS.md
+[docs/architecture.md]: architecture.md
+[docs/settings.md]: settings.md
+[docs/ideas.md]: ideas.md

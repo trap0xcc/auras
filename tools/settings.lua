@@ -1,4 +1,4 @@
--- The pack's settings on the host (see CONFIG.md): config.local.lua, checked against the settings the
+-- The pack's settings on the host (see docs/settings.md): config.local.lua, checked against the settings the
 -- pack has (lib/setting-list.lua), for make install to hand to the game; and `make config`, which
 -- writes the settings the game has saved in the same shape, to compare with config.local.lua.
 local data = require('tools.data')

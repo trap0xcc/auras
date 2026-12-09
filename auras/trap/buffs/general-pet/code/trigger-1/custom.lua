@@ -16,7 +16,7 @@ return function()
     C_Item.GetItemCount(277483) > 0 or
     C_Item.GetItemCount(275069) > 0
 
-    if hasScroll and not resting then
+    if hasScroll and not resting and require("settings").get("pet.familiar") then
         return true
     end
 

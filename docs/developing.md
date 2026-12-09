@@ -2,7 +2,7 @@
 
 How to set up the tooling, what each command does, and the day-to-day workflow
 of editing auras in files and in the game. [README.md] has the overview;
-[ARCHITECTURE.md] explains how the build and the companion addon work.
+[docs/architecture.md] explains how the build and the companion addon work.
 
 **Compatibility:** reviewed against [ForeverAuras `83ab020`] (WoW Forever
 interface `16001`, internal DB version `90`) and used daily on ForeverAuras
@@ -243,9 +243,8 @@ make export                   # the auras say "develop"
 make export VERSION=v1.2.3    # the auras say "v1.2.3"
 ```
 
-The file `VERSION` holds the word `develop` and is what a build uses when it is
-given nothing. The version appears on every aura's options card and in the
-import window.
+A build given no version says `develop`. The version appears on every aura's
+options card and in the import window.
 
 A release is made by the workflow in `.github/workflows/release.yml`. It runs
 the tests, builds the import string with the version from the tag, and attaches
@@ -316,8 +315,9 @@ aura, and a test fails while one is missing, so a release never trips on it.
 
 ## Settings
 
-Every setting and its default is in `lib/setting-list.lua` (see [CONFIG.md]); no
-aura has options of its own any more. To change a default, edit it there.
+Every setting and its default is in `lib/setting-list.lua` (see
+[docs/settings.md]); no aura has options of its own any more. To change a
+default, edit it there.
 
 Your own values go in `config.local.lua` at the top of the repository, which git
 ignores; copy `config.local.example.lua` to start. It holds settings by name for
@@ -333,9 +333,9 @@ logout) to `build/config.lua` in the same shape, so
 `diff config.local.lua build/config.lua` shows what you changed in the game
 since, to copy back into `config.local.lua` if you want to keep it.
 
-[README.md]: README.md
-[CONFIG.md]: CONFIG.md
-[ARCHITECTURE.md]: ARCHITECTURE.md
+[README.md]: ../README.md
+[docs/settings.md]: settings.md
+[docs/architecture.md]: architecture.md
 [ForeverAuras `83ab020`]: https://github.com/Tulkas22/ForeverAuras/tree/83ab0205cc8725fc5f635f97e04d06dbc80ea181
 [direnv]: https://direnv.net/
 [wago.io]: https://wago.io/qCBANI8ij

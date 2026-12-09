@@ -2,7 +2,8 @@
 return function(allstates)
     local lines, items = require("consumable-lines"), require("item-info")
     local state, button = require("single-state"), require("secure-attribute")
-    local id = lines.offers("scroll", UnitLevel("player"))[2]
+    -- Off ("Offer elixirs and scrolls you carry"): nothing is offered.
+    local id = require("settings").get("elixirs.offer") and lines.offers("scroll", UnitLevel("player"))[2]
 
     if not id then
         button.set(aura_env.button, "item", nil)

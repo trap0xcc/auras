@@ -1,4 +1,4 @@
--- The pack's settings (see CONFIG.md). A value is the first one found in: the active profile, this
+-- The pack's settings (see docs/settings.md). A value is the first one found in: the active profile, this
 -- character, every character (account), else the default worked out for this character. All are kept
 -- in Trap - Library's saved data, which ForeverAuras keeps for the whole account:
 --   { account = {...}, characters = { ["First Last"] = { profile = "Raiding", ... } },

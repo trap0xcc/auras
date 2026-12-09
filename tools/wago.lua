@@ -5,7 +5,7 @@
 -- the version wago will show, show what is about to happen, ask, and write the request bodies.
 --
 -- Wago has no upload API (only the website, with a logged-in session), so this sends what the site
--- sends, with your own session token. See DEVELOPING.md ("Updating wago").
+-- sends, with your own session token. See docs/developing.md ("Updating wago").
 --
 -- The changelog is the link to the release's page on GitHub (written by the Makefile).
 --

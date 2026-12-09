@@ -9,7 +9,7 @@ return function(allstates)
 
     -- Wanted when a scroll that suits the weapon is carried and the weapon does not have it: the preferred
     -- imbue replaces another imbue, a stand-in is only for a weapon with no imbue at all.
-    local wanted = tier and kind and (preferred
+    local wanted = tier and kind and require("settings").get("imbue.offer") and (preferred
         and not (has and (enchant == nil or scrolls.isImbue(line, enchant)))
         or not has)
 

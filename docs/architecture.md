@@ -75,10 +75,10 @@ Shared code lives in `lib/`. A build puts every module into one hidden aura,
 initializer returns the module table and must not run at build time. A module
 declares its direct dependencies, and an aura lists the modules it may use in
 its `dependencies.lua`; nothing is inferred, and the build refuses an undeclared
-name. Its version is the pack's: the one the build was given, else `develop`
-(the `VERSION` file). (A licensed third-party module would go in
-`vendor/runtime/` and state its own version; there is none today. The libraries
-in `vendor/` are host-only and are never embedded in auras.)
+name. Its version is the pack's: the one the build was given, else `develop`. (A
+licensed third-party module would go in `vendor/runtime/` and state its own
+version; there is none today. The libraries in `vendor/` are host-only and are
+never embedded in auras.)
 
 **The library aura.** Its init is written
 `source("code/action-init.lua", "library")`. The build puts every module there
@@ -288,7 +288,7 @@ managed displays are **not safe for distribution**; use host exports. Ordinary
 edit/move/rename paths in the reviewed code retain fields, but actual
 save/reload marker survival, first-install discovery, native runtime behavior,
 and external-client import compatibility still need the disposable-client tests
-in `DEVELOPING.md`.
+in `docs/developing.md`.
 
 ## Names
 
@@ -319,7 +319,7 @@ alphabetically.
 ## Settings
 
 What a player can change is a setting in `Trap - Library`, set in its window
-(the Trap button on the minimap); `CONFIG.md` has the whole design. Every
+(the Trap button on the minimap); `docs/settings.md` has the whole design. Every
 setting is in `lib/setting-list.lua`, named for what it is
 (`stock.healingPotions.rate`, `food.stat`, `quips.gap`), with a default worked
 out for the character.
@@ -606,12 +606,12 @@ in CDs show the cooldowns of the trinkets in the bags (same library,
 `cooldown`), looking like every other CD icon; in combat the numbers are secret,
 so an icon that was running is left as it is. What is worn stays until it is on
 cooldown and something ready can replace it, with one exception: up to two
-**preferred trinkets**, the setting `trinkets.preference` (see [CONFIG.md]). A
-preferred trinket lying in the bags ready to wear is offered first, into a slot
-that holds something else, even when nothing is on cooldown, so the trinkets you
-want to end up wearing come back on. Out of combat only (the auras load out of
-combat and their buttons hide in combat); a timer fires `TRAP_TRINKETS` when a
-cooldown crosses a line no game event announces.
+**preferred trinkets**, the setting `trinkets.preference` (see
+[docs/settings.md]). A preferred trinket lying in the bags ready to wear is
+offered first, into a slot that holds something else, even when nothing is on
+cooldown, so the trinkets you want to end up wearing come back on. Out of combat
+only (the auras load out of combat and their buttons hide in combat); a timer
+fires `TRAP_TRINKETS` when a cooldown crosses a line no game event announces.
 
 ## Cannibalize
 
@@ -815,7 +815,7 @@ The small libraries most auras use:
 - `skills`: a profession's rank (0 without the profession; an unreadable rank
   hides the profession reminders).
 - `settings`, `setting-list`, `settings-window`: the settings, their list and
-  the window (see "Settings" and `CONFIG.md`).
+  the window (see "Settings" and `docs/settings.md`).
 - `panel`: the text line and frame look of the list panels.
 
 Dropdown choices are stored by position, so lists only grow at the end. A
@@ -825,4 +825,4 @@ dropdown's text comes from its library (`campLabels`, `imbueLabels`,
 [Tulkas22/ForeverAuras `83ab0205cc8725fc5f635f97e04d06dbc80ea181`]: https://github.com/Tulkas22/ForeverAuras/tree/83ab0205cc8725fc5f635f97e04d06dbc80ea181
 [LibSerialize v1.0.0]: https://github.com/rossnichols/LibSerialize/tree/31948db085e95807abf4dde4725b14e971df1dcb
 [LibDeflate 1.0.2]: https://github.com/SafeteeWoW/LibDeflate/tree/6831edcaa915154e7769d622e0de72ee5d25a882
-[CONFIG.md]: CONFIG.md
+[docs/settings.md]: settings.md

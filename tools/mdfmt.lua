@@ -1,6 +1,6 @@
 -- Format the repository's Markdown so it reads well as plain text in an editor.
 --
---     make docs                                  rewrite every *.md at the top of the repository
+--     make docs                                  rewrite every *.md at the top and in docs/
 --     lua5.1 tools/mdfmt.lua README.md ...       rewrite the files named
 --     lua5.1 tools/mdfmt.lua --check *.md        exit 1 if any would change
 --

@@ -1,4 +1,4 @@
--- The settings (lib/settings.lua, see CONFIG.md): the layers, what make install hands over, and every
+-- The settings (lib/settings.lua, see docs/settings.md): the layers, what make install hands over, and every
 -- default for a spread of characters.
 local sandbox = require('tests.sandbox')
 local tools = require('tools.settings')
@@ -235,4 +235,26 @@ do
   local camp = tools.list(modules)['camp.item']
   local order, usable = setfenv(camp.order, {})({class = 'MAGE', professions = {Mining = 300, Fishing = 150, ['First Aid'] = 10}})
   assert(usable == 2 and order[1]:find('^Fishing:') and order[2]:find('^Mining:') and order[3]:find('^Alchemy:') and #order == 12, order[1])
+end
+
+-- Hardcore: no grace on any reminder.
+do
+  local S = game()
+  assert(S.get('stock.healingPotions.grace') == 6 and S.get('stock.campItems.grace') == 40)
+  S.use('Hardcore')
+  assert(S.get('stock.healingPotions.grace') == 0 and S.get('stock.campItems.grace') == 0 and S.get('stock.flasks.grace') == 0)
+end
+
+-- Farming: the fight buffs are neither offered nor reminded of.
+do
+  local S = game()
+  for _, key in ipairs({'elixirs.offer', 'flask.offer', 'food.offer', 'oil.offer', 'imbue.offer', 'camp.offer', 'pet.familiar'}) do
+    assert(S.get(key) == true, key)
+  end
+  S.use('Farming')
+  for _, key in ipairs({'elixirs.offer', 'flask.offer', 'food.offer', 'oil.offer', 'imbue.offer', 'camp.offer', 'pet.familiar',
+      'stock.buffFood.enabled', 'stock.oils.enabled', 'stock.imbueScrolls.enabled', 'stock.familiarScrolls.enabled',
+      'stock.campItems.enabled', 'stock.campfireKits.enabled', 'stock.flasks.enabled', 'stock.elixirs1.enabled'}) do
+    assert(S.get(key) == false, key)
+  end
 end

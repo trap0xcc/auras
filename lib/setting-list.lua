@@ -1,6 +1,6 @@
 -- Every setting of the pack, by a name that says what it is (not which aura uses it). The settings
 -- window lists them, `settings.get` answers them, and `make install` checks config.local.lua against
--- them. See CONFIG.md.
+-- them. See docs/settings.md.
 --
 -- An entry:
 --   key      where the value lives, dotted: "trinkets.preference" is trinkets = { preference = ... }
@@ -135,7 +135,13 @@ return {
         local EMERGENCY = { Hardcore = { urgent = 2, supply = 8 }, Raiding = { supply = 8 },
                             Roleplay = { enabled = false }, Farming = { enabled = false } }
         local BUFF = { Raiding = { urgent = 0 }, Roleplay = { enabled = false }, Farming = { enabled = false } }
-        local CAMP = { Raiding = { enabled = false } }
+        local CAMP = { Raiding = { enabled = false }, Farming = { enabled = false } }
+        -- Farming: none of the buffs a fight would want (elixirs, scrolls, buff food, oils, imbues,
+        -- a camp, a familiar), neither offered nor reminded of.
+        local FARM = { Farming = { offer = false, enabled = false } }
+        -- Hardcore: no grace on any reminder, so the next tier is asked for as soon as it opens (a
+        -- better potion or bandage the moment you can use it).
+        local GRACE = { Hardcore = { grace = 0 } }
 
         local TIERS = {
             "Best I can use",
@@ -446,7 +452,7 @@ Gotta scrollmax.]]
 
             if d.grace then
                 add({ key = prefix .. ".grace", leaf = "grace", auras = auras, section = section, group = group,
-                      name = "Grace", type = "number", min = 0, max = d.graceMax or 20, default = const(d.grace),
+                      name = "Grace", type = "number", min = 0, max = d.graceMax or 20, default = by(const(d.grace), GRACE, "grace"),
                       desc = "How long the previous tier still counts after a better one opens: levels for most items, skill points for the crafted ones. It shrinks as you near level 60 or skill 300." })
                 add({ key = prefix .. ".allTiers", leaf = "allTiers", auras = auras, section = section, group = group,
                       name = "Always count lower tiers", type = "toggle", default = const(false),
@@ -466,6 +472,8 @@ Gotta scrollmax.]]
         -- General
         add({ key = "pet.name", section = "General", group = "Pet", name = "Default pet", type = "choice", choices = pets, default = empty,
               desc = "The pet to summon when you carry no familiar scroll. None: a random pet." })
+        add({ key = "pet.familiar", section = "General", group = "Pet", name = "Use familiar scrolls", type = "toggle",
+              default = by(const(true), FARM, "offer"), desc = "Off: the Pet icon never offers a familiar scroll (the Rat, Frog or Cat that gives a stat bonus)." })
         add({ key = "pet.plain", section = "General", group = "Pet", name = "Summon pets with no bonus", type = "toggle", default = const(true),
               desc = "Off: with no familiar scroll, no pet is summoned (a pet from your journal gives no stat bonus) and the Pet icon stays hidden." })
         add({ key = "mount.only", section = "General", group = "Mount", name = "Mount", type = "choice", choices = mounts, default = empty,
@@ -477,6 +485,8 @@ Gotta scrollmax.]]
         add({ key = "camp.item", leaf = "camp", auras = { "General - Camp Item" }, section = "Camping", group = "Camp Item",
               name = "Camp item", type = "choice", values = CAMPS, order = campOrder, default = bestCamp,
               desc = "Which profession's camp items to carry and put down: the best of them your skill can use, like any reminder's tiers. A campfire is put down first when none is nearby, then the item. Camp Items (the stock reminder) follows this choice. Only one camp feature can be down at a time." })
+        add({ key = "camp.offer", section = "Camping", group = "Camp Item", name = "Offer a campfire and camp item", type = "toggle",
+              default = by(const(true), FARM, "offer"), desc = "Off: the Camp Item icon never offers a campfire kit or a camp item to put down." })
         reminder("Camping", "Camp Item", "stock.campItems", "General - Camp Items", { profiles = CAMP, rate = 1, urgent = 1, supply = 4, grace = 40, graceMax = 100 })
         reminder("Camping", "Campfire Kits", "stock.campfireKits", "General - Campfire Kits", { profiles = CAMP, rate = 2, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 2 })
 
@@ -486,7 +496,9 @@ Gotta scrollmax.]]
         add({ key = "food.stat", leaf = "stat", auras = { "General - Buff Food" }, section = "Regen", group = "Buff Food",
               name = "Buff food stat", type = "choice", values = STATS, default = const(STATS[4]),
               desc = "Which stat of buff food to keep stocked (Buff Food) and to eat (Stat Food)." })
-        reminder("Regen", "Buff Food", "stock.buffFood", "General - Buff Food", { rate = 2, urgent = 1, supply = 4, grace = 6 })
+        add({ key = "food.offer", section = "Regen", group = "Buff Food", name = "Offer buff food you carry", type = "toggle",
+              default = by(const(true), FARM, "offer"), desc = "Off: the Stat Food icon never offers buff food to eat." })
+        reminder("Regen", "Buff Food", "stock.buffFood", "General - Buff Food", { profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6 })
         reminder("Regen", "Bandages", "stock.bandages", "General - Bandages", { profiles = LIFE, rate = 12, urgent = 1, supply = 4 })
 
         -- Potions
@@ -501,9 +513,14 @@ Gotta scrollmax.]]
         add({ key = "flask.kind", leaf = "flask", auras = { "General - Flask", "General - Flasks" }, section = "Flasks", group = "Flask",
               name = "Flask", type = "choice", values = FLASKS, default = const(FLASKS[2]),
               desc = "Which flask the reminder keeps in stock and the buff icon offers when its bonus is not on you. Only one flask can be on you at a time. None turns both off." })
+        add({ key = "flask.offer", section = "Flasks", group = "Flask", name = "Offer the flask you carry", type = "toggle",
+              default = by(const(true), FARM, "offer"), desc = "Off: the Flask icon never offers a flask to drink." })
         reminder("Flasks", "Flask", "stock.flasks", "General - Flasks", { profiles = BUFF, rate = 0.5, urgent = -1, supply = 2, grace = 6 })
 
         -- Elixirs and scrolls
+        add({ key = "elixirs.offer", section = "Elixirs/Scrolls", group = "Buff Icons", name = "Offer elixirs and scrolls you carry", type = "toggle",
+              default = by(const(true), FARM, "offer"), desc = "Off: the elixir and scroll icons (Elixir 1-4, Scroll 1-4) never offer one to use. The reminders below are separate." })
+
         for i, d in ipairs({ { 2, 1, 3 }, { 11, 1, 2 }, { 12, 1, 1 }, { 13, 1, 2 }, { 19, 2, 1 }, { 18, 2, 1 } }) do
             local prefix, group = "stock.elixirs" .. i, "Elixir or Scroll " .. i
 
@@ -517,7 +534,9 @@ Gotta scrollmax.]]
         add({ key = "oil.kind", leaf = "oil", auras = { "General - Oil", "General - Weapon Oils" }, section = "Weapon Oil", group = "Weapon Oil",
               name = "Preferred oil", type = "choice", values = OILS, default = const(OILS[1]),
               desc = "Your preferred oil. The Weapon Oils reminder keeps it stocked and the Oil buff offers it first; if you do not carry it, the buff offers any other Wizard or Mana oil, but only on a weapon with no oil." })
-        reminder("Weapon Oil", "Weapon Oil", "stock.oils", "General - Weapon Oils", { rate = 2, urgent = 1, supply = 4, grace = 6 })
+        add({ key = "oil.offer", section = "Weapon Oil", group = "Weapon Oil", name = "Offer an oil you carry", type = "toggle",
+              default = by(const(true), FARM, "offer"), desc = "Off: the Oil icon never offers an oil to put on." })
+        reminder("Weapon Oil", "Weapon Oil", "stock.oils", "General - Weapon Oils", { profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6 })
 
         -- Reagents more than one class uses
         reminder("Reagents", "Light Feathers", "stock.lightFeathers", "Mage - Light Feathers", { rate = 3, urgent = 1, supply = 4 })
@@ -531,9 +550,11 @@ Gotta scrollmax.]]
         add({ key = "imbue.kind", leaf = "imbue", auras = { "Mage - Imbue", "Mage - Imbue Scrolls" }, section = "Mage", group = "Imbue",
               name = "Preferred imbue", type = "choice", values = IMBUES, default = const(IMBUES[2]),
               desc = "Your preferred imbue scroll. The Imbue Scroll reminder keeps it stocked and the Imbue buff offers it first; if you do not carry it, the buff offers any other scroll that suits the weapon in your hands (staff, dagger or sword), but only on a weapon with no imbue." })
-        reminder("Mage", "Imbue", "stock.imbueScrolls", "Mage - Imbue Scrolls", { rate = 1, urgent = 1, supply = 4, grace = 6 })
+        add({ key = "imbue.offer", section = "Mage", group = "Imbue", name = "Offer an imbue you carry", type = "toggle",
+              default = by(const(true), FARM, "offer"), desc = "Off: the Imbue icon never offers an imbue scroll to use." })
+        reminder("Mage", "Imbue", "stock.imbueScrolls", "Mage - Imbue Scrolls", { profiles = FARM, rate = 1, urgent = 1, supply = 4, grace = 6 })
         reminder("Mage", "Evocation Scrolls", "stock.evocationScrolls", "Mage - Evocation Scrolls", { rate = 1, urgent = 1, supply = 4 })
-        reminder("Mage", "Familiar Scrolls", "stock.familiarScrolls", "Mage - Familiar Scrolls", { rate = 1, urgent = 1, supply = 4, grace = 6 })
+        reminder("Mage", "Familiar Scrolls", "stock.familiarScrolls", "Mage - Familiar Scrolls", { profiles = FARM, rate = 1, urgent = 1, supply = 4, grace = 6 })
         reminder("Mage", "Portal Runes", "stock.portalRunes", "Mage - Portal Runes", { rate = 1, urgent = 1, supply = 4 })
         reminder("Mage", "Teleport Runes", "stock.teleportRunes", "Mage - Teleport Runes", { rate = 1, urgent = 1, supply = 4 })
         reminder("Mage", "Arcane Powder", "stock.arcanePowder", "Mage - Arcane Powder", { rate = 2, urgent = 1, supply = 4 })

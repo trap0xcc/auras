@@ -3,10 +3,12 @@ return function(allstates)
     local items, state, button = require("item-info"), require("single-state"), require("secure-attribute")
     local id
     --@debug@
-    local why
+    local why = "turned off"
     --@end-debug@
+    -- Off ("Offer a campfire and camp item"): nothing is offered.
+    local offer = require("settings").get("camp.offer")
 
-    if not player.hasBuff("Campfire Nearby") then
+    if offer and not player.hasBuff("Campfire Nearby") then
         -- No campfire: offer the best kit you carry.
         local kit = crafts.bestInBags(crafts.campfire)
 
@@ -14,7 +16,7 @@ return function(allstates)
         --@debug@
         why = not kit and "no campfire nearby and no campfire kit in the bags" or "the campfire kit is on cooldown"
         --@end-debug@
-    else
+    elseif offer then
         -- A campfire is burning: the camp item you chose, else any other you carry.
         local kings = player.hasBuff("Blessing of Kings")
         local usable = {}

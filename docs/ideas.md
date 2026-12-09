@@ -1,7 +1,7 @@
 # Ideas
 
-Speculative: nothing here is planned or started. An idea moves to [TODO.md] when
-someone decides to do it.
+Speculative: nothing here is planned or started. An idea moves to [docs/todo.md]
+when someone decides to do it.
 
 ## Where to start
 
@@ -123,7 +123,7 @@ work first. Each is described in its section below.
   fight.
 - **Role presets.** A caster, melee or tank choice on one Controls aura that
   sets sensible elixir, oil and food defaults, instead of every class being
-  nagged about caster lines (see the elixir and oil defaults in [TODO.md]).
+  nagged about caster lines (see the elixir and oil defaults in [docs/todo.md]).
 - **A short first-run note.** The first time the pack loads, one chat line
   saying how to hide an icon (Ctrl+Shift+click) and where the settings are.
   Ctrl+Shift+click is the pack's main control and nothing tells a new user.
@@ -153,15 +153,15 @@ rather than once per aura that used it. Ideas, none decided:
   tooltips for every button; most buttons need only one kind.
 - **More identical fields.** A built field that is byte-identical in several
   auras is in the export string once (LibSerialize refers back to a repeated
-  string; see "Shared source files" in [ARCHITECTURE.md]). Five button inits
-  moved onto one shared file saved 7,500 characters. Candidates: the buff icons
-  whose init differs only in a macro (`/cast Blink`, `/cast Find Minerals`,
-  `/use Swim Speed Potion`), which could read the macro from the trigger like
-  the others (they have no custom trigger yet); and triggers that differ only in
-  one word, such as Conjured Food and Water (`"food"` or `"water"` could come
-  from a custom option). Weapon Oil and Imbue now share
-  `shared:weapon-item-button.lua`, which saved only 300 characters: compression
-  had already caught most of a copy that sat close to the other.
+  string; see "Shared source files" in [docs/architecture.md]). Five button
+  inits moved onto one shared file saved 7,500 characters. Candidates: the buff
+  icons whose init differs only in a macro (`/cast Blink`,
+  `/cast Find Minerals`, `/use Swim Speed Potion`), which could read the macro
+  from the trigger like the others (they have no custom trigger yet); and
+  triggers that differ only in one word, such as Conjured Food and Water
+  (`"food"` or `"water"` could come from a custom option). Weapon Oil and Imbue
+  now share `shared:weapon-item-button.lua`, which saved only 300 characters:
+  compression had already caught most of a copy that sat close to the other.
 - **A tighter minifier.** Release builds drop comments, blank lines and
   indentation. Dropping spaces around operators and after commas outside strings
   would save several percent more, but needs a Lua tokenizer in `tools/`, and
@@ -230,5 +230,5 @@ screen still or making a moved button briefly inert.
   script and the generator for the consumable lines; the potion, food, bomb and
   damage-over-time tables were derived by scripts that were not kept.
 
-[TODO.md]: TODO.md
-[ARCHITECTURE.md]: ARCHITECTURE.md
+[docs/todo.md]: todo.md
+[docs/architecture.md]: architecture.md

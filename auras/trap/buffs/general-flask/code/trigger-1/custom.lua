@@ -5,7 +5,7 @@ return function(allstates)
     local tier, id
 
     -- Wanted when a line is chosen, none of its bonuses is on you, and you carry one you can use.
-    if line and not lines.bonusUp(line) then
+    if line and require("settings").get("flask.offer") and not lines.bonusUp(line) then
         tier, id = lines.pick(line, UnitLevel("player"))
     end
 

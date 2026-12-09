@@ -1,10 +1,10 @@
--- The settings window (see CONFIG.md): the Trap button on the minimap opens it, and so does a macro
+-- The settings window (see docs/settings.md): the Trap button on the minimap opens it, and so does a macro
 -- with /click TrapAurasSettings should the button ever fail. Neither can be hidden, and chilling does
 -- not touch them. Escape or the X closes it.
 --
 -- A setting has a value at each level: every character's, each character's own, each profile's. The
 -- window edits one level at a time, chosen with the tabs: "Every character", a character (any you
--- have played, picked beside the tab), or a profile (picked, made or deleted beside the tab). A
+-- have played, picked beside the tab), or the profile in use (another picked or made beside the tab is put in use). A
 -- setting shows the value it has at that level; one not set there says so, and shows dimmed what it
 -- falls back to. Changing it sets it at that level; Clear takes it away again. Names are picked from
 -- what the game says you have.
@@ -531,21 +531,17 @@ return {
             elseif where == "profile" then
                 panel.label(bar, "GameFontNormalSmall", "LEFT", 0, 0, "Profile:")
 
-                local names = settings.profiles()
-
-                if owners.profile then
-                    dropdown(bar, owners.profile, names, function(name)
-                        owners.profile = name
-                        M.refresh()
-                    end, false, false, 180):SetPoint("LEFT", bar, "LEFT", 60, 0)
-                    button(bar, settings.shipped(owners.profile) and "Reset" or "Delete", 64, function()
-                        settings.remove(owners.profile)
-                        owners.profile = settings.shipped(owners.profile) and owners.profile or nil
-                        M.refresh()
-                    end):SetPoint("LEFT", bar, "LEFT", 246, 0)
-                else
-                    panel.label(bar, "GameFontDisableSmall", "LEFT", 60, 0, "none yet")
-                end
+                -- The profile shown is the one in use: picking another puts it in use, so what it
+                -- sets shows on the auras at once (decided 2026-12-08: a profile looked at but not in
+                -- use read as the one in use).
+                dropdown(bar, owners.profile, settings.profiles(), function(name)
+                    settings.use(name)
+                    M.refresh()
+                end, false, false, 180):SetPoint("LEFT", bar, "LEFT", 60, 0)
+                button(bar, settings.shipped(owners.profile) and "Reset" or "Delete", 64, function()
+                    settings.remove(owners.profile)
+                    M.refresh()
+                end):SetPoint("LEFT", bar, "LEFT", 246, 0)
 
                 -- A box to name a new one, with that said inside it while it is empty.
                 local box = CreateFrame("EditBox", nil, bar, "InputBoxTemplate")
@@ -553,7 +549,7 @@ return {
 
                 box:SetSize(160, ROW)
                 box:SetAutoFocus(false)
-                box:SetPoint("LEFT", bar, "LEFT", owners.profile and 322 or 140, 0)
+                box:SetPoint("LEFT", bar, "LEFT", 322, 0)
                 box:SetScript("OnTextChanged", function(self)
                     hint:SetShown(self:GetText() == "" and not self:HasFocus())
                 end)
@@ -570,7 +566,7 @@ return {
 
                     if name ~= "" then
                         settings.create(name)
-                        owners.profile = name
+                        settings.use(name)
                         M.refresh()
                     end
                 end)
@@ -743,7 +739,7 @@ return {
             end
 
             owners.character = owners.character or settings.me()
-            owners.profile = owners.profile or settings.profile() or settings.profiles()[1]
+            owners.profile = settings.profile()
 
             -- The level and the section shown stay lit.
             for layer, tab in pairs(window.tabs) do
@@ -779,8 +775,8 @@ return {
             window.explain:SetText(where == "account"
                 and "What every character uses, unless the character or its profile sets its own."
                 or where == "character" and ("What " .. owners.character .. " uses, over every character's. Not set: every character's.")
-                or ("What the characters using this profile get while it is on, over their own and every character's."
-                    .. (owners.profile and "" or " Make one to start.")))
+                or ("The profile " .. owners.profile .. ", in use by " .. settings.me()
+                    .. ": what it sets wins over the character's own and every character's. Picking another puts that one in use."))
 
             -- The same page drawn again (a setting changed) keeps its place; another section, level or
             -- owner starts at the top (seen in the client: every change jumped back to the top).
@@ -839,6 +835,11 @@ return {
                 build()
             end
 
+            -- Opened, it shows this character (the profile shown is always the one in use).
+            if not window:IsShown() then
+                owners.character = settings.me()
+            end
+
             window:SetShown(not window:IsShown())
             M.refresh()
         end
@@ -885,7 +886,7 @@ return {
                         settings.use(name)
                         M.refresh()
                     end, false, function(name)
-                        return name == active and ("|cff40ff40" .. name .. "  (in use)|r") or name
+                        return name == active and ("|cff40ff40" .. name .. "|r") or name
                     end)
                 end
             end

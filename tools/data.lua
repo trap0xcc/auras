@@ -136,14 +136,14 @@ function M.mode(mode)
 end
 
 -- The version of the pack. A release is built with one, given in the environment (VERSION=v1.2.3,
--- which the release workflow takes from the git tag). Everything else is what the file VERSION at the
--- top of the repository says, which is "develop": a build from a checkout is not a release. Modules
+-- which the release workflow takes from the git tag). Everything else says "develop": a build from a
+-- checkout is not a release. Modules
 -- take it (unless a vendored one states its own), and a definition can put it in a text with
 -- version("%s"), which gives "v1.2.3" or "develop". A pre-release suffix is kept (v1.2.3-rc1);
 -- build metadata (+x) is not taken, as make release and the release workflow do not take it.
 function M.version()
   local given = os.getenv('VERSION')
-  local v = (given and given ~= '' and given or read('VERSION')):match('^%s*(.-)%s*$')
+  local v = (given and given ~= '' and given or 'develop'):match('^%s*(.-)%s*$')
   local number = v:match('^v?(%d+%.%d+%.%d+)$') or v:match('^v?(%d+%.%d+%.%d+%-%w[%w.-]*)$')
   assert(number or v == 'develop', 'version: expected one like v1.2.3 or v1.2.3-rc1, or "develop", not ' .. v)
   return number or v

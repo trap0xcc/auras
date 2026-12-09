@@ -4,7 +4,7 @@
   existing ForeverAuras APIs. Do not add a framework, package manager, public
   CLI, sync protocol or code for hypothetical edge cases. Do not invent game or
   ForeverAuras APIs; when one does not behave as needed, take the simplest safe
-  alternative and document the deviation in `ARCHITECTURE.md`.
+  alternative and document the deviation in `docs/architecture.md`.
 - Git is the source of truth for the managed auras. Synchronization is
   explicitly directional (`pull`: the game wins; `install`: the repository
   wins); do not add manifests, baselines, hashes, three-way merging, conflict
@@ -25,32 +25,32 @@
 - Include source explicitly with `source()` at the field being authored.
   Libraries must declare dependencies explicitly. There is one version for
   everything and it is never typed in the source: a release build is given it
-  (`VERSION=v1.2.3`, from the git tag) and any other build says `develop` (the
-  `VERSION` file). Modules take it, and a definition shows it with
-  `version("%s")` (an aura checks the library by a hash of its code, so the
-  number is bookkeeping); keep aura-specific state in `aura_env` and pass it
-  explicitly to shared functions. Distributed auras must never depend on
-  AuraSync. All library code, and the settings, live in one hidden aura,
-  `Trap - Library`, which every other aura needs. An aura must not count on the
-  library when its own init runs (the game decides the order, not the names): it
-  waits through the small lookup it carries, and stays quiet with one chat line
-  when the library is missing or built from other code. Respect secure-action
-  and hardware-event requirements and secret/restricted values; do not assume
-  unverified game API behavior.
+  (`VERSION=v1.2.3`, from the git tag) and any other build says `develop`.
+  Modules take it, and a definition shows it with `version("%s")` (an aura
+  checks the library by a hash of its code, so the number is bookkeeping); keep
+  aura-specific state in `aura_env` and pass it explicitly to shared functions.
+  Distributed auras must never depend on AuraSync. All library code, and the
+  settings, live in one hidden aura, `Trap - Library`, which every other aura
+  needs. An aura must not count on the library when its own init runs (the game
+  decides the order, not the names): it waits through the small lookup it
+  carries, and stays quiet with one chat line when the library is missing or
+  built from other code. Respect secure-action and hardware-event requirements
+  and secret/restricted values; do not assume unverified game API behavior.
 - Run `make test`, `make validate` and `make lint`; extend temporary fixtures
   and mocks. Never run an install against live game data without explicit
   authorization, or write game SavedVariables externally at all. Distinguish
   source review and mocks from actual client verification.
-- See `ARCHITECTURE.md` for the pinned ForeverAuras reference and gaps. Use
+- See `docs/architecture.md` for the pinned ForeverAuras reference and gaps. Use
   `IsLoginFinished()` for readiness and verified `Add`, `Rename`, `Delete`, and
   `Toggle` behavior. Native group links are name-based; only delete an empty
   owned group. Don't patch core ForeverAuras or assume native exports strip
   `_fa_sync`. Preserve unmanaged configuration.
 - Aura code runs in a sandbox where `pcall`, `xpcall`, `setfenv`, `getfenv`,
-  `loadstring` and `securecall` silently do nothing (see `ARCHITECTURE.md`).
-  Never use them in `lib/` modules or generated library code, and run module
-  tests with `tests/sandbox.lua`. Mock-only tests do not prove client behavior:
-  a pilot aura must be checked in the client after any change to bundling.
+  `loadstring` and `securecall` silently do nothing (see
+  `docs/architecture.md`). Never use them in `lib/` modules or generated library
+  code, and run module tests with `tests/sandbox.lua`. Mock-only tests do not
+  prove client behavior: a pilot aura must be checked in the client after any
+  change to bundling.
 - Plain code that many auras carry unchanged goes in `auras/shared/` and is
   included with `source("shared:name.lua", mode)`; do not copy it into each
   aura.
@@ -63,7 +63,7 @@
   it is rather than for an aura (`trinkets.preference`), with a default that is
   a function of the character and calls no game function; code reads it with
   `require("settings").get(name)`. Do not add new Custom Options (see
-  `CONFIG.md`).
+  `docs/settings.md`).
 - Never make a secure frame a child of an aura's region or anchor it to the
   region: ForeverAuras then cannot show, hide or move the aura in combat. Use
   `lib/secure-button.lua` (the button lives on `UIParent` and follows the region

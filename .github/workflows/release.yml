@@ -4,10 +4,10 @@
 # Two ways to start it:
 #   - Actions > Release > Run workflow, with a version like 1.2.3. The tag v1.2.3 is created on the
 #     commit the workflow runs from.
-#   - Push a tag from a checkout: make release (see DEVELOPING.md).
+#   - Push a tag from a checkout: make release (see docs/developing.md).
 #
 # Either way the build is given VERSION=v1.2.3, which is what the auras then show; a build without it
-# says "develop" (the file VERSION). A version with a suffix (v1.2.3-rc1) is published as a
+# says "develop". A version with a suffix (v1.2.3-rc1) is published as a
 # pre-release.
 name: Release
 

@@ -51,11 +51,16 @@ that layer.
   still wins. Their changes are in `lib/setting-list.lua`, beside `PROFILES`:
   - Hardcore: food, water, bandages, healing and swiftness potions, and the
     emergency potions (Free Action, Limited Invulnerability) warn at 2 hours and
-    stock 8 in town.
+    stock 8 in town; and no reminder has grace, so the next tier is asked for as
+    soon as you can use it.
   - Dungeoning: healing and mana potions at 4 an hour.
   - Raiding: the same, emergency potions stock 8, flasks and elixirs warn when
     you have none anywhere, and the camp reminders are off.
-  - Roleplay and Farming: no flask, elixir or emergency potion reminders.
+  - Roleplay: no flask, elixir or emergency potion reminders.
+  - Farming: the same, and none of the buffs a fight would want: the icons do
+    not offer elixirs, scrolls, a flask, buff food, an oil, an imbue, a camp or
+    a familiar scroll (each has an "Offer" setting of its own), and their
+    reminders are off.
 
   A shipped profile cannot be deleted: its button says Reset, which empties it
   back to its defaults.
@@ -144,7 +149,7 @@ flat table by the names its code knew them by as Custom Options (each setting's
 an elixir line, a camp item) is stored by its name and reads as its number in
 the list, as the code expects. A setting several auras read lists them all in
 its `auras`: one flask, oil, imbue, camp item or quip gap serves both the
-reminder and the buff. See "Settings" in `ARCHITECTURE.md`.
+reminder and the buff. See "Settings" in `docs/architecture.md`.
 
 ## `config.local.lua`, `RESET_CONFIG` and `make config`
 
@@ -189,8 +194,9 @@ character's):
 
 - **Tabs:** "Every character", "Character" and "Profile". Beside the Character
   tab, a dropdown picks any character that has settings (this one first); beside
-  the Profile tab, one picks a profile, with Delete (Reset for a shipped one)
-  and a box to make a new one.
+  the Profile tab, the profile in use: picking another (or making a new one)
+  puts it in use for this character, so its settings show on the auras at once
+  (decided 2026-12-08). Delete (Reset for a shipped one) is beside it.
 - **Each setting** shows the value it has at that level ("set for every
   character"), or says it is not set there and shows, dimmed, what it falls back
   to ("not set for Cuda: uses every character"). Changing it sets it at that
@@ -224,8 +230,8 @@ character's):
   buttons. ForeverAuras itself loads `LibStub`, `LibDataBroker-1.1` and
   `LibDBIcon-1.0` (its `embeds.xml`), and its sandbox does not block `LibStub`.
 - A click opens or closes the window; a right-click opens the list of profiles,
-  the one in use marked, to pick the one this character uses. Its tooltip names
-  the profile in use. Its picture is Trap Launcher
+  the one in use in green, to pick the one this character uses. Its tooltip
+  names the profile in use. Its picture is Trap Launcher
   (`Ability_Hunter_TrapLauncher`, picked in the client from about thirty).
 - It cannot be hidden, and Ctrl+Shift+click and Daddy Chill do not touch it
   (decided 2026-12-08): it is how you reach the settings, chilling included.

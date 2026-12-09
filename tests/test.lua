@@ -53,7 +53,7 @@ assert(code.file('-- vars\n{ a = 1 }', 'expression', 'fixture') == '-- vars\nret
 assert(d.expression('-- vars\nreturn { a = 1 }', 'fixture') == '-- vars\n{ a = 1 }')
 assert(code.file('x = 1\n', nil, 'fixture') == 'x = 1\n\n')
 print('source-processing tests passed')
--- The version: "develop" from the VERSION file unless a release build is given one.
+-- The version: "develop" unless a release build is given one.
 do
   local real = os.getenv
   local function with(value) os.getenv = function(name) if name == 'VERSION' then return value end return real(name) end end

@@ -167,13 +167,14 @@ make test && make validate && make lint   # before committing
 
 More detail:
 
-- [DEVELOPING.md]: setup, every command, the full workflow and how to test
+- [docs/developing.md]: setup, every command, the full workflow and how to test
   against a disposable client.
-- [ARCHITECTURE.md]: how the build, the libraries and AuraSync work, and what
-  has been verified in the client.
-- [TODO.md]: what is open, including what has only been tested against mocks.
-- [IDEAS.md]: ideas nobody has committed to.
-- [CONFIG.md]: the settings window: how settings are kept and read.
+- [docs/architecture.md]: how the build, the libraries and AuraSync work, and
+  what has been verified in the client.
+- [docs/todo.md]: what is open, including what has only been tested against
+  mocks.
+- [docs/ideas.md]: ideas nobody has committed to.
+- [docs/settings.md]: the settings window: how settings are kept and read.
 - [AGENTS.md]: the rules for changing the code.
 
 Licensed under the [MIT licence].
@@ -183,10 +184,10 @@ Licensed under the [MIT licence].
 [TrapAuras.txt]: https://github.com/trap0xcc/auras/releases/latest/download/TrapAuras.txt
 [bar macros]: #bar-macros
 [Getting started]: #getting-started
-[TODO.md]: TODO.md
-[IDEAS.md]: IDEAS.md
-[CONFIG.md]: CONFIG.md
-[DEVELOPING.md]: DEVELOPING.md
-[ARCHITECTURE.md]: ARCHITECTURE.md
+[docs/todo.md]: docs/todo.md
+[docs/ideas.md]: docs/ideas.md
+[docs/settings.md]: docs/settings.md
+[docs/developing.md]: docs/developing.md
+[docs/architecture.md]: docs/architecture.md
 [AGENTS.md]: AGENTS.md
 [MIT licence]: LICENSE

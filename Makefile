@@ -15,7 +15,7 @@ export AURA SELECT PICK STDOUT DRY_RUN DEBUG BACKUP LINES WOW_SAVEDVARIABLES WOW
 # Asked once per make run, the first time a recipe needs it.
 init = $(eval init := $(shell $(PODMAN) run --rm --init --pull=never --network=none $(IMAGE) -e '' >/dev/null 2>&1 && echo --init))$(init)
 # VERSION=v1.2.3 (given by the release workflow from the git tag) makes a release build; without it
-# the build says "develop" (the file VERSION).
+# the build says "develop".
 run = $(PODMAN) run --rm $(init) --pull=never --network=none --userns=keep-id --security-opt label=disable --env VERSION
 ro = --mount "type=bind,source=$$(pwd),target=/work,ro"
 rw = --mount "type=bind,source=$$(pwd),target=/work,rw"
@@ -52,7 +52,7 @@ help:
 	  'make clean                      Remove generated build/ only' \
 	  'make release [SHA=commit] [VERSION=v1.2.3] [REMOTE=origin]  Tag a commit and push the tag (GitHub builds the release)' \
 	  'AURA selects one UID, display name or path; SELECT is newline-separated.' \
-	  'Set WOW_SAVEDVARIABLES and WOW_ADDONS externally; see DEVELOPING.md.'
+	  'Set WOW_SAVEDVARIABLES and WOW_ADDONS externally; see docs/developing.md.'
 
 image:
 	$(PODMAN) build -t $(IMAGE) .
@@ -121,9 +121,9 @@ size:
 uids:
 	@$(run) $(rw) $(IMAGE) tools/main.lua uids
 
-# Reformat the Markdown at the top of the repository (80 columns, links at the bottom; tools/mdfmt.lua).
+# Reformat the Markdown (README, AGENTS and docs/) (80 columns, links at the bottom; tools/mdfmt.lua).
 docs:
-	@$(run) $(rw) $(IMAGE) tools/mdfmt.lua $(wildcard *.md)
+	@$(run) $(rw) $(IMAGE) tools/mdfmt.lua $(wildcard *.md docs/*.md)
 
 # Developer aids over the game data tables (CSV exports in the directory GAMEDATA; see tools/gamedata).
 gamedata_mount = --mount "type=bind,source=$$GAMEDATA,target=/gamedata,ro" --env GAMEDATA=/gamedata

@@ -7,7 +7,7 @@ return function(allstates)
 
     -- Wanted when you carry an oil you can use, hold a weapon, and no oil is on it yet (an imbue does not
     -- count: oils sit beside imbues, but not beside each other).
-    if not tier or not GetInventoryItemID("player", slot) or player.slotHasLine(slot, oils.tooltip) then
+    if not tier or not require("settings").get("oil.offer") or not GetInventoryItemID("player", slot) or player.slotHasLine(slot, oils.tooltip) then
         button.set(aura_env.button, "item", nil)
 
         return state.hide(allstates)

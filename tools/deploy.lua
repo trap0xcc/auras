@@ -30,7 +30,7 @@ function M.target(path)
 end
 
 -- The installer's own settings: config.local.lua beside the aura tree (gitignored), shaped like the
--- settings the library keeps (see CONFIG.md and tools/settings.lua). nil when there is none.
+-- settings the library keeps (see docs/settings.md and tools/settings.lua). nil when there is none.
 function M.settings(source, modules, path)
   -- beside the aura tree, so another tree (a test's) is not given this repository's settings
   path = path or ((source.root:match('^(.*)/[^/]+$') or '.') .. '/config.local.lua')
