@@ -1624,15 +1624,15 @@ do
   assert(reader() == true and chill(all, 'OPTIONS') == false and env.TrapAurasHidden == nil, 'nothing set: reminders work as usual')
   -- Nothing shows on screen: what is hidden goes to TrapAurasHidden, for the minimap button's tooltip.
   local function H() return env.TrapAurasHidden or {} end
-  assert(chill(all, 'DADDYCHILL', '10') == true and H().show and H().expirationTime == 700 and H().duration == 600)
+  assert(chill(all, 'DADDYCHILL', '10') == true and env.TrapAurasHidden ~= nil and H().expirationTime == 700)
   assert(env.TrapAurasChillUntil == 700 and sent[#sent] == 'TRAP_CHILL' and reader() == false, 'ten minutes of chill')
   now = 300
-  assert(chill(all, 'DADDYCHILL', '10') == true and H().expirationTime == 900 and H().duration == 600, 'asked for again: the clock and the swipe both start over (the swipe used to keep the first start)')
+  assert(chill(all, 'DADDYCHILL', '10') == true and H().expirationTime == 900, 'asked for again: the clock and the swipe both start over (the swipe used to keep the first start)')
   now = 400
-  assert(chill(all, 'PLAYER_REGEN_DISABLED') == true and not H().show and env.TrapAurasChillUntil == nil and reader() == true, 'combat ends it')
+  assert(chill(all, 'PLAYER_REGEN_DISABLED') == true and env.TrapAurasHidden == nil and env.TrapAurasChillUntil == nil and reader() == true, 'combat ends it')
   assert(chill(all, 'PLAYER_REGEN_DISABLED') == false, 'and combat without chill changes nothing')
-  chill(all, 'DADDYCHILL'); assert(env.TrapAurasChillUntil == 700 and H().show, 'five minutes when no number is given')
-  chill(all, 'DADDYCHILL', 0); assert(env.TrapAurasChillUntil == nil and not H().show and reader() == true, '0 stops it')
+  chill(all, 'DADDYCHILL'); assert(env.TrapAurasChillUntil == 700 and env.TrapAurasHidden ~= nil, 'five minutes when no number is given')
+  chill(all, 'DADDYCHILL', 0); assert(env.TrapAurasChillUntil == nil and env.TrapAurasHidden == nil and reader() == true, '0 stops it')
   chill(all, 'DADDYCHILL', 1); local ends = env.TrapAurasChillUntil
   now = ends + 1; local count = #sent
   for _, t in ipairs(later) do t[2]() end
@@ -1643,28 +1643,28 @@ do
   assert(reader() == false, 'an aura that was sent away stays hidden')
   env.aura_env.id = 'General - Pots'; assert(reader() == true, 'the others are not touched'); env.aura_env.id = 'Engineering - Bombs'
   all = {}
-  assert(chill(all, 'TRAP_CHILL') == true and H().show and H().stacks == 2 and H().chilling == false, 'the switch shows how many are away')
-  assert(H().duration == 300 and H().expirationTime == now + 300, 'on a clock of the default five minutes')
-  assert(chill(all, 'PLAYER_REGEN_DISABLED') == true and H().show and reader() == false, 'combat does not bring them back')
+  assert(chill(all, 'TRAP_CHILL') == true and env.TrapAurasHidden ~= nil and H().stacks == 2 and H().chilling == false, 'the switch shows how many are away')
+  assert(H().expirationTime == now + 300, 'on a clock of the default five minutes')
+  assert(chill(all, 'PLAYER_REGEN_DISABLED') == true and env.TrapAurasHidden ~= nil and reader() == false, 'combat does not bring them back')
   chill(all, 'DADDYCHILL', 3)
   assert(H().stacks == 0 and H().chilling == true and env.TrapAurasAway == nil, 'a chill on top takes them in: the count goes, and everything returns together when it ends')
   chill(all, 'DADDYCHILL', 0)
-  assert(env.TrapAurasAway == nil and not H().show and reader() == true, 'stopping the switch brings everything back')
+  assert(env.TrapAurasAway == nil and env.TrapAurasHidden == nil and reader() == true, 'stopping the switch brings everything back')
   -- The clock of the auras sent away: each one sent starts it afresh, and when it runs out they return.
   do
     local was = env.aura_env.id
     env.aura_env.id, env.aura_env.config = 'General - Daddy Chill', {general = {chill = {minutes = 2}}}
     later = {}
     env.TrapAurasAway = {['Engineering - Bombs'] = true}; chill(all, 'TRAP_CHILL')
-    assert(H().duration == 120 and H().expirationTime == now + 120, 'the Minutes option sets how long')
+    assert(H().expirationTime == now + 120, 'the Minutes option sets how long')
     local first = now
     now = now + 60
     env.TrapAurasAway['Mage - Blink'] = true; chill(all, 'TRAP_CHILL')
-    assert(H().stacks == 2 and H().expirationTime == now + 120 and H().duration == 120, 'another one sent away: the clock starts over')
+    assert(H().stacks == 2 and H().expirationTime == now + 120, 'another one sent away: the clock starts over')
     later[1][2]()
     assert(env.TrapAurasAway ~= nil, 'the first clock is stale and does nothing')
     now = now + 121; later[2][2](); chill(all, 'TRAP_CHILL')
-    assert(env.TrapAurasAway == nil and not H().show and reader() == true and first, 'time is up: everything is back')
+    assert(env.TrapAurasAway == nil and env.TrapAurasHidden == nil and reader() == true and first, 'time is up: everything is back')
     env.aura_env.id, env.aura_env.config = was, nil
   end
   -- The first one hidden waits for the time slider: its time (OK, or untouched) hides it and holds
@@ -1700,17 +1700,17 @@ do
   env.TrapAurasAway = {['Engineering - Bombs'] = true}; chill(all, 'TRAP_CHILL')
   fighting = true
   chill(all, 'DADDYCHILL', 0)
-  assert(env.TrapAurasChillUntil == nil and env.TrapAurasAway and H().show and H().stacks == 1, 'stopped in a fight: the chill ends, the hidden aura waits')
+  assert(env.TrapAurasChillUntil == nil and env.TrapAurasAway and env.TrapAurasHidden ~= nil and H().stacks == 1, 'stopped in a fight: the chill ends, the hidden aura waits')
   fighting = false
   chill(all, 'PLAYER_REGEN_ENABLED')
-  assert(env.TrapAurasAway == nil and not H().show and reader() == true, 'and comes back after the fight')
+  assert(env.TrapAurasAway == nil and env.TrapAurasHidden == nil and reader() == true, 'and comes back after the fight')
   assert(chill(all, 'PLAYER_REGEN_ENABLED') == false, 'the end of any other fight changes nothing')
   -- Walking into a dungeon or raid ends a chill (and only the walking in: being inside does not stop one
   -- started there).
   chill(all, 'DADDYCHILL', 5); assert(env.TrapAurasChillUntil)
   assert(chill(all, 'ZONE_CHANGED_NEW_AREA') == false and env.TrapAurasChillUntil, 'another zone outdoors: still chilling')
   place = 'party'
-  assert(chill(all, 'PLAYER_ENTERING_WORLD') == true and env.TrapAurasChillUntil == nil and not H().show and sent[#sent] == 'TRAP_CHILL', 'into a dungeon: the chill is over')
+  assert(chill(all, 'PLAYER_ENTERING_WORLD') == true and env.TrapAurasChillUntil == nil and env.TrapAurasHidden == nil and sent[#sent] == 'TRAP_CHILL', 'into a dungeon: the chill is over')
   chill(all, 'DADDYCHILL', 5)
   assert(chill(all, 'ZONE_CHANGED_NEW_AREA') == false and env.TrapAurasChillUntil, 'already inside: a chill started there stays')
   place = nil; chill(all, 'PLAYER_ENTERING_WORLD'); place = 'raid'; chill(all, 'PLAYER_ENTERING_WORLD')

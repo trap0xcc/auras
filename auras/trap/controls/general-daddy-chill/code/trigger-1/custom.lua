@@ -71,8 +71,6 @@ return function(_, event, minutes)
         local length = (tonumber(minutes) or default) * 60
 
         _G.TrapAurasChillUntil = length > 0 and now + length or nil
-        -- A chill asked for again starts over: the clock and the swipe both run from now.
-        env.chillStart = length > 0 and now or nil
 
 
         -- A chill hides everything, so the auras that were sent away one by one are simply part of
@@ -118,7 +116,7 @@ return function(_, event, minutes)
     if gone > (env.goneSeen or 0) then
         local back = now + default * 60
 
-        env.awayStart, env.awayUntil = now, back
+        env.awayUntil = back
 
         C_Timer.After(default * 60 + 0.1, function()
             if env.awayUntil ~= back then
@@ -153,22 +151,10 @@ return function(_, event, minutes)
         return was ~= nil
     end
 
-    local started = chilling and (env.chillStart or was and was.started or now) or false
-    -- The clock on the icon: the chill's while one runs, else the one of the auras sent away.
-    local from, to = started, chilling and ends or nil
+    -- When it ends: the chill's clock while one runs, else the one of the auras sent away.
+    local to = chilling and ends or env.awayUntil and env.awayUntil > now and env.awayUntil or nil
 
-    if not chilling and env.awayUntil and env.awayUntil > now then
-        from, to = env.awayStart, env.awayUntil
-    end
-
-    _G.TrapAurasHidden = {
-        show = true,
-        duration = to and to - from or 0,
-        expirationTime = to or 0,
-        started = started,
-        chilling = chilling,
-        stacks = gone,
-    }
+    _G.TrapAurasHidden = { expirationTime = to or 0, chilling = chilling, stacks = gone }
 
     return true
 end

@@ -1,10 +1,11 @@
 # TrapAuras
 
 A pack of auras for [ForeverAuras], the WeakAuras-style addon for WoW Forever.
-It is built for hardcore characters, where running out of something or
-forgetting a buff can end the run: it tells you what you are low on before you
-leave town, shows a buff that is missing with a click to put it up, and keeps
-the things that save your life in a fight in one fixed place on the screen.
+It looks after the small things so you can play: it tells you what you are low
+on before you leave town, shows a buff that is missing with a click to put it
+up, and keeps the things you reach for in a fight in one fixed place on the
+screen. Questing, dungeons, raids, farming or a hardcore run: pick a profile for
+how you play, and it adjusts.
 
 ## Getting started
 
@@ -124,9 +125,9 @@ bags, so a bar is never left on an outgrown rank.
 - **Reliable in a fight.** The game restricts what addons may do during combat.
   The icons you click mid-fight are built to keep working under those rules, and
   the pack works with the restrictions rather than around them.
-- **Built for hardcore.** Death is permanent, so the pack errs on the side of
-  caution: it warns you before you run out, not after, and its default stock
-  levels are generous.
+- **Before, not after.** The pack warns you before you run out, not when you
+  already have, and its default stock levels are generous. On a hardcore
+  character, where a death is for good, the Hardcore profile goes further.
 
 ## From source
 

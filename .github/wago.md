@@ -1,7 +1,8 @@
-A ForeverAuras pack built for hardcore characters, where running out of
-something or forgetting a buff can end the run. It tells you what you are low
-on before you leave town, shows a missing buff with a click to put it up, and
-keeps the things that save your life in a fight in one fixed place.
+A ForeverAuras pack that looks after the small things so you can play. It tells
+you what you are low on before you leave town, shows a missing buff with a
+click to put it up, and keeps the things you reach for in a fight in one fixed
+place. Questing, dungeons, raids, farming or a hardcore run: pick a profile for
+how you play, and it adjusts.
 
 ## Features
 

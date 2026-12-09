@@ -16,29 +16,10 @@ Changed or built without a look in the game. Each is one glance.
   icon shows in CDs with its cooldown counting down. It tracks spell 20554 (the
   mana version); a warrior's or rogue's Berserking has its own id but the same
   name, which the cooldown trigger goes by.
-- **Every setting in the window, and profiles** (2026-12-08, see
-  [docs/settings.md]): every option has moved from the Custom Options tabs to
-  the settings window, and nothing set in the old tabs carried over. After an
-  install and two `/reload`s:
-  - every section opens and reads well (headings, one setting a line, a number
-    with its range, quips in a tall box), and hovering a label explains it;
-  - a reminder still follows its numbers: change Uses per hour on one, and its
-    icon and the shopping list follow at once;
-  - the flask, oil, imbue and camp item choices serve both the reminder and the
-    buff;
-  - a quip box keeps an edit;
-  - Profile tab: it shows the profile in use; picking another (or making one)
-    puts it in use, and its values take effect; the minimap button's list shows
-    the one in use in green;
-  - `make config` shows what you set.
-- **The library aura** (2026-12-08): every library now lives in `Trap - Library`
-  (see "Runtime libraries" in [docs/architecture.md]). After an install and two
-  `/reload`s, and again after a fresh login: no Lua errors, and one aura from
-  each group works as before (a reminder with its tooltip, a Buffs icon and its
-  click, a Combat icon, a cooldown icon, the shopping list at a vendor). Then
-  set `Trap - Library` to load Never and `/reload`: the pack shows nothing, and
-  after ten seconds one chat line says the library aura is missing. Set it back
-  afterwards.
+- **The rest of the settings window** (2026-12-08; the sections, a reminder
+  following its numbers, the Profile tab and the library aura were seen working
+  2026-12-09): a quip box keeps an edit; the flask, oil and imbue choices serve
+  both the reminder and the buff; `make config` shows what you set.
 - **Conjure-Trap for a target** (2026-12-07): with a lower-level friendly player
   targeted, the macro conjures the best rank they can eat or drink (for example
   Purified Water for a level 22), and your own rank again with no target.

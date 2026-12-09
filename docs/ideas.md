@@ -177,13 +177,16 @@ into `Trap - Library`: 258,039 characters of code in 124 auras (from 1,106,901),
 91,730 in the Trap export string (from 142,198). The library aura is 87,596 of
 that code, every module once, so trimming a library now saves its own size once
 rather than once per aura that used it. Ideas, none decided:
-- **The library is near its budget** (2026-12-08: 144,906 built characters of
-  150,000). The settings are most of the growth: `setting-list` (about 37,000
-  characters of source, much of it tooltip text) and `settings-window` (about
-  39,000). Shorter tooltips, one wording shared by the many reminder settings
-  (already the case for the numbers), or the window built from a smaller table
-  description, would each give room back.
-
+- **The library is near its budget** (2026-12-09: 155,505 built characters of
+  160,000, raised three times that day). Measured by module, release build:
+  `setting-list` about 27,600 and `settings-window` about 25,700 of it, the next
+  (`settings`) 10,400. In `setting-list` the explicit settings are only 38 and
+  their tooltips about 5,000 characters, so neither shorter tooltips nor a
+  helper for the repeated section/group fields would give back more than a few
+  thousand. The real lever is the window: it is only needed while it is open, so
+  it could live in an aura of its own (still in the export, but out of the
+  library every aura waits for). The budgets are the project's own; the one
+  players feel is the export string (106,900 of 110,000).
 - **`restock-tip` does a lot for a tooltip.** It supports three price addons
   (Auctioneer only from its documentation), four ways to start an auction
   search, and both rewriting a price addon's Vendor and Auction lines and adding
