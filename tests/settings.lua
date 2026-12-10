@@ -725,3 +725,15 @@ do
     assert(pick(class, {profile = 'Hardcore'}) == 'Stamina', 'the Hardcore profile: stamina, ' .. class)
   end
 end
+
+-- The Evocation scrolls reminder says when it stops mattering, at the level the water data says.
+do
+  local _, env = game()
+  local notes, level = env.TrapAurasLibrary.require('settings').list.notes, nil
+  for _, water in ipairs(env.TrapAurasLibrary.require('mage-spells').water) do
+    if water.name == 'Conjured Mineral Water' then level = water.level end
+  end
+  local note = notes['Evocation Scrolls'] or ''
+  assert(level and note:find('Only until Conjured Mineral Water (level ' .. level .. ')', 1, true), note)
+  assert(not notes.Food, 'other reminders have no such note')
+end

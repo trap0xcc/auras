@@ -929,6 +929,17 @@ return {
                         y = y - (y < 0 and 8 or 0)
                         panel.label(page, "GameFontNormal", "TOPLEFT", 0, y, group)
                         y = y - ROW
+
+                        -- A word on when the reminder matters, under its heading.
+                        local note = settings.list.notes[group]
+
+                        if note then
+                            local text = panel.label(page, "GameFontDisableSmall", "TOPLEFT", 0, y, note)
+
+                            text:SetWidth(page:GetWidth())
+                            text:SetJustifyH("LEFT")
+                            y = y - text:GetStringHeight() - 6
+                        end
                     end
 
                     y = y - row(page, s, y)
