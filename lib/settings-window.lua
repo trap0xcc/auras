@@ -887,9 +887,23 @@ return {
 
             -- It can be moved (dragged) and sized (the grip in its corner), and keeps both.
             local place = settings.window()
+            -- The place is kept by the top-left corner (`top`; older saves have the bottom, `y`), the
+            -- corner that stays put while the grip in the opposite one sizes it.
             local function keep()
-                place.x, place.y = window:GetLeft(), window:GetBottom()
+                place.x, place.top, place.y = window:GetLeft(), window:GetTop(), nil
                 place.w, place.h = window:GetWidth(), window:GetHeight()
+            end
+
+            -- Anchored by that corner, where the window is now: sizing from the bottom-right then
+            -- follows the mouse (seen in the client: anchored by the centre, it grew by twice the
+            -- mouse's movement, both sides at once, and jumped about).
+            local function pin()
+                local left, top = window:GetLeft(), window:GetTop()
+
+                if left and top then
+                    window:ClearAllPoints()
+                    window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+                end
             end
 
             -- Each area of sections (Bars, Items, Classes...) opens and shuts with a click on its
@@ -918,20 +932,17 @@ return {
             window:SetSize(math.max(place.w or WIDTH, WIDTH), math.max(place.h or HEIGHT, tall))
             window:ClearAllPoints()
 
-            if place.x and place.y then
+            if place.x and place.top then
+                window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", place.x, place.top)
+            elseif place.x and place.y then
                 window:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", place.x, place.y)
             else
                 window:SetPoint("CENTER")
             end
 
             window:SetMovable(true)
-            window:SetResizable(true)
-
-            if window.SetResizeBounds then
-                window:SetResizeBounds(WIDTH, tall, 1600, 1200)
-            elseif window.SetMinResize then
-                window:SetMinResize(WIDTH, tall)
-            end
+            -- Never dragged off the screen (the grip keeps the size on it too).
+            window:SetClampedToScreen(true)
 
             window:RegisterForDrag("LeftButton")
             window:SetScript("OnDragStart", window.StartMoving)
@@ -947,17 +958,38 @@ return {
             grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
             grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
             grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-            grip:SetScript("OnMouseDown", function()
+            -- While the grip is held, the window's bottom-right corner goes where the cursor is (less
+            -- where on the grip it was taken), within the bounds and the screen. (Seen in the client:
+            -- the game's own sizing adds up the mouse's movement, so past the smallest size the
+            -- corner came loose from the cursor, and grew again before the cursor was back.) The
+            -- cursor moving has no event, so this looks every frame, only while the grip is held.
+            local function follow(self)
+                local scale = window:GetEffectiveScale()
+                local x, y = GetCursorPosition()
+                local left, top = window:GetLeft(), window:GetTop()
+                local right = UIParent:GetWidth() * UIParent:GetEffectiveScale() / scale
+
+                window:SetSize(math.max(math.min(x / scale + self.dx - left, 1600, right - left), WIDTH),
+                    math.max(math.min(top - y / scale + self.dy, 1200, top), tall))
+            end
+
+            grip:SetScript("OnMouseDown", function(self)
                 --@debug@
                 require("log").print("settings-window", "click", "size")
                 --@end-debug@
-                window:StartSizing("BOTTOMRIGHT")
+                pin()
+
+                local scale = window:GetEffectiveScale()
+                local x, y = GetCursorPosition()
+
+                self.dx, self.dy = window:GetRight() - x / scale, y / scale - window:GetBottom()
+                self:SetScript("OnUpdate", follow)
             end)
-            grip:SetScript("OnMouseUp", function()
+            grip:SetScript("OnMouseUp", function(self)
                 --@debug@
                 require("log").print("settings-window", "click", "size done")
                 --@end-debug@
-                window:StopMovingOrSizing()
+                self:SetScript("OnUpdate", nil)
                 keep()
                 M.refresh()
             end)
