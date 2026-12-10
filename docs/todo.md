@@ -7,6 +7,12 @@ client. Speculative ideas are in [docs/ideas.md].
 
 Changed or built without a look in the game. Each is one glance.
 
+- **The Combat bar's places** (2026-12-09, branch `combat-bar`): the icons sit
+  as before by default; set Columns to 3 and Rows to 3 and they move to their
+  new places, the backdrop grows downward and the Trinket Bar follows; set a
+  place to None and its icon goes. Unverified: that `SetXOffsetRelative` exists
+  beside `SetYOffsetRelative`, and that `SetRegionWidth`/`SetRegionHeight`
+  resize the backdrop.
 - **Evocation at 40%** (2026-12-09): the Evocation button stays dim above 40%
   mana and lights at 40% and below. The line is fixed; one per character, from
   the regeneration and the maximum mana, is in [docs/ideas.md].
@@ -131,8 +137,6 @@ Changed or built without a look in the game. Each is one glance.
 
 ## To decide
 
-- **Where `General - Use Bandage` goes.** The Combat bar icon for the best
-  bandage exists but never loads until it has a spot on the bar.
 - **Flask icon** shows anywhere out of town when you carry a flask. Limit it to
   dungeons and raids?
 - **English only.** Eleven click macros and six buff checks use English names,

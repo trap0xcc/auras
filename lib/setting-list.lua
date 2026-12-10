@@ -766,6 +766,35 @@ Gotta scrollmax.]]
             end
         end
 
+        -- The Combat bar: its size, and which action sits in each place (see combat-bar). The
+        -- defaults follow the class and race: mana and what restores it across the top, health and
+        -- the emergencies below; a place with nothing for the character is left empty.
+        local ACTIONS = { "None", "Health Potion", "Mana Potion", "Bandage", "Evocation", "Mana Gem", "Ice Block", "Cannibalize" }
+
+        local function places(who)
+            local mana = who.class ~= "WARRIOR" and who.class ~= "ROGUE"
+            local mage, undead = who.class == "MAGE", who.race == "Scourge"
+
+            return {
+                mana and "Mana Potion" or "None", mage and "Evocation" or "None", undead and "Cannibalize" or "None",
+                mage and "Mana Gem" or "None",
+                "Health Potion", "Bandage", "None", mage and "Ice Block" or "None",
+            }
+        end
+
+        add({ key = "combat.columns", section = "Combat Bar", group = "Size", name = "Columns", type = "number", min = 1, max = 5,
+              default = const(4), desc = "How many places across the Combat bar has (1 to 5)." })
+        add({ key = "combat.rows", section = "Combat Bar", group = "Size", name = "Rows", type = "number", min = 1, max = 3,
+              default = const(2), desc = "How many rows of places (1 to 3). More rows grow the bar downward; the Trinket Bar moves down with it." })
+
+        for i = 1, 15 do
+            add({ key = "combat.place" .. i, section = "Combat Bar", group = "Places", name = "Place " .. i, type = "choice",
+                  values = ACTIONS, default = function(who)
+                      return places(who)[i] or "None", "your class and race"
+                  end,
+                  desc = "What sits in this place, counting across each row from the top left. Places past the bar's size are not used." })
+        end
+
         -- Trinkets
         add({ key = "trinkets.preference", section = "Trinkets", group = "Trinkets", name = "Preferred trinkets", type = "list", size = 2,
               choices = trinkets, default = none,

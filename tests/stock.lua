@@ -3608,9 +3608,9 @@ do
   assert(button.attrs.item == 'item:6450', 'in combat it stays as it was')
   skill = 0; onEvent(nil, 'SKILL_LINES_CHANGED'); assert(button.attrs.item == nil, 'no First Aid: nothing')
   assert(env.TrapAurasMacros.list['Bandage-Trap'] == '#showtooltip\n/click [@mouseover,help,nodead] TrapAurasBandageMouseover; TrapAurasBandage', 'the macro is offered for the line in the README')
-  -- the bar icon is made, and never loads until it has a place
+  -- the bar icon is made, and loads: whether it shows is its place on the Combat bar (combat-bar)
   local use = built('General - Use Bandage')
-  assert(use.load.use_never == true and use.triggers[2].trigger.custom:find('require("action-icon")', 1, true)
+  assert(use.load.use_never == false and use.triggers[2].trigger.custom:find('require("action-icon")', 1, true)
     and data.read('lib/action-icon.lua'):find('"/use [@player] item:" or "/use item:") .. id', 1, true))
   -- every macro in the README is offered by an aura
   local offered = {}

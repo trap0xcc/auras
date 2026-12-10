@@ -383,18 +383,30 @@ The button covers the icon, so it shows the item's or spell's tooltip itself.
 
 ## Combat
 
+**The places.** The Combat bar is a grid of places, 1 to 5 across and 1 to 3
+down (Bars, Combat Bar: Columns and Rows; 4 by 2 by default), numbered across
+each row from the top left. Each place holds one action, a choice setting (Place
+1 to Place 15) whose default follows the class and race; an action with no place
+hides. `lib/combat-bar.lua` works out where each place is: every Combat icon's
+definition puts it at the top-left place of a 4-wide bar, and the shared "not
+chilling" trigger (through `TrapAurasShown`) moves it to its place by a relative
+offset, out of combat only, since a click button follows its icon only then. The
+bar's top edge stays put; more rows grow it downward.
+
 `General - Combat Backdrop` is a rounded, half-transparent dark panel behind the
-eight Combat places (two rows of four), with darker wells on them so they read
-as one set; a test keeps every Combat icon inside it. The two trinkets to click
+Combat places, with darker wells on them so they read as one set; it takes the
+bar's size from the settings and is drawn again when it changes. Your trinkets
 sit on a bar of their own to its left, one above the other (`Trinket Bar`, a
-static group with `General - Trinket Backdrop`), the two bars together centred
-on the screen. The Swap Trinket offers sit left of that, the first nearest, in a
-static group of fixed places: an offer fills its places from the first, so the
-row grows leftward with no gaps. Both backdrops run `shared:bar-backdrop.lua`,
-which draws as many wells as the aura's size holds (52 by 42 a place, 4 to spare
-across and down). The panel is drawn by `lib/rounded-panel.lua` from seven
-textures: four corners cut from the round mask the game ships for portraits, and
-plain bands between them.
+static group with `General - Trinket Backdrop`): as many places as trinkets
+worn, and none at all with none. With the Trinket Bar there, the two bars
+together are centred on the screen, else the Combat bar alone; their top edges
+are level while the Combat bar is two rows or fewer, and the Trinket Bar is
+centred beside a taller one. The Swap Trinket offers sit left of the Trinket Bar
+(left of Combat without it), the first nearest, in a static group of fixed
+places that `lib/combat-bar.lua` moves like the rest. Both backdrops run
+`shared:bar-backdrop.lua`. The panel is drawn by `lib/rounded-panel.lua` from
+seven textures: four corners cut from the round mask the game ships for
+portraits, and plain bands between them.
 
 Items, Buffs and CDs have no panel. Behind a dynamic group a panel is the box of
 its whole grid, leaving an empty strip beside a short row, whether ForeverAuras'

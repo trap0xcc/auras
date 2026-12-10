@@ -846,3 +846,62 @@ do
   assert(default('stock.elixirs5.line', 'WARRIOR'):find('Scroll of Strength') and default('stock.elixirs5.line', 'MAGE'):find('Scroll of Spirit'))
   assert(default('stock.oils.enabled', 'MAGE') == true and default('stock.oils.enabled', 'WARRIOR') == false and default('stock.oils.enabled', 'ROGUE') == false)
 end
+
+-- The Combat bar and the Trinket Bar beside it: by default the layout of before (an undead mage, two
+-- trinkets); another size, another action in a place, or fewer trinkets move everything, out of
+-- combat only; an action with no place hides.
+do
+  local S, env = game()
+  rawset(env, 'UnitRace', function() return 'Undead', 'Scourge' end)
+  S.relearn()
+  local B = env.TrapAurasLibrary.require('combat-bar')
+  local fight, worn = false, {[13] = 1, [14] = 2}
+  rawset(env, 'InCombatLockdown', function() return fight end)
+  rawset(env, 'GetInventoryItemID', function(_, slot) return worn[slot] end)
+  local base = {['General - Combat Backdrop'] = {33, -180}, ['General - Trinket Backdrop'] = {-111, -180}, ['General - Use Trinket 1'] = {-111, -159},
+    ['General - Use Trinket 2'] = {-111, -201}, ['General - Swap Trinket 1'] = {-167, -180}}
+  local function at(id)
+    local r = {}
+    function r:SetXOffsetRelative(x) self.x = x end
+    function r:SetYOffsetRelative(y) self.y = y end
+    local shown = B.shown(id, r)
+    local b = base[id] or {-45, -159}
+    return shown, r.x and r.x + b[1], r.y and r.y + b[2]
+  end
+  -- 12 between the bars: each 3 further from the middle than at the old 6
+  local expect = {['General - Use Mana Potion'] = {-42, -159}, ['Mage - Apply Evocate'] = {10, -159}, ['Undead - Use Cannibalize'] = {62, -159},
+    ['Mage - Use Mana Gem'] = {114, -159}, ['General - Use Health Potion'] = {-42, -201}, ['General - Use Bandage'] = {10, -201}, ['Mage - Use Ice Block'] = {114, -201},
+    ['General - Combat Backdrop'] = {36, -180}, ['General - Trinket Backdrop'] = {-114, -180}, ['General - Use Trinket 1'] = {-114, -159},
+    ['General - Use Trinket 2'] = {-114, -201}, ['General - Swap Trinket 1'] = {-170, -180}}
+  for id, xy in pairs(expect) do
+    local shown, x, y = at(id)
+    assert(shown and x == xy[1] and y == xy[2], id .. ': ' .. tostring(x) .. ',' .. tostring(y))
+  end
+  -- one trinket (in the second slot): one place, at the top, the bars centred again
+  worn = {[14] = 2}
+  assert(at('General - Use Trinket 1') == false, 'nothing in slot 13: no place')
+  local shown, x, y = at('General - Use Trinket 2')
+  assert(shown and x == -114 and y == -159, 'the lone trinket at the top: ' .. x .. ',' .. y)
+  assert(B.trinketRows() == 1 and select(3, at('General - Trinket Backdrop')) == -180 + 21, 'a one-place bar, top level with Combat')
+  -- no trinkets: no Trinket Bar, Combat alone in the middle, the offers left of it
+  worn = {}
+  assert(at('General - Trinket Backdrop') == false and select(2, at('General - Combat Backdrop')) == 0)
+  assert(select(2, at('General - Use Mana Potion')) == -78 and select(2, at('General - Swap Trinket 1')) == -108 - 6 - 20)
+  -- three rows: Combat grows downward and the Trinket Bar sits centred beside it
+  worn = {[13] = 1, [14] = 2}
+  S.set('combat.columns', 3, 'account'); S.set('combat.rows', 3, 'account')
+  local _, cx, cy = at('General - Combat Backdrop')
+  assert(cy == -134 - 67 and select(3, at('General - Trinket Backdrop')) == cy, 'grown down, the trinkets centred beside: ' .. cy)
+  shown, x, y = at('Mage - Use Mana Gem')                       -- place 4: second row, left
+  assert(shown and x == cx - 52 and y == -201, x .. ',' .. y)
+  -- an action with no place hides; nothing moves in a fight
+  S.set('combat.place8', 'None', 'account')
+  assert(at('Mage - Use Ice Block') == false, 'no place: hidden')
+  fight = true
+  assert(select(2, at('General - Use Health Potion')) == nil, 'in a fight: not moved')
+  assert(B.shown('General - Pots', {}) == true, 'anything else is untouched')
+  -- the defaults follow the class: a warrior has no mana places
+  local list = tools.list(modules)
+  local function default(i, class) return (setfenv(list['combat.place' .. i].default, {})({class = class, race = 'Human', professions = {}})) end
+  assert(default(1, 'WARRIOR') == 'None' and default(5, 'WARRIOR') == 'Health Potion' and default(2, 'MAGE') == 'Evocation' and default(3, 'MAGE') == 'None')
+end

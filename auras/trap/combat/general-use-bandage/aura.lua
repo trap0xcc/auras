@@ -81,7 +81,7 @@ return {
       multi = {},
     },
     use_alive = true,
-    use_never = true,
+    use_never = false,
     use_vehicle = false,
   },
   preferToUpdate = false,
@@ -180,6 +180,6 @@ return {
   useCooldownModRate = true,
   width = 52,
   xOffset = -45,
-  yOffset = -201,
+  yOffset = -159,
   zoom = 0.2,
 }

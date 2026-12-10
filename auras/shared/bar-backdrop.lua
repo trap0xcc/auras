@@ -1,6 +1,8 @@
 -- The backdrop of a bar of fixed icon places (Combat, the Trinket Bar): a well a shade darker than
 -- the panel where each icon sits, 52 by 42 apart, so an empty place reads as "a button goes here"
--- and not as a blank panel. How many columns and rows: as many places as the aura's size holds, with
+-- and not as a blank panel. How many columns and rows: the Combat bar's settings for its backdrop
+-- (combat-bar; it then grows or shrinks to them, its top edge staying put), else as many places as
+-- the aura's size holds, with
 -- 4 to spare across and down (2 a side). Plain textures on this aura's own region: nothing to click,
 -- and nothing changes while you play.
 --
@@ -15,14 +17,51 @@
 -- comes out blurred or doubled at an odd UI scale.
 local region = aura_env.region
 local WIDE, HIGH = 52, 42
-local COLUMNS, ROWS = 4, 2
+local combat = aura_env.id == "General - Combat Backdrop"
+local trinkets = aura_env.id == "General - Trinket Backdrop"
 
-if region and region.GetWidth and region.GetHeight then
-    COLUMNS = math.max(1, math.floor((region:GetWidth() - 8) / WIDE + 0.5))
-    ROWS = math.max(1, math.floor((region:GetHeight() - 8) / HIGH + 0.5))
+-- The Combat bar's size comes from its settings, the Trinket Bar's from the trinkets worn
+-- (combat-bar), and the backdrop is resized to it (combat-bar moves it); any other bar's from the
+-- aura's own size.
+local function size()
+    if combat then
+        local columns, rows = require("combat-bar").layout()
+
+        return columns, rows
+    elseif trinkets then
+        return 1, math.max(1, require("combat-bar").trinketRows())
+    end
+
+    if region.GetWidth and region.GetHeight then
+        return math.max(1, math.floor((region:GetWidth() - 8) / WIDE + 0.5)),
+            math.max(1, math.floor((region:GetHeight() - 8) / HIGH + 0.5))
+    end
+
+    return 4, 2
 end
 
-if region and region.CreateTexture and not region.trapWells then
+local function draw()
+    local COLUMNS, ROWS = size()
+
+    if region.trapSize == COLUMNS .. "x" .. ROWS or (InCombatLockdown and InCombatLockdown()) then
+        return
+    end
+
+    region.trapSize = COLUMNS .. "x" .. ROWS
+
+    if (combat or trinkets) and region.SetRegionWidth and region.SetRegionHeight then
+        region:SetRegionWidth(COLUMNS * WIDE + 8)
+        region:SetRegionHeight(ROWS * HIGH + 8)
+    end
+
+    for _, texture in ipairs(region.trapWells or {}) do
+        texture:Hide()
+    end
+
+    for _, texture in ipairs(region.trapLines or {}) do
+        texture:Hide()
+    end
+
     local snap = PixelUtil
     local pixel = 1
 
@@ -69,6 +108,13 @@ if region and region.CreateTexture and not region.trapWells then
 
         region.trapLines[#region.trapLines + 1] = block(0.7, -COLUMNS / 2 * WIDE, top, COLUMNS * WIDE, pixel)
     end
+end
+
+if region and region.CreateTexture then
+    draw()
+
+    -- Drawn again when the bar changes: combat-bar calls it as it moves the backdrop.
+    region.trapRedraw = draw
 end
 
 -- The panel itself, rounded (see rounded-panel), 2 larger than the places on every side: the least that keeps a square icon's corner

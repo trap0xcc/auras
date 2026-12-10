@@ -183,7 +183,7 @@ return {
   useCooldownModRate = true,
   useTooltip = true,
   width = 52,
-  xOffset = 7,
+  xOffset = -45,
   yOffset = -159,
   zoom = 0.35,
 }

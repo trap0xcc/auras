@@ -180,6 +180,6 @@ return {
   useCooldownModRate = true,
   width = 52,
   xOffset = -45,
-  yOffset = -201,
+  yOffset = -159,
   zoom = 0.2,
 }
