@@ -424,6 +424,9 @@ Gotta scrollmax.]]
         -- anywhere and when in town, and where the reminder has them, the grace of lower tiers, counting
         -- every lower tier, which tier to stock, and when a conjured rank is worth casting. `d` holds the
         -- defaults (`graceMax`, the largest grace).
+        -- The reminders that keep a stock, for "Stock in town, times" (added after them all).
+        local stocked = {}
+
         local function reminder(section, group, prefix, aura, d)
             local auras = { aura }
 
@@ -435,6 +438,8 @@ Gotta scrollmax.]]
             if d.only then
                 return
             end
+
+            stocked[#stocked + 1] = aura
 
             add({ key = prefix .. ".rate", leaf = "rate", auras = auras, section = section, group = group,
                   name = "Uses per hour", type = "number", min = 0.5, max = 1000, default = by(const(d.rate), d.profiles, "rate"),
@@ -635,10 +640,15 @@ Gotta scrollmax.]]
 
         -- The sections the window lists under a heading after General: the items you carry, those
         -- for one class, race or profession, and last the least important.
+        -- Every reminder's town stock at once, read by each as `scale` (see stock.read).
+        add({ key = "stock.scale", leaf = "scale", auras = stocked, section = "Stock", group = "Every Reminder",
+              name = "Stock in town, times", type = "number", min = 0.25, max = 4, default = const(1),
+              desc = "Scales every reminder's stock in town at once: 2 keeps twice as much, 0.5 half. Each reminder's own hours stay as set, and the warning when nearly out does not change." })
+
         list.profiles = PROFILES
         list.areas = { ["Item Bar"] = "Bars", ["Buff Bar"] = "Bars", ["Combat Bar"] = "Bars", ["Cooldown Bar"] = "Bars",
                        Camping = "Items", Regen = "Items", Potions = "Items", Flasks = "Items",
-                       ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Reagents = "Items", Trinkets = "Equipment",
+                       ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Stock = "Items", Reagents = "Items", Trinkets = "Equipment",
                        Mage = "Classes", Undead = "Races", Engineering = "Professions", Mining = "Professions",
                        Shenanigans = "Odds & Ends", ["Fiddly Bits"] = "Odds & Ends" }
 

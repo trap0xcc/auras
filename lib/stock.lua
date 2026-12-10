@@ -53,8 +53,9 @@ return {
 
             -- 0 hours warns only when you have none; below 0 (-1) turns that warning off. Nothing is
             -- ever at or below -1, or below 0.
+            -- "Stock in town, times" scales the town stock of every reminder at once (1: as set).
             th.critical = th.urgent < 0 and -1 or math.ceil(th.rate * th.urgent)
-            th.town = th.supply < 0 and 0 or math.max(1, math.ceil(th.rate * th.supply))
+            th.town = th.supply < 0 and 0 or math.max(1, math.ceil(th.rate * th.supply * (tonumber(config.scale) or 1)))
             fit(th)
 
             return th

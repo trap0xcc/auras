@@ -1608,6 +1608,16 @@ do
   zone(true, 'party')
   assert(#said == 3, 'turned off: nothing said')
 end
+-- "Stock in town, times": one factor on every reminder's town stock; the warning is left alone.
+do
+  local S = load('stock')
+  local one, two = S.read({rate = 3, urgent = 1, supply = 4}), S.read({rate = 3, urgent = 1, supply = 4, scale = 2})
+  assert(one.town == 12 and two.town == 24, 'twice the town stock: ' .. two.town)
+  assert(one.critical == two.critical, 'the warning is not scaled')
+  assert(S.read({rate = 3, supply = 4, scale = 0.25}).town == 3 and S.read({rate = 3, supply = -1, scale = 2}).town == 0, 'a quarter; and off stays off')
+  assert(defaults('General - Pots').scale == 1 and defaults('General - Weapon Oils').scale == 1, 'every reminder with stock numbers reads it')
+  assert(defaults('Mining - Mining Picks').scale == nil, 'not one whose numbers are fixed (a single pick)')
+end
 -- Every setting is listed in the window: a section, a heading, a label and what it does; no key twice;
 -- each aura that reads one reads it once, by one name.
 do
