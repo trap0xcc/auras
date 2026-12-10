@@ -298,7 +298,7 @@ return {
         end
 
         -- The setting of each bar's icons turned off one by one (see tier-menu).
-        M.offKeys = { Buffs = "buffs.off", CDs = "cds.off" }
+        M.offKeys = { Buffs = "buffs.off", CDs = "cds.off", Combat = "combat.off" }
 
         -- The setting that turns icon `id` off on its own (nil off the Buffs and CDs bars): its
         -- owner's ("Mage - Blink": cds.off.mage), else the bar's (General ones, and any owner

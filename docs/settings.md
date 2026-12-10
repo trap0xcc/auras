@@ -297,15 +297,15 @@ character's):
   item reminder off" is the last line of the tier menu, or the only one on a
   reminder without tiers. It is kept like a tier pick; the reminder's Enabled
   setting in the window turns it back on.
-- **Right-click turns a Buffs or CDs icon off** (decided 2026-12-10; a Buffs
-  icon's button casts on a left-click only): "Turn this cooldown off" (or
-  "buff") adds it to a list that shows it first, for ticking it back: a General
-  icon's is the Cooldown Bar's (or Buff Bar's) Turned Off (`cds.off`), a
-  class's, race's or profession's is in that one's own section (`cds.off.mage`,
-  `cds.off.troll`). Under the bar's list, a link to each of this character's,
-  which scrolls to it. Names are shown without the owner they start with. Every
-  icon's tooltip says which click it takes; a CDs icon has a tooltip of its own,
-  its spell's or item's.
+- **Right-click turns a Buffs, CDs or Combat icon off** (decided 2026-12-10; a
+  Buffs, Combat or item reminder button casts on a left-click only): "Turn this
+  cooldown off" (or "buff") adds it to a list that shows it first, for ticking
+  it back: a General icon's is the Cooldown Bar's (or Buff Bar's) Turned Off
+  (`cds.off`), a class's, race's or profession's is in that one's own section
+  (`cds.off.mage`, `cds.off.troll`). Under the bar's list, a link to each of
+  this character's, which scrolls to it. Names are shown without the owner they
+  start with. Every icon's tooltip says which click it takes; a CDs icon has a
+  tooltip of its own, its spell's or item's.
 - **Hiding from the menu and the tooltips** (decided 2026-12-10): every
   right-click menu has "Hide for a while", which does what Ctrl+Shift+click
   does, and every icon's tooltip names Ctrl+Shift+click.

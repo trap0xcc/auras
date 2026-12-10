@@ -233,13 +233,15 @@ return {
             btn:SetAttribute("ctrl-shift-type*", "away")
             btn:SetAttribute("shift-type*", "link")
 
-            -- On a Buffs icon a right-click opens the icon's own menu (tier-menu) and casts nothing:
-            -- "menu" is no action type either. Elsewhere both clicks run the action. The group comes
-            -- from ForeverAuras while the aura runs; unknown, both clicks run it.
+            -- On a Buffs, Combat or Items icon a right-click opens the icon's own menu (tier-menu) and
+            -- casts nothing: "menu" is no action type either. Elsewhere (the bars' controls) both
+            -- clicks run the action. The group comes from ForeverAuras while the aura runs; unknown,
+            -- both clicks run it.
             local fa = _G.ForeverAuras
             local data = fa and fa.GetData and type(region.id) == "string" and fa.GetData(region.id)
+            local parent = type(data) == "table" and data.parent
 
-            btn.trapMenuRight = type(data) == "table" and data.parent == "Buffs"
+            btn.trapMenuRight = parent == "Buffs" or parent == "Combat" or parent == "Items"
             btn:SetAttribute("type2", btn.trapMenuRight and "menu" or nil)
 
             if opts.macro then
@@ -290,8 +292,13 @@ return {
                         GameTooltip:AddLine(note, 0.4, 0.8, 1)
                     end
 
-                    if type(icon.trapIconOff) == "string" and self.trapMenuRight then
-                        GameTooltip:AddLine("Right-click: turn this " .. (icon.trapIconOff == "CDs" and "cooldown" or "buff") .. " off", 0.3, 0.75, 1)
+                    -- What the right-click menu turns off (see tier-menu).
+                    local what = self.trapMenuRight
+                        and (({ Buffs = "buff", CDs = "cooldown", Combat = "combat action" })[icon.trapIconOff or ""]
+                            or icon.trapTurnOff and "item reminder")
+
+                    if what then
+                        GameTooltip:AddLine("Right-click: turn this " .. what .. " off", 0.3, 0.75, 1)
                     end
 
                     if _G.TrapAurasSwitch then

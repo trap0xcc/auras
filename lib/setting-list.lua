@@ -919,6 +919,13 @@ Gotta scrollmax.]]
                   desc = "What sits in this place, counting across each row from the top left. Places past the bar's size are not used." })
         end
 
+        -- Combat actions turned off one by one, the same way, all in one list (the bar is small).
+        add({ key = "combat.off", section = "Combat Bar", group = "Actions Turned Off", name = "Never show", type = "choices",
+              choices = function()
+                  return list.offerIcons and list.offerIcons("Combat") or {}
+              end, label = short, default = none,
+              desc = "These Combat bar actions never show. A right-click on one turns it off; untick it here to have it back." })
+
         -- Trinkets
         add({ key = "trinkets.preference", section = "Trinkets", group = "Trinkets", name = "Preferred trinkets", type = "list", size = 2,
               choices = trinkets, default = none,

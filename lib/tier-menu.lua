@@ -60,7 +60,7 @@ return {
         end
 
         -- What a Buffs or CDs icon is called in its menu and tooltip.
-        local WORD = { Buffs = "buff", CDs = "cooldown" }
+        local WORD = { Buffs = "buff", CDs = "cooldown", Combat = "combat action" }
 
         -- The "Tier to stock" setting of each aura that has one, the first other choice of each (its
         -- kind: what to stock of it), and each item reminder's Enabled setting.
@@ -205,7 +205,7 @@ return {
         function M.attach(id)
             local s, off = byAura[id], offs[id]
             local bar = not (s or off) and settings.bar(id)
-            local icon = bar == "Buffs" or bar == "CDs"
+            local icon = WORD[bar] ~= nil
             local region = (s or off or icon) and _G.TrapAurasIcons and _G.TrapAurasIcons[id]
 
             if not region or region.trapTierMenu then

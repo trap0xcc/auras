@@ -177,6 +177,15 @@ do
   assert(menus == 1 and pressed == 0, 'the menu, once per click, and nothing else')
   click(btn, 'LeftButton', true)
   assert(pressed == 1 and menus == 1, 'a left-click is the action')
+  -- the same on the Combat bar and an item reminder; not on a control
+  for parent, menu in pairs({Combat = true, Items = true, Controls = false}) do
+    env.ForeverAuras = {GetData = function() return {parent = parent} end}
+    local r2 = region(); r2.id = 'Some ' .. parent
+    local b = M.attach(r2, nil, {macro = '/cast X'})
+    local set = {}
+    for _, c in ipairs(calls(b, 'SetAttribute')) do set[c[2]] = c[3] end
+    assert((set.type2 == 'menu') == menu and (b.trapMenuRight == true) == menu, parent)
+  end
   env.ForeverAuras = nil
 end
 -- The button is placed over the region, follows it, and holds still in combat.
