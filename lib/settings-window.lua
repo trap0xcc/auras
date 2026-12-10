@@ -417,6 +417,16 @@ return {
                     keep(self:GetChecked() == true)
                 end)
 
+                -- A click on the setting's name ticks the box too.
+                hit:SetScript("OnMouseUp", function(_, mouse)
+                    --@debug@
+                    require("log").print("settings-window", "click", s.key, "name", tostring(mouse))
+                    --@end-debug@
+                    if mouse == "LeftButton" then
+                        check:Click()
+                    end
+                end)
+
                 return ROW + 4
             elseif s.type == "number" or (s.type == "text" and not s.lines) then
                 local box = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
@@ -544,7 +554,10 @@ return {
                 check:SetPoint("TOPLEFT", parent, "TOPLEFT", 8 + col * math.floor((parent:GetWidth() - 16) / 2), y - ROW - line * ROW)
                 check:SetChecked(picked[name] == true)
                 check:SetAlpha(alpha)
-                panel.label(check, "GameFontHighlightSmall", "LEFT", ROW + 2, 0, name)
+                local text = panel.label(check, "GameFontHighlightSmall", "LEFT", ROW + 2, 0, name)
+
+                -- The box takes clicks on its name too.
+                check:SetHitRectInsets(0, -(text:GetStringWidth() + 4), 0, 0)
                 check:SetScript("OnClick", function(self)
                     --@debug@
                     require("log").print("settings-window", "click", s.key, name)
