@@ -1525,6 +1525,48 @@ do
   for _, text in ipairs(printed) do if text:find('^|cff69ccf0TrapAuras|r: ') then ours[#ours + 1] = text end end
   assert(#ours == 2 and ours[1]:find('ForeverAuras 1.4.0', 1, true) and ours[2]:find('Missing: ', 1, true), 'a click prints both lines')
 end
+
+-- Leaving town: one chat line with what the reminders asked for in town, said once, on the way out.
+do
+  local def = built('General - Leaving Town')
+  local said, resting, frames, later = {}, true, {}, {}
+  local env
+  env = sandbox(setmetatable({
+    UIParent = {}, IsResting = function() return resting end, InCombatLockdown = function() return false end,
+    CreateFrame = function(_, name)
+      local f = {scripts = {}}
+      function f:RegisterEvent() end
+      function f:UnregisterAllEvents() end
+      function f:SetScript(n, fn) self.scripts[n] = fn end
+      frames[#frames + 1] = f
+      if name then env[name] = f end
+      return f
+    end,
+    C_Timer = {After = function(_, fn) later[#later + 1] = fn end},
+    C_Item = {GetItemNameByID = function(id) return 'Item ' .. id end},
+    print = function(text) said[#said + 1] = text end,
+    aura_env = {id = 'General - Leaving Town'},
+  }, {__index = _G}))
+  env._G = env
+  env.TrapAurasShort = {[{}] = {id = 118, need = 6, least = 4}, [{}] = {id = 858, need = 2, least = 0}}
+  setfenv(data.compile(def.actions.init.custom, 'init'), env)()
+  local function flush() local run = later; later = {}; for _, fn in ipairs(run) do fn() end end
+  local onEvent = env.TrapAurasLeavingWatcher.scripts.OnEvent
+  flush()                                                     -- in town: what the reminders say is kept
+  resting = false; onEvent(nil, 'PLAYER_UPDATE_RESTING')
+  assert(#said == 1 and said[1]:find('leaving town short of Item 118 %(4%)$'), 'out of town: one line, only what a reminder asked for: ' .. tostring(said[1]))
+  onEvent(nil, 'BAG_UPDATE_DELAYED')
+  assert(#said == 1, 'said once, not again out of town')
+  resting = true; onEvent(nil, 'PLAYER_UPDATE_RESTING')
+  env.TrapAurasShort = {}; flush()                            -- stocked up in town
+  resting = false; onEvent(nil, 'PLAYER_UPDATE_RESTING')
+  assert(#said == 1, 'nothing short: nothing said')
+  resting = true; onEvent(nil, 'PLAYER_UPDATE_RESTING')
+  env.TrapAurasShort = {[{}] = {id = 118, need = 6, least = 4}}; flush()
+  env.TrapAurasLibrary.require('settings').set('leaving.summary', false, 'account')
+  resting = false; onEvent(nil, 'PLAYER_UPDATE_RESTING')
+  assert(#said == 1, 'turned off: nothing said')
+end
 -- Every setting is listed in the window: a section, a heading, a label and what it does; no key twice;
 -- each aura that reads one reads it once, by one name.
 do

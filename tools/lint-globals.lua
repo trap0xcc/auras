@@ -7,7 +7,7 @@ return {
     "AucAdvanced", "Auctionator", "AuraSyncSettings", "LibStub", "TSM_API",
 
     -- The pack's own globals: shared tables and named frames (written as _G.TrapAurasX, see AGENTS.md)
-    "DaddyChill", "TrapAurasBandageWatcher", "TrapAurasBankList", "TrapAurasBombMacrosWatcher",
+    "DaddyChill", "TrapAurasBandageWatcher", "TrapAurasBankList", "TrapAurasBombMacrosWatcher", "TrapAurasLeavingWatcher",
     "TrapAurasMailList", "TrapAurasPotionWatcher", "TrapAurasRegenWatcher", "TrapAurasShoppingList", "TrapAurasShort", "TrapAurasSpellMacrosWatcher",
     "TrapAurasSurplus", "TrapAurasSurplusMail",
 
