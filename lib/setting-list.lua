@@ -624,6 +624,21 @@ Gotta scrollmax.]]
         reminder("Mage", "Teleport Runes", "stock.teleportRunes", "Mage - Teleport Runes", { rate = 1, urgent = 1, supply = 4 })
         reminder("Mage", "Arcane Powder", "stock.arcanePowder", "Mage - Arcane Powder", { rate = 2, urgent = 1, supply = 4 })
 
+        -- The other classes' reagents and tools: each reminder loads once the spell that needs it is known.
+        reminder("Priest", "Candles", "stock.candles", "Priest - Candles", { rate = 2, urgent = 1, supply = 4 })
+        reminder("Rogue", "Flash Powder", "stock.flashPowder", "Rogue - Flash Powder", { rate = 2, urgent = 1, supply = 4 })
+        reminder("Rogue", "Blinding Powder", "stock.blindingPowder", "Rogue - Blinding Powder", { rate = 2, urgent = 1, supply = 4 })
+        reminder("Warlock", "Soul Shards", "stock.soulShards", "Warlock - Soul Shards", { rate = 6, urgent = 1, supply = 4 })
+        reminder("Druid", "Rebirth Seeds", "stock.rebirthSeeds", "Druid - Rebirth Seeds", { rate = 1, urgent = 1, supply = 4 })
+        reminder("Druid", "Gift of the Wild Herbs", "stock.giftOfTheWildHerbs", "Druid - Gift of the Wild Herbs", { rate = 2, urgent = 1, supply = 4 })
+        reminder("Paladin", "Symbols of Divinity", "stock.symbolsOfDivinity", "Paladin - Symbols of Divinity", { rate = 1, urgent = 1, supply = 4 })
+        reminder("Paladin", "Symbols of Kings", "stock.symbolsOfKings", "Paladin - Symbols of Kings", { rate = 4, urgent = 1, supply = 4 })
+        reminder("Shaman", "Ankhs", "stock.ankhs", "Shaman - Ankhs", { rate = 1, urgent = 1, supply = 4 })
+        reminder("Shaman", "Earth Totem", "stock.earthTotem", "Shaman - Earth Totem", { only = true })
+        reminder("Shaman", "Fire Totem", "stock.fireTotem", "Shaman - Fire Totem", { only = true })
+        reminder("Shaman", "Water Totem", "stock.waterTotem", "Shaman - Water Totem", { only = true })
+        reminder("Shaman", "Air Totem", "stock.airTotem", "Shaman - Air Totem", { only = true })
+
         -- Undead
         add({ key = "cannibalize.also", leaf = "also", auras = { "Undead - Use Cannibalize" }, section = "Undead", group = "Cannibalize",
               name = "Also consume", type = "choice", values = ALSO,
@@ -704,7 +719,8 @@ Gotta scrollmax.]]
         list.areas = { ["Item Bar"] = "Bars", ["Buff Bar"] = "Bars", ["Combat Bar"] = "Bars", ["Cooldown Bar"] = "Bars",
                        Camping = "Items", Regen = "Items", Potions = "Items", Flasks = "Items",
                        ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Stock = "Items", Reagents = "Items", Trinkets = "Equipment",
-                       Mage = "Classes", Undead = "Races", Engineering = "Professions", Mining = "Professions",
+                       Mage = "Classes", Priest = "Classes", Rogue = "Classes", Warlock = "Classes", Druid = "Classes",
+                       Paladin = "Classes", Shaman = "Classes", Undead = "Races", Engineering = "Professions", Mining = "Professions",
                        Shenanigans = "Odds & Ends", ["Fiddly Bits"] = "Odds & Ends" }
 
         return list
