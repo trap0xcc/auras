@@ -20,7 +20,7 @@
 -- of this module replaces the behaviour instead of adding a second hook.
 return {
     name = "restock-tip",
-    dependencies = { "log" },
+    dependencies = { "log", "tiers" },
     init = function(require)
         local M = {}
 
@@ -324,7 +324,12 @@ return {
                 local region = owner and (owner.trapRegion or owner)
                 local off = region and region.trapTurnOff
 
-                if state.tierLine then
+                -- A tier to choose only while more than one is open (tier-menu shows none otherwise).
+                local tiers = require("tiers")
+                local choose = state.tierLine
+                    and tiers.choiceTier(state.tierLine, state.tierValue, 1) ~= tiers.choiceTier(state.tierLine, state.tierValue, 2)
+
+                if choose then
                     tooltip:AddLine("Right-click: pick the tier to stock" .. (off and ", or turn it off" or ""), 0.3, 0.75, 1)
                 elseif off then
                     tooltip:AddLine("Right-click: turn this item reminder off", 0.3, 0.75, 1)

@@ -287,9 +287,9 @@ do
   local library = entry('Trap - Library')
   local releaseLib, debugLib = bundle.build(library, modules, false).actions.init.custom, bundle.build(library, modules, true).actions.init.custom
   assert(not releaseLib:find('["log"]', 1, true) and not releaseLib:find('TrapAurasLog', 1, true) and debugLib:find('["log"]', 1, true))
-  -- restock-tip requires only the log, in debug blocks: in a release build it takes no require
-  local tip = releaseLib:sub(releaseLib:find('["restock-tip"]', 1, true), -1)
-  assert(tip:match('^[^\n]*\n[^\n]*\n([^\n]*)') == 'init = function()', 'restock-tip takes no require: ' .. tip:sub(1, 80))
+  -- macro-item requires only the log, in debug blocks: in a release build it takes no require
+  local tip = releaseLib:sub(releaseLib:find('["macro-item"]', 1, true), -1)
+  assert(tip:match('^[^\n]*\n[^\n]*\n([^\n]*)') == 'init = function()', 'macro-item takes no require: ' .. tip:sub(1, 80))
   -- The library carries every module: none is left for an aura to carry.
   for name, m in pairs(modules) do
     assert(debugLib:find(('[%q] = function()'):format(name), 1, true), 'the library lacks ' .. name)

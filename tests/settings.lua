@@ -376,6 +376,12 @@ do
   region.state = {tierLine = line, tierValue = 225, tierTop = 300}
   scripts.OnMouseUp(region, 'RightButton')
   assert(shown.show('Lowest') == 'Lowest:  |T4777763:0|t Fish Bowl (skill 20): +8% all stats' and shown.show('Best I can use'):find('Fishing Rack (skill 140)', 1, true), shown.show('Lowest'))
+  assert(table.concat(shown.names, ',') == 'Best I can use,One tier lower,Turn this item reminder off', 'two tiers open: a choice for each, the rest come to the same: ' .. table.concat(shown.names, ','))
+  region.state = {tierLine = line, tierValue = 20, tierTop = 300}
+  scripts.OnMouseUp(region, 'RightButton')
+  assert(table.concat(shown.names, ',') == 'Turn this item reminder off', 'one tier open: nothing to choose')
+  region.state = {tierLine = line, tierValue = 225, tierTop = 300}
+  scripts.OnMouseUp(region, 'RightButton')
   picked('Lowest')
   assert(S.get('stock.campItems.tier') == 'Lowest' and select(2, S.get('stock.campItems.tier')) == 'character')
   assert(S.get('stock.campItems.enabled') ~= false, 'a tier pick leaves it on')

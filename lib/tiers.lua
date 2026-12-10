@@ -262,7 +262,9 @@ return {
 
         -- The tier "Tier to stock" choice `choice` asks for (the same as `stocked`), with its icon,
         -- written as the tooltip writes it (M.text); nil while even the first tier is out of reach.
-        function M.choiceText(tiers, value, top, choice)
+        -- The position in `tiers` of the tier "Tier to stock" `choice` stocks at `value` (nil when no
+        -- tier is open yet): several choices can come to the same one while few tiers are open.
+        function M.choiceTier(tiers, value, choice)
             local usable = {}
 
             for i, tier in ipairs(tiers) do
@@ -271,7 +273,11 @@ return {
                 end
             end
 
-            local tier = tiers[usable[math.max(1, #usable - (steps[tonumber(choice) or 2] or 1))]]
+            return usable[math.max(1, #usable - (steps[tonumber(choice) or 2] or 1))]
+        end
+
+        function M.choiceText(tiers, value, top, choice)
+            local tier = tiers[M.choiceTier(tiers, value, choice)]
 
             return tier and ("|T" .. items.icon(tier.ids[1], tier.icon) .. ":0|t " .. M.text(tier, top))
         end

@@ -64,14 +64,32 @@ return {
 
         -- A menu at the mouse of `s`'s choices (none without `s`), the one in use in green, `note(i)`
         -- after each when given, and last "Turn this item reminder off" when `off` is its Enabled setting.
-        local function menu(s, note, off)
+        -- With `same(i)` (what choice i comes to: a tier), a choice that comes to the same as one
+        -- before it is left out, and all of them when they all come to one (nothing to choose); the
+        -- one in use is green under whichever choice it comes to.
+        local function menu(s, note, off, same)
             local current = s and settings.get(s.key)
-            local names, text = {}, {}
+            local names, text, seen, distinct, of = {}, {}, {}, 0, {}
 
             for i, name in ipairs(s and s.values or {}) do
-                names[#names + 1] = name
-                text[name] = note and note(i)
+                local key = same and same(i)
+
+                of[name], text[name] = key, note and note(i)
+
+                if key == nil or not seen[key] then
+                    if key ~= nil then
+                        seen[key], distinct = true, distinct + 1
+                    end
+
+                    names[#names + 1] = name
+                end
             end
+
+            if same and distinct == 1 then
+                names = {}
+            end
+
+            local using = current and of[current]
 
             if off then
                 names[#names + 1] = OFF
@@ -86,7 +104,9 @@ return {
             end, false, function(name)
                 local shown = name .. (text[name] and (":  " .. text[name]) or "")
 
-                return name == current and ("|cff40ff40" .. shown .. "|r") or shown
+                local inUse = name == current or (using ~= nil and of[name] == using)
+
+                return inUse and ("|cff40ff40" .. shown .. "|r") or shown
             end)
         end
 
@@ -210,9 +230,13 @@ return {
                 -- What each tier means now, from the reminder's state (see stock.update).
                 local st, tiers = self.state, require("tiers")
 
+                local known = type(st) == "table" and st.tierLine
+
                 menu(s, function(i)
-                    return type(st) == "table" and st.tierLine and tiers.choiceText(st.tierLine, st.tierValue, st.tierTop or nil, i)
-                end, off)
+                    return known and tiers.choiceText(st.tierLine, st.tierValue, st.tierTop or nil, i)
+                end, off, known and function(i)
+                    return tiers.choiceTier(st.tierLine, st.tierValue, i)
+                end or nil)
             end
 
             if not region.trapSearch then
