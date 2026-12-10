@@ -156,6 +156,7 @@ do
   local anchor, to, rel, x, y, n = lastPoint()
   assert(anchor == 'CENTER' and to == env.UIParent and rel == 'BOTTOMLEFT' and x == 500 and y == 300)
   local size = calls(btn, 'SetSize'); assert(size[#size][2] == 52 and size[#size][3] == 42)
+  local level = calls(btn, 'SetFrameLevel'); assert(level[#level][2] == 8, 'above its icon (level 3)')
   local tick = calls(btn.trapWatcher, 'SetScript')[1][3]                 -- the watcher's OnUpdate
   r.center = {600, 350}
   tick(nil, 0.1)                                                          -- too soon: nothing yet
@@ -406,6 +407,43 @@ do
   for _, c in ipairs(calls(plain, 'SetScript')) do handlers[c[2]] = c[3] end
   handlers.OnEnter(plain)
   assert(#shown == 0)
+end
+
+-- Shift+click links the icon's item in chat instead of running the action, once per click (into the
+-- chat box being typed in, else a new one); with Alt held too it is an ordinary click.
+do
+  local M, r = load('secure-button', false), region()
+  r.state = {itemId = 8077}
+  local pressed, linked = 0, {}
+  local btn = M.attach(r, nil, {macro = '/cast Test', onPress = function() pressed = pressed + 1 end})
+  local click = calls(btn, 'SetScript'); click = click[#click][3]
+  local was = {rawget(env, 'C_Item'), rawget(env, 'ChatFrame_OpenChat'), rawget(env, 'ChatEdit_InsertLink')}
+  env.C_Item = {GetItemInfo = function(id) return 'Water', 'link:' .. id end}
+  env.ChatFrame_OpenChat = function(link) linked[#linked + 1] = link end
+  held.shift = true
+  click(btn, 'LeftButton', true); click(btn, 'LeftButton', false)
+  assert(#linked == 1 and linked[1] == 'link:8077' and pressed == 0, 'the link, once, and not the action')
+  env.ChatEdit_InsertLink = function(link) linked[#linked + 1] = 'into ' .. link; return true end
+  click(btn, 'LeftButton', true); click(btn, 'LeftButton', false)
+  assert(#linked == 2 and linked[2] == 'into link:8077', 'into the chat box being typed in')
+  held.alt = true
+  click(btn, 'LeftButton', true); click(btn, 'LeftButton', false)
+  assert(#linked == 2 and pressed == 1, 'Shift+Alt: an ordinary click')
+  held.shift, held.alt = nil, nil
+  env.C_Item, env.ChatFrame_OpenChat, env.ChatEdit_InsertLink = was[1], was[2], was[3]
+end
+
+-- attachTo: only out of combat, and only once the aura has its region.
+do
+  local M = load('secure-button', false)
+  local aura = {region = region()}
+  inCombat = true; M.attachTo(aura, 'button', {macro = 'x'}); inCombat = false
+  assert(aura.button == nil, 'not in combat')
+  M.attachTo(aura, 'button', {macro = 'x'})
+  assert(aura.button and aura.button.trapRegion == aura.region)
+  local bare = {}
+  M.attachTo(bare, 'button', {macro = 'x'})
+  assert(bare.button == nil, 'no region yet: nothing')
 end
 
 -- onPress: runs on the press (before a release-action runs), and a button with only onPress still hooks clicks.

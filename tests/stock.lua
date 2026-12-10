@@ -332,6 +332,7 @@ assert(foods(SPELL, 12) == '5,10')            -- Smoked Sagefish opened at 10; R
 assert(foods(SPELL, 15) == '10')
 assert(foods(SPELL, 4) == '')                  -- nothing usable yet: the first tier opens at 5
 assert(foods(STAMINA, 15) == '5,15' and foods(STAMINA, 20) == '15')  -- Goblin Deviled Clams at 15
+assert(foods(99, 20) == foods(STAMINA, 20) and foods(nil, 20) == foods(STAMINA, 20), 'a stat not in the list: the first')
 assert(foods(STAMINA, 36) == '25,35' and foods(STAMINA, 60) == '45')  -- Spider Sausage at 35
 items[21072], items[5095], items[17222] = 3, 2, 9
 local n = F.count(SPELL, 12, 6)
@@ -360,6 +361,12 @@ local K = load('skills', sk)
 local CT = load('craft-tiers', sk)
 skillList = {{'Professions', true}, {'Engineering', false, 190}, {'Cooking', false, 40}, {'Fishing', false, 0}}
 assert(K.rank(202) == 190 and K.rank(185) == 40 and K.rank(129) == 0, 'a skill you lack reads as 0')
+do
+  local was = skillList
+  skillList = {{'Engineering', false, nil}}
+  assert(K.rank(202) == 0, 'a profession the game gives no rank for: 0')
+  skillList = was
+end
 assert(load('skills', setmetatable({}, {__index = env})).rank(202) == nil, 'no skill list: unknown')
 local function tn(line, rank, grace)
   local out = {}
@@ -383,6 +390,9 @@ do -- bombs: the best one by stun (default), damage or blast radius
   assert(names(CT.bombs(2)) == 'Rough Copper Bomb,Large Copper Bomb,Small Bronze Bomb,Big Bronze Bomb,Iron Grenade,Big Iron Bomb,Mithril Frag Bomb,The Big One,Thorium Grenade,Dark Iron Bomb', 'by damage: ' .. names(CT.bombs(2)))
   assert(names(CT.bombs(3)) == 'Rough Copper Bomb,Large Copper Bomb,Big Bronze Bomb,Big Iron Bomb,Mithril Frag Bomb,The Big One', 'by blast radius: ' .. names(CT.bombs(3)))
   assert(names(CT.bombs(nil)) == names(CT.bombs(1)) and names(CT.bombs(9)) == names(CT.bombs(1)), 'stun is the default')
+  assert(CT.bombs(2) == CT.bombs(2), 'the same table for the same choice, so a reminder\'s state does not change every time')
+  local MS = load('mage-spells', sk)
+  assert(MS.armor(99) == MS.armors[1] and MS.armor(nil) == MS.armors[1], 'an armor not in the list: the first')
   assert(tn(CT.bombs(3), 221, 0) == 'Mithril Frag Bomb' and tn(CT.bombs(2), 300, 0) == 'Dark Iron Bomb' and tn(CT.bombs(3), 300, 0) == 'The Big One')
   assert(tn(CT.bombs(1), 221, 0) == 'Big Iron Bomb', 'at 221 the longest stun is the Big Iron Bomb, not the Mithril Frag Bomb: ' .. tn(CT.bombs(1), 221, 0))
   assert(tn(CT.bombs(2), 221, 0) == 'Mithril Frag Bomb')
@@ -513,6 +523,21 @@ local function shows(id, setup)
   local states = {}
   run(states)
   return states[''] and states[''].show and states[''] or nil, g, run, states
+end
+-- The buff icons offer only out of town (shared:out-of-town): the trigger is false in an inn or a city.
+do
+  local def = built('General - Camp Item')
+  local custom
+  for _, t in ipairs(def.triggers) do
+    local c = type(t) == 'table' and t.trigger and t.trigger.custom
+    if type(c) == 'string' and c:find('inTown', 1, true) then custom = c end
+  end
+  local g = worldGame({}); g.aura_env.id = def.id
+  local resting = false
+  g.IsResting = function() return resting end
+  local out = setfenv(data.compile('return ' .. assert(custom, 'no out-of-town trigger'), 'out-of-town'), g)()
+  assert(out() == true, 'in the wild')
+  resting = true; assert(out() == false, 'in town')
 end
 -- familiar scrolls: Rat 5, Frog 16, Cat 25, the previous one counting for a while
 assert(not shows('Mage - Familiar Scrolls', function() level = 4 end))
@@ -1374,7 +1399,10 @@ do
   assert(best(1, 4, 6) == '' and best(1, 5, 6) == 'Minor Wizard Oil')
   assert(best(1, 43, 6) == 'Wizard Oil', 'Brilliant needs 45: ' .. best(1, 43, 6))
   assert(best(1, 46, 6) == 'Wizard Oil,Brilliant Wizard Oil')
-  assert(best(2, 43, 6) == 'Lesser Mana Oil,Brilliant Mana Oil' or best(2, 43, 6) == 'Lesser Mana Oil', best(2, 43, 6))
+  assert(best(2, 43, 6) == 'Lesser Mana Oil', 'Brilliant Mana Oil needs 45: ' .. best(2, 43, 6))
+  items[20745] = 1                                   -- a Minor Mana Oil, and no Wizard Oil
+  assert(select(2, O.pick(1, 43)) == 20745 and select(3, O.pick(1, 43)) == false and select(3, O.pick(2, 43)) == true, 'whether it is of the line you prefer')
+  items[20745] = nil
   assert(O.line(nil) == O.lines.wizard and O.line(2) == O.lines.mana and O.line(3) == O.lines.blessed)
   assert(best(3, 49, 6) == '' and best(3, 50, 6) == 'Blessed Wizard Oil', 'Blessed Wizard Oil opens at 50')
   -- the reminder
@@ -1751,6 +1779,7 @@ do
   chill(all, 'DADDYCHILL'); assert(env.TrapAurasChillUntil == 700 and env.TrapAurasHidden ~= nil, 'five minutes when no number is given')
   chill(all, 'DADDYCHILL', 0); assert(env.TrapAurasChillUntil == nil and env.TrapAurasHidden == nil and reader() == true, '0 stops it')
   chill(all, 'DADDYCHILL', 1); local ends = env.TrapAurasChillUntil
+  now = ends; assert(reader() == true, 'over at the very moment it ends')
   now = ends + 1; local count = #sent
   for _, t in ipairs(later) do t[2]() end
   assert(env.TrapAurasChillUntil == nil and #sent == count + 1 and reader() == true, 'the clock ends it and tells the reminders; stale timers do nothing')
@@ -3537,6 +3566,40 @@ do
   end
 end
 print('drink macro tests passed')
+
+-- bar-macro.show: every macro that clicks the button shows the item, the account's macros and then
+-- the character's; not again for the same item unless asked, and never in combat.
+do
+  local fighting, shown = false, {}
+  local bodies = {[1] = '/click TrapX', [2] = 'other', [121] = '#showtooltip\n/click TrapX', [122] = 'x'}
+  local M = load('bar-macro', setmetatable({
+    InCombatLockdown = function() return fighting end,
+    GetNumMacros = function() return 2, 2 end, MAX_ACCOUNT_MACROS = 120,
+    GetMacroInfo = function(i) return 'n', 1, bodies[i] end,
+    SetMacroItem = function(i, name) shown[#shown + 1] = i .. '=' .. name end,
+    C_Item = {GetItemNameByID = function(id) return 'Item ' .. id end},
+  }, {__index = _G}))
+  M.show('TrapX', 5)
+  assert(table.concat(shown, ',') == '1=Item 5,121=Item 5', table.concat(shown, ','))
+  shown = {}; M.show('TrapX', 5)
+  assert(#shown == 0, 'the same item again: nothing')
+  M.show('TrapX', 5, true)
+  assert(#shown == 2, 'unless the macros changed')
+  shown, fighting = {}, true; M.show('TrapX', 6); fighting = false
+  assert(#shown == 0, 'never in combat')
+end
+
+-- action-icon: an item on cooldown is not ready, and one look again is asked for when it ends, not
+-- one per check.
+do
+  local timers = {}
+  local A = load('action-icon', setmetatable({GetTime = function() return 100 end,
+    C_Container = {GetItemCooldown = function() return 90, 30 end},
+    C_Timer = {After = function(delay) timers[#timers + 1] = delay end}}, {__index = _G}))
+  local states = {}
+  assert(A.itemReady(states, 1) == false and A.itemReady(states, 1) == false)
+  assert(#timers == 1 and math.abs(timers[1] - 20.1) < 0.001, 'one timer, as the cooldown ends: ' .. tostring(timers[1]))
+end
 
 -- The tests above share one scan of the repository: none of them may have changed it.
 do

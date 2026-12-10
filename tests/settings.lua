@@ -368,6 +368,18 @@ do
   S.use('Raiding'); S.set('stock.campItems.tier', 'One tier lower', 'profile')
   scripts.OnMouseUp(region, 'RightButton'); picked('Two tiers lower')
   assert(S.stored('stock.campItems.tier', 'profile') == 'Two tiers lower', 'kept in the profile, where it came from')
+  shown = nil; rawset(env, 'InCombatLockdown', function() return true end)
+  scripts.OnMouseUp(region, 'RightButton')
+  assert(not shown, 'not in a fight')
+  rawset(env, 'InCombatLockdown', function() return false end)
+  scripts.OnMouseUp = nil; menu.attach('General - Camp Items')
+  assert(scripts.OnMouseUp == nil, 'given the menu once')
+  -- an icon whose tooltip already takes its clicks (restock-tip) hands the right-click on instead
+  local hooked = false
+  local tipped = {trapSearch = true, EnableMouse = function() end, SetScript = function() hooked = true end}
+  env.TrapAurasIcons['General - Campfire Kits'] = tipped
+  menu.attach('General - Campfire Kits')
+  assert(not hooked and type(tipped.trapRightClick) == 'function')
 end
 
 -- A character on the Hardcore ruleset starts on Hardcore; anyone else on Questing.
@@ -474,6 +486,32 @@ do
   assert(P.inTown() == true)
   now, resting, bag = 100, false, true
   assert(P.inTown() == false)
+end
+
+-- What each shipped profile changes, as docs/settings.md lists it (each against Questing's plain default).
+do
+  local S = game()
+  local function under(key, profile) return (S.under(key, 'profile', profile)) end
+  for _, line in ipairs({'food', 'water', 'bandages', 'healingPotions', 'swiftness', 'freeAction', 'invulnerability'}) do
+    local key = 'stock.' .. line
+    assert(under(key .. '.urgent', 'Questing') == 1 and under(key .. '.supply', 'Questing') == 4, key)
+    assert(under(key .. '.urgent', 'Hardcore') == 2 and under(key .. '.supply', 'Hardcore') == 8, 'Hardcore: warn at 2 hours, stock 8: ' .. key)
+  end
+  for _, profile in ipairs({'Dungeoning', 'Raiding'}) do
+    for _, key in ipairs({'stock.healingPotions.rate', 'stock.manaPotions.rate'}) do
+      assert(under(key, 'Questing') == 2 and under(key, profile) == 4, profile .. ': 4 an hour: ' .. key)
+    end
+  end
+  assert(under('stock.manaPotions.supply', 'Hardcore') == 8 and under('stock.manaPotions.urgent', 'Hardcore') == 2)
+  for _, key in ipairs({'stock.freeAction.supply', 'stock.invulnerability.supply'}) do
+    assert(under(key, 'Raiding') == 8, 'Raiding: emergency potions stock 8: ' .. key)
+  end
+  for _, key in ipairs({'stock.flasks.urgent', 'stock.elixirs1.urgent'}) do
+    assert(under(key, 'Questing') == -1 and under(key, 'Raiding') == 0, 'Raiding: warned of when you have none anywhere: ' .. key)
+  end
+  for _, key in ipairs({'stock.freeAction.enabled', 'stock.invulnerability.enabled'}) do
+    assert(under(key, 'Questing') == true and under(key, 'Farming') == false, 'Farming: no emergency potion reminders: ' .. key)
+  end
 end
 
 -- The name: an empty player frame is no name; arriving again as the same character tells nobody.
