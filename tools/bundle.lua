@@ -286,7 +286,8 @@ end
 local function wrap(s, kind, generated, path, clean)
   local shell = shells[kind]
   local mode = kind == 'library' and 'chunk' or kind
-  local result = clean and generated .. s .. '\n' .. shell.tail
+  -- An export (clean) has no markers to find again, so its fixed part is minified like the rest.
+  local result = clean and generated .. s .. '\n' .. M.minify(shell.tail)
     or prefix .. '2:' .. kind .. ']=]\n' .. generated .. authored:sub(2) .. s .. ending .. shell.tail
   if not clean then M.unwrap(result, mode, path) end -- reserve the exact delimiters, not arbitrary comments
   code.check(result, mode, path)
