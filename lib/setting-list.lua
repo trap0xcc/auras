@@ -775,6 +775,7 @@ Gotta scrollmax.]]
         local COMBAT = {
             { "Health Potion", "General - Use Health Potion" }, { "Mana Potion", "General - Use Mana Potion" },
             { "Bandage", "General - Use Bandage" }, { "Cannibalize", "Undead - Use Cannibalize", 20577 },
+            { "Berserking", "Troll - Use Berserking", 20554 }, { "Rapid Regeneration", "Troll - Use Rapid Regeneration", 1260270 },
             { "Evocation", "Mage - Apply Evocate", 12051 }, { "Mana Gem", "Mage - Use Mana Gem", 759 }, { "Ice Block", "Mage - Use Ice Block", 11958 },
             { "Mana Shield", "Mage - Use Mana Shield", 1463 }, { "Ice Barrier", "Mage - Use Ice Barrier", 11426 },
             { "Power Word: Shield", "Priest - Use Power Word: Shield", 17 }, { "Desperate Prayer", "Priest - Use Desperate Prayer", 13908 },
@@ -804,8 +805,9 @@ Gotta scrollmax.]]
         end
 
         -- The default places of a 4 by 2 bar, by class: mana and what restores it, or the class's
-        -- own quick answers, across the top; health and the emergencies below. An undead takes
-        -- Cannibalize in a place marked "race".
+        -- own quick answers, across the top; health and the emergencies below. A race takes
+        -- its own actions (RACIAL: Cannibalize, or Berserking and Rapid Regeneration) in a place
+        -- marked "race".
         local PLACES = {
             MAGE = { "Mana Potion", "Evocation", "race", "Mana Gem", "Health Potion", "Bandage", "Ice Block", "Ice Barrier" },
             PRIEST = { "Mana Potion", "Inner Focus", "race", "Fade", "Health Potion", "Power Word: Shield", "Psychic Scream", "Desperate Prayer" },
@@ -847,14 +849,16 @@ Gotta scrollmax.]]
 
         -- Packed: a place left empty (by the class, or a race with no action) goes to the end, so
         -- the bar has no gap (seen in the client: an undead mage's place 7 stood empty).
+        local RACIAL = { Scourge = { "Cannibalize" }, Troll = { "Berserking", "Rapid Regeneration" } }
+
         local function places(who)
             local mine, out = PLACES[who.class] or PLACES.MAGE, {}
 
             for i = 1, #mine do
-                local action = mine[i] == "race" and (who.race == "Scourge" and "Cannibalize" or "None") or mine[i]
-
-                if action ~= "None" then
-                    out[#out + 1] = action
+                for _, action in ipairs(mine[i] == "race" and (RACIAL[who.race] or {}) or { mine[i] }) do
+                    if action ~= "None" then
+                        out[#out + 1] = action
+                    end
                 end
             end
 

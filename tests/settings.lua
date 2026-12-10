@@ -975,6 +975,9 @@ do
   for i = 1, 15 do S.set('combat.place' .. i, 'None', 'account') end
   assert(at('General - Combat Backdrop') == false, 'nothing on the bar: no backdrop')
   assert(select(2, at('General - Trinket Backdrop')) == 0, 'the Trinket Bar centred alone')
+  -- a race's own actions: Cannibalize for an undead, Berserking and Rapid Regeneration for a troll
+  local function at3(class, race, i) return (setfenv(list['combat.place' .. i].default, {})({class = class, race = race, professions = {}})) end
+  assert(at3('PRIEST', 'Troll', 3) == 'Berserking' and at3('PRIEST', 'Troll', 4) == 'Rapid Regeneration' and at3('MAGE', 'Scourge', 3) == 'Cannibalize', 'by race')
   -- packed: no empty place before a filled one, whatever the class and race
   for _, class in ipairs({'MAGE', 'PRIEST', 'ROGUE', 'WARRIOR', 'WARLOCK', 'HUNTER', 'DRUID', 'PALADIN', 'SHAMAN'}) do
     for _, race in ipairs({'Human', 'Scourge'}) do
