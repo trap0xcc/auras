@@ -1873,6 +1873,9 @@ do
     CraftRecipe = function(spell, n) crafted = {spell, n} end,
   }
   g.C_Item.GetItemInfo = function() return 'x', 'l', 1, 1, 1, 't', 's', 20 end       -- a stack of 20
+  local firstAid = 60
+  g.GetProfessions = function() return nil, nil, nil, nil, 1 end
+  g.GetProfessionInfo = function() return 'First Aid', nil, firstAid, 300, nil, nil, 129 end
   setfenv(data.compile(def.actions.init.custom, 'init'), g)()
   local run = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), g)()
   local cfg = defaults(d.id)
@@ -1888,12 +1891,30 @@ do
   assert(asked == before, 'bag changes do not ask about recipes again')
   run(states, 'SPELLS_CHANGED')
   assert(asked > before, 'a spell change does')
+  local menu = 0
+  g.aura_env.region.trapRightClick = function() menu = menu + 1 end
+  scripts.OnClick(btn, 'RightButton')
+  assert(menu == 1 and crafted == nil, 'a right-click opens the tier menu, and crafts nothing')
   scripts.OnClick(btn, 'LeftButton')
   assert(crafted and crafted[1] == 3276 and crafted[2] == max - 5, 'the click crafts that many')
   counts[2581], crafted = town, nil
   run(states, 'BAG_UPDATE_DELAYED')
   scripts.OnClick(btn, 'LeftButton')
   assert(g.aura_env.bandageNeed == 0 and crafted == nil and mouse == false, 'stocked: nothing to craft')
+  -- tiers: the tooltip lists them, the best is capped at the best recipe learned, and before the First
+  -- Aid window has opened the skill alone decides
+  assert(states[''].itemId == 2581 and states[''].note and states[''].note:find('Heavy Runecloth Bandage', 1, true), 'the tiers in the tooltip')
+  firstAid = 225
+  run(states, 'SKILL_LINES_CHANGED')
+  assert(states[''].itemId == 2581, 'skill 225 but Heavy Linen the best recipe learned: Heavy Linen asked for, not an untrained one')
+  g.aura_env.bandageID = nil
+  g.C_TradeSkillUI.GetRecipeInfo = function() return nil end
+  run(states, 'SKILL_LINES_CHANGED')
+  assert(states[''].itemId == 14530 and g.aura_env.bandageNeed == 0, 'no recipe list yet: the best the skill can use, and no crafting')
+  firstAid = 0
+  run(states, 'SKILL_LINES_CHANGED')
+  assert(not states[''].show, 'no First Aid: no bandage reminder')
+  assert(defaults(d.id).tier == 1 and defaults(d.id).grace, 'Tier to stock and grace, like any tiered reminder')
   -- the init action no longer carries the stock libraries
   local release = bundle.build(auras.dirs and (function() for _, e in ipairs(auras.entries) do if not e.ref and e.data.id == 'General - Bandages' then return e end end end)(), modules, false, true)
   assert(not release.actions.init.custom:find('restock', 1, true), 'the init action brings no libraries')

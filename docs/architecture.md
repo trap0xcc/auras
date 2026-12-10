@@ -481,7 +481,10 @@ all from WoW Forever 1.60.1.71139 item data:
 - `macro-item`: a hidden named button that uses one item (or, with
   `macro-item.button`, casts a spell), for a `/click` line of a macro the user
   made.
-- `bandages`: bandages by the First Aid skill they need.
+- `bandages`: bandages by the First Aid skill they need, the tiers of the
+  Bandages reminder. Its best tier is capped at the best recipe you have
+  learned; until the game lists your recipes (after the First Aid window has
+  opened since login), the skill alone decides.
 - `bar-macro`: gives a macro the user made the icon and tooltip of an item;
   keeps the list of the pack's macros (`TrapAurasMacros.list`) that the line in
   the README, the `Macros-Trap` macro and `General - Update Macros` work from.

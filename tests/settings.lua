@@ -347,11 +347,11 @@ do
   local menu, window = env.TrapAurasLibrary.require('tier-menu'), env.TrapAurasLibrary.require('settings-window')
   local scripts, mouse = {}, false
   local region = {EnableMouse = function(_, on) mouse = on end, SetScript = function(_, k, fn) scripts[k] = fn end}
-  rawset(env, 'TrapAurasIcons', {['General - Camp Items'] = region, ['General - Bandages'] = {}})
+  rawset(env, 'TrapAurasIcons', {['General - Camp Items'] = region, ['Mining - Mining Picks'] = {}})
   rawset(env, 'InCombatLockdown', function() return false end)
   local shown, picked
   window.choose = function(_, names, pick, _, show) shown = {names = names, show = show}; picked = pick end
-  menu.attach('General - Bandages')                      -- no tiers: nothing, and no error on a bare table
+  menu.attach('Mining - Mining Picks')                   -- no tiers: nothing, and no error on a bare table
   menu.attach('General - Camp Items')
   assert(mouse and scripts.OnMouseUp, 'the icon takes the mouse')
   scripts.OnMouseUp(region, 'LeftButton'); assert(not shown, 'a left click opens nothing')

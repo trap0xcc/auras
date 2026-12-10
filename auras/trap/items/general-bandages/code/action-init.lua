@@ -47,10 +47,19 @@ if region then
         end)
     end
 
-    btn:SetScript("OnClick", function()
+    btn:SetScript("OnClick", function(_, mouse)
         --@debug@
-        require("log").print("bandages", "click")
+        require("log").print("bandages", "click", tostring(mouse))
         --@end-debug@
+
+        -- A right-click is the icon's: its "Tier to stock" menu (tier-menu), as on any tiered reminder.
+        if mouse == "RightButton" then
+            if region.trapRightClick then
+                region.trapRightClick(region)
+            end
+
+            return
+        end
 
         if InCombatLockdown() then
             return
