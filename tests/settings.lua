@@ -380,6 +380,15 @@ do
   region.state = {tierLine = line, tierValue = 20, tierTop = 300}
   scripts.OnMouseUp(region, 'RightButton')
   assert(table.concat(shown.names, ',') == 'Turn this item reminder off', 'one tier open: nothing to choose')
+  -- with the hiding switch there, "Hide for a while" before turning it off, which hides it as
+  -- Ctrl+Shift+click does
+  local sent
+  rawset(env, 'TrapAurasSwitch', {}); rawset(env, 'TrapAurasSendAway', function(id) sent = id end)
+  scripts.OnMouseUp(region, 'RightButton')
+  assert(table.concat(shown.names, ',') == 'Hide for a while,Turn this item reminder off', table.concat(shown.names, ','))
+  picked('Hide for a while')
+  assert(sent == 'General - Camp Items', 'sent away: ' .. tostring(sent))
+  rawset(env, 'TrapAurasSwitch', nil); rawset(env, 'TrapAurasSendAway', nil)
   region.state = {tierLine = line, tierValue = 225, tierTop = 300}
   scripts.OnMouseUp(region, 'RightButton')
   picked('Lowest')
@@ -457,6 +466,11 @@ do
   assert(tip.spell == 1953 and tip.line == 'Right-click: turn this cooldown off', 'its spell\'s tooltip, and the line')
   scripts.OnMouseUp(region, 'RightButton')
   assert(#shown == 1 and shown[1] == 'Turn this cooldown off', 'one line: ' .. tostring(shown[1]))
+  rawset(env, 'TrapAurasSwitch', {})
+  scripts.OnMouseUp(region, 'RightButton')
+  assert(shown[1] == 'Hide for a while' and shown[2] == 'Turn this cooldown off', 'hiding first, with the switch there')
+  rawset(env, 'TrapAurasSwitch', nil)
+  scripts.OnMouseUp(region, 'RightButton')
   assert(S.shown('Mage - Blink'), 'shown until then')
   picked('Turn this cooldown off')
   assert(not S.shown('Mage - Blink') and select(2, S.get('cds.off.mage')) == 'character', 'turned off in the Mage list, for this character')

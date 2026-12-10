@@ -294,6 +294,10 @@ return {
                         GameTooltip:AddLine("Right-click: turn this " .. (icon.trapIconOff == "CDs" and "cooldown" or "buff") .. " off", 0.3, 0.75, 1)
                     end
 
+                    if _G.TrapAurasSwitch then
+                        GameTooltip:AddLine("Ctrl+Shift+click: hide for a while", 0.3, 0.75, 1)
+                    end
+
                     GameTooltip:Show()
                 end
             end)

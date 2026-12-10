@@ -160,6 +160,26 @@ return {
                 popup.list:SetWidth(200)
                 popup.scroll:SetScrollChild(popup.list)
                 popup.lines = {}
+
+                -- A line whose text runs a clock (the hiding line: "Hide for 4 minutes") is drawn
+                -- again each second while the list is open (seen in the client: it stood still).
+                local since = 0
+
+                popup:SetScript("OnUpdate", function(_, elapsed)
+                    since = since + elapsed
+
+                    if since < 1 or not popup.show then
+                        return
+                    end
+
+                    since = 0
+
+                    for _, line in ipairs(popup.lines) do
+                        if line:IsShown() and line.name and line.name ~= "" then
+                            line.label:SetText(popup.show(line.name))
+                        end
+                    end
+                end)
                 -- Seen in the client: lines of a closed list stayed on the screen, behind the window.
                 -- Each is hidden with the list, whatever the game does with a scroll child.
                 popup:SetScript("OnHide", function()
@@ -250,7 +270,7 @@ return {
                 popup.lines[i].label:SetWidth(wide - 8)
             end
 
-            popup.pick = pick
+            popup.pick, popup.show = pick, show
             popup.list:SetHeight(#all * ROW)
             popup:SetHeight(math.min(260, #all * ROW + 12))
             popup.scroll:SetVerticalScroll(0)

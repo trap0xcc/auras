@@ -335,6 +335,11 @@ return {
                     tooltip:AddLine("Right-click: turn this item reminder off", 0.3, 0.75, 1)
                 end
 
+                -- Hiding for a while (General - Hiding), while its switch is there.
+                if _G.TrapAurasSwitch then
+                    tooltip:AddLine("Ctrl+Shift+click: hide for a while", 0.3, 0.75, 1)
+                end
+
                 if region and region.trapKindName then
                     tooltip:AddLine("Shift+right-click: " .. region.trapKindName:lower(), 0.3, 0.75, 1)
                 end

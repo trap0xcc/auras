@@ -28,7 +28,36 @@ return {
         local settings = require("settings")
         local M = {}
 
-        local OFF = "Turn this item reminder off"
+        local OFF, HIDE = "Turn this item reminder off", "Hide for a while"
+
+        -- The hiding line: how long it would hide, when a hiding is counting down (General - Hiding
+        -- hides the next icon for what is left of it), else "a while" (it asks how long).
+        local function hideText()
+            local hidden = _G.TrapAurasHidden
+            local left = type(hidden) == "table" and (hidden.expirationTime or 0) - GetTime() or 0
+
+            if left > 0 then
+                return "Hide for " .. settings.duration(left / 60)
+            end
+
+            return "Hide for a while"
+        end
+
+        -- Hides aura `id` for a while, as Ctrl+Shift+click does (General - Hiding asks how long). Only
+        -- while that switch is there: without it nothing could bring the icon back.
+        local function canHide()
+            return _G.TrapAurasSwitch ~= nil
+        end
+
+        local function hideNow(id)
+            if _G.TrapAurasSendAway then
+                return _G.TrapAurasSendAway(id)
+            end
+
+            _G.TrapAurasAway = _G.TrapAurasAway or {}
+            _G.TrapAurasAway[id] = true
+            WeakAuras.ScanEvents("TRAP_CHILL")
+        end
 
         -- What a Buffs or CDs icon is called in its menu and tooltip.
         local WORD = { Buffs = "buff", CDs = "cooldown" }
@@ -67,7 +96,7 @@ return {
         -- With `same(i)` (what choice i comes to: a tier), a choice that comes to the same as one
         -- before it is left out, and all of them when they all come to one (nothing to choose); the
         -- one in use is green under whichever choice it comes to.
-        local function menu(s, note, off, same)
+        local function menu(s, note, off, same, id)
             local current = s and settings.get(s.key)
             local names, text, seen, distinct, of = {}, {}, {}, 0, {}
 
@@ -91,17 +120,31 @@ return {
 
             local using = current and of[current]
 
+            -- The hiding line by its fixed name; it is drawn (and drawn again each second, see
+            -- settings-window's choose) with the time left (hideText).
+            if id and canHide() then
+                names[#names + 1] = HIDE
+            end
+
             if off then
                 names[#names + 1] = OFF
             end
 
             require("settings-window").choose("cursor", names, function(name)
+                if name == HIDE then
+                    return hideNow(id)
+                end
+
                 if name == OFF then
                     return keep(off, false)
                 end
 
                 keep(s, name)
             end, false, function(name)
+                if name == HIDE then
+                    return hideText()
+                end
+
                 local shown = name .. (text[name] and (":  " .. text[name]) or "")
 
                 local inUse = name == current or (using ~= nil and of[name] == using)
@@ -130,7 +173,17 @@ return {
 
         -- A menu at the mouse with "Turn this buff off" (or cooldown, by its `bar`) for icon `id`.
         local function iconMenu(id, bar)
-            require("settings-window").choose("cursor", { "Turn this " .. WORD[bar] .. " off" }, function()
+            local names = { "Turn this " .. WORD[bar] .. " off" }
+
+            if canHide() then
+                table.insert(names, 1, HIDE)
+            end
+
+            require("settings-window").choose("cursor", names, function(name)
+                if name == HIDE then
+                    return hideNow(id)
+                end
+
                 local key = settings.offKey(id)
                 local list, from = settings.get(key)
                 local where = from == "default" and "character" or from
@@ -143,7 +196,9 @@ return {
                 end
 
                 settings.set(key, copy, where)
-            end, false)
+            end, false, function(name)
+                return name == HIDE and hideText() or name
+            end)
         end
 
         -- Gives aura `id`'s icon (TrapAurasIcons, listed by its own trigger) the menu, once.
@@ -188,6 +243,10 @@ return {
                     end
 
                     GameTooltip:AddLine("Right-click: turn this " .. WORD[bar] .. " off", 0.3, 0.75, 1)
+
+                    if canHide() then
+                        GameTooltip:AddLine("Ctrl+Shift+click: hide for a while", 0.3, 0.75, 1)
+                    end
                     GameTooltip:Show()
                 end)
                 region:SetScript("OnLeave", function()
@@ -236,7 +295,7 @@ return {
                     return known and tiers.choiceText(st.tierLine, st.tierValue, st.tierTop or nil, i)
                 end, off, known and function(i)
                     return tiers.choiceTier(st.tierLine, st.tierValue, i)
-                end or nil)
+                end or nil, id)
             end
 
             if not region.trapSearch then
