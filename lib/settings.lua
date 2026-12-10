@@ -9,7 +9,7 @@
 return {
     name = "settings",
     dependencies = { "log", "setting-list", "skills" },
-    init = function(require)
+    init = function(require, trap)
         local M = {}
         local byKey = {}
 
@@ -146,6 +146,19 @@ return {
                 store.welcomed = true
                 print("|cff69ccf0TrapAuras:|r click the Trap button on the minimap for the settings, and right-click"
                     .. " it to pick how you play; Ctrl+Shift+click hides any icon for a while.")
+            end
+
+            -- After an update: one chat line with the new version and where to read what changed. The
+            -- first load only notes the version, and a development build says nothing.
+            local version = trap and trap.version
+
+            if version and version ~= "develop" then
+                if store.version and store.version ~= version then
+                    print("|cff69ccf0TrapAuras:|r updated to " .. version .. " (from " .. store.version
+                        .. "); what is new: github.com/trap0xcc/auras/releases")
+                end
+
+                store.version = version
             end
 
             -- A profile lent before a reload or a logout: back now if the time is up, else when it is.

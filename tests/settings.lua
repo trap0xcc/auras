@@ -617,3 +617,29 @@ do
   for _, text in ipairs(said) do if text:find('minimap', 1, true) then n = n + 1 end end
   assert(n == 1, 'once: ' .. n)
 end
+
+-- After an update, one chat line with the new version, once; the first load only notes it, and a
+-- development build says nothing.
+do
+  local saved, said = {}, {}
+  local function boot(version)
+    local env = setmetatable({UnitName = function() return 'Trap' end, print = function(text) said[#said + 1] = text end,
+      WeakAuras = {ScanEvents = function() end},
+      CreateFrame = function() return setmetatable({}, {__index = function() return function() end end}) end}, {__index = _G})
+    sandbox(env)
+    local cache = {}
+    local function req(name)
+      if not cache[name] then
+        cache[name] = setfenv(require('tools.data').evaluate(modules[name].source, name).init, env)(req, {debug = false, version = version})
+      end
+      return cache[name]
+    end
+    local S = req('settings')
+    S.attach({saved = saved}); S.arrive()
+  end
+  local function news() local n = 0; for _, text in ipairs(said) do if text:find('updated to', 1, true) then n = n + 1 end end; return n end
+  boot('v1.2.0'); assert(news() == 0 and saved.version == 'v1.2.0', 'the first load only notes the version')
+  boot('v1.2.0'); assert(news() == 0, 'the same version: nothing')
+  boot('v1.3.0'); assert(news() == 1 and said[#said]:find('updated to v1.3.0 (from v1.2.0)', 1, true), tostring(said[#said]))
+  boot('develop'); assert(news() == 1 and saved.version == 'v1.3.0', 'a development build says nothing and notes nothing')
+end
