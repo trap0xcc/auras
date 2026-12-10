@@ -492,11 +492,12 @@ end
 do
   local S = game()
   local function under(key, profile) return (S.under(key, 'profile', profile)) end
-  for _, line in ipairs({'food', 'water', 'bandages', 'healingPotions', 'swiftness', 'freeAction', 'invulnerability'}) do
+  for _, line in ipairs({'food', 'water', 'healingPotions', 'swiftness', 'freeAction', 'invulnerability'}) do
     local key = 'stock.' .. line
     assert(under(key .. '.urgent', 'Questing') == 1 and under(key .. '.supply', 'Questing') == 4, key)
     assert(under(key .. '.urgent', 'Hardcore') == 2 and under(key .. '.supply', 'Hardcore') == 8, 'Hardcore: warn at 2 hours, stock 8: ' .. key)
   end
+  assert(under('stock.bandages.urgent', 'Hardcore') == 2 and under('stock.bandages.supply', 'Hardcore') == 4, 'Hardcore bandages: warn at 2 hours, but one stack')
   for _, profile in ipairs({'Dungeoning', 'Raiding'}) do
     for _, key in ipairs({'stock.healingPotions.rate', 'stock.manaPotions.rate'}) do
       assert(under(key, 'Questing') == 2 and under(key, profile) == 4, profile .. ': 4 an hour: ' .. key)
@@ -642,4 +643,15 @@ do
   boot('v1.2.0'); assert(news() == 0, 'the same version: nothing')
   boot('v1.3.0'); assert(news() == 1 and said[#said]:find('updated to v1.3.0 (from v1.2.0)', 1, true), tostring(said[#said]))
   boot('develop'); assert(news() == 1 and saved.version == 'v1.3.0', 'a development build says nothing and notes nothing')
+end
+
+-- Bandages: one stack of 20 at most, Hardcore included; Hardcore warns earlier.
+do
+  local S = game()
+  local function lines() return S.get('stock.bandages.rate') * S.get('stock.bandages.urgent'), S.get('stock.bandages.rate') * S.get('stock.bandages.supply') end
+  local warn, town = lines()
+  assert(warn == 5 and town == 20, 'questing: warn at 5, stock 20: ' .. warn .. ' ' .. town)
+  S.use('Hardcore')
+  warn, town = lines()
+  assert(warn == 10 and town == 20, 'Hardcore: warn at 10, still one stack: ' .. warn .. ' ' .. town)
 end

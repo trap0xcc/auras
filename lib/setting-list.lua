@@ -131,6 +131,9 @@ return {
         --     when you have none even out of town, and the camp is left at home.
         --   Roleplay and Farming: no flasks, elixirs or emergency potions.
         local LIFE = { Hardcore = { urgent = 2, supply = 8 } }
+        -- Bandages: one stack of 20 is as many as anyone carries, Hardcore included; Hardcore warns
+        -- earlier (two hours' worth) but stocks no more.
+        local BANDAGE = { Hardcore = { urgent = 2, supply = 4 } }
         local DRINK = { Hardcore = { urgent = 2, supply = 8 }, Dungeoning = { rate = 4 }, Raiding = { rate = 4 } }
         local EMERGENCY = { Hardcore = { urgent = 2, supply = 8 }, Raiding = { supply = 8 },
                             Roleplay = { enabled = false }, Farming = { enabled = false } }
@@ -509,7 +512,7 @@ Gotta scrollmax.]]
         add({ key = "food.offer", section = "Regen", group = "Buff Food", name = "Offer buff food you carry", type = "toggle",
               default = by(const(true), FARM, "offer"), desc = "Off: the Stat Food icon never offers buff food to eat." })
         reminder("Regen", "Buff Food", "stock.buffFood", "General - Buff Food", { profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
-        reminder("Regen", "Bandages", "stock.bandages", "General - Bandages", { profiles = LIFE, rate = 12, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 1 })
+        reminder("Regen", "Bandages", "stock.bandages", "General - Bandages", { profiles = BANDAGE, rate = 5, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 1 })
 
         -- Potions
         reminder("Potions", "Healing", "stock.healingPotions", "General - Pots", { profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })

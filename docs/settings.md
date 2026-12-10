@@ -63,10 +63,11 @@ that layer.
   and may answer for it. So a shipped profile changes only defaults: anything
   you set, in the profile or for a character, still wins. Their changes are in
   `lib/setting-list.lua`, beside `PROFILES`:
-  - Hardcore: food, water, bandages, healing, mana and swiftness potions, and
-    the emergency potions (Free Action, Limited Invulnerability) warn at 2 hours
-    and stock 8 in town; and no reminder has grace, so the next tier is asked
-    for as soon as you can use it.
+  - Hardcore: food, water, healing, mana and swiftness potions, and the
+    emergency potions (Free Action, Limited Invulnerability) warn at 2 hours and
+    stock 8 in town; bandages warn at 2 hours but stock one stack, as elsewhere;
+    and no reminder has grace, so the next tier is asked for as soon as you can
+    use it.
   - Dungeoning: healing and mana potions at 4 an hour.
   - Raiding: the same, emergency potions stock 8, flasks and elixirs warn when
     you have none anywhere, and the camp reminders are off.
