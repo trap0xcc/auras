@@ -312,6 +312,11 @@ return {
                     end
                 end
 
+                -- What waits in the bank (as of the last visit), which the shopping list leaves out.
+                if (state.banked or 0) > 0 then
+                    tooltip:AddLine(state.banked .. " in the bank", 0.4, 0.8, 1)
+                end
+
                 -- A reminder with a "Tier to stock" setting takes a right-click for it, and one with a
                 -- kind to choose a Shift+right-click for that (tier-menu).
                 if state.tierLine then

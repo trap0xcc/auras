@@ -318,9 +318,12 @@ local function refresh()
 
     if window then
         for _, entry in pairs(TrapAurasShort or {}) do
-            -- At a vendor, only what it sells.
-            if not sold or sold[entry.id] then
-                list[#list + 1] = entry
+            -- What is in the bank is not to buy; at a vendor, only what it sells.
+            local banked = entry.banked or 0
+
+            if entry.need > banked and (not sold or sold[entry.id]) then
+                list[#list + 1] = banked == 0 and entry
+                    or { id = entry.id, need = entry.need - banked, least = math.max(0, entry.least - banked) }
             end
         end
     end

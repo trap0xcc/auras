@@ -241,6 +241,11 @@ return {
             -- Neither list takes what you make yourself (conjured food and water): that is not bought,
             -- and cannot be mailed.
             local per = extra.stack or 1
+            -- How many of the item are in the bank, as of the last visit (GetItemCount's second
+            -- argument), in whole items counted the way the reminder counts (charges, for an oil). The
+            -- shopping list leaves those out; the bank list takes them out.
+            local counted, uses = C_Item and C_Item.GetItemCount, extra.stack ~= nil or nil
+            local banked = counted and math.floor(math.max(0, (counted(itemId, true, uses) or 0) - (counted(itemId, false, uses) or 0)) / per) or 0
 
             -- Every reminder's count and lines, shown or not, for the stock overview.
             list("TrapAurasStock", allstates, {
@@ -248,7 +253,7 @@ return {
             })
 
             list("TrapAurasShort", allstates, need > 0 and not extra.made and {
-                id = itemId, need = math.ceil(need / per), least = math.ceil(math.min(least, need) / per),
+                id = itemId, need = math.ceil(need / per), least = math.ceil(math.min(least, need) / per), banked = banked,
             } or nil)
 
             if not show then
@@ -275,7 +280,7 @@ return {
                 stacks = count, over = over, resting = resting, name = name or false, icon = icon or false,
                 range = M.range(th, resting),
                 itemId = itemId, note = extra.note or false,
-                need = need,
+                need = need, banked = banked,
                 -- how many of the count one item is (a weapon oil's five charges), for prices
                 per = per,
                 -- what a full town stock is, for pricing a tier you have not started on

@@ -1734,6 +1734,23 @@ do
   for _, fn in ipairs(later) do fn() end
   assert(live.rows[1].cells[3].label.text:find('12', 1, true) and live.rows[1].cells[3].label.text:find('ffd000', 1, true), 'refreshed after the change: ' .. tostring(live.rows[1].cells[3].label.text))
 end
+
+-- The bank counts: a reminder says how many wait in the bank, and the shopping list leaves them out.
+do
+  local banks, carried = {[118] = 5}, {[118] = 1}
+  local e = setmetatable({C_Item = {GetItemCount = function(id, bank) return (carried[id] or 0) + (bank and banks[id] or 0) end,
+    GetItemIconByID = function() return 1 end, GetItemNameByID = function() return 'x' end}, IsResting = function() return true end}, {__index = _G})
+  local S = load('stock', e)
+  local states = {}
+  S.update(states, S.read({rate = 2, urgent = 1, supply = 4}), 1, true, 'Minor Healing Potion', 1, {itemId = 118})
+  assert(states[''].banked == 5, 'the state says 5 in the bank: ' .. tostring(states[''].banked))
+  local entry = (rawget(e, 'TrapAurasShort') or _G.TrapAurasShort)[states]
+  assert(entry and entry.need == 7 and entry.banked == 5, 'the shared entry keeps its need, and says what is banked')
+  -- an oil counts charges: 10 banked charges of a 5-charge oil are 2 oils
+  e.C_Item.GetItemCount = function(id, bank, uses) assert(uses, 'charges'); return bank and 12 or 2 end
+  S.update(states, S.read({rate = 2, urgent = 1, supply = 4}), 2, true, 'Wizard Oil', 1, {itemId = 20750, stack = 5})
+  assert(states[''].banked == 2, 'in whole oils: ' .. tostring(states[''].banked))
+end
 -- Every setting is listed in the window: a section, a heading, a label and what it does; no key twice;
 -- each aura that reads one reads it once, by one name.
 do
@@ -2824,6 +2841,17 @@ do
   panel.sumFull.scripts.OnClick(panel.sumFull); assert(searched == 'Wizard Oil x4 exact', 'the totals leave it out: ' .. tostring(searched))
   ignored.scripts.OnClick(ignored, 'RightButton')
   assert(env.aura_env.saved.ignored[929] == nil and panel.rows[1].item == 929 and potion.full.qty.text == '7x', 'a second right-click tracks it again')
+  -- what is in the bank is left out: fewer to buy, and none at all once the bank covers it
+  local potionEntry
+  for _, entry in pairs(_G.TrapAurasShort) do if entry.id == 929 then potionEntry = entry end end
+  potionEntry.banked = 3
+  panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
+  assert(panel.rows[1].item == 929 and panel.rows[1].full.qty.text == '4x' and panel.rows[1].least.qty.text == '2x', 'three banked: 4 and 2 to buy: ' .. tostring(panel.rows[1].full.qty.text))
+  potionEntry.banked = 7
+  panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
+  assert(panel.rows[1].item == 20750 and not panel.rows[2].shown, 'the bank covers it: off the list')
+  potionEntry.banked = nil
+  panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
   shopClock = shopClock + 3
   -- a sum that is more than the gold you have is red, totals included
   env.GetMoney = function() return 600 end
