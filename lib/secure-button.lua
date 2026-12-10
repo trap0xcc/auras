@@ -233,6 +233,15 @@ return {
             btn:SetAttribute("ctrl-shift-type*", "away")
             btn:SetAttribute("shift-type*", "link")
 
+            -- On a Buffs icon a right-click opens the icon's own menu (tier-menu) and casts nothing:
+            -- "menu" is no action type either. Elsewhere both clicks run the action. The group comes
+            -- from ForeverAuras while the aura runs; unknown, both clicks run it.
+            local fa = _G.ForeverAuras
+            local data = fa and fa.GetData and type(region.id) == "string" and fa.GetData(region.id)
+
+            btn.trapMenuRight = type(data) == "table" and data.parent == "Buffs"
+            btn:SetAttribute("type2", btn.trapMenuRight and "menu" or nil)
+
             if opts.macro then
                 btn:SetAttribute("type", "macro")
                 btn:SetAttribute("macrotext", opts.macro)
@@ -279,6 +288,10 @@ return {
                 if id or spell or opts.tooltipNote then
                     if note then
                         GameTooltip:AddLine(note, 0.4, 0.8, 1)
+                    end
+
+                    if type(icon.trapIconOff) == "string" and self.trapMenuRight then
+                        GameTooltip:AddLine("Right-click: turn this " .. (icon.trapIconOff == "CDs" and "cooldown" or "buff") .. " off", 0.3, 0.75, 1)
                     end
 
                     GameTooltip:Show()
@@ -334,6 +347,17 @@ return {
                             _G.TrapAurasAway[region.id] = true
                             WeakAuras.ScanEvents("TRAP_CHILL")
                         end
+                    end
+
+                    return
+                end
+
+                -- A right-click on a Buffs icon: the icon's menu, once per click, instead of the action.
+                if button == "RightButton" and btn.trapMenuRight and not IsShiftKeyDown() then
+                    local icon = btn.trapRegion
+
+                    if (down and true or false) == (opts.onKeyDown == true) and icon and icon.trapRightClick then
+                        icon.trapRightClick(icon)
                     end
 
                     return

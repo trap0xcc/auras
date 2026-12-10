@@ -30,7 +30,7 @@ return {
         local TOP = -124                                   -- where the settings start
         local GREY = "|cff9d9d9d"
 
-        local window, popup
+        local window, popup, footer
         local where, owners = "character", {}             -- the level shown, and whose (by level)
 
         -- The sections in the order the window lists them: those for every character first, in the
@@ -38,12 +38,28 @@ return {
         -- each kind under its heading (`settings.list.areas`). Returns the list, and each one's kind.
         local AREAS = { "Bars", "Items", "Equipment", "Classes", "Races", "Professions", "Odds & Ends" }
 
+        -- Only this character's own class and race have a section; every profession has one.
+        local RACES = { Undead = "Scourge" }
+
+        local function mine(name, area)
+            local who = settings.who()
+
+            if area == "Classes" then
+                return name:upper() == who.class
+            elseif area == "Races" then
+                return (RACES[name] or (name:gsub(" ", ""))) == who.race
+            end
+
+            return true
+        end
+
         local function sections()
             local seen, groups, areaOf = {}, { [""] = {} }, {}
 
             for _, s in ipairs(settings.list) do
-                if not seen[s.section] then
-                    local area = settings.list.areas and settings.list.areas[s.section] or ""
+                local area = settings.list.areas and settings.list.areas[s.section] or ""
+
+                if not seen[s.section] and mine(s.section, area) then
 
                     seen[s.section], areaOf[s.section] = true, area
                     groups[area] = groups[area] or {}
@@ -554,7 +570,7 @@ return {
                 check:SetPoint("TOPLEFT", parent, "TOPLEFT", 8 + col * math.floor((parent:GetWidth() - 16) / 2), y - ROW - line * ROW)
                 check:SetChecked(picked[name] == true)
                 check:SetAlpha(alpha)
-                local text = panel.label(check, "GameFontHighlightSmall", "LEFT", ROW + 2, 0, name)
+                local text = panel.label(check, "GameFontHighlightSmall", "LEFT", ROW + 2, 0, s.label and s.label(name) or name)
 
                 -- The box takes clicks on its name too.
                 check:SetHitRectInsets(0, -(text:GetStringWidth() + 4), 0, 0)
@@ -867,6 +883,61 @@ return {
             window.scroll = scroll
         end
 
+        -- A group's footer on `page` at `y`: its line, then a link to each of its sections that the
+        -- window lists, side by side and wrapping, which opens that section scrolled to the footer's
+        -- target group; returns the `y` under it.
+        function footer(page, f, y)
+            if not f then
+                return y
+            end
+
+            y = y - 6
+
+            local text = panel.label(page, "GameFontDisableSmall", "TOPLEFT", 0, y, f.text(window.section))
+            local target = f.target and f.target(window.section)
+
+            text:SetWidth(page:GetWidth())
+            text:SetJustifyH("LEFT")
+            y = y - text:GetStringHeight() - 4
+
+            local listed, x = {}, 0
+
+            for _, name in ipairs(sections()) do
+                listed[name] = true
+            end
+
+            for _, name in ipairs(f.links and f.links(settings.who(), window.section) or {}) do
+                if listed[name] then
+                    local link = CreateFrame("Button", nil, page)
+                    local label = panel.label(link, "GameFontHighlightSmall", "LEFT", 0, 0, "|cff4fa3ff" .. name .. "|r")
+                    local wide = label:GetStringWidth() + 4
+
+                    if x > 0 and x + wide > page:GetWidth() then
+                        x, y = 0, y - ROW
+                    end
+
+                    link:SetSize(wide, ROW)
+                    link:SetPoint("TOPLEFT", page, "TOPLEFT", x, y)
+                    link:SetScript("OnClick", function()
+                        --@debug@
+                        require("log").print("settings-window", "click", "link", name)
+                        --@end-debug@
+                        window.section, window.scrollTo = name, target
+                        M.refresh()
+                    end)
+                    link:SetScript("OnEnter", function()
+                        label:SetText("|cff8fc8ff" .. name .. "|r")
+                    end)
+                    link:SetScript("OnLeave", function()
+                        label:SetText("|cff4fa3ff" .. name .. "|r")
+                    end)
+                    x = x + wide + 12
+                end
+            end
+
+            return y - (x > 0 and ROW or 0) - 4
+        end
+
         -- Draws the tabs, whose level is shown and the chosen section again (fresh, as values may
         -- have changed).
         function M.refresh()
@@ -934,13 +1005,19 @@ return {
 
             local group
 
-            for _, s in ipairs(settings.list) do
+            for i, s in ipairs(settings.list) do
                 if s.section == window.section then
                     -- A heading over the settings of one reminder (or one thing).
                     if s.group ~= group then
                         group = s.group
                         y = y - (y < 0 and 8 or 0)
                         panel.label(page, "GameFontNormal", "TOPLEFT", 0, y, group)
+
+                        -- A link asked for this group: remember where it is.
+                        if group == window.scrollTo then
+                            window.scrollAt = -y
+                        end
+
                         y = y - ROW
 
                         -- A word on when the reminder matters, under its heading.
@@ -953,16 +1030,25 @@ return {
                             text:SetJustifyH("LEFT")
                             y = y - text:GetStringHeight() - 6
                         end
+
                     end
 
                     y = y - row(page, s, y)
+
+                    -- Under the group's last setting, its footer (setting-list's `footers`).
+                    local nextOne = settings.list[i + 1]
+
+                    if not nextOne or nextOne.section ~= s.section or nextOne.group ~= group then
+                        y = footer(page, settings.list.footers and settings.list.footers[group], y)
+                    end
                 end
             end
 
             page:SetHeight(-y + panel.pad)
             window.scroll:SetScrollChild(page)
             window.scroll:UpdateScrollChildRect()
-            window.scroll:SetVerticalScroll(math.min(keepAt, window.scroll:GetVerticalScrollRange()))
+            window.scroll:SetVerticalScroll(math.min(window.scrollAt or keepAt, window.scroll:GetVerticalScrollRange()))
+            window.scrollTo, window.scrollAt = nil, nil
             window.page = page
 
             -- A scroll bar only when there is something to scroll.

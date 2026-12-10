@@ -683,6 +683,87 @@ Gotta scrollmax.]]
                   default = by(const(true), QUIET, "show"), desc = "Off: none of " .. bar[3] .. " shows." })
         end
 
+        -- Buffs and CDs icons turned off one by one (a right-click on the icon, see tier-menu), the
+        -- ones turned off listed first (settings.offerIcons), each shown without the owner its name
+        -- starts with. The bar's own section lists the General ones; a class's, a race's or a
+        -- profession's are in that one's section (the owners below: those with icons on the bar), and
+        -- the bar's list says so with a button to each of this character's.
+        -- Every owner with icons on the bar, by the names the icons start with (a test holds it to
+        -- the auras in auras/trap/buffs and auras/trap/cds).
+        local OWNERS = {
+            Buffs = { "Druid", "Hunter", "Mage", "Priest", "Shaman", "Warlock", "Mining" },
+            CDs = { "Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior", "Dwarf", "Gnome",
+                    "Human", "Night Elf", "Orc", "Tauren", "Troll", "Undead", "Engineering" },
+        }
+
+        list.owners = OWNERS
+
+        -- "Night Elf" as part of a key: "nightElf".
+        function list.slug(name)
+            local slug = name:gsub(" (%a)", function(c) return c:upper() end):gsub("^%a", function(c) return c:lower() end)
+
+            return slug
+        end
+
+        local function short(id)
+            return id:match("^.- %- (.+)$") or id
+        end
+
+        -- Under the group's settings: a line (`text(section)`), then links to sections (`links(who)`,
+        -- the ones the window lists), each to its group `target(section)`.
+        local function kind(section)
+            return section == "Buff Bar" and "Buffs" or "Cooldowns"
+        end
+
+        list.footers = { ["Turned Off"] = {
+            text = function(section)
+                return "Your class's, race's and professions' " .. kind(section):lower() .. " have lists of their own:"
+            end,
+            target = function(section)
+                return kind(section) .. " Turned Off"
+            end,
+        } }
+        list.footers["Turned Off"].links = function(who, section)
+                local names = { who.class:sub(1, 1) .. who.class:sub(2):lower(), who.race == "Scourge" and "Undead"
+                                or who.race == "NightElf" and "Night Elf" or who.race }
+
+                for name in pairs(who.professions) do
+                    names[#names + 1] = name
+                end
+
+                -- Only those with a list of their own for this bar.
+                local has, out = {}, {}
+
+                for _, owner in ipairs(OWNERS[section == "Buff Bar" and "Buffs" or "CDs"]) do
+                    has[owner] = true
+                end
+
+                for _, name in ipairs(names) do
+                    if has[name] then
+                        out[#out + 1] = name
+                    end
+                end
+
+                return out
+            end
+
+        for _, bar in ipairs({ { "Buff Bar", "buffs", "Buffs", "buff" }, { "Cooldown Bar", "cds", "CDs", "cooldown" } }) do
+            add({ key = bar[2] .. ".off", section = bar[1], group = "Turned Off", name = "Never show", type = "choices",
+                  choices = function()
+                      return list.offerIcons and list.offerIcons(bar[3]) or {}
+                  end, label = short, default = none,
+                  desc = "These " .. bar[4] .. " icons never show. A right-click on one turns it off; untick it here to have it back." })
+
+            for _, owner in ipairs(OWNERS[bar[3]]) do
+                add({ key = bar[2] .. ".off." .. list.slug(owner), section = owner, group = (bar[3] == "CDs" and "Cooldowns" or "Buffs") .. " Turned Off",
+                      name = "Never show", type = "choices", label = short, default = none,
+                      choices = function()
+                          return list.offerIcons and list.offerIcons(bar[3], owner) or {}
+                      end,
+                      desc = "These " .. owner .. " " .. bar[4] .. " icons never show. A right-click on one turns it off; untick it here to have it back." })
+            end
+        end
+
         -- Trinkets
         add({ key = "trinkets.preference", section = "Trinkets", group = "Trinkets", name = "Preferred trinkets", type = "list", size = 2,
               choices = trinkets, default = none,
@@ -733,7 +814,9 @@ Gotta scrollmax.]]
                        Camping = "Items", Regen = "Items", Potions = "Items", Flasks = "Items",
                        ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Stock = "Items", Reagents = "Items", Trinkets = "Equipment",
                        Mage = "Classes", Priest = "Classes", Rogue = "Classes", Warlock = "Classes", Druid = "Classes",
-                       Paladin = "Classes", Shaman = "Classes", Undead = "Races", Skinning = "Professions", Blacksmithing = "Professions", Fishing = "Professions", Engineering = "Professions", Mining = "Professions",
+                       Paladin = "Classes", Shaman = "Classes", Hunter = "Classes", Warrior = "Classes",
+                       Undead = "Races", Troll = "Races", Tauren = "Races", Orc = "Races", Dwarf = "Races", Gnome = "Races",
+                       Human = "Races", ["Night Elf"] = "Races", Skinning = "Professions", Blacksmithing = "Professions", Fishing = "Professions", Engineering = "Professions", Mining = "Professions",
                        Shenanigans = "Odds & Ends", ["Fiddly Bits"] = "Odds & Ends" }
 
         return list

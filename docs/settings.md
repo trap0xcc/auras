@@ -234,14 +234,15 @@ character's):
   General (pet, mount) first; then, each kind under its heading (`areas` in
   `lib/setting-list.lua`): Bars (Item, Buff, Combat and Cooldown Bar: whether
   each shows), Items (Camping, Regen, Potions, Flasks, Elixirs/Scrolls, Weapon
-  Oil, Reagents), Equipment (Trinkets), Classes (Mage, with conjured food and
-  water), Races (Undead), Professions (Engineering, Mining), and last Odds &
-  Ends (Shenanigans, the quips; Fiddly Bits, how long hiding lasts). A section
-  lists its settings under a heading for each reminder or thing, one setting a
-  line: its label, then its control (a number with its range, a box, a
-  dropdown); a list of names or of lines goes under the label. Hovering a label
-  tells what the setting does and where its value comes from. Changing a setting
-  keeps the page where it was. Names are in Title Case.
+  Oil, Reagents), Equipment (Trinkets), Classes (this character's own: Mage,
+  with conjured food and water), Races (this character's own: Undead),
+  Professions (Engineering, Mining), and last Odds & Ends (Shenanigans, the
+  quips; Fiddly Bits, how long hiding lasts). A section lists its settings under
+  a heading for each reminder or thing, one setting a line: its label, then its
+  control (a number with its range, a box, a dropdown); a list of names or of
+  lines goes under the label. Hovering a label tells what the setting does and
+  where its value comes from. Changing a setting keeps the page where it was.
+  Names are in Title Case.
 - The window can be dragged and resized (the grip in its corner), and keeps its
   place and size.
 - **Pickers** look like dropdowns (a dark box with an arrow) and list what the
@@ -279,9 +280,18 @@ character's):
   clicks no longer pass through it (a reminder is a button of sorts). Not in a
   fight (`lib/tier-menu.lua`).
 - **Right-click turns any item reminder off** (decided 2026-12-10): "Turn this
-  reminder off" is the last line of the tier menu, or the only one on a reminder
-  without tiers. It is kept like a tier pick; the reminder's Enabled setting in
-  the window turns it back on.
+  item reminder off" is the last line of the tier menu, or the only one on a
+  reminder without tiers. It is kept like a tier pick; the reminder's Enabled
+  setting in the window turns it back on.
+- **Right-click turns a Buffs or CDs icon off** (decided 2026-12-10; a Buffs
+  icon's button casts on a left-click only): "Turn this cooldown off" (or
+  "buff") adds it to a list that shows it first, for ticking it back: a General
+  icon's is the Cooldown Bar's (or Buff Bar's) Turned Off (`cds.off`), a
+  class's, race's or profession's is in that one's own section (`cds.off.mage`,
+  `cds.off.troll`). Under the bar's list, a link to each of this character's,
+  which scrolls to it. Names are shown without the owner they start with. Every
+  icon's tooltip says which click it takes; a CDs icon has a tooltip of its own,
+  its spell's or item's.
 
 ## Steps
 

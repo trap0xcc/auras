@@ -9,6 +9,10 @@
 -- reminder off", the last line of the tier menu, or the only one where there are no tiers. It is
 -- kept the same way; the settings window turns it back on.
 --
+-- A Buffs or CDs icon takes it as well: "Turn this buff off" ("cooldown" on CDs) adds it to buffs.off or cds.off (kept like the
+-- rest), and the window's Icons Turned Off list has it back. A Buffs icon's button casts on a
+-- left-click only, and hands a right-click to `trapRightClick` (secure-button).
+--
 -- Shift+right-click on one that also has a kind to choose (the bombs' longest stun or most damage,
 -- the buff food's stat, an elixir line, a flask, an oil, an imbue): the same menu for that setting,
 -- kept the same way. The icon's tooltip says so (restock-tip reads `trapKindName`).
@@ -24,7 +28,10 @@ return {
         local settings = require("settings")
         local M = {}
 
-        local OFF = "Turn this reminder off"
+        local OFF = "Turn this item reminder off"
+
+        -- What a Buffs or CDs icon is called in its menu and tooltip.
+        local WORD = { Buffs = "buff", CDs = "cooldown" }
 
         -- The "Tier to stock" setting of each aura that has one, the first other choice of each (its
         -- kind: what to stock of it), and each item reminder's Enabled setting.
@@ -56,7 +63,7 @@ return {
         end
 
         -- A menu at the mouse of `s`'s choices (none without `s`), the one in use in green, `note(i)`
-        -- after each when given, and last "Turn this reminder off" when `off` is its Enabled setting.
+        -- after each when given, and last "Turn this item reminder off" when `off` is its Enabled setting.
         local function menu(s, note, off)
             local current = s and settings.get(s.key)
             local names, text = {}, {}
@@ -83,12 +90,101 @@ return {
             end)
         end
 
+        -- The spell or item a CDs icon follows, from its first trigger (read while the aura runs:
+        -- GetData does not answer outside that).
+        local function tracked(id)
+            local fa = _G.ForeverAuras
+            local d = fa and fa.GetData and fa.GetData(id)
+            local t = d and d.triggers and d.triggers[1] and d.triggers[1].trigger
+
+            if type(t) ~= "table" or type(t.event) ~= "string" then
+                return
+            end
+
+            if t.event:find("(Item)", 1, true) then
+                return nil, tonumber(t.itemName)
+            end
+
+            return tonumber(t.spellName)
+        end
+
+        -- A menu at the mouse with "Turn this buff off" (or cooldown, by its `bar`) for icon `id`.
+        local function iconMenu(id, bar)
+            require("settings-window").choose("cursor", { "Turn this " .. WORD[bar] .. " off" }, function()
+                local key = settings.offKey(id)
+                local list, from = settings.get(key)
+                local where = from == "default" and "character" or from
+                local copy = { id }
+
+                for _, other in ipairs(list) do
+                    if other ~= id then
+                        copy[#copy + 1] = other
+                    end
+                end
+
+                settings.set(key, copy, where)
+            end, false)
+        end
+
         -- Gives aura `id`'s icon (TrapAurasIcons, listed by its own trigger) the menu, once.
         function M.attach(id)
             local s, off = byAura[id], offs[id]
-            local region = (s or off) and _G.TrapAurasIcons and _G.TrapAurasIcons[id]
+            local bar = not (s or off) and settings.bar(id)
+            local icon = bar == "Buffs" or bar == "CDs"
+            local region = (s or off or icon) and _G.TrapAurasIcons and _G.TrapAurasIcons[id]
 
             if not region or region.trapTierMenu then
+                return
+            end
+
+            if icon then
+                region.trapTierMenu = true
+                region.trapIconOff = bar
+                region.trapRightClick = function()
+                    --@debug@
+                    require("log").print("tier-menu", "open", id, "icon")
+                    --@end-debug@
+                    if not InCombatLockdown() then
+                        iconMenu(id, bar)
+                    end
+                end
+
+                -- A CDs icon has no button over it: it takes the click itself, and shows its spell's
+                -- (or item's) tooltip with the line that says so. A Buffs icon's button hands on a
+                -- right-click and says so in its own tooltip; one without a button is like a CD.
+                region:EnableMouse(true)
+
+                local spell, item = tracked(id)
+
+                region:SetScript("OnEnter", function(self)
+                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+
+                    if spell then
+                        GameTooltip:SetSpellByID(spell)
+                    elseif item then
+                        GameTooltip:SetHyperlink("item:" .. item .. ":0:0:0:0:0:0:0")
+                    else
+                        GameTooltip:SetText(id)
+                    end
+
+                    GameTooltip:AddLine("Right-click: turn this " .. WORD[bar] .. " off", 0.3, 0.75, 1)
+                    GameTooltip:Show()
+                end)
+                region:SetScript("OnLeave", function()
+                    GameTooltip:Hide()
+                end)
+
+                if not region.trapSearch then
+                    region:SetScript("OnMouseUp", function(self, button)
+                        --@debug@
+                        require("log").print("tier-menu", "click", id, tostring(button))
+                        --@end-debug@
+                        if button == "RightButton" then
+                            self.trapRightClick(self)
+                        end
+                    end)
+                end
+
                 return
             end
 

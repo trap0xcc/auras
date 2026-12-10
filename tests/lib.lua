@@ -159,6 +159,25 @@ do
   click(btn, 'LeftButton', true); click(btn, 'LeftButton', false)
   assert(env.TrapAurasAway == nil and pressed == 2, 'with Alt too it is an ordinary click')
   held.ctrl, held.shift, held.alt = nil, nil, nil; env.TrapAurasAway = nil; env.TrapAurasSwitch = nil
+  assert(attrs.type2 == nil and not btn.trapMenuRight, 'outside Buffs both clicks run the action')
+end
+-- On a Buffs icon a right-click opens the icon's menu and runs nothing; a left-click still does.
+do
+  local M, r = load('secure-button', false), region()
+  r.id = 'Mage - Arcane Intellect'
+  env.ForeverAuras = {GetData = function(id) return id == 'Mage - Arcane Intellect' and {parent = 'Buffs'} or nil end}
+  local pressed, menus = 0, 0
+  r.trapRightClick = function() menus = menus + 1 end
+  local btn = M.attach(r, nil, {macro = '/cast Arcane Intellect', onPress = function() pressed = pressed + 1 end})
+  local attrs = {}
+  for _, c in ipairs(calls(btn, 'SetAttribute')) do attrs[c[2]] = c[3] end
+  assert(attrs.type2 == 'menu' and attrs.type == 'macro', 'a right-click has no action; a left-click casts')
+  local post = calls(btn, 'SetScript'); local click = post[#post][3]
+  click(btn, 'RightButton', true); click(btn, 'RightButton', false)
+  assert(menus == 1 and pressed == 0, 'the menu, once per click, and nothing else')
+  click(btn, 'LeftButton', true)
+  assert(pressed == 1 and menus == 1, 'a left-click is the action')
+  env.ForeverAuras = nil
 end
 -- The button is placed over the region, follows it, and holds still in combat.
 do

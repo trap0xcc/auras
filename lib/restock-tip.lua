@@ -327,7 +327,7 @@ return {
                 if state.tierLine then
                     tooltip:AddLine("Right-click: pick the tier to stock" .. (off and ", or turn it off" or ""), 0.3, 0.75, 1)
                 elseif off then
-                    tooltip:AddLine("Right-click: turn this reminder off", 0.3, 0.75, 1)
+                    tooltip:AddLine("Right-click: turn this item reminder off", 0.3, 0.75, 1)
                 end
 
                 if region and region.trapKindName then

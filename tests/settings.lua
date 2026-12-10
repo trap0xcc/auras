@@ -356,8 +356,8 @@ do
   menu.attach('Mining - Mining Picks')                   -- no tiers: only the line that turns it off
   assert(pick.trapTurnOff, 'the tooltip says a right-click turns it off')
   pick.trapRightClick(pick)
-  assert(#shown.names == 1 and shown.names[1] == 'Turn this reminder off', 'only that line: ' .. tostring(shown.names[1]))
-  picked('Turn this reminder off')
+  assert(#shown.names == 1 and shown.names[1] == 'Turn this item reminder off', 'only that line: ' .. tostring(shown.names[1]))
+  picked('Turn this item reminder off')
   assert(S.get('stock.miningPicks.enabled') == false, 'off')
   shown = nil
   menu.attach('General - Camp Items')
@@ -365,7 +365,7 @@ do
   scripts.OnMouseUp(region, 'LeftButton'); assert(not shown, 'a left click opens nothing')
   scripts.OnMouseUp(region, 'RightButton')
   assert(shown.names[5] == 'Lowest' and shown.show('Best I can use'):find('ff40ff40'), 'the one in use in green')
-  assert(shown.names[6] == 'Turn this reminder off' and #shown.names == 6, 'turning it off is the last line')
+  assert(shown.names[6] == 'Turn this item reminder off' and #shown.names == 6, 'turning it off is the last line')
   assert(shown.show('Lowest') == 'Lowest', 'no line in the state: just the choice')
   local line = env.TrapAurasLibrary.require('craft-tiers').campLine(7).tiers
   rawset(env, 'C_Item', {GetItemIconByID = function() return 4777763 end})
@@ -383,7 +383,7 @@ do
   rawset(env, 'IsShiftKeyDown', function() return true end)
   bombs.trapRightClick(bombs)
   assert(shown.names[2] == 'Most damage' and shown.show('Longest stun'):find('ff40ff40'), 'the kinds, the one in use in green')
-  assert(shown.names[#shown.names] ~= 'Turn this reminder off', 'the kind menu has no off line')
+  assert(shown.names[#shown.names] ~= 'Turn this item reminder off', 'the kind menu has no off line')
   picked('Most damage')
   assert(S.get('bombs.focus') == 'Most damage' and select(2, S.get('bombs.focus')) == 'character', 'kept for the character')
   rawset(env, 'IsShiftKeyDown', function() return false end)
@@ -422,6 +422,67 @@ do
   env.TrapAurasIcons['General - Campfire Kits'] = tipped
   menu.attach('General - Campfire Kits')
   assert(not hooked and type(tipped.trapRightClick) == 'function')
+end
+
+-- Right-click on a Buffs or CDs icon: "Turn this cooldown off", which keeps it in
+-- cds.off (buffs.off for a buff); the window offers it back, turned off first.
+do
+  local S, env = game()
+  rawset(env, 'ForeverAuras', {GetData = function(id) return {parent = id == 'Mage - Blink' and 'CDs' or 'Buffs'} end})
+  local menu, window = env.TrapAurasLibrary.require('tier-menu'), env.TrapAurasLibrary.require('settings-window')
+  local scripts = {}
+  local region = {EnableMouse = function() end, SetScript = function(_, k, fn) scripts[k] = fn end}
+  rawset(env, 'TrapAurasIcons', {['Mage - Blink'] = region})
+  rawset(env, 'InCombatLockdown', function() return false end)
+  local shown, picked
+  window.choose = function(_, names, pick) shown, picked = names, pick end
+  local tip = {}
+  rawset(env, 'GameTooltip', {SetOwner = function() end, SetSpellByID = function(_, id) tip.spell = id end,
+    AddLine = function(_, text) tip.line = text end, Show = function() end, Hide = function() end})
+  env.ForeverAuras.GetData = function(id) return {parent = id == 'Mage - Blink' and 'CDs' or 'Buffs',
+    triggers = {{trigger = {event = 'Cooldown Progress (Spell)', spellName = 1953}}}} end
+  menu.attach('Mage - Blink')
+  assert(region.trapIconOff == 'CDs', 'a CDs icon')
+  scripts.OnEnter(region)
+  assert(tip.spell == 1953 and tip.line == 'Right-click: turn this cooldown off', 'its spell\'s tooltip, and the line')
+  scripts.OnMouseUp(region, 'RightButton')
+  assert(#shown == 1 and shown[1] == 'Turn this cooldown off', 'one line: ' .. tostring(shown[1]))
+  assert(S.shown('Mage - Blink'), 'shown until then')
+  picked('Turn this cooldown off')
+  assert(not S.shown('Mage - Blink') and select(2, S.get('cds.off.mage')) == 'character', 'turned off in the Mage list, for this character')
+  assert(#S.get('cds.off') == 0 and #S.get('buffs.off.mage') == 0, 'the bar\'s own list and the buffs\' are others')
+  env.ForeverAuras.GetData = function(id) return {parent = id:find('Intellect') and 'Buffs' or 'CDs'} end
+  for _, id in ipairs({'Mage - Arcane Power', 'Mage - Ice Barrier', 'Mage - Arcane Intellect', 'General - Use Trinket', 'Troll - Berserking'}) do S.shown(id) end
+  local offered = S.list.offerIcons('CDs', 'Mage')
+  assert(table.concat(offered, ', ') == 'Mage - Blink, Mage - Arcane Power, Mage - Ice Barrier', 'turned off first, then by name: ' .. table.concat(offered, ', '))
+  assert(table.concat(S.list.offerIcons('CDs'), ', ') == 'General - Use Trinket', 'the bar\'s own list: the General ones')
+  assert(S.list.offerIcons('CDs', 'Troll')[1] == 'Troll - Berserking' and S.offKey('Troll - Berserking') == 'cds.off.troll', 'a race\'s in its own')
+  assert(S.list.offerIcons('Buffs', 'Mage')[1] == 'Mage - Arcane Intellect', 'the buffs in their own list')
+  local s = S.list[1]
+  for _, x in ipairs(S.list) do if x.key == 'cds.off.nightElf' then s = x end end
+  assert(s.key == 'cds.off.nightElf' and s.section == 'Night Elf' and s.label('Night Elf - Shadowmeld') == 'Shadowmeld', 'shown without the owner')
+  S.set('cds.off.mage', {}, 'character')
+  assert(S.shown('Mage - Blink'), 'unticked: back')
+  -- the owners with a list are exactly those with icons on the bar, and the links name only those
+  local have = {Buffs = {}, CDs = {}}
+  for _, e in ipairs(require('tools.repo').scan('auras').entries) do
+    local folder = e.path:match('^auras/trap/(%a+)/')
+    local owner = e.data and type(e.data.id) == 'string' and e.data.id:match('^(.-) %- ')
+    local bar = folder == 'buffs' and 'Buffs' or folder == 'cds' and 'CDs'
+    if bar and owner and owner ~= 'General' then have[bar][owner] = true end
+  end
+  for bar, owners in pairs(have) do
+    local want, got = {}, {}
+    for owner in pairs(owners) do want[#want + 1] = owner end
+    for _, owner in ipairs(S.list.owners[bar]) do got[#got + 1] = owner end
+    table.sort(want); table.sort(got)
+    assert(table.concat(want, ',') == table.concat(got, ','), bar .. ': setting-list\'s owners ' .. table.concat(got, ',') .. ', the auras\' ' .. table.concat(want, ','))
+  end
+  local links = S.list.footers['Turned Off'].links
+  local who = {class = 'ROGUE', race = 'Scourge', professions = {Mining = 1, Engineering = 1}}
+  local function names(t) table.sort(t) return table.concat(t, ',') end
+  assert(names(links(who, 'Buff Bar')) == 'Mining', 'no rogue or undead buffs: ' .. names(links(who, 'Buff Bar')))
+  assert(names(links(who, 'Cooldown Bar')) == 'Engineering,Rogue,Undead', names(links(who, 'Cooldown Bar')))
 end
 
 -- A character on the Hardcore ruleset starts on Hardcore; anyone else on Questing.

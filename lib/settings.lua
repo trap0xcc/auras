@@ -283,7 +283,8 @@ return {
         local bars = { Items = "show.items", Buffs = "show.buffs", Combat = "show.combat", CDs = "show.cds" }
         local parents = {}
 
-        function M.shown(id)
+        -- The group (bar) an aura is in: Items, Buffs, Combat or CDs; nil while not known.
+        function M.bar(id)
             if not parents[id] then
                 local fa = _G.ForeverAuras
                 local d = fa and fa.GetData and fa.GetData(id)
@@ -291,9 +292,66 @@ return {
                 parents[id] = d and d.parent
             end
 
-            local key = bars[parents[id]]
+            return parents[id]
+        end
 
-            return not key or M.get(key) ~= false
+        -- The setting of each bar's icons turned off one by one (see tier-menu).
+        M.offKeys = { Buffs = "buffs.off", CDs = "cds.off" }
+
+        -- The setting that turns icon `id` off on its own (nil off the Buffs and CDs bars): its
+        -- owner's ("Mage - Blink": cds.off.mage), else the bar's (General ones, and any owner
+        -- without a list of its own).
+        function M.offKey(id)
+            local base = M.offKeys[M.bar(id)]
+            local owner = base and type(id) == "string" and id:match("^(.-) %- ")
+            local key = owner and base .. "." .. M.list.slug(owner)
+
+            return key and byKey[key] and key or base
+        end
+
+        -- An icon turned off on its own does not show either.
+        function M.shown(id)
+            local key = bars[M.bar(id)]
+
+            if key and M.get(key) == false then
+                return false
+            end
+
+            local off = M.offKey(id)
+
+            for _, other in ipairs(off and M.get(off) or {}) do
+                if other == id then
+                    return false
+                end
+            end
+
+            return true
+        end
+
+        -- What a "Never show" offers in the window: the icons of bar `bar` (and `owner`; the bar's own
+        -- list without one) turned off, then the rest seen so far, each part by name.
+        M.list.offerIcons = function(bar, owner)
+            local key = M.offKeys[bar] .. (owner and ("." .. M.list.slug(owner)) or "")
+            local off, rest, gone = {}, {}, {}
+
+            for _, id in ipairs(M.get(key)) do
+                off[#off + 1], gone[id] = id, true
+            end
+
+            for id, parent in pairs(parents) do
+                if parent == bar and not gone[id] and M.offKey(id) == key then
+                    rest[#rest + 1] = id
+                end
+            end
+
+            table.sort(off)
+            table.sort(rest)
+
+            for _, id in ipairs(rest) do
+                off[#off + 1] = id
+            end
+
+            return off
         end
 
         -- The value of setting `key`, the layer it came from ("profile", "character", "account" or
