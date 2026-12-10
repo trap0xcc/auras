@@ -73,9 +73,16 @@ The ones most likely to bring players in, best value first.
   losing it mid-fight. To work out: which buffs can be refreshed early (a
   stronger elixir replaces, the same one may be refused) and how the icon says
   "still up, about to end".
-- **Swap a shopping-list item for a lower tier.** When the best tier is not for
-  sale, choose the tier below on the list itself: the right-click "Tier to
-  stock" menu every tiered reminder has (2026-12-09), on a shopping-list line.
+- **Other tiers at the bank, the mailbox and the auction house** (the user,
+  2026-12-10; needs careful thought, not for now). The bank, mail and shopping
+  lists only move or buy the tier a reminder stocks. Often a lower tier (or a
+  higher one) is what is in the bank, in the mail or for sale: take out the
+  Lesser Mana Potions you have while waiting for the Greater ones, or buy the
+  next tier down when the best is not on the auction house. To work out: which
+  tiers each list offers and how (a line per tier, or a tier picker on the line
+  like the right-click "Tier to stock" menu); how what is moved or bought counts
+  toward the reminder, which counts only the tiers in reach (see `tiers`); and
+  how not to fill bags with a tier that is about to be replaced.
 - **Stock that respects bags and gold** (the user, 2026-12-10). A full town
   stock of every reminder can take many bag slots and much gold, especially with
   small bags. Three ways, simplest first:
