@@ -101,12 +101,39 @@ return {
         -- Shopping List, in TrapAurasShort), and what they have too many of (red, in town), for the
         -- surplus mail (General - Surplus Mail, in TrapAurasSurplus): one entry per reminder, keyed
         -- by its state table (a weak key, so a reminder that goes away takes its entry with it).
+        -- Whether two entries (flat tables of numbers) differ.
+        local function differ(a, b)
+            if (a == nil) ~= (b == nil) then
+                return true
+            end
+
+            for key, value in pairs(a or {}) do
+                if b[key] ~= value then
+                    return true
+                end
+            end
+
+            for key in pairs(b or {}) do
+                if a[key] == nil then
+                    return true
+                end
+            end
+
+            return false
+        end
+
         local function list(global, allstates, entry)
             local entries = _G[global]
 
             if not entries then
                 entries = setmetatable({}, { __mode = "k" })
                 _G[global] = entries
+            end
+
+            -- The stock overview redraws when a row changed, whatever made the reminder count
+            -- again (bags, a spell or a recipe learned, a level): it watches this number.
+            if global == "TrapAurasStock" and differ(entries[allstates], entry) then
+                _G.TrapAurasStockVersion = (_G.TrapAurasStockVersion or 0) + 1
             end
 
             entries[allstates] = entry

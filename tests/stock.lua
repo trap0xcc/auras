@@ -1630,6 +1630,12 @@ do
   S.update(gone, S.read({rate = 2, urgent = 1, supply = 4}), 0, false, 'x', 1, {itemId = 2})
   S.hide(gone)
   assert(_G.TrapAurasStock[gone] == nil, 'a hidden reminder (off, or no item) takes its row away')
+  -- a changed row bumps the version the overview watches; the same row again does not
+  local v = _G.TrapAurasStockVersion
+  S.update(states, S.read({rate = 2, urgent = 1, supply = 4}), 1, false, 'Minor Healing Potion', 1, {itemId = 118})
+  assert(_G.TrapAurasStockVersion == v, 'nothing changed: the same version')
+  S.update(states, S.read({rate = 2, urgent = 1, supply = 4}), 3, false, 'Minor Healing Potion', 1, {itemId = 118})
+  assert(_G.TrapAurasStockVersion == v + 1, 'a new count: a new version')
   -- the panel, against frames that keep what is set on them
   local function frame()
     local f = {shown = false, scripts = {}}
@@ -1702,6 +1708,11 @@ do
   assert(panel.search.text == '' and panel.rows[4].shown, 'Clear empties the box: every row again')
   e.TrapAurasStock = {}; O.refresh()
   assert(panel.empty.shown and not panel.rows[1].shown, 'nothing recorded: the note, no rows')
+  -- open, it redraws when a row changed for any reason (a recipe learned), not only on a bag change
+  e.TrapAurasStock = {[{}] = {id = 118, count = 1, critical = 2, town = 8, max = 10}}
+  e.TrapAurasStockVersion = (e.TrapAurasStockVersion or 0) + 1
+  panel.scripts.OnUpdate(panel, 0.3)
+  assert(panel.rows[1].item == 118 and not panel.rows[2].shown, 'redrawn on its own: ' .. tostring(panel.rows[2].shown))
   O.toggle()
   assert(not panel.shown, 'a second click closes it')
   O.toggle(); panel.close.scripts.OnClick(panel.close)

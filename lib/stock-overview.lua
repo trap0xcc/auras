@@ -23,6 +23,8 @@ return {
         -- numbers (three digits at most) sit at its right; a longer one is cut short with "..."
         -- rather than widening the panel.
         local WIDTH, HEIGHT, COLUMN, GAP = 350, 18, 40, 6
+        -- The rows' version (stock.lua's TrapAurasStockVersion) last drawn.
+        local drawn
         local NAME = WIDTH - 2 * ui.pad - (HEIGHT + 2) - 4 * COLUMN + 16
         local RED, YELLOW, BLUE = "|cffff4040", "|cffffd000", "|cff80c0ff"
         local panel
@@ -177,6 +179,8 @@ return {
 
             local list = entries()
 
+            drawn = _G.TrapAurasStockVersion
+
             ui.show(panel, list, row, fill)
             panel.empty:SetText(panel.search:GetText() ~= "" and "Nothing matches." or "No reminder keeps a stock yet.")
             panel.empty:SetShown(#list == 0)
@@ -251,6 +255,22 @@ return {
 
             -- The reminders count again when the bags change; look a frame later, after them. Shift
             -- pressed or let go redraws the tooltip of the number under the mouse.
+            -- While it is open, a look four times a second at whether any reminder's row changed
+            -- (a frame that is hidden gets no OnUpdate, so this costs nothing while closed).
+            local elapsed = 0
+
+            panel:SetScript("OnUpdate", function(_, delta)
+                elapsed = elapsed + delta
+
+                if elapsed >= 0.25 then
+                    elapsed = 0
+
+                    if _G.TrapAurasStockVersion ~= drawn then
+                        M.refresh()
+                    end
+                end
+            end)
+
             panel:RegisterEvent("BAG_UPDATE_DELAYED")
             panel:RegisterEvent("PLAYER_UPDATE_RESTING")
             panel:RegisterEvent("MODIFIER_STATE_CHANGED")
