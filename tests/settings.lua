@@ -365,6 +365,19 @@ do
   assert(shown.show('Lowest') == 'Lowest:  |T4777763:0|t Fish Bowl (skill 20): +8% all stats' and shown.show('Best I can use'):find('Fishing Rack (skill 140)', 1, true), shown.show('Lowest'))
   picked('Lowest')
   assert(S.get('stock.campItems.tier') == 'Lowest' and select(2, S.get('stock.campItems.tier')) == 'character')
+  -- the settings window follows the change on its own (it watches the settings), but not while
+  -- someone is typing in it
+  local redrawn = 0
+  local was = window.refresh
+  window.refresh = function() redrawn = redrawn + 1 end
+  S.set('stock.campItems.tier', 'Two tiers lower', 'character')
+  assert(redrawn >= 1, 'a change made elsewhere redraws the window')
+  rawset(env, 'GetCurrentKeyBoardFocus', function() return {GetParent = function() return nil end} end)
+  redrawn = 0
+  S.set('stock.campItems.tier', 'Lowest', 'character')
+  assert(redrawn >= 1, 'a box outside the window having the keyboard does not hold the redraw back')
+  rawset(env, 'GetCurrentKeyBoardFocus', nil)
+  window.refresh = was
   -- back to the default: the character's value goes, instead of a value equal to the default
   scripts.OnMouseUp(region, 'RightButton'); picked('Best I can use')
   assert(S.stored('stock.campItems.tier', 'character') == nil and select(2, S.get('stock.campItems.tier')) == 'default', 'the default again, not a value of its own')

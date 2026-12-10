@@ -999,7 +999,31 @@ return {
         end
 
         -- The minimap button and the named button for /click. `saved` keeps the button's place.
+        -- Whether a text box in the window has the keyboard: someone is typing there, and a redraw
+        -- would throw the box and its text away (the edit saves when it ends, which redraws anyway).
+        local function typing()
+            local focus = GetCurrentKeyBoardFocus and GetCurrentKeyBoardFocus()
+
+            while focus do
+                if focus == window then
+                    return true
+                end
+
+                focus = focus.GetParent and focus:GetParent()
+            end
+
+            return false
+        end
+
         function M.install(saved)
+            -- The window follows every change of a setting or a profile, wherever it was made (a
+            -- reminder's tier menu, another tab), not only its own edits. Closed, it does nothing.
+            settings.watch("settings-window", function()
+                if not typing() then
+                    M.refresh()
+                end
+            end)
+
             local named = _G.TrapAurasSettings or CreateFrame("Button", "TrapAurasSettings", UIParent)
 
             named:SetScript("OnClick", function()
