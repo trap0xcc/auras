@@ -23,6 +23,11 @@ What the user has in mind next (2026-12-09), roughly in order.
   - A trinket by what its use does (its spell: a heal, mana, a shield, a burst):
     low health, low mana, or in combat with a target; an exception per trinket
     only where a rule cannot tell.
+- **Three brightnesses on the Combat bar.** Every button shows that it is there,
+  so the bar reads as a bar: very faint when it cannot be used (no potion, on
+  cooldown, spell not known), dimmed when it can but it is not a good moment,
+  full when it is (the lines above). Today a button that cannot be used is not
+  shown at all.
 - **Pictures and animations.** Short GIFs in the README (a reminder in town with
   its tooltip, a buff clicked up, the Combat bar lighting up, the settings
   window) and screenshots on the wago page. Today neither shows a picture, and a
