@@ -192,14 +192,16 @@ it, all in one group:
 `source("shared:x.lua", mode)` is the file `shared/x.lua` at the top of the aura
 tree (`auras/shared/`), for code that many auras carry unchanged: the "not
 chilling" trigger that is in every aura, the custom variables of the low-item
-reminders, and the few lines that make an aura's click button or hand a reminder
-to its library. A shared file may call `require()`; the field then names a
-`libs` mode as any other does, and the aura's `dependencies.lua` lists the
-modules. It is still an explicit reference at the field, and each built aura
-still carries its own copy, so the auras stay independent. `make pull` keeps the
-reference; text edited in the game is written back to the shared file, and if
-two auras come back with different text for it the pull stops and says so. Logic
-belongs in `lib/`; a shared file is the glue that would otherwise be copied.
+reminders, the trigger of the eight Elixir and Scroll icons
+(`shared:elixir-or-scroll.lua`), and the few lines that make an aura's click
+button or hand a reminder to its library. A shared file may call `require()`;
+the field then names a `libs` mode as any other does, and the aura's
+`dependencies.lua` lists the modules. It is still an explicit reference at the
+field, and each built aura still carries its own copy, so the auras stay
+independent. `make pull` keeps the reference; text edited in the game is written
+back to the shared file, and if two auras come back with different text for it
+the pull stops and says so. Logic belongs in `lib/`; a shared file is the glue
+that would otherwise be copied.
 
 It also shrinks the export string a great deal. LibSerialize writes a string it
 has already written as a short reference, so a built field that comes out
@@ -312,8 +314,9 @@ Each aura's folder under `auras/trap` is its name in lower case with dashes
 (`General - Pet` is `buffs/general-pet`). Auras are found by name in a few
 places, which must follow a rename: the `auras` of each setting in
 `lib/setting-list.lua`, `settings.config("General - Buff Food")` and
-`settings.config("General - Camp Item")`, and the Buffs group's sort function.
-The installer orders a group's children alphabetically.
+`settings.config("General - Camp Item")`, the Elixir and Scroll icons (their
+shared trigger reads the kind and number from the name), and the Buffs group's
+sort function. The installer orders a group's children alphabetically.
 
 ## Settings
 

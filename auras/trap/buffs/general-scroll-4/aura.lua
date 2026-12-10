@@ -125,7 +125,7 @@ return {
   triggers = {
     [1] = {
       trigger = {
-        custom = source("code/trigger-1/custom.lua", "function+libs"),
+        custom = source("shared:elixir-or-scroll.lua", "function+libs"),
         custom_type = "stateupdate",
         debuffType = "HELPFUL",
         event = "Health",
