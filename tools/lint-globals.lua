@@ -8,7 +8,7 @@ return {
 
     -- The pack's own globals: shared tables and named frames (written as _G.TrapAurasX, see AGENTS.md)
     "DaddyChill", "TrapAurasBandageWatcher", "TrapAurasBankList", "TrapAurasBombMacrosWatcher", "TrapAurasLeavingWatcher",
-    "TrapAurasMailList", "TrapAurasPotionWatcher", "TrapAurasRegenWatcher", "TrapAurasShoppingList", "TrapAurasShort", "TrapAurasSpellMacrosWatcher",
+    "TrapAurasMailList", "TrapAurasPotionWatcher", "TrapAurasReadinessWatcher", "TrapAurasRegenWatcher", "TrapAurasShoppingList", "TrapAurasShort", "TrapAurasSpellMacrosWatcher",
     "TrapAurasSurplus", "TrapAurasSurplusMail",
 
     -- The game's frames, fonts and constants

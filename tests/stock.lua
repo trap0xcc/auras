@@ -1567,6 +1567,47 @@ do
   resting = false; onEvent(nil, 'PLAYER_UPDATE_RESTING')
   assert(#said == 1, 'turned off: nothing said')
 end
+-- Dungeon readiness: entering a dungeon or raid, one line with what is short of a full stock and the Hearthstone.
+do
+  local def = built('General - Dungeon Readiness')
+  local said, later, inside, kind, hearth, cooling = {}, {}, false, 'none', 1, false
+  local env
+  env = sandbox(setmetatable({
+    UIParent = {}, InCombatLockdown = function() return false end,
+    IsInInstance = function() return inside, kind end,
+    CreateFrame = function(_, name)
+      local f = {scripts = {}}
+      function f:RegisterEvent() end
+      function f:UnregisterAllEvents() end
+      function f:SetScript(n, fn) self.scripts[n] = fn end
+      if name then env[name] = f end
+      return f
+    end,
+    C_Timer = {After = function(_, fn) later[#later + 1] = fn end},
+    C_Item = {GetItemNameByID = function(id) return 'Item ' .. id end, GetItemCount = function(id) return id == 6948 and hearth or 0 end},
+    C_Container = {GetItemCooldown = function() if cooling then return 100, 3600 end return 0, 0 end},
+    print = function(text) said[#said + 1] = text end,
+    aura_env = {id = 'General - Dungeon Readiness'},
+  }, {__index = _G}))
+  env._G = env
+  env.TrapAurasShort = {[{}] = {id = 118, need = 6, least = 0}, [{}] = {id = 858, need = 0, least = 0}}
+  setfenv(data.compile(def.actions.init.custom, 'init'), env)()
+  local onEvent = env.TrapAurasReadinessWatcher.scripts.OnEvent
+  local function zone(i, k) inside, kind = i, k; onEvent(nil, 'PLAYER_ENTERING_WORLD'); local run = later; later = {}; for _, fn in ipairs(run) do fn() end end
+  zone(false, 'none')
+  assert(#said == 0, 'outside: nothing')
+  zone(true, 'pvp')
+  assert(#said == 0, 'a battleground is not a dungeon')
+  zone(true, 'party')
+  assert(said[1] and said[1]:find('short of Item 118 %(6%)$'), 'a dungeon: what is short of a full stock: ' .. tostring(said[1]))
+  cooling = true; zone(true, 'raid')
+  assert(said[2]:find('short of Item 118 %(6%), Hearthstone on cooldown$'), 'a raid, and the Hearthstone: ' .. tostring(said[2]))
+  env.TrapAurasShort, cooling = {}, false; zone(true, 'party')
+  assert(said[3]:find('ready, fully stocked$'), 'all ready: ' .. tostring(said[3]))
+  env.TrapAurasLibrary.require('settings').set('readiness.summary', false, 'account')
+  zone(true, 'party')
+  assert(#said == 3, 'turned off: nothing said')
+end
 -- Every setting is listed in the window: a section, a heading, a label and what it does; no key twice;
 -- each aura that reads one reads it once, by one name.
 do

@@ -1,0 +1,4 @@
+return {
+    "player-state",
+    "settings",
+}

@@ -621,6 +621,10 @@ Gotta scrollmax.]]
         add({ key = "leaving.summary", section = "Fiddly Bits", group = "Leaving Town", name = "Say what is short", type = "toggle",
               default = const(true), desc = "On: walking out of town, one chat line lists what the reminders were still asking for." })
 
+        -- At the dungeon door
+        add({ key = "readiness.summary", section = "Fiddly Bits", group = "Dungeon Door", name = "Say what is short", type = "toggle",
+              default = const(true), desc = "On: entering a dungeon or raid, one chat line says what you are short of a full stock, and whether your Hearthstone is ready." })
+
         -- Fiddly bits
         add({ key = "temporary.minutes", section = "Fiddly Bits", group = "Profile for a While", name = "Minutes", type = "number",
               min = 0.1, max = 240, default = const(5),
