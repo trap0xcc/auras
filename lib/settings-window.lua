@@ -988,6 +988,29 @@ return {
                 window:Hide()
             end)
 
+            -- Search: any part of a setting's name, description, group or section. While the box
+            -- has text, the page lists every setting that matches instead of a section; Clear (or
+            -- an empty box) goes back to the section. Escape leaves the box.
+            window.search = CreateFrame("EditBox", nil, window, "InputBoxTemplate")
+            window.search:SetSize(170, ROW)
+            window.search:SetAutoFocus(false)
+            window.search:SetText("")
+            window.search:SetScript("OnTextChanged", function()
+                M.refresh()
+            end)
+            window.search:SetScript("OnEscapePressed", function(self)
+                self:ClearFocus()
+            end)
+
+            local clear = button(window, "Clear", 56, function()
+                window.search:SetText("")
+                window.search:ClearFocus()
+                M.refresh()
+            end)
+
+            clear:SetPoint("RIGHT", close, "LEFT", -4, 0)
+            window.search:SetPoint("RIGHT", clear, "LEFT", -8, 0)
+
             -- Back and forward through the sections opened, as in a browser.
             -- The game's own page arrows (the spellbook's), which grey out by themselves when off.
             local function arrow(way, art, step)
@@ -1112,21 +1135,32 @@ return {
         function go(name, scrollTo, way)
             local history = window.history
 
-            if not name or name == window.section then
+            local searching = window.search and window.search:GetText() ~= ""
+
+            if not name or (name == window.section and not searching) then
                 return
             end
 
-            if way == "back" then
-                history.ahead[#history.ahead + 1] = window.section
-            else
-                history.back[#history.back + 1] = window.section
+            -- The section the search was over is not a step to remember.
+            if name ~= window.section then
+                if way == "back" then
+                    history.ahead[#history.ahead + 1] = window.section
+                else
+                    history.back[#history.back + 1] = window.section
 
-                if way ~= "ahead" then
-                    history.ahead = {}
+                    if way ~= "ahead" then
+                        history.ahead = {}
+                    end
                 end
             end
 
             window.section, window.scrollTo = name, scrollTo
+
+            -- Opening a section ends a search.
+            if window.search and window.search:GetText() ~= "" then
+                window.search:SetText("")
+                window.search:ClearFocus()
+            end
 
             -- Its area opens, so its button can be seen lit.
             local _, areaOf = sections()
@@ -1270,8 +1304,10 @@ return {
             window.back:SetEnabled(#window.history.back > 0)
             window.ahead:SetEnabled(#window.history.ahead > 0)
 
+            local searching = window.search and window.search:GetText() ~= ""
+
             for name, b in pairs(window.sections) do
-                if name == window.section then
+                if name == window.section and not searching then
                     b:LockHighlight()
                     b.text:SetTextColor(1, 0.82, 0)
                 else
@@ -1302,7 +1338,8 @@ return {
 
             -- The same page drawn again (a setting changed) keeps its place; another section, level or
             -- owner starts at the top (seen in the client: every change jumped back to the top).
-            local shown = window.section .. "\n" .. where .. "\n" .. tostring(owners[where])
+            local query = window.search and window.search:GetText():lower() or ""
+            local shown = window.section .. "\n" .. where .. "\n" .. tostring(owners[where]) .. "\n" .. query
             local keepAt = shown == window.shown and window.scroll:GetVerticalScroll() or 0
 
             window.shown = shown
@@ -1318,15 +1355,47 @@ return {
             CHOICE = math.max(170, math.min(420, page:GetWidth() - LABEL - 130))
             BUTTONS = LABEL + CHOICE + 10
 
-            local group
+            local group, heading
+
+            -- With a search, every setting of a listed section that matches (see the box above).
+            local listed = {}
+
+            for _, name in ipairs(sections()) do
+                listed[name] = true
+            end
+
+            local function wanted(s)
+                if query == "" then
+                    return s.section == window.section
+                end
+
+                if not listed[s.section] then
+                    return false
+                end
+
+                for _, text in ipairs({ s.name, s.desc, s.group, s.section, s.short }) do
+                    if type(text) == "string" and text:lower():find(query, 1, true) then
+                        return true
+                    end
+                end
+
+                return false
+            end
+
+            local found = 0
 
             for i, s in ipairs(settings.list) do
-                if s.section == window.section then
-                    -- A heading over the settings of one reminder (or one thing).
-                    if s.group ~= group then
-                        group = s.group
+                if wanted(s) then
+                    found = found + 1
+
+                    -- A heading over the settings of one reminder (or one thing); with a search,
+                    -- its section too.
+                    local title = query == "" and s.group or (s.section .. " - " .. s.group)
+
+                    if title ~= heading then
+                        group, heading = s.group, title
                         y = y - (y < 0 and 8 or 0)
-                        panel.label(page, "GameFontNormal", "TOPLEFT", 0, y, group)
+                        panel.label(page, "GameFontNormal", "TOPLEFT", 0, y, title)
 
                         -- A link asked for this group: remember where it is.
                         if group == window.scrollTo then
@@ -1353,10 +1422,15 @@ return {
                     -- Under the group's last setting, its footer (setting-list's `footers`).
                     local nextOne = settings.list[i + 1]
 
-                    if not nextOne or nextOne.section ~= s.section or nextOne.group ~= group then
+                    if query == "" and (not nextOne or nextOne.section ~= s.section or nextOne.group ~= group) then
                         y = footer(page, settings.list.footers and settings.list.footers[group], y)
                     end
                 end
+            end
+
+            if query ~= "" and found == 0 then
+                panel.label(page, "GameFontDisableSmall", "TOPLEFT", 0, y, "No setting matches \"" .. query .. "\".")
+                y = y - ROW
             end
 
             page:SetHeight(-y + panel.pad)

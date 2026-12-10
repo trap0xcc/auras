@@ -112,8 +112,6 @@ The ones most likely to bring players in, best value first.
 - **Share a profile.** Print a profile as one string to copy, and take one in: a
   guild hands its raid setup to every member. Only setting names and values
   travel, so a string from a newer pack keeps what this one knows.
-- **Search the settings.** About 170 settings in fifteen sections; a box that
-  shows only those whose name or tooltip matches.
 - **The shopping list as an Auctionator list**, so a player who shops that way
   searches it in one go (check Auctionator's list API exists on WoW Forever).
 - **A recipe you could learn.** The bandage reminder follows the best recipe you

@@ -233,6 +233,10 @@ character's):
 - **The Combat bar's size is a grid** (decided 2026-12-10): columns and rows are
   one grid of the largest size, as a table picker; hover or drag to light a
   size, click or let go to take it. Clear and Move take both.
+- **Search** (decided 2026-12-10): a box with Clear in the title row lists every
+  setting whose name, description, group or section contains its text, under
+  "Section - Group" headings, in place of a section. Opening a section, or
+  Clear, ends the search.
 - **Back and forward** (decided 2026-12-10): "<" and ">" above the sections step
   through the sections opened, by a section button or a link, as in a browser.
 - **Areas open and shut** (decided 2026-12-10): a click on an area's heading
