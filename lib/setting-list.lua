@@ -125,18 +125,18 @@ return {
         -- What the shipped profiles change on a stock reminder, by kind of reminder (`d.profiles`
         -- in `reminder` below). A field is one of the reminder's settings (`enabled`, `rate`,
         -- `urgent`, `supply`).
-        --   Hardcore: a death is for good, so what keeps you alive is stocked deeper and warned of
-        --     sooner.
+        -- The rule (the user, 2026-12-10): no profile stocks more than 4 hours of play in town, since
+        -- anyone is back in a town within that time to restock. A profile changes how early a
+        -- reminder warns, how fast something is used, or whether it reminds at all; never a deeper
+        -- town stock.
+        --   Hardcore: a death is for good, so what keeps you alive is warned of sooner (2 hours'
+        --     worth left), with the same town stock.
         --   Dungeoning and Raiding: more potions drunk per hour; in a raid, flasks and elixirs warn
         --     when you have none even out of town, and the camp is left at home.
         --   Roleplay and Farming: no flasks, elixirs or emergency potions.
-        local LIFE = { Hardcore = { urgent = 2, supply = 8 } }
-        -- Bandages: one stack of 20 is as many as anyone carries, Hardcore included; Hardcore warns
-        -- earlier (two hours' worth) but stocks no more.
-        local BANDAGE = { Hardcore = { urgent = 2, supply = 4 } }
-        local DRINK = { Hardcore = { urgent = 2, supply = 8 }, Dungeoning = { rate = 4 }, Raiding = { rate = 4 } }
-        local EMERGENCY = { Hardcore = { urgent = 2, supply = 8 }, Raiding = { supply = 8 },
-                            Roleplay = { enabled = false }, Farming = { enabled = false } }
+        local LIFE = { Hardcore = { urgent = 2 } }
+        local DRINK = { Hardcore = { urgent = 2 }, Dungeoning = { rate = 4 }, Raiding = { rate = 4 } }
+        local EMERGENCY = { Hardcore = { urgent = 2 }, Roleplay = { enabled = false }, Farming = { enabled = false } }
         local BUFF = { Raiding = { urgent = 0 }, Roleplay = { enabled = false }, Farming = { enabled = false } }
         -- Roleplay: none of the bars (items, buffs, combat, cooldowns); the rest is untouched.
         local QUIET = { Roleplay = { show = false } }
@@ -512,7 +512,7 @@ Gotta scrollmax.]]
         add({ key = "food.offer", section = "Regen", group = "Buff Food", name = "Offer buff food you carry", type = "toggle",
               default = by(const(true), FARM, "offer"), desc = "Off: the Stat Food icon never offers buff food to eat." })
         reminder("Regen", "Buff Food", "stock.buffFood", "General - Buff Food", { profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
-        reminder("Regen", "Bandages", "stock.bandages", "General - Bandages", { profiles = BANDAGE, rate = 5, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 1 })
+        reminder("Regen", "Bandages", "stock.bandages", "General - Bandages", { profiles = LIFE, rate = 5, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 1 })
 
         -- Potions
         reminder("Potions", "Healing", "stock.healingPotions", "General - Pots", { profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })

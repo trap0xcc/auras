@@ -62,15 +62,18 @@ that layer.
   set nothing; a setting's default is given the active profile (`who.profile`)
   and may answer for it. So a shipped profile changes only defaults: anything
   you set, in the profile or for a character, still wins. Their changes are in
-  `lib/setting-list.lua`, beside `PROFILES`:
-  - Hardcore: food, water, healing, mana and swiftness potions, and the
-    emergency potions (Free Action, Limited Invulnerability) warn at 2 hours and
-    stock 8 in town; bandages warn at 2 hours but stock one stack, as elsewhere;
-    and no reminder has grace, so the next tier is asked for as soon as you can
-    use it.
+  `lib/setting-list.lua`, beside `PROFILES`. The rule for them (2026-12-10): no
+  profile stocks more than 4 hours of play in town, since anyone is back in a
+  town within that time; a profile changes how early a reminder warns, how fast
+  something is used, or whether it reminds at all. A test holds every profile to
+  it.
+  - Hardcore: food, water, bandages, healing, mana and swiftness potions, and
+    the emergency potions (Free Action, Limited Invulnerability) warn at 2 hours
+    left instead of 1; and no reminder has grace, so the next tier is asked for
+    as soon as you can use it.
   - Dungeoning: healing and mana potions at 4 an hour.
-  - Raiding: the same, emergency potions stock 8, flasks and elixirs warn when
-    you have none anywhere, and the camp reminders are off.
+  - Raiding: the same, flasks and elixirs warn when you have none anywhere, and
+    the camp reminders are off.
   - Roleplay: none of the bars: no item reminders, buff icons, combat bar or
     cooldowns (each bar has a Show setting of its own, under Bars).
   - Farming: no flask, elixir or emergency potion reminders, and none of the

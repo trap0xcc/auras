@@ -221,7 +221,7 @@ do
   assert(rate == 4 and from == 'default' and why == "the Raiding profile's default", why)
   assert(S.get('stock.campItems.enabled') == false and S.get('stock.food.supply') == 4)
   assert(S.under('stock.healingPotions.rate', 'profile', 'Hardcore') == 2, 'another profile: its own default')
-  assert(S.under('stock.food.supply', 'profile', 'Hardcore') == 8)
+  assert(S.under('stock.food.urgent', 'profile', 'Hardcore') == 2)
   S.set('stock.healingPotions.rate', 6, 'profile')
   assert(S.get('stock.healingPotions.rate') == 6, 'the player\'s own value in the profile wins')
   S.remove('Raiding')
@@ -492,20 +492,23 @@ end
 do
   local S = game()
   local function under(key, profile) return (S.under(key, 'profile', profile)) end
-  for _, line in ipairs({'food', 'water', 'healingPotions', 'swiftness', 'freeAction', 'invulnerability'}) do
+  for _, line in ipairs({'food', 'water', 'bandages', 'healingPotions', 'manaPotions', 'swiftness', 'freeAction', 'invulnerability'}) do
     local key = 'stock.' .. line
     assert(under(key .. '.urgent', 'Questing') == 1 and under(key .. '.supply', 'Questing') == 4, key)
-    assert(under(key .. '.urgent', 'Hardcore') == 2 and under(key .. '.supply', 'Hardcore') == 8, 'Hardcore: warn at 2 hours, stock 8: ' .. key)
+    assert(under(key .. '.urgent', 'Hardcore') == 2 and under(key .. '.supply', 'Hardcore') == 4, 'Hardcore: warn at 2 hours, the same town stock: ' .. key)
   end
-  assert(under('stock.bandages.urgent', 'Hardcore') == 2 and under('stock.bandages.supply', 'Hardcore') == 4, 'Hardcore bandages: warn at 2 hours, but one stack')
+  -- The rule: no shipped profile stocks more than 4 hours of play in town, for any reminder.
+  for key in pairs(tools.list(modules)) do
+    if key:match('%.supply$') then
+      for _, profile in ipairs(S.profiles()) do
+        assert(under(key, profile) <= 4, profile .. ' stocks more than 4 hours: ' .. key .. ' = ' .. tostring(under(key, profile)))
+      end
+    end
+  end
   for _, profile in ipairs({'Dungeoning', 'Raiding'}) do
     for _, key in ipairs({'stock.healingPotions.rate', 'stock.manaPotions.rate'}) do
       assert(under(key, 'Questing') == 2 and under(key, profile) == 4, profile .. ': 4 an hour: ' .. key)
     end
-  end
-  assert(under('stock.manaPotions.supply', 'Hardcore') == 8 and under('stock.manaPotions.urgent', 'Hardcore') == 2)
-  for _, key in ipairs({'stock.freeAction.supply', 'stock.invulnerability.supply'}) do
-    assert(under(key, 'Raiding') == 8, 'Raiding: emergency potions stock 8: ' .. key)
   end
   for _, key in ipairs({'stock.flasks.urgent', 'stock.elixirs1.urgent'}) do
     assert(under(key, 'Questing') == -1 and under(key, 'Raiding') == 0, 'Raiding: warned of when you have none anywhere: ' .. key)
