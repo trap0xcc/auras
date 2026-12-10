@@ -1639,6 +1639,7 @@ do
       if k == 'IsShown' then return function(self) return self.shown end end
       if k == 'SetShown' then return function(self, v) self.shown = v and true or false end end
       if k == 'SetText' then return function(self, t) self.text = t end end
+      if k == 'GetText' then return function(self) return self.text or '' end end
       if k == 'SetScript' then return function(self, n, fn) self.scripts[n] = fn end end
       if k == 'CreateFontString' or k == 'CreateTexture' then return function() return frame() end end
       if k == 'GetStringWidth' then return function() return 40 end end
@@ -1691,6 +1692,14 @@ do
   totals = nil; over[4].scripts.OnEnter(over[4])
   assert(tip[2] == '5 too many' and totals == nil, 'over the max: how many too many, nothing to buy')
   assert(first[1].scripts.OnEnter == nil, 'Have takes no hover of its own')
+  -- the filter: any part of the name, any case; nothing matching says so
+  panel.search:SetText('ITEM 15'); panel.search.scripts.OnTextChanged(panel.search)
+  assert(panel.rows[1].item == 159 and not panel.rows[2].shown, 'only Item 159 matches "ITEM 15"')
+  panel.search:SetText('zzz'); panel.search.scripts.OnTextChanged(panel.search)
+  assert(panel.empty.shown and panel.empty.text == 'Nothing matches.', 'nothing matches: the note says so')
+  panel.search:SetText('rune'); panel.search.scripts.OnTextChanged(panel.search)
+  panel.clear.scripts.OnClick(panel.clear)
+  assert(panel.search.text == '' and panel.rows[4].shown, 'Clear empties the box: every row again')
   e.TrapAurasStock = {}; O.refresh()
   assert(panel.empty.shown and not panel.rows[1].shown, 'nothing recorded: the note, no rows')
   O.toggle()

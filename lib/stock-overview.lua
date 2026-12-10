@@ -5,7 +5,8 @@
 --   Warn   out of town the icon shows at or below this (red while it does)
 --   Town   in town the icon shows below this (yellow while it does)
 --   Max    the most to carry (light blue while you have less, red while you have more)
--- Off where a line is turned off. Hovering a line's number shows the item and how many it takes to
+-- Off where a line is turned off. A box beside the title filters the rows by item name (any part of
+-- it, any case). Hovering a line's number shows the item and how many it takes to
 -- reach that line; with Shift, what that many cost (restock-tip.totals), as a reminder's tooltip
 -- does. The rows go in four groups: the warning firing, then short of town, then off the maximum,
 -- then the rest, each by item name. They come from what the reminders recorded at their last update
@@ -17,10 +18,12 @@ return {
         local ui, items = require("panel"), require("item-info")
         local M = {}
 
-        -- The panel's width, a row's height, and each number column's width. The name gets what is
-        -- left (NAME); a longer one is cut short with "..." rather than widening the panel.
-        local WIDTH, HEIGHT, COLUMN = 350, 18, 40
-        local NAME = WIDTH - 2 * ui.pad - (HEIGHT + 2) - 4 * COLUMN - 6
+        -- The panel's width, a row's height, each number column's width, and the gap under the
+        -- search box. The name gets what is left (NAME), reaching into the Have column, whose
+        -- numbers (three digits at most) sit at its right; a longer one is cut short with "..."
+        -- rather than widening the panel.
+        local WIDTH, HEIGHT, COLUMN, GAP = 350, 18, 40, 6
+        local NAME = WIDTH - 2 * ui.pad - (HEIGHT + 2) - 4 * COLUMN + 16
         local RED, YELLOW, BLUE = "|cffff4040", "|cffffd000", "|cff80c0ff"
         local panel
 
@@ -43,9 +46,16 @@ return {
 
         local function entries()
             local list = {}
+            local query = panel.search and panel.search:GetText() or ""
+
+            query = query:lower()
 
             for _, entry in pairs(_G.TrapAurasStock or {}) do
-                list[#list + 1] = entry
+                local name = (items.name(entry.id) or ""):lower()
+
+                if query == "" or name:find(query, 1, true) then
+                    list[#list + 1] = entry
+                end
             end
 
             table.sort(list, function(a, b)
@@ -103,6 +113,9 @@ return {
             local line, made = ui.row(panel, index, "Frame", WIDTH, HEIGHT)
 
             if made then
+                -- Under the title row (the search box) and the headings.
+                line:ClearAllPoints()
+                line:SetPoint("TOPLEFT", ui.pad, 2 - ui.pad - GAP - (index + 1) * HEIGHT)
                 line.text:SetWidth(NAME)
                 line.text:SetJustifyH("LEFT")
                 line.text:SetWordWrap(false)
@@ -165,8 +178,9 @@ return {
             local list = entries()
 
             ui.show(panel, list, row, fill)
+            panel.empty:SetText(panel.search:GetText() ~= "" and "Nothing matches." or "No reminder keeps a stock yet.")
             panel.empty:SetShown(#list == 0)
-            panel:SetHeight(2 * ui.pad + (math.max(#list, 1) + 1) * HEIGHT)
+            panel:SetHeight(2 * ui.pad + GAP + (math.max(#list, 1) + 2) * HEIGHT - 4)
         end
 
         local function make()
@@ -180,11 +194,41 @@ return {
             panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
             ui.label(panel, "GameFontNormal", "TOPLEFT", ui.pad, -ui.pad, "Stock")
 
+            -- The filter: any part of an item's name; Escape leaves the box, an empty box shows all,
+            -- and Clear empties it.
+            panel.search = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+            panel.search:SetSize(150, HEIGHT)
+            panel.search:SetAutoFocus(false)
+            panel.search:SetText("")
+            panel.search:SetScript("OnTextChanged", function()
+                M.refresh()
+            end)
+            panel.search:SetScript("OnEscapePressed", function(self)
+                self:ClearFocus()
+            end)
+
+            local clear = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+
+            clear:SetSize(50, HEIGHT + 2)
+            -- At the right of the title row, the box just before the button.
+            clear:SetPoint("TOPRIGHT", -ui.pad, -ui.pad + 2)
+            panel.search:SetPoint("RIGHT", clear, "LEFT", -6, 0)
+            clear:SetText("Clear")
+            clear:SetScript("OnClick", function()
+                --@debug@
+                require("log").print("stock-overview", "click", "clear")
+                --@end-debug@
+                panel.search:SetText("")
+                panel.search:ClearFocus()
+                M.refresh()
+            end)
+            panel.clear = clear
+
             for i, name in ipairs({ "Have", "Warn", "Town", "Max" }) do
-                ui.label(panel, "GameFontDisableSmall", "TOPRIGHT", -ui.pad - (4 - i) * COLUMN, -ui.pad, name)
+                ui.label(panel, "GameFontDisableSmall", "TOPRIGHT", -ui.pad - (4 - i) * COLUMN, -ui.pad - GAP - HEIGHT, name)
             end
 
-            panel.empty = ui.label(panel, "GameFontDisableSmall", "TOPLEFT", ui.pad, -ui.pad - HEIGHT,
+            panel.empty = ui.label(panel, "GameFontDisableSmall", "TOPLEFT", ui.pad, -ui.pad - GAP - 2 * HEIGHT,
                 "No reminder keeps a stock yet.")
 
             -- Escape closes it, as it does the game's windows.
