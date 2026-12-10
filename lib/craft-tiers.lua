@@ -123,24 +123,6 @@ return {
         -- Fishing's: the camp item when the choice is unknown.
         local FISHING = 7
 
-        -- The dropdown's labels, in order: the profession, then its camp items, for example
-        -- "Fishing: Fish Bowl, Fishing Rack, Fishing Hut".
-        function M.campLabels()
-            local labels = {}
-
-            for i, line in ipairs(M.camp) do
-                local names = {}
-
-                for j, tier in ipairs(line.tiers) do
-                    names[j] = tier.name
-                end
-
-                labels[i] = line.name .. ": " .. table.concat(names, ", ")
-            end
-
-            return labels
-        end
-
         -- The camp line chosen (by its position; Fishing's when unknown).
         function M.campLine(choice)
             return M.camp[tonumber(choice) or FISHING] or M.camp[FISHING]
@@ -149,9 +131,8 @@ return {
         -- The bombs to count by what you want most from them: how long they stun, how much damage they
         -- do, or how wide the blast is. A tier that is worse at that than an earlier one is left out (a
         -- tie keeps the later tier), so "the best bomb you can use" is the best at what you chose. The
-        -- dropdown stores the position, so only ever add to the end.
-        M.bombFocus = { "Longest stun", "Most damage", "Largest blast radius" }
-
+        -- setting bombs.focus stores the position in this list ("Longest stun", "Most damage", "Largest
+        -- blast radius"), so only ever add to the end.
         local measures = { "stun", "damage", "radius" }
 
         local kept = {}

@@ -72,35 +72,6 @@ return {
             end
         end
 
-        -- The dropdown's labels, in order.
-        function M.imbueNames()
-            local names = {}
-
-            for i, line in ipairs(M.imbues) do
-                names[i] = line.name
-            end
-
-            return names
-        end
-
-        -- The dropdown's text: the effect and weapon, then each scroll with the level that opens it,
-        -- for example "Spell crit (staff): Precision 46".
-        function M.imbueLabels()
-            local labels = {}
-
-            for i, line in ipairs(M.imbues) do
-                local scrolls = {}
-
-                for n, tier in ipairs(line.tiers) do
-                    scrolls[n] = tier.name:gsub("^Scroll of Imbue ", "") .. " " .. tier.level
-                end
-
-                labels[i] = line.name .. ": " .. table.concat(scrolls, ", ")
-            end
-
-            return labels
-        end
-
         function M.imbueLine(choice)
             return M.imbues[tonumber(choice) or 1] or M.imbues[1]
         end

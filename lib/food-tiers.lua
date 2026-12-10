@@ -101,17 +101,6 @@ return {
             tiers.named(category.tiers, { "level", "ids", "icon" })
         end
 
-        -- The dropdown's labels, in order.
-        function M.names()
-            local names = {}
-
-            for i, category in ipairs(M.categories) do
-                names[i] = category.name
-            end
-
-            return names
-        end
-
         local function line(choice)
             local category = M.categories[tonumber(choice) or 1] or M.categories[1]
             local list = {}

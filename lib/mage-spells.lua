@@ -55,7 +55,7 @@ return {
         -- buff's name and what a macro casts (the macro casts your highest rank). The order is the
         -- order of the setting armor.kind in setting-list (a test holds them the same).
         M.armors = {
-            { name = "Frost/Ice Armor", info = "+armor, slows attackers (Frost 1, Ice 30)", ranks = {
+            { name = "Frost/Ice Armor", ranks = {
                 { name = "Frost Armor", spells = { 168 } },
                 { name = "Frost Armor", spells = { 7300 } },
                 { name = "Frost Armor", spells = { 7301 } },
@@ -64,12 +64,12 @@ return {
                 { name = "Ice Armor", spells = { 10219 } },
                 { name = "Ice Armor", spells = { 10220 } },
             } },
-            { name = "Mage Armor", info = "+magic resist, regen while casting (level 34)", ranks = {
+            { name = "Mage Armor", ranks = {
                 { name = "Mage Armor", spells = { 6117 } },
                 { name = "Mage Armor", spells = { 22782 } },
                 { name = "Mage Armor", spells = { 22783 } },
             } },
-            { name = "Molten Armor", info = "fire damage when hit, +spell crit (from a rune)", ranks = {
+            { name = "Molten Armor", ranks = {
                 { name = "Molten Armor", spells = { 428741 } },
             } },
         }
@@ -98,17 +98,6 @@ return {
 
         function M.armor(choice)
             return M.armors[tonumber(choice) or 1] or M.armors[1]
-        end
-
-        -- The dropdown's text: the armor, what it does and what it takes.
-        function M.armorLabels()
-            local labels = {}
-
-            for i, armor in ipairs(M.armors) do
-                labels[i] = armor.name .. ": " .. armor.info
-            end
-
-            return labels
         end
 
         -- Mana gems, worst to best. `cast` is the spell's name for a macro.
@@ -149,17 +138,6 @@ return {
             end
 
             return 0
-        end
-
-        -- The dropdown labels for a ranks list.
-        function M.names(ranks)
-            local names = {}
-
-            for i, rank in ipairs(ranks) do
-                names[i] = rank.name
-            end
-
-            return names
         end
 
         -- Your best rank's item: count, name, icon (the rank's own if the game has not loaded it) and the

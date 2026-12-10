@@ -825,9 +825,9 @@ The small libraries most auras use:
   the window (see "Settings" and `docs/settings.md`).
 - `panel`: the text line and frame look of the list panels.
 
-Dropdown choices are stored by position, so lists only grow at the end. A
-dropdown's text comes from its library (`campLabels`, `imbueLabels`,
-`armorLabels`) and the tests check it against the aura.
+Dropdown choices are stored by position, so lists only grow at the end. The
+tests rebuild each dropdown's text from the lookup the code uses (`campLine`,
+`imbueLine`, `armor`, `line`), so the two cannot drift apart.
 
 [Tulkas22/ForeverAuras `83ab0205cc8725fc5f635f97e04d06dbc80ea181`]: https://github.com/Tulkas22/ForeverAuras/tree/83ab0205cc8725fc5f635f97e04d06dbc80ea181
 [LibSerialize v1.0.0]: https://github.com/rossnichols/LibSerialize/tree/31948db085e95807abf4dde4725b14e971df1dcb

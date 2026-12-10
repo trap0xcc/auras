@@ -286,7 +286,7 @@ local function foods(choice, level, grace)
   return table.concat(out, ',')
 end
 local STAMINA, SPELL = 1, 4
-assert(F.names()[SPELL] == 'Spell Damage' and F.names()[STAMINA] == 'Stamina')
+assert(F.categories[SPELL].name == 'Spell Damage' and F.categories[STAMINA].name == 'Stamina')
 assert(foods(SPELL, 12) == '5,10')            -- Smoked Sagefish opened at 10; Rainbow Fin keeps counting (grace 5)
 assert(foods(SPELL, 15) == '10')
 assert(foods(SPELL, 4) == '')                  -- nothing usable yet: the first tier opens at 5
@@ -297,9 +297,9 @@ local n = F.count(SPELL, 12, 6)
 assert(n == 5, n)
 assert(F.count(STAMINA, 36, 6) >= 9)
 do -- the setting's list is the library's, in its order (the code reads the number)
-  local values, want = listed('stat'), F.names()
-  assert(#values == #want, 'food.stat')
-  for i, v in ipairs(want) do assert(values[i] == v, 'food.stat: value ' .. i) end
+  local values = listed('stat')
+  assert(#values == #F.categories, 'food.stat')
+  for i, category in ipairs(F.categories) do assert(values[i] == category.name, 'food.stat: value ' .. i) end
 end
 
 -- Skill-gated lines: bombs, dummies, camp items. The rank decides what counts.
@@ -347,7 +347,7 @@ do -- bombs: the best one by stun (default), damage or blast radius
   assert(tn(CT.bombs(2), 221, 0) == 'Mithril Frag Bomb')
   assert(tn(CT.bombs(1), 230, 0) == 'The Big One')
   local focus = listed('focus')
-  assert(#focus == #CT.bombFocus and focus[1] == CT.bombFocus[1] and focus[2] == CT.bombFocus[2] and focus[3] == CT.bombFocus[3], 'bombs.focus')
+  assert(table.concat(focus, '|') == 'Longest stun|Most damage|Largest blast radius', 'bombs.focus: the order of craft-tiers.bombs')
 end
 assert(tn(CT.lines.dummies, 190) == 'Target Dummy,Advanced Target Dummy' and tn(CT.lines.dummies, 200) == 'Advanced Target Dummy')
 assert(tn(CT.lines.dummies, 300) == 'Masterwork Target Dummy')
@@ -382,9 +382,14 @@ for _, line in ipairs({CT.campfire, unpack(CT.camp)}) do
   assert(K.names[line.skill], line.name .. ': unknown skill ' .. line.skill)
 end
 do
-  local values, want = listed('camp'), CT.campLabels()
-  assert(#values == #want, 'camp.item')
-  for i, v in ipairs(want) do assert(values[i] == v, 'camp.item: value ' .. i) end
+  -- each choice is the profession, then its camp items: "Fishing: Fish Bowl, Fishing Rack, Fishing Hut"
+  local values = listed('camp')
+  assert(#values == #CT.camp, 'camp.item')
+  for i, v in ipairs(values) do
+    local names = {}
+    for j, tier in ipairs(CT.campLine(i).tiers) do names[j] = tier.name end
+    assert(v == CT.campLine(i).name .. ': ' .. table.concat(names, ', '), 'camp.item: value ' .. i)
+  end
 end
 
 -- The real skill-gated auras against a mocked game.
@@ -754,7 +759,7 @@ end
 -- Imbue Scroll with Spell crit chosen: Precision opens at level 46, never before.
 do
   local crit
-  for i, n in ipairs(load('scroll-tiers', env).imbueNames()) do if n:find('Spell crit', 1, true) then crit = i end end
+  for i, line in ipairs(load('scroll-tiers', env).imbues) do if line.name:find('Spell crit', 1, true) then crit = i end end
   assert(crit and not shows('Mage - Imbue Scrolls', function(c) level = 45; assert(set(c, 'imbue', crit)) end), 'level 45 cannot use Precision')
   local st = shows('Mage - Imbue Scrolls', function(c) level = 46; assert(set(c, 'imbue', crit)) end)
   assert(st and st.stacks == 0 and st.itemId == 277502, 'level 46: remind for Scroll of Imbue Precision')
@@ -762,7 +767,12 @@ end
 
 -- The Imbue choice says which scrolls each choice uses and the level that opens them.
 do
-  local labels, values = load('scroll-tiers', env).imbueLabels(), listed('imbue')
+  local ST, labels, values = load('scroll-tiers', env), {}, listed('imbue')
+  for i, line in ipairs(ST.imbues) do
+    local scrolls = {}
+    for n, tier in ipairs(ST.imbueLine(i).tiers) do scrolls[n] = tier.name:gsub('^Scroll of Imbue ', '') .. ' ' .. tier.level end
+    labels[i] = line.name .. ': ' .. table.concat(scrolls, ', ')
+  end
   assert(#values == #labels)
   for i, v in ipairs(labels) do assert(values[i] == v, 'imbue value ' .. i) end
   assert(labels[6] == 'Spell crit (staff): Precision 46' and #values[1] <= 62)
@@ -1066,10 +1076,9 @@ end
 do
   local def, d = built('Mage - Armor')
   local M = load('mage-spells', env)
-  local want = M.armorLabels()
   local values = listed('armor')
-  for i, v in ipairs(values) do assert(v == want[i]) end
-  assert(#values == #want and defaults(d.id).armor == 1)
+  for i, v in ipairs(values) do assert(v:sub(1, #M.armor(i).name + 2) == M.armor(i).name .. ': ', v) end
+  assert(#values == #M.armors and defaults(d.id).armor == 1)
   local g = worldGame({armor = 1}); g.aura_env.id = def.id
   local macro
   g.aura_env.button = {SetAttribute = function(_, k, v) if k == 'macrotext' then macro = v end end}
@@ -2018,9 +2027,15 @@ end
 -- four Scroll buff icons that offer whatever you carry, and a reminder and an icon for the flask.
 do
   local CL = load('consumable-lines')
+  -- A dropdown of a kind as the library reads a choice back: "None", then its lines.
+  local function labelsOf(kind)
+    local out = {'None'}
+    while CL.line(kind, #out + 1) do out[#out + 1] = CL.line(kind, #out + 1).label end
+    return out
+  end
   local where, seen = {}, {}
   for _, kind in ipairs(CL.kinds) do
-    local labels = CL.labels(kind)
+    local labels = labelsOf(kind)
     assert(labels[1] == 'None' and #labels > 1 and CL.line(kind, 1) == nil and CL.line(kind, nil) == nil and CL.line(kind, 2).label == labels[2])
     for i, label in ipairs(labels) do where[label] = i end
   end
@@ -2038,7 +2053,7 @@ do
   -- the reminders: one pool of six for elixirs and scrolls alike, each with a section of its own and a
   -- dropdown of every elixir and scroll line; the flask has its own pair
   local pool = {}
-  local either = CL.labels('either')
+  local either = labelsOf('either')
   for i, label in ipairs(either) do pool[label] = i end
   assert(either[1] == 'None' and pool['Elixir: spell power (Arcane)'] == 2 and pool['Scroll of Intellect (not with intellect elixirs or Arcane Intellect)'] and not pool['Flask of Supreme Power (spell damage)'], 'elixirs and scrolls, no flasks')
   assert(CL.chosen({line = pool['Scroll of Spirit (not with spirit elixirs)']}).label == 'Scroll of Spirit (not with spirit elixirs)' and CL.chosen({flask = flask}).label:find('^Flask') and CL.chosen({line = 1}) == nil)
@@ -2052,7 +2067,7 @@ do
   end
   for _, id in ipairs({'General - Flasks', 'General - Flask'}) do
     local _, d = built(id)
-    assert(defaults(d.id).flask == flask and table.concat(listed('flask'), '|') == table.concat(CL.labels('flask'), '|'), id)
+    assert(defaults(d.id).flask == flask and table.concat(listed('flask'), '|') == table.concat(labelsOf('flask'), '|'), id)
   end
   -- the Elixir and Scroll icons offer whatever you carry, and have no options
   for n = 1, 4 do
@@ -2079,7 +2094,7 @@ do
   -- "Tier to stock": one tier lower by default, and anything better that you carry still counts
   do
     local _, d = built('General - Elixirs and Scrolls 1')
-    assert(defaults(d.id).tier == 3 and table.concat(listed('tier'), '|') == table.concat(load('tiers').stockLabels, '|'))
+    assert(defaults(d.id).tier == 3 and table.concat(listed('tier'), '|') == 'Best I can use|One tier lower|Two tiers lower|Three tiers lower|Lowest')
     local function stocked(choice, lvl, carried)
       counts, level = carried or {}, lvl
       g.aura_env.config.line, g.aura_env.config.tier = spell, choice

@@ -203,9 +203,8 @@ return {
             return out
         end
 
-        -- The "Tier to stock" dropdown, and how many tiers below the best each choice is.
-        M.stockLabels = { "Best I can use", "One tier lower", "Two tiers lower", "Three tiers lower", "Lowest" }
-
+        -- How many tiers below the best each choice of a "Tier to stock" setting is ("Best I can use",
+        -- "One tier lower", "Two tiers lower", "Three tiers lower", "Lowest").
         local steps = { 0, 1, 2, 3, math.huge }
 
         -- `count` for a reminder with a "Tier to stock" setting (`choice`; one tier lower when it is

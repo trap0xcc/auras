@@ -286,17 +286,6 @@ return {
             return out
         end
 
-        -- The dropdown of a kind: "None" first, then its lines.
-        function M.labels(kind)
-            local out = { "None" }
-
-            for i, line in ipairs(of(kind)) do
-                out[i + 1] = line.label
-            end
-
-            return out
-        end
-
         -- The line of a dropdown choice of a kind (1 is "None": nil).
         function M.line(kind, choice)
             return of(kind)[(tonumber(choice) or 1) - 1]

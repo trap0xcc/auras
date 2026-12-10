@@ -153,8 +153,8 @@ return {
             "Lowest",
         }
 
-        -- One per profession, each with its camp items in the order its skill opens them (the same
-        -- as craft-tiers' campLabels, a test holds them so).
+        -- One per profession, each with its camp items in the order its skill opens them (the order
+        -- of craft-tiers' camp, a test holds them so).
         local CAMPS = {
             "Alchemy: Mana Well, Fermenter, Alchemy Laboratory",
             "Blacksmithing: Sharpening Wheel, Anvil, Master Forge",
