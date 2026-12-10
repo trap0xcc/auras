@@ -49,7 +49,9 @@
   in the same commit. The subject is `area: imperative summary`
   (`items: add a repair reminder`), about 60 characters at most, no full stop.
   The body, wrapped at 72 columns, says what was wrong or missing and why this
-  fixes it, then what was not verified in the client.
+  fixes it, then what will still be unverified in the client when it lands: a
+  branch is played before it is merged, so name only what that will not cover
+  (another class, a party), never what the playtest checks.
 - Run `make test`, `make validate` and `make lint`; extend temporary fixtures
   and mocks. Never run an install against live game data without explicit
   authorization, or write game SavedVariables externally at all. Distinguish
