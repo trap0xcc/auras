@@ -14,8 +14,8 @@
 -- know whose food or water they can use at their level (see conjured.plan). The buttons may not be
 -- changed in combat, so a target picked in combat counts once combat ends.
 --
--- "Switch rank at" is set on the Conjured Water and Conjured Food reminders, which leave it where
--- this aura can read it (conjured.wanted).
+-- "Switch rank at" is a setting of the Conjured Water and Conjured Food reminders, which this aura
+-- follows too (conjured.wanted).
 --
 -- Seen in the client (2026-12-06): a /click from a macro runs a button of ours that casts a spell,
 -- as it does one that uses an item; one with a macro text runs nothing.

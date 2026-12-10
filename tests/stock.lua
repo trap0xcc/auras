@@ -2995,6 +2995,12 @@ do
   fighting, hover = true, {level = 22, player = true, friend = true}; water.scripts.PreClick(water); fighting, hover = false, nil
   assert(water.attrs.spell == 'Conjure Water(Rank 4)', 'not changed in combat')
   target = nil; onEvent(nil, 'PLAYER_TARGET_CHANGED')
+  -- "Switch rank at" is the water reminder's setting, and the macro follows it: 1 is always the newest
+  local S = env.TrapAurasLibrary.require('settings')
+  local real = S.config
+  S.config = function(id) local c = real(id); return id == 'Mage - Conjured Water' and setmetatable({least = 1}, {__index = c}) or c end
+  onEvent(nil, 'PLAYER_LEVEL_UP'); S.config = real
+  assert(water.attrs.spell == 'Conjure Water(Rank 5)', 'the reminder\'s "Switch rank at" 1: ' .. tostring(water.attrs.spell))
   assert(events.PLAYER_TARGET_CHANGED)
   assert(events.SPELLS_CHANGED and events.PLAYER_REGEN_ENABLED)
   local d = built('Mage - Conjure Macro')
@@ -3182,7 +3188,11 @@ do
     }, {__index = _G}))
     env._G = env
     if setup.gap then env.aura_env.config.quipGap = setup.gap end
-    if setup.focus then env.TrapAurasBombFocus = setup.focus end
+    if setup.focus then   -- Engineering - Bombs' "Best bomb is the one with"
+      local S = env.TrapAurasLibrary.require('settings')
+      local real = S.config
+      S.config = function(i) local c = real(i); return i == 'Engineering - Bombs' and setmetatable({focus = setup.focus}, {__index = c}) or c end
+    end
     setfenv(data.compile(def.actions.init.custom, 'init'), env)()
     made.TrapAurasMacros = made.TrapAurasMacros or env.TrapAurasMacros
     return made.TrapAurasMacros and made.TrapAurasMacros.list or {}, made, env
@@ -3269,6 +3279,12 @@ do
   assert(eng['Bomb-Trap'] and eng['Dummy-Trap'])
   assert(buttons.TrapAurasBomb.attrs.item == 'item:4390', 'longest stun at 200: the Iron Grenade, not the Mithril Frag Bomb it cannot use yet: ' .. tostring(buttons.TrapAurasBomb.attrs.item))
   assert(buttons.TrapAurasDummy.attrs.item == 'item:4366')
+  -- the bomb follows the Bombs reminder's "Best bomb is the one with": at 221 the Mithril Frag Bomb
+  -- does the most damage, and stuns no longer than the Iron Grenade
+  for focus, want in ipairs({'item:4390', 'item:10514'}) do
+    local _, b = offered('Engineering - Bomb Macros', {engineering = 221, bags = {[4390] = 3, [10514] = 2}, focus = focus})
+    assert(b.TrapAurasBomb.attrs.item == want, 'focus ' .. focus .. ': ' .. tostring(b.TrapAurasBomb.attrs.item))
+  end
   -- each macro first clicks a sayer: a quip out of combat, with the item's name for %s
   assert(eng['Bomb-Trap'] == '#showtooltip\n/click TrapAurasBombSay\n/click TrapAurasBomb')
   assert(eng['Dummy-Trap'] == '#showtooltip\n/click TrapAurasDummySay\n/click TrapAurasDummy')

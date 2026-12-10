@@ -1,7 +1,7 @@
 -- Which rank of Conjure Water or Conjure Food to cast. A rank you have just trained makes only
 -- two a cast and gains two with every level until it makes twenty, so for a few levels the rank
 -- before it fills your bags much faster. The rank to conjure is therefore the best one you know
--- whose cast makes at least `least` (the "Switch rank at" option, 8 when unset); while none does,
+-- whose cast makes at least `least` (the "Switch rank at" setting, 8 when unset); while none does,
 -- the one that makes the most.
 --
 -- What a cast makes comes from the game data (see mage-spells): `base` at the level the rank is
@@ -12,15 +12,15 @@
 -- you can eat or drink at your level (another mage's higher rank does not count until then).
 return {
     name = "conjured",
-    dependencies = { "item-info", "mage-spells", "tiers" },
+    dependencies = { "item-info", "mage-spells", "settings", "tiers" },
     init = function(require)
         local items, spells, tiers = require("item-info"), require("mage-spells"), require("tiers")
         local M = {}
 
         M.least = 8
         M.kinds = {
-            water = { ranks = spells.water, spell = "Conjure Water" },
-            food = { ranks = spells.food, spell = "Conjure Food" },
+            water = { ranks = spells.water, spell = "Conjure Water", reminder = "Mage - Conjured Water" },
+            food = { ranks = spells.food, spell = "Conjure Food", reminder = "Mage - Conjured Food" },
         }
 
         -- How many one cast of `rank` makes at your `level`.
@@ -62,25 +62,10 @@ return {
             return at
         end
 
-        -- The "Switch rank at" option of a reminder's own config (it sits in Mage > Items). With
-        -- `kind` it is also left where the conjure macro's aura can read it (`wanted`): that aura's
-        -- code runs from a frame's events, where another aura's options may not be asked for
-        -- (ForeverAuras.GetData fails outside an aura's own run; seen in the client 2026-12-06).
-        function M.setting(config, kind)
-            local group = config and config.mage and config.mage.items
-            local least = tonumber(group and group.least or config and config.least) or M.least
-
-            if kind then
-                _G.TrapAurasSwitchRank = _G.TrapAurasSwitchRank or {}
-                _G.TrapAurasSwitchRank[kind] = least
-            end
-
-            return least
-        end
-
-        -- What the reminder for `kind` last said its "Switch rank at" is (8 with no reminder).
+        -- The "Switch rank at" setting for `kind`, which the conjure macro follows as its reminder does
+        -- (the setting is the reminder's, Mage - Conjured Water or Food).
         function M.wanted(kind)
-            return _G.TrapAurasSwitchRank and _G.TrapAurasSwitchRank[kind] or M.least
+            return require("settings").config(M.kinds[kind].reminder).least
         end
 
         -- What to conjure for `kind` ("water" or "food"): nil when you know no rank, else

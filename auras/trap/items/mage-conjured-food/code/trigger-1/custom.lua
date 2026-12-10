@@ -2,7 +2,7 @@ return function(allstates)
     local config = require("settings").config(aura_env.id)
     local stock, conjured = require("stock"), require("conjured")
     local level = UnitLevel("player")
-    local plan = conjured.plan("food", conjured.setting(config, "food"), level)
+    local plan = conjured.plan("food", conjured.wanted("food"), level)
     local button = aura_env.button
 
     if not plan then

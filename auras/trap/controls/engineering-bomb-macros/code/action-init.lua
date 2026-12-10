@@ -1,11 +1,10 @@
 -- Bar macros for an engineer: the best bomb, and the best target dummy, you carry and can use, as
--- the reminders choose them (the bomb by Engineering - Bombs' "focus", which its reminder leaves in
--- TrapAurasBombFocus). The macros click hidden buttons that use the item (see macro-item), kept up
--- to date out of combat; they are offered only to someone with Engineering. NOT YET SEEN IN THE
--- CLIENT.
+-- the reminders choose them (the bomb by the Engineering - Bombs setting "Best bomb is the one
+-- with"). The macros click hidden buttons that use the item (see macro-item), kept up to date out
+-- of combat; they are offered only to someone with Engineering. NOT YET SEEN IN THE CLIENT.
 --
--- Each macro first clicks a small button that says a quip now and then (Shenanigans in the Custom
--- Options, as on Cannibalize and Comprehend Scroll), never in a fight: the game refuses chat sent
+-- Each macro first clicks a small button that says a quip now and then (the Shenanigans settings,
+-- as on Cannibalize and Comprehend Scroll), never in a fight: the game refuses chat sent
 -- by code there. The first bomb of a pull is usually thrown out of combat, so that one can speak.
 local env = aura_env
 
@@ -57,7 +56,7 @@ local function refresh(_, event)
         macros.offer("Dummy-Trap", "#showtooltip\n/click TrapAurasDummySay\n/click TrapAurasDummy")
     end
 
-    local bomb = crafts.bestInBags(crafts.bombs(_G.TrapAurasBombFocus))
+    local bomb = crafts.bestInBags(crafts.bombs(require("settings").config("Engineering - Bombs").focus))
     local dummy = crafts.bestInBags(crafts.lines.dummies)
 
     item.set("TrapAurasBomb", bomb)

@@ -314,9 +314,12 @@ Each aura's folder under `auras/trap` is its name in lower case with dashes
 (`General - Pet` is `buffs/general-pet`). Auras are found by name in a few
 places, which must follow a rename: the `auras` of each setting in
 `lib/setting-list.lua`, `settings.config("General - Buff Food")` and
-`settings.config("General - Camp Item")`, the Elixir and Scroll icons (their
-shared trigger reads the kind and number from the name), and the Buffs group's
-sort function. The installer orders a group's children alphabetically.
+`settings.config("General - Camp Item")`,
+`settings.config("Engineering - Bombs")` (read by the bomb macros),
+`conjured.wanted` (the Conjured Water and Food reminders), the Elixir and Scroll
+icons (their shared trigger reads the kind and number from the name), and the
+Buffs group's sort function. The installer orders a group's children
+alphabetically.
 
 ## Settings
 
