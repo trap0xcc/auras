@@ -365,6 +365,20 @@ do
   assert(shown.show('Lowest') == 'Lowest:  |T4777763:0|t Fish Bowl (skill 20): +8% all stats' and shown.show('Best I can use'):find('Fishing Rack (skill 140)', 1, true), shown.show('Lowest'))
   picked('Lowest')
   assert(S.get('stock.campItems.tier') == 'Lowest' and select(2, S.get('stock.campItems.tier')) == 'character')
+  -- Shift+right-click on a reminder with a kind to choose: that setting's menu, kept the same way
+  local bombs = {EnableMouse = function() end, SetScript = function() end}
+  env.TrapAurasIcons['Engineering - Bombs'] = bombs
+  menu.attach('Engineering - Bombs')
+  assert(bombs.trapKindName == 'what makes a bomb best', 'the tooltip line\'s words: ' .. tostring(bombs.trapKindName))
+  rawset(env, 'IsShiftKeyDown', function() return true end)
+  bombs.trapRightClick(bombs)
+  assert(shown.names[2] == 'Most damage' and shown.show('Longest stun'):find('ff40ff40'), 'the kinds, the one in use in green')
+  picked('Most damage')
+  assert(S.get('bombs.focus') == 'Most damage' and select(2, S.get('bombs.focus')) == 'character', 'kept for the character')
+  rawset(env, 'IsShiftKeyDown', function() return false end)
+  bombs.trapRightClick(bombs)
+  assert(shown.names[1] == 'Best I can use', 'without Shift: the tiers')
+  assert(region.trapKindName == nil, 'camp items have no kind on their reminder: no Shift line')
   -- the settings window follows the change on its own (it watches the settings), but not while
   -- someone is typing in it
   local redrawn = 0

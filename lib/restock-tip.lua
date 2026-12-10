@@ -312,9 +312,17 @@ return {
                     end
                 end
 
-                -- A reminder with a "Tier to stock" setting takes a right-click for it (tier-menu).
+                -- A reminder with a "Tier to stock" setting takes a right-click for it, and one with a
+                -- kind to choose a Shift+right-click for that (tier-menu).
                 if state.tierLine then
                     tooltip:AddLine("Right-click: pick the tier to stock", 0.3, 0.75, 1)
+                end
+
+                local owner = tooltip.GetOwner and tooltip:GetOwner()
+                local region = owner and (owner.trapRegion or owner)
+
+                if region and region.trapKindName then
+                    tooltip:AddLine("Shift+right-click: " .. region.trapKindName:lower(), 0.3, 0.75, 1)
                 end
 
                 tooltip:Show()

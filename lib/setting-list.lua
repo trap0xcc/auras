@@ -590,7 +590,7 @@ Gotta scrollmax.]]
 
         -- Professions
         add({ key = "bombs.focus", leaf = "focus", auras = { "Engineering - Bombs" }, section = "Engineering", group = "Bombs",
-              name = "Best bomb is the one with", type = "choice", values = FOCUS, default = const(FOCUS[1]),
+              name = "Best bomb is the one with", short = "what makes a bomb best", type = "choice", values = FOCUS, default = const(FOCUS[1]),
               desc = "Which bomb counts as the best one you can make use of: the one that stuns longest, hits hardest, or has the widest blast. Bombs that are worse at that than a lower-skill bomb are not counted." })
         reminder("Engineering", "Bombs", "stock.bombs", "Engineering - Bombs", { enabled = knows("Engineering"), rate = 4, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 1 })
         reminder("Engineering", "Target Dummies", "stock.targetDummies", "Engineering - Target Dummies", { enabled = knows("Engineering"), rate = 1, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 1 })
