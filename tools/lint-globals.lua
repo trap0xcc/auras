@@ -33,6 +33,7 @@ return {
     "IsControlKeyDown", "IsInInstance", "IsMounted", "IsResting", "issecretvalue", "IsShiftKeyDown",
     "IsSpellKnown", "IsSwimming", "RegisterStateDriver", "SendChatMessage", "SetMacroItem",
     "SetMacroSpell", "TakeInboxItem", "TakeInboxMoney", "time", "UnitAura", "UnitCanAssist",
-    "UnitClass", "UnitCreatureType", "UnitExists", "UnitFactionGroup", "UnitIsDeadOrGhost",
-    "UnitIsFriend", "UnitIsPlayer", "UnitIsUnit", "UnitLevel", "UnitName", "UnitRace",
+    "UnitClass", "UnitCreatureType", "UnitExists", "UnitFactionGroup", "UnitIsDead",
+    "UnitIsDeadOrGhost", "UnitIsFriend", "UnitIsPlayer", "UnitIsUnit", "UnitLevel", "UnitName",
+    "UnitOnTaxi", "UnitRace",
 }

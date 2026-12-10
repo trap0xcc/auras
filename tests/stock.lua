@@ -1940,6 +1940,28 @@ do
   ranged = nil; clock = clock + 10; run(s)
   assert(not s[''].show, 'no ranged weapon')
 end
+-- Hunter - Pet: call a missing pet, revive a dead one; nothing while mounted or flying.
+do
+  local def = built('Hunter - Pet')
+  local g = worldGame({}); g.aura_env.id = def.id
+  local pet, mounted, taxi, macro = 'out', false, false, {}
+  g.aura_env.button = {SetAttribute = function(_, k, v) macro[k] = v end}
+  g.UnitExists = function() return pet ~= 'none' end
+  g.UnitIsDead = function() return pet == 'dead' end
+  g.IsMounted = function() return mounted end
+  g.UnitOnTaxi = function() return taxi end
+  local run, s = trigger(def, g), {}
+  run(s)
+  assert(not (s[''] and s[''].show) and macro.macrotext == nil, 'the pet is out')
+  pet = 'none'; run(s)
+  assert(s[''] and s[''].show and s[''].name == 'Call' and macro.macrotext == '/cast Call Pet', 'no pet: call it')
+  pet = 'dead'; run(s)
+  assert(s[''].show and s[''].name == 'Revive' and macro.macrotext == '/cast Revive Pet', 'a dead pet: revive it')
+  mounted = true; run(s)
+  assert(s[''].show == false and macro.macrotext == nil, 'not while mounted')
+  mounted, taxi, pet = false, true, 'none'; run(s)
+  assert(s[''].show == false, 'not on a flight path')
+end
 -- Profession tools: like the mining pick, one tool that only those with the profession see.
 do
   for _, c in ipairs({{'Skinning - Skinning Knife', 'Skinning', 7005, 12709}, {'Fishing - Fishing Pole', 'Fishing', 6256, 19970}}) do
