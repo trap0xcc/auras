@@ -10,9 +10,9 @@
 -- and rank, kept up to date out of combat as you level and train. Give the macro the question-mark
 -- icon and it shows the water (the food while Shift is held) and how many you carry (see bar-macro).
 --
--- With a friendly player under the mouse or targeted (not yourself) it conjures for them instead: the best rank you
--- know whose food or water they can use at their level (see conjured.plan). The buttons may not be
--- changed in combat, so a target picked in combat counts once combat ends.
+-- With a friendly player under the mouse or targeted (not yourself) it conjures for them instead:
+-- the best rank you know whose food or water they can use at their level (see conjured.plan). The
+-- buttons may not be changed in combat, so a target picked in combat counts once combat ends.
 --
 -- "Switch rank at" is a setting of the Conjured Water and Conjured Food reminders, which this aura
 -- follows too (conjured.wanted).

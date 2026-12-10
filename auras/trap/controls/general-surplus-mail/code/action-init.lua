@@ -9,7 +9,6 @@
 --
 -- The reminders put their surplus in the shared table TrapAurasSurplus (see stock.update). The aura's
 -- own icon is never visible; the panel below is the display, beside the game's send-mail frame.
---
 local ui, player = require("panel"), require("player-state")
 local ROW, NAME, NUMBER = 18, 200, 60
 local PAD = ui.pad

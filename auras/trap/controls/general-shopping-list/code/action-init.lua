@@ -6,8 +6,10 @@
 -- full stock. An item whose reminder is not showing (not low enough yet) is listed too, with only the
 -- full stock, so a vendor or the auction house tops it up; when no line has anything to clear, that
 -- column is left out. A price nobody knows says "no price" (and a total missing one ends in "+ ?").
--- With Shift held over a line, its tooltip adds what each amount costs. Clicking one searches for the item with that amount (Auctionator fills its Quantity box
--- with it); clicking the name is the smaller amount; clicking a total searches for everything at once. Under the lines are the two totals and the gold you have; a sum you cannot afford is red.
+-- With Shift held over a line, its tooltip adds what each amount costs. Clicking one searches for
+-- the item with that amount (Auctionator fills its Quantity box with it); clicking the name is the
+-- smaller amount; clicking a total searches for everything at once. Under the lines are the two
+-- totals and the gold you have; a sum you cannot afford is red.
 --
 -- The reminders put what they are short of in the shared table TrapAurasShort (see stock.update); this
 -- aura only shows it. With no reminders installed the list is empty and nothing shows. The aura's own

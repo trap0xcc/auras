@@ -546,7 +546,6 @@ return {
             return true
         end
 
-
         -- The characters with settings of their own, and this one, by name.
         function M.characters()
             local names, seen = {}, {}

@@ -886,8 +886,9 @@ return {
         -- A time slider at the mouse, before a timer starts (hiding, a profile for a while):
         -- `minutes` to begin with, `text` before the time ("Hide for"), and `accept` called with the
         -- time when OK is pressed, and only then (decided 2026-12-09): Escape, a click elsewhere,
-        -- four seconds left alone (the mouse not on it), or another slider opening does nothing. From six seconds to four hours, in
-        -- steps that grow as they go (a log scale), the starting time among them.
+        -- four seconds left alone (the mouse not on it), or another slider opening does nothing.
+        -- From six seconds to four hours, in steps that grow as they go (a log scale), the starting
+        -- time among them.
         local STEPS = { 0.1, 1 / 6, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 240 }
         local slider
 

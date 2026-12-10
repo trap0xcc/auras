@@ -12,10 +12,10 @@
 -- TrapAurasHidden, which the minimap button's tooltip shows (Ctrl+Shift+click there brings it all
 -- back; see settings-window).
 --
--- How long: the "Minutes" option of this aura (5 unless changed), for a chill with no number and for
--- auras sent away alike. The first aura of a hiding is sent with the time picked on the slider
--- (DADDYCHILL_TIME, see the init code): it holds for the rest of that hiding, and the next one, once
--- everything is back, starts from the option again.
+-- How long: the Hiding "Minutes" setting (Fiddly Bits, 5 unless changed), for a chill with no
+-- number and for auras sent away alike. The first aura of a hiding is sent with the time picked on
+-- the slider (DADDYCHILL_TIME, see the init code): it holds for the rest of that hiding, and the next
+-- one, once everything is back, starts from the setting again.
 --
 -- Each change is announced with the TRAP_CHILL event, which the "not chilling" triggers listen for.
 -- An aura that never sees the flags simply works as usual.
@@ -71,7 +71,6 @@ return function(_, event, minutes)
         local length = (tonumber(minutes) or default) * 60
 
         _G.TrapAurasChillUntil = length > 0 and now + length or nil
-
 
         -- A chill hides everything, so the auras that were sent away one by one are simply part of
         -- it (their count and their clock go, and they return with the rest); stopping the switch
@@ -144,7 +143,7 @@ return function(_, event, minutes)
     local was = _G.TrapAurasHidden
 
     if not chilling and gone == 0 then
-        -- Everything is back: the next hiding starts from the option again.
+        -- Everything is back: the next hiding starts from the setting again.
         env.minutes = nil
         _G.TrapAurasHidden = nil
 

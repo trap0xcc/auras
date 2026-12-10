@@ -490,10 +490,10 @@ Gotta scrollmax.]]
         add({ key = "camp.offer", section = "Camping", group = "Camp Item", name = "Offer a campfire and camp item", type = "toggle",
               default = by(const(true), FARM, "offer"), desc = "Off: the Camp Item icon never offers a campfire kit or a camp item to put down." })
         reminder("Camping", "Camp Item", "stock.campItems", "General - Camp Items", { profiles = CAMP, rate = 1, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 1 })
-add({ key = "sleeping.campfire", section = "Camping", group = "Sleeping Bag", name = "Only by a campfire", type = "toggle",
+        add({ key = "sleeping.campfire", section = "Camping", group = "Sleeping Bag", name = "Only by a campfire", type = "toggle",
               default = const(false), desc = "On: the Sleeping Bag icon shows only with a campfire nearby." })
         reminder("Camping", "Sleeping Bag", "stock.sleepingBag", "General - No Sleeping Bag", { only = true })
-                reminder("Camping", "Campfire Kits", "stock.campfireKits", "General - Campfire Kits", { profiles = CAMP, rate = 2, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 2 })
+        reminder("Camping", "Campfire Kits", "stock.campfireKits", "General - Campfire Kits", { profiles = CAMP, rate = 2, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 2 })
 
         -- Regen: eating, drinking and bandages
         reminder("Regen", "Food", "stock.food", "General - Food", { profiles = LIFE, rate = 10, urgent = 1, supply = 4, grace = 6, tier = 1 })

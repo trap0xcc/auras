@@ -5,10 +5,11 @@ return {
         local M = {}
 
         -- Decide whether the NEXT click speaks, and which of `count` lines it says. About one
-        -- click in `gap` (3 unless the aura says otherwise) speaks: the gap between lines varies
-        -- from gap-1 to gap+1 clicks, so lines never come back to back, and the first line comes
-        -- within the first `gap` clicks. A gap of 0 never speaks, and a gap of 1 speaks on every click. The lines themselves are the aura's quips
-        -- setting (`lines`, `line`); this module holds none.
+        -- click in `gap` (the "Quip every N uses" setting, 3 when not given) speaks: the gap between
+        -- lines varies from gap-1 to gap+1 clicks, so lines never come back to back, and the first
+        -- line comes within the first `gap` clicks. A gap of 0 never speaks, and a gap of 1 speaks on
+        -- every click. The lines themselves are the aura's quips setting (`lines`, `line`); this
+        -- module holds none.
         --
         -- Lines are dealt like a shuffled deck: every line is said once before any comes round
         -- again, and the first line of a new deck is never the one just said. So there are no
