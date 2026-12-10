@@ -1704,6 +1704,8 @@ do
   assert(panel.empty.shown and not panel.rows[1].shown, 'nothing recorded: the note, no rows')
   O.toggle()
   assert(not panel.shown, 'a second click closes it')
+  O.toggle(); panel.close.scripts.OnClick(panel.close)
+  assert(not panel.shown, 'and so does its close button')
   assert(e.UISpecialFrames[1] == 'TrapAurasStockOverview', 'Escape closes it')
   -- a changed setting (a tier, say) is shown once the reminders have recounted, without a bag change
   local later = {}

@@ -194,6 +194,19 @@ return {
             panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
             ui.label(panel, "GameFontNormal", "TOPLEFT", ui.pad, -ui.pad, "Stock")
 
+            -- A close button as the settings window has (its picture has a few clear pixels round it).
+            local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
+
+            close:SetSize(24, 24)
+            close:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -ui.pad + 6, -ui.pad + 6)
+            close:SetScript("OnClick", function()
+                --@debug@
+                require("log").print("stock-overview", "click", "close")
+                --@end-debug@
+                panel:Hide()
+            end)
+            panel.close = close
+
             -- The filter: any part of an item's name; Escape leaves the box, an empty box shows all,
             -- and Clear empties it.
             panel.search = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
@@ -210,8 +223,8 @@ return {
             local clear = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
 
             clear:SetSize(50, HEIGHT + 2)
-            -- At the right of the title row, the box just before the button.
-            clear:SetPoint("TOPRIGHT", -ui.pad, -ui.pad + 2)
+            -- At the right of the title row, before the close button, the box just before it.
+            clear:SetPoint("RIGHT", close, "LEFT", -2, 0)
             panel.search:SetPoint("RIGHT", clear, "LEFT", -6, 0)
             clear:SetText("Clear")
             clear:SetScript("OnClick", function()
