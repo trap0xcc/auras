@@ -662,6 +662,9 @@ Gotta scrollmax.]]
               group = "Main Hand Poison", name = "Offer a poison you carry", type = "toggle", default = by(const(true), FARM, "offer"),
               desc = "Off: the poison icons never offer a poison to put on." })
 
+        -- Hunter: arrows or bullets, whichever the ranged weapon shoots
+        reminder("Hunter", "Ammo", "stock.ammo", "Hunter - Ammo", { rate = 400, urgent = 0.5, supply = 3, grace = 6, tier = 1 })
+
         -- Reagents more than one class uses
         reminder("Reagents", "Light Feathers", "stock.lightFeathers", "Mage - Light Feathers", { rate = 3, urgent = 1, supply = 4 })
 

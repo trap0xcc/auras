@@ -1916,6 +1916,30 @@ do
   clock = clock + 10; orun(os_)
   assert(os_[''] and os_[''].show and os_[''].name == 'Deadly Poison', 'Deadly Poison in the off hand: its own reminder')
 end
+-- A hunter's ammo: arrows for a bow or crossbow, bullets for a gun, nothing without either.
+do
+  local def, d = built('Hunter - Ammo')
+  local g = worldGame(data.copy(d.config)); g.aura_env.id = d.id
+  local ranged
+  g.GetInventoryItemID = function(_, slot) return slot == 18 and ranged or nil end
+  g.C_Item.GetItemInfoInstant = function(id) return id, nil, nil, nil, nil, 2, id end   -- the id is the subclass
+  local run, s = trigger(def, g), {}
+  counts, level = {}, 30
+  ranged = 2; run(s)
+  assert(s[''] and s[''].show and s[''].name == 'Razor Arrow', 'a bow: arrows')
+  ranged = 18; clock = clock + 10; run(s)
+  assert(s[''].show and s[''].name == 'Razor Arrow', 'a crossbow: arrows')
+  ranged = 3; clock = clock + 10; run(s)
+  assert(s[''].show and s[''].name == 'Solid Shot', 'a gun: bullets')
+  counts[3033] = 2000; clock = clock + 10; run(s)
+  assert(s[''].show == false, 'plenty of bullets')
+  for _, other in ipairs({16, 19}) do                                -- thrown, wand
+    ranged = other; clock = clock + 10; run(s)
+    assert(not s[''].show, 'a thrown weapon or wand takes no ammo: ' .. other)
+  end
+  ranged = nil; clock = clock + 10; run(s)
+  assert(not s[''].show, 'no ranged weapon')
+end
 -- Profession tools: like the mining pick, one tool that only those with the profession see.
 do
   for _, c in ipairs({{'Skinning - Skinning Knife', 'Skinning', 7005, 12709}, {'Fishing - Fishing Pole', 'Fishing', 6256, 19970}}) do
