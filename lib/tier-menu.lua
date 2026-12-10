@@ -1,7 +1,9 @@
 -- Right-click on a reminder icon with a "Tier to stock" setting: a small menu of its choices (Best I
 -- can use, One tier lower, ... Lowest), the one in use in green. The choice is kept where the value
 -- comes from now (the active profile, this character or every character), and for this character
--- when it is still the default, so it always takes effect. Not in a fight.
+-- when it is still the default, so it always takes effect; picking what that place would give
+-- anyway (the default, say) removes the value instead, so it follows the default again. Not in a
+-- fight.
 --
 -- The icon takes the mouse from then on (a reminder is a button of sorts: clicks no longer pass
 -- through it). Its click handler is restock-tip's when that has given it one (Shift-click links the
@@ -53,7 +55,14 @@ return {
                 end
 
                 require("settings-window").choose("cursor", s.values, function(name)
-                    settings.set(s.key, name, from == "default" and "character" or from)
+                    local where = from == "default" and "character" or from
+
+                    -- Without a value here, the setting already gives what was picked: keep none.
+                    settings.clear(s.key, where)
+
+                    if settings.get(s.key) ~= name then
+                        settings.set(s.key, name, where)
+                    end
                 end, false, function(name)
                     local text = name .. (which[name] and (":  " .. which[name]) or "")
 

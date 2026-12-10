@@ -365,6 +365,10 @@ do
   assert(shown.show('Lowest') == 'Lowest:  |T4777763:0|t Fish Bowl (skill 20): +8% all stats' and shown.show('Best I can use'):find('Fishing Rack (skill 140)', 1, true), shown.show('Lowest'))
   picked('Lowest')
   assert(S.get('stock.campItems.tier') == 'Lowest' and select(2, S.get('stock.campItems.tier')) == 'character')
+  -- back to the default: the character's value goes, instead of a value equal to the default
+  scripts.OnMouseUp(region, 'RightButton'); picked('Best I can use')
+  assert(S.stored('stock.campItems.tier', 'character') == nil and select(2, S.get('stock.campItems.tier')) == 'default', 'the default again, not a value of its own')
+  scripts.OnMouseUp(region, 'RightButton'); picked('Lowest')
   S.use('Raiding'); S.set('stock.campItems.tier', 'One tier lower', 'profile')
   scripts.OnMouseUp(region, 'RightButton'); picked('Two tiers lower')
   assert(S.stored('stock.campItems.tier', 'profile') == 'Two tiers lower', 'kept in the profile, where it came from')
