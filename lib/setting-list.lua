@@ -678,7 +678,8 @@ Gotta scrollmax.]]
 
         -- Bars: each of the pack's rows of icons, shown or not (see settings.shown)
         for _, bar in ipairs({ { "Item Bar", "items", "the item reminders (Items)" }, { "Buff Bar", "buffs", "the buff icons (Buffs)" },
-                { "Cooldown Bar", "cds", "the cooldown icons (CDs)" }, { "Combat Bar", "combat", "the combat bar (Combat)" } }) do
+                { "Cooldown Bar", "cds", "the cooldown icons (CDs)" }, { "Combat Bar", "combat", "the combat bar (Combat)" },
+                { "Trinket Bar", "trinkets", "the trinkets to click (Trinket Bar)" } }) do
             add({ key = "show." .. bar[2], section = bar[1], group = bar[1], name = "Show", type = "toggle",
                   default = by(const(true), QUIET, "show"), desc = "Off: none of " .. bar[3] .. " shows." })
         end
@@ -811,7 +812,7 @@ Gotta scrollmax.]]
               desc = "Scales every reminder's stock in town at once: 2 keeps twice as much, 0.5 half. Each reminder's own hours stay as set, and the warning when nearly out does not change." })
 
         list.profiles = PROFILES
-        list.areas = { ["Item Bar"] = "Bars", ["Buff Bar"] = "Bars", ["Combat Bar"] = "Bars", ["Cooldown Bar"] = "Bars",
+        list.areas = { ["Item Bar"] = "Bars", ["Buff Bar"] = "Bars", ["Combat Bar"] = "Bars", ["Trinket Bar"] = "Bars", ["Cooldown Bar"] = "Bars",
                        Camping = "Items", Regen = "Items", Potions = "Items", Flasks = "Items",
                        ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Stock = "Items", Reagents = "Items", Trinkets = "Equipment",
                        Mage = "Classes", Priest = "Classes", Rogue = "Classes", Warlock = "Classes", Druid = "Classes",

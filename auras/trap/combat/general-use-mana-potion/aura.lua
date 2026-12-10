@@ -188,7 +188,7 @@ return {
   useAdjustededMin = false,
   useCooldownModRate = true,
   width = 52,
-  xOffset = -78,
+  xOffset = -45,
   yOffset = -159,
   zoom = 0.2,
 }

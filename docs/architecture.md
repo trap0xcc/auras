@@ -385,9 +385,16 @@ The button covers the icon, so it shows the item's or spell's tooltip itself.
 
 `General - Combat Backdrop` is a rounded, half-transparent dark panel behind the
 eight Combat places (two rows of four), with darker wells on them so they read
-as one set; a test keeps every Combat icon inside it. The panel is drawn by
-`lib/rounded-panel.lua` from seven textures: four corners cut from the round
-mask the game ships for portraits, and plain bands between them.
+as one set; a test keeps every Combat icon inside it. The two trinkets to click
+sit on a bar of their own to its left, one above the other (`Trinket Bar`, a
+static group with `General - Trinket Backdrop`), the two bars together centred
+on the screen. The Swap Trinket offers sit left of that, the first nearest, in a
+static group of fixed places: an offer fills its places from the first, so the
+row grows leftward with no gaps. Both backdrops run `shared:bar-backdrop.lua`,
+which draws as many wells as the aura's size holds (52 by 42 a place, 4 to spare
+across and down). The panel is drawn by `lib/rounded-panel.lua` from seven
+textures: four corners cut from the round mask the game ships for portraits, and
+plain bands between them.
 
 Items, Buffs and CDs have no panel. Behind a dynamic group a panel is the box of
 its whole grid, leaving an empty strip beside a short row, whether ForeverAuras'

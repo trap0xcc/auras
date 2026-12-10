@@ -2,7 +2,7 @@ return {
   actions = {
     finish = {},
     init = {
-      custom = source("code/action-init.lua", "libs"),
+      custom = source("shared:bar-backdrop.lua", "libs"),
       do_custom = true,
     },
     start = {},
@@ -95,6 +95,6 @@ return {
   },
   uid = "LUfmMfO1Yec",
   width = 216,
-  xOffset = 0,
+  xOffset = 33,
   yOffset = -180,
 }

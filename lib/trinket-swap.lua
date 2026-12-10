@@ -292,8 +292,10 @@ return {
 
             button.set(btn, "macrotext", "/equipslot " .. slot .. " " .. name)
 
+            -- The word on the button (its text, "%verb"): "equip" into an empty slot, else "swap".
             return state.show(allstates, {
                 itemId = id, name = name, icon = items.icon(id) or false, slot = slot,
+                verb = GetInventoryItemID("player", slot) and "swap" or "equip",
                 progressType = "static", autoHide = false,
             })
         end

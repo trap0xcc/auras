@@ -1,7 +1,8 @@
--- Eight wells on the backdrop, a shade darker than the panel, one where each Combat icon sits (two
--- rows of four, 52 by 42 apart), so an empty place reads as "a button goes here" and not as a blank
--- panel. Plain textures on this aura's own region: nothing to click, and nothing changes while you
--- play.
+-- The backdrop of a bar of fixed icon places (Combat, the Trinket Bar): a well a shade darker than
+-- the panel where each icon sits, 52 by 42 apart, so an empty place reads as "a button goes here"
+-- and not as a blank panel. How many columns and rows: as many places as the aura's size holds, with
+-- 4 to spare across and down (2 a side). Plain textures on this aura's own region: nothing to click,
+-- and nothing changes while you play.
 --
 -- The wells fill their places and are parted by hairlines that are darker still. Lines lighter than
 -- the wells (the bare panel showing between them) were tried first: around a dim, see-through icon
@@ -14,6 +15,12 @@
 -- comes out blurred or doubled at an odd UI scale.
 local region = aura_env.region
 local WIDE, HIGH = 52, 42
+local COLUMNS, ROWS = 4, 2
+
+if region and region.GetWidth and region.GetHeight then
+    COLUMNS = math.max(1, math.floor((region:GetWidth() - 8) / WIDE + 0.5))
+    ROWS = math.max(1, math.floor((region:GetHeight() - 8) / HIGH + 0.5))
+end
 
 if region and region.CreateTexture and not region.trapWells then
     local snap = PixelUtil
@@ -43,24 +50,24 @@ if region and region.CreateTexture and not region.trapWells then
 
     region.trapWells, region.trapLines = {}, {}
 
-    for row = 0, 1 do
-        for column = 0, 3 do
-            region.trapWells[#region.trapWells + 1] = block(0.35, (column - 2) * WIDE, (1 - row) * HIGH, WIDE, HIGH)
+    for row = 0, ROWS - 1 do
+        for column = 0, COLUMNS - 1 do
+            region.trapWells[#region.trapWells + 1] = block(0.35, (column - COLUMNS / 2) * WIDE, (ROWS / 2 - row) * HIGH, WIDE, HIGH)
         end
     end
 
-    -- The dividers: one down each column boundary and down both sides, one across the middle and
-    -- across the top and bottom.
-    for column = 0, 4 do
-        local left = (column - 2) * WIDE - (column == 4 and pixel or 0)
+    -- The dividers: one down each column boundary and down both sides, one across each row
+    -- boundary and across the top and bottom.
+    for column = 0, COLUMNS do
+        local left = (column - COLUMNS / 2) * WIDE - (column == COLUMNS and pixel or 0)
 
-        region.trapLines[#region.trapLines + 1] = block(0.7, left, HIGH, pixel, 2 * HIGH)
+        region.trapLines[#region.trapLines + 1] = block(0.7, left, ROWS / 2 * HIGH, pixel, ROWS * HIGH)
     end
 
-    for row = 0, 2 do
-        local top = (1 - row) * HIGH + (row == 2 and pixel or 0)
+    for row = 0, ROWS do
+        local top = (ROWS / 2 - row) * HIGH + (row == ROWS and pixel or 0)
 
-        region.trapLines[#region.trapLines + 1] = block(0.7, -2 * WIDE, top, 4 * WIDE, pixel)
+        region.trapLines[#region.trapLines + 1] = block(0.7, -COLUMNS / 2 * WIDE, top, COLUMNS * WIDE, pixel)
     end
 end
 

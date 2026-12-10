@@ -104,7 +104,7 @@ return {
       text_shadowColor = {0, 0, 0, 1},
       text_shadowXOffset = 0,
       text_shadowYOffset = 0,
-      text_text = "swap",
+      text_text = "%verb",
       text_visible = true,
       text_wordWrap = "WordWrap",
       type = "subtext",
@@ -148,7 +148,7 @@ return {
   useAdjustededMin = false,
   useCooldownModRate = true,
   width = 40,
-  xOffset = 0,
-  yOffset = 0,
+  xOffset = -287,
+  yOffset = -180,
   zoom = 0.2,
 }

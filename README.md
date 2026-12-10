@@ -85,19 +85,21 @@ Everything sits in one group, `Trap`, in four main parts:
   bag). Click it to cast the spell or use the item. They show out of combat
   only.
 - **Combat**: a small fixed grid of icons you click during a fight to stay alive
-  and keep going: potions, a bandage, trinkets, and for mages and undead the
-  mana gem, Evocation, Ice Block and Cannibalize. Each is dim until it is needed
-  and always in the same spot.
+  and keep going: potions, a bandage, and for mages and undead the mana gem,
+  Evocation, Ice Block and Cannibalize. Each is dim until it is needed and
+  always in the same spot. Your trinkets sit on a small bar of their own to its
+  left, one above the other.
 - **CDs**: an icon for each ability or item while it is on cooldown.
 
-Two smaller groups sit beside them. **Trinkets** offers a trinket from your bags
-when a worn one is on cooldown. **Controls** holds helpers that are not icons: a
-shopping list beside the auction window, which at a vendor lists what that
-vendor sells of it with a click to buy, and lists beside the mailbox and the
-bank that take what you are short of. **Hiding**: Ctrl+Shift+click on any icon
-hides it for a while (a slider asks how long, 5 minutes to start with; not in a
-fight); the Trap button on the minimap says what is hidden, and Ctrl+Shift+click
-on it brings everything back.
+Two smaller groups sit beside them. **Trinkets**, left of the trinket bar,
+offers a trinket from your bags when a worn one is on cooldown ("swap"), or when
+a trinket slot is empty ("equip"). **Controls** holds helpers that are not
+icons: a shopping list beside the auction window, which at a vendor lists what
+that vendor sells of it with a click to buy, and lists beside the mailbox and
+the bank that take what you are short of. **Hiding**: Ctrl+Shift+click on any
+icon hides it for a while (a slider asks how long, 5 minutes to start with; not
+in a fight); the Trap button on the minimap says what is hidden, and
+Ctrl+Shift+click on it brings everything back.
 
 ### Bar macros
 

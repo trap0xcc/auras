@@ -2281,12 +2281,14 @@ do
     UnitLevel = function() return 45 end, UnitFactionGroup = function() return 'Horde' end,
   }, {__index = _G})
   local T = load('trinket-swap', env)
+  local verbs = {}
   local function row()
     local out = {}
     for i = 1, 4 do
       local all = {}
       T.update(all, {SetAttribute = function(_, k, v) if k == 'macrotext' then macro[i] = v end end}, i)
       out[i] = all[''] and all[''].show and all[''].itemId or '-'
+      verbs[i] = all[''] and all[''].verb
     end
     return table.concat(out, ',')
   end
@@ -2295,7 +2297,7 @@ do
   assert(row() == '-,-,-,-', 'both worn trinkets are ready: nothing to swap')
   tick(); worn[13].cd = {now - 10, 120, 1}          -- used ten seconds ago: 110 left
   assert(row() == '601,-,-,-', 'the ready on-use spare; not the ring, not the trinket with nothing to use: ' .. row())
-  assert(macro[1] == '/equipslot 13 Trinket 601', tostring(macro[1]))
+  assert(macro[1] == '/equipslot 13 Trinket 601' and verbs[1] == 'swap', tostring(macro[1]))
   assert(#timers == 1 and math.abs(timers[1][1] - 80.1) < 0.001, 'look again when 30 seconds are left: ' .. tostring(timers[1] and timers[1][1]))
   tick(); bags[4] = {603, 0, 0, 1}; worn[14].cd = {now - 100, 300, 1}   -- 200 left: the longer wait
   assert(row() == '601,603,-,-' and macro[1] == '/equipslot 14 Trinket 601' and macro[2] == '/equipslot 13 Trinket 603', 'the first spare goes to the slot with the longest wait, the second to the other: ' .. row())
@@ -2332,6 +2334,7 @@ do
   end
   tick(); worn[13] = nil
   assert(row() == '601,-,-,-' and macro[1] == '/equipslot 13 Trinket 601', 'an empty slot is worth filling')
+  assert(verbs[1] == 'equip', 'and its button says equip')
   tick(); worn[13] = {id = 501, cd = {now - 10, 120, 1}}; combat = true
   assert(row() == '-,-,-,-', 'never in combat')
   combat = false
@@ -2410,9 +2413,9 @@ do
     local def, d = built('General - Swap Trinket ' .. i)
     assert(d.load.use_combat == false and d.triggers[1].trigger.events:find('TRAP_TRINKETS', 1, true) and d.triggers.activeTriggerMode == 1)
     assert(def.actions.init.custom:find('hideInCombat', 1, true), 'its button is hidden in combat')
-    -- they are not worn: smaller than the Combat icons, with the word "swap", in the same black border
+    -- they are not worn: smaller than the Combat icons, with the word "swap" (or "equip", %verb), in the same black border
     -- and white text as every other icon
-    assert(d.width == 40 and d.height == 32 and d.subRegions[2].border_color[1] + d.subRegions[2].border_color[2] + d.subRegions[2].border_color[3] == 0 and d.subRegions[3].text_text == 'swap' and d.subRegions[3].text_color[1] == 1 and d.subRegions[3].text_color[3] == 1, 'a spare is smaller and says swap, coloured like the rest')
+    assert(d.width == 40 and d.height == 32 and d.subRegions[2].border_color[1] + d.subRegions[2].border_color[2] + d.subRegions[2].border_color[3] == 0 and d.subRegions[3].text_text == '%verb' and d.subRegions[3].text_color[1] == 1 and d.subRegions[3].text_color[3] == 1, 'a spare is smaller and says swap, coloured like the rest')
   end
 end
 
@@ -3981,5 +3984,38 @@ do
   local fresh = repo.scan('auras')
   for i, e in ipairs(auras.entries) do
     assert(data.serialize(e.data) == data.serialize(fresh.entries[i].data), e.path .. ': a test changed the shared scan')
+  end
+end
+
+-- The Trinket Bar: the two trinkets to click, stacked, on a backdrop of their own left of Combat,
+-- the two bars together centred on the screen; the Swap Trinket offers to the left of it, the first
+-- nearest; the backdrop draws as many wells as its size holds.
+do
+  local _, combat = built('General - Combat Backdrop')
+  local _, bar = built('General - Trinket Backdrop')
+  local left, right = bar.xOffset - bar.width / 2, combat.xOffset + combat.width / 2
+  assert(bar.xOffset + bar.width / 2 + 6 == combat.xOffset - combat.width / 2, 'left of Combat, 6 apart')
+  assert(left + right == 0, 'the two together centred: ' .. left .. ' to ' .. right)
+  assert(bar.yOffset + bar.height / 2 == combat.yOffset + combat.height / 2, 'top edges level')
+  local last = left - 6
+  for i = 1, 4 do
+    local _, d = built('General - Swap Trinket ' .. i)
+    assert(d.xOffset + d.width / 2 == last and d.yOffset == bar.yOffset, 'offer ' .. i .. ' next to the one before, leftward')
+    last = d.xOffset - d.width / 2
+  end
+  local def = built('General - Trinket Backdrop')
+  local wells = {}
+  local region = {GetWidth = function() return bar.width end, GetHeight = function() return bar.height end, CreateTexture = function()
+    local t = setmetatable({}, {__index = function() return function() end end})
+    function t:SetSize(w, h) self.w, self.h = w, h end
+    function t:SetPoint(_, _, _, x, y) self.x, self.y = x, y end
+    return t
+  end}
+  setfenv(data.compile(def.actions.init.custom, 'init'), sandbox(setmetatable({aura_env = {region = region}}, {__index = _G})))()
+  assert(#region.trapWells == 2 and #region.trapLines == 2 + 3, 'two wells, one above the other, and their dividers: ' .. #region.trapWells)
+  for _, well in ipairs(region.trapWells) do wells[(well.x + well.w / 2) .. ',' .. (well.y - well.h / 2)] = true end
+  for _, id in ipairs({'General - Use Trinket 1', 'General - Use Trinket 2'}) do
+    local _, d = built(id)
+    assert(wells[(d.xOffset - bar.xOffset) .. ',' .. (d.yOffset - bar.yOffset)], id .. ' sits on a well')
   end
 end
