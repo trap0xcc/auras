@@ -485,6 +485,32 @@ do
   assert(names(links(who, 'Cooldown Bar')) == 'Engineering,Rogue,Undead', names(links(who, 'Cooldown Bar')))
 end
 
+-- A class, race or profession not yet played with: one notice, each name told once.
+do
+  local S, env = game()
+  local U, window = env.TrapAurasLibrary.require('untested'), env.TrapAurasLibrary.require('settings-window')
+  local said
+  window.confirm = function(text, yes, _, alone) said = {text = text, yes = yes, alone = alone} end
+  assert(table.concat(U.names({class = 'MAGE', race = 'Scourge', professions = {Mining = 1}}), ',') == '', 'a tested mage')
+  assert(table.concat(U.names({class = 'WARRIOR', race = 'NightElf', professions = {Tailoring = 1, Alchemy = 5, Mining = 1}}), ',')
+    == 'Warrior,Night Elf,Alchemy,Tailoring', 'class, race, then professions by name')
+  rawset(env, 'UnitClass', function() return 'Warrior', 'WARRIOR' end)
+  S.relearn()
+  U.check()
+  assert(said and said.text:find('as Warrior yet', 1, true) and said.yes == 'OK' and said.alone, tostring(said and said.text))
+  said = nil; U.check()
+  assert(said == nil, 'told once')
+  -- the README's list is the module's
+  local f = assert(io.open('README.md')); local readme = f:read('*a'); f:close()
+  local part = readme:match('## What has been played\n(.-)\n## ')
+  local function names(line) local t = {} for n in (part:match('%- ' .. line .. ': ([^\n]+)') or ''):gmatch('[^,]+') do t[#t + 1] = n:match('^%s*(.-)%s*$') end table.sort(t) return table.concat(t, ',') end
+  local function keys(t, map) local out = {} for k in pairs(t) do out[#out + 1] = map and map[k] or k end table.sort(out) return table.concat(out, ',') end
+  local cap = setmetatable({}, {__index = function(_, k) return k:sub(1, 1) .. k:sub(2):lower() end})
+  assert(names('Class') == keys(U.tested.classes, cap), 'README classes: ' .. names('Class'))
+  assert(names('Race') == keys(U.tested.races, {Scourge = 'Undead'}), 'README races: ' .. names('Race'))
+  assert(names('Professions') == keys(U.tested.professions), 'README professions: ' .. names('Professions'))
+end
+
 -- A character on the Hardcore ruleset starts on Hardcore; anyone else on Questing.
 do                                                         -- anyone else: see the layers above
   local S = game('Trap', {C_GameRules = {IsHardcoreActive = function() return true end}})

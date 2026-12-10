@@ -599,7 +599,7 @@ return {
         -- `yes` (the button's word) does it. A click anywhere else, Cancel or a fight leaves it.
         local confirm
 
-        function M.confirm(text, yes, onYes)
+        function M.confirm(text, yes, onYes, alone)
             if not confirm then
                 confirm = CreateFrame("Frame", nil, UIParent)
                 panel.base(confirm, 320)
@@ -625,6 +625,11 @@ return {
             confirm.onYes = onYes
             confirm.text:SetText(text)
             confirm.yes:SetText(yes)
+
+            -- `alone`: a notice, its one button in the middle.
+            confirm.yes:ClearAllPoints()
+            confirm.yes:SetPoint(alone and "BOTTOM" or "BOTTOMRIGHT", confirm, "BOTTOM", alone and 0 or -4, panel.pad)
+            confirm.no:SetShown(not alone)
             confirm:SetHeight(confirm.text:GetStringHeight() + 3 * panel.pad + ROW)
             confirm:Show()
         end

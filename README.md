@@ -12,6 +12,19 @@ You pick a profile for how you play, and the pack adjusts. Every class and race
 gets the general reminders; mages, undead, trolls, engineers and miners get some
 extras of their own.
 
+## What has been played
+
+The pack has auras for every class, race and profession, but only these have
+been played with in the game so far:
+
+- Class: Mage
+- Race: Undead
+- Professions: Engineering, Mining, Fishing, First Aid, Cooking
+
+Anything else is in development: its auras may be wrong or missing, and the
+first time such a character loads the pack, a notice says so. A report of what
+you find helps (see "Something wrong, or an idea?" below).
+
 ## Getting started
 
 Installing takes a few minutes, and nothing in it changes your other addons or
