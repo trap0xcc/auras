@@ -662,6 +662,19 @@ Gotta scrollmax.]]
         reminder("Engineering", "Bombs", "stock.bombs", "Engineering - Bombs", { enabled = knows("Engineering"), rate = 4, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 1 })
         reminder("Engineering", "Target Dummies", "stock.targetDummies", "Engineering - Target Dummies", { enabled = knows("Engineering"), rate = 1, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 1 })
         reminder("Mining", "Mining Picks", "stock.miningPicks", "Mining - Mining Picks", { only = true, enabled = knows("Mining") })
+        reminder("Skinning", "Skinning Knife", "stock.skinningKnife", "Skinning - Skinning Knife", { only = true, enabled = knows("Skinning") })
+        reminder("Blacksmithing", "Blacksmith Hammer", "stock.blacksmithHammer", "Blacksmithing - Blacksmith Hammer", { only = true, enabled = function(who)
+            local on, why = knows("Blacksmithing")(who)
+
+            if on then
+                return on, why
+            end
+
+            return knows("Engineering")(who)
+        end })
+        reminder("Fishing", "Fishing Pole", "stock.fishingPole", "Fishing - Fishing Pole", { only = true, enabled = const(false) })
+        reminder("Engineering", "Arclight Spanner", "stock.arclightSpanner", "Engineering - Arclight Spanner", { only = true, enabled = knows("Engineering") })
+        reminder("Engineering", "Gyromatic Micro-Adjustor", "stock.microAdjustor", "Engineering - Gyromatic Micro-Adjustor", { only = true, enabled = knows("Engineering") })
 
         -- Bars: each of the pack's rows of icons, shown or not (see settings.shown)
         for _, bar in ipairs({ { "Item Bar", "items", "the item reminders (Items)" }, { "Buff Bar", "buffs", "the buff icons (Buffs)" },
@@ -720,7 +733,7 @@ Gotta scrollmax.]]
                        Camping = "Items", Regen = "Items", Potions = "Items", Flasks = "Items",
                        ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Stock = "Items", Reagents = "Items", Trinkets = "Equipment",
                        Mage = "Classes", Priest = "Classes", Rogue = "Classes", Warlock = "Classes", Druid = "Classes",
-                       Paladin = "Classes", Shaman = "Classes", Undead = "Races", Engineering = "Professions", Mining = "Professions",
+                       Paladin = "Classes", Shaman = "Classes", Undead = "Races", Skinning = "Professions", Blacksmithing = "Professions", Fishing = "Professions", Engineering = "Professions", Mining = "Professions",
                        Shenanigans = "Odds & Ends", ["Fiddly Bits"] = "Odds & Ends" }
 
         return list

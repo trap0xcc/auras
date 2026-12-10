@@ -12,5 +12,7 @@ return function(allstates)
     local th = stock.read({ enabled = require("settings").config(aura_env.id).enabled, rate = 1, urgent = 0, supply = 0 })
     local count, name, icon, id = stock.items({ 2901 })
 
-    return stock.update(allstates, th, count, true, name, icon, { itemId = id })
+    local note = count == 0 and "Carry one out of town: you need it to mine." or "One is enough."
+
+    return stock.update(allstates, th, count, true, name, icon, { itemId = id, note = note })
 end

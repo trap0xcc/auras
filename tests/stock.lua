@@ -1751,6 +1751,64 @@ do
   S.update(states, S.read({rate = 2, urgent = 1, supply = 4}), 2, true, 'Wizard Oil', 1, {itemId = 20750, stack = 5})
   assert(states[''].banked == 2, 'in whole oils: ' .. tostring(states[''].banked))
 end
+-- Profession tools: like the mining pick, one tool that only those with the profession see.
+do
+  for _, c in ipairs({{'Skinning - Skinning Knife', 'Skinning', 7005, 12709}, {'Fishing - Fishing Pole', 'Fishing', 6256, 19970}}) do
+    local id, prof, tool, better = c[1], c[2], c[3], c[4]
+    local def, d = built(id)
+    local function run(setup, config)
+      local g = worldGame(config or data.copy(d.config))
+      g.GetProfessions, g.GetProfessionInfo = sk.GetProfessions, sk.GetProfessionInfo
+      local trig = trigger(def, g)
+      counts, known, level, clock = {}, {}, 60, clock + 10
+      setup()
+      local states = {}
+      trig(states)
+      return states[''] and states[''].show and states[''] or nil
+    end
+    skillList = {{prof == 'Mining' and 'Cooking' or 'Mining', false, 100}}
+    assert(not run(function() end, {enabled = true}), id .. ': without the profession, never, even turned on')
+    skillList = {{prof, false, 0}}
+    assert(not run(function() end, {enabled = true}), id .. ': rank 0 is not having it')
+    skillList = {{prof, false, 1}}
+    if prof == 'Fishing' then assert(not run(function() end), id .. ': off by default, since many with Fishing never fish') end
+    local on = {enabled = true}
+    local st = run(function() end, on)
+    assert(st and st.stacks == 0, id .. ': with the profession and no tool, a reminder')
+    assert(st.note:find('Carry one out of town', 1, true), id .. ': the tooltip says why')
+    assert(not run(function() counts[tool] = 1 end, on), id .. ': one is enough')
+    if better then assert(not run(function() counts[better] = 1 end, on), id .. ': a better tool counts') end
+  end
+  -- Tools used only in town: shown outside town while you carry one (red, to bank or sell), never in town.
+  for _, c in ipairs({{'Blacksmithing - Blacksmith Hammer', 'Blacksmithing', 5956}, {'Engineering - Arclight Spanner', 'Engineering', 6219},
+      {'Engineering - Gyromatic Micro-Adjustor', 'Engineering', 10498}}) do
+    local id, prof, tool = c[1], c[2], c[3]
+    local def, d = built(id)
+    local function run(carried, resting)
+      local g = worldGame(data.copy(d.config))
+      g.GetProfessions, g.GetProfessionInfo = sk.GetProfessions, sk.GetProfessionInfo
+      g.IsResting = function() return resting end
+      local trig = trigger(def, g)
+      counts, known, level, clock = {[tool] = carried}, {}, 60, clock + 10
+      local states = {}
+      trig(states)
+      return states[''] and states[''].show and states[''] or nil
+    end
+    skillList = {{prof, false, 100}}
+    local st = run(1, false)
+    assert(st and st.over and st.note:find('bank it', 1, true), id .. ': carried outside town, red, with a word on why')
+    assert(not run(0, false), id .. ': none carried, nothing')
+    assert(not run(1, true), id .. ': in town, where you craft with it, nothing')
+  end
+  skillList = {{'Engineering', false, 100}}
+  local def, d = built('Blacksmithing - Blacksmith Hammer')
+  local g = worldGame(data.copy(d.config))
+  g.GetProfessions, g.GetProfessionInfo = sk.GetProfessions, sk.GetProfessionInfo
+  local trig, states = trigger(def, g), {}
+  counts, known, level, clock = {[5956] = 1}, {}, 60, clock + 10
+  trig(states)
+  assert(states[''] and states[''].show, 'an engineer uses the hammer too')
+end
 -- Every setting is listed in the window: a section, a heading, a label and what it does; no key twice;
 -- each aura that reads one reads it once, by one name.
 do
@@ -1871,9 +1929,10 @@ do
         -- Trap, or a profession's.
         local CLASS = {Mage = 'MAGE', Priest = 'PRIEST', Rogue = 'ROGUE', Warrior = 'WARRIOR', Warlock = 'WARLOCK', Hunter = 'HUNTER', Druid = 'DRUID', Paladin = 'PALADIN', Shaman = 'SHAMAN'}
         local RACE = {Undead = 'Scourge', Troll = 'Troll', Tauren = 'Tauren', Dwarf = 'Dwarf', Gnome = 'Gnome', ['Night Elf'] = 'NightElf', Human = 'Human', Orc = 'Orc'}
+        local PROFESSION = {Engineering = true, Mining = true, Skinning = true, Blacksmithing = true, Fishing = true}
         local kind = d.id:match('^(.-) %- %S')
-        assert(kind == 'General' or kind == 'Trap' or kind == 'Engineering' or kind == 'Mining' or CLASS[kind] or RACE[kind],
-          d.id .. ': name must start with a class, a race, "General - ", "Engineering - ", "Mining - " or "Trap - "')
+        assert(kind == 'General' or kind == 'Trap' or PROFESSION[kind] or CLASS[kind] or RACE[kind],
+          d.id .. ': name must start with a class, a race, "General - ", a profession, or "Trap - "')
         local class = load.use_class == true and load.class and load.class.single
         local race = load.use_race == true and load.race and load.race.single
         assert(class == (CLASS[kind] or nil) or (CLASS[kind] == nil and not class), d.id .. ': the class load condition must match the name')
