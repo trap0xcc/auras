@@ -59,7 +59,7 @@ Changed or built without a look in the game. Each is one glance.
   conjured reminders. Water does not load for a warrior or rogue.
 - **Gem and potion buttons after a cooldown:** use a mana gem, conjure another,
   start a fight inside the two minutes, and press the gem when its icon returns.
-- **Combat buttons at combat start:** start a fight above 20% mana, drop below
+- **Combat buttons at combat start:** start a fight above 40% mana, drop below
   it, and press Evocation. A click on an empty Combat spot in combat runs that
   spot's action; decide whether that is acceptable.
 - **Scrolls and elixirs under a camp:** with the First Aid Kit's benefit up the
@@ -89,6 +89,12 @@ Changed or built without a look in the game. Each is one glance.
 
 ## To build
 
+- **Buffs icons cover the error text** (2026-12-09, seen in play): the Buffs row
+  sits where the game shows its red error messages (UIErrorsFrame, near the top
+  centre), so a message such as the regen macro's "No drink in your bags" can
+  land on top of the icons. Move the Buffs row, or move or offset the error
+  frame (`UIErrorsFrame` is the game's; check it can be moved from aura code
+  without taint).
 - **Sleeping Bag reminder only once the quest is open** (2026-12-09): today
   General - No Sleeping Bag counts any character that has carried the bag. It
   should also need the quest chain that gives it to be open to the character
@@ -104,12 +110,24 @@ Changed or built without a look in the game. Each is one glance.
   casts Remove Lesser Curse on them, and a mouseover-first macro for it.
 - **The global cooldown hides icons** (2026-12-07, seen in play): while the GCD
   runs, many icons disappear when they should stay and show the GCD swipe.
-  Mostly seen while wanding: each wand shot may start the GCD again, so the
-  icons blink out over and over. Likely every check that reads a spell or item
-  cooldown as "not ready" (the CDs icons, the Combat and Buffs icons that hide
-  while their action cools down) counts the GCD as a cooldown. Find which icons
-  do it and ignore a cooldown as short as the GCD (1.5 seconds or less, or the
-  GCD spell's own).
+  Mostly seen while wanding, where the icons blink out with every shot. Likely
+  cause, from the pinned ForeverAuras source (2026-12-09): its TOC says
+  `X-Flavor: Mainline`, so it finds the GCD through spell 61304 (retail's GCD
+  marker spell) rather than 29515 (classic's), and only on classic does it
+  ignore the cooldown a wand `Shoot` puts on spells (`GenericTrigger.lua`,
+  `CheckGCD` and the spell cooldown filter). If WoW Forever has no spell 61304,
+  every GCD and every wand shot reads as a real cooldown, in the native Cooldown
+  Progress triggers (CDs, and the Combat and Buffs icons shown "on ready"). One
+  line in the client tells (cast a spell, then run it within a second):
+
+  ```
+  /run for _,id in ipairs({61304,29515,5019}) do local c=C_Spell.GetSpellCooldown(id) print(id, c and c.duration) end
+  ```
+
+  If 61304 prints nil or 0 while 29515 prints 1.5: report it to ForeverAuras
+  (core is not ours to patch). Meanwhile the CDs triggers could require more
+  than a few seconds remaining, and the "on ready" icons could show always and
+  dim through a condition instead.
 
 ## To decide
 
