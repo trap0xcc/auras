@@ -24,10 +24,16 @@ return {
                 button:SetAttribute("useOnKeyDown", false)
                 button:SetAttribute("type", kind)
                 button:SetAttribute("unit", unit)
-                button:SetScript("PostClick", function(self, mouse, down)
+                button:SetScript("PostClick", function(self, ...)
+                    local down = select(2, ...)
                     --@debug@
-                    require("log").print("macro-item", "click", name, tostring(mouse), down and "down" or "up", tostring(self.trapItem))
+                    require("log").print("macro-item", "click", name, tostring((...)), down and "down" or "up", tostring(self.trapItem))
                     --@end-debug@
+                    -- A press that found nothing to use says why, in the game's red error text,
+                    -- once (on the release, which is when the button acts).
+                    if not down and not self.trapItem and self.trapEmpty and UIErrorsFrame then
+                        UIErrorsFrame:AddMessage(self.trapEmpty, 1, 0.1, 0.1)
+                    end
                 end)
             end
 
@@ -37,13 +43,17 @@ return {
         -- Point the item button called `name` at item `id` (nil: at nothing), making it on first use.
         -- A secure button cannot change in combat: false then, and the caller tries again after.
         -- `unit` is who the item is used on ("player" for a bandage); the game's choice when left out.
-        function M.set(name, id, unit)
+        -- `empty` is what a press says when there is no item ("No drink in your bags"); silent when
+        -- left out.
+        function M.set(name, id, unit, empty)
             if InCombatLockdown() then
                 return false
             end
 
             local button = M.button(name, "item", unit)
             local item = id and ("item:" .. id) or nil
+
+            button.trapEmpty = empty
 
             if button.trapItem ~= item then
                 button.trapItem = item

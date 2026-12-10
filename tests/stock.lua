@@ -2923,6 +2923,13 @@ do
   assert(drink.attrs.item == 'item:8077', 'in combat the item stays as it was')
   fighting = false; counts[4540] = 0; onEvent()
   assert(drink.attrs.item == 'item:159' and eat.attrs.item == nil, 'no food: the eat button uses nothing, and the drink is caught up after the fight')
+  -- a press with nothing to use says why, once, in red; a press that uses something says nothing
+  local said = {}
+  env.UIErrorsFrame = {AddMessage = function(_, text, r) said[#said + 1] = text .. '/' .. r end}
+  eat.scripts.PostClick(eat, 'LeftButton', true); eat.scripts.PostClick(eat, 'LeftButton', false)
+  assert(#said == 1 and said[1] == 'No food in your bags/1', 'no food: the release says so, once: ' .. tostring(said[1]))
+  drink.scripts.PostClick(drink, 'LeftButton', false)
+  assert(#said == 1, 'a press that drinks says nothing')
   -- a class without mana: the plain press eats, and Shift adds nothing
   class, counts[4540] = 'WARRIOR', 5; onEvent()
   assert(drink.attrs.item == 'item:4540' and eat.attrs.item == nil and macroItem[2] == 'Item 4540', 'a warrior eats on a plain press')

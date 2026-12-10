@@ -23,9 +23,11 @@
 local dry = { WARRIOR = true, ROGUE = true }
 -- What each button uses, for the macro's icon.
 local using = {}
+-- What a press says when you carry nothing for it.
+local NO_FOOD, NO_DRINK = "No food in your bags", "No drink in your bags"
 
--- Point a button at an item (nil: at nothing).
-local function set(name, id)
+-- Point a button at an item (nil: at nothing); `empty` is what a press then says.
+local function set(name, id, empty)
     --@debug@
     if using[name] ~= id then
         require("log").print("regen-macro", "set", name, tostring(id))
@@ -33,7 +35,7 @@ local function set(name, id)
     --@end-debug@
 
     using[name] = id
-    require("macro-item").set(name, id)
+    require("macro-item").set(name, id, nil, empty)
 end
 
 local function refresh(_, event)
@@ -48,11 +50,11 @@ local function refresh(_, event)
         local _, class = UnitClass("player")
 
         if dry[class] then
-            set("TrapAurasRegen", food)
+            set("TrapAurasRegen", food, NO_FOOD)
             set("TrapAurasRegenShift", nil)
         else
-            set("TrapAurasRegen", require("drinks").pick(level))
-            set("TrapAurasRegenShift", food)
+            set("TrapAurasRegen", require("drinks").pick(level), NO_DRINK)
+            set("TrapAurasRegenShift", food, NO_FOOD)
         end
     end
 
