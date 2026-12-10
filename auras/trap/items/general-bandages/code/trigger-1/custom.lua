@@ -3,22 +3,24 @@ return function(allstates, event)
 
     -- Find the highest learned bandage recipe: at first, and again when your spells or the First Aid
     -- window change (not on every bag change; a recipe found earlier is kept if the game stops answering).
+    -- The recipes come from the library, not the init action, which may run after this trigger.
+    local bandages = require("bandages")
+
     if not aura_env.bandageID or (event ~= "BAG_UPDATE_DELAYED" and event ~= "PLAYER_UPDATE_RESTING"
             and event ~= "GET_ITEM_INFO_RECEIVED" and event ~= "PLAYER_REGEN_ENABLED") then
-        for i = #aura_env.bandageRanks, 1, -1 do
-            local rank = aura_env.bandageRanks[i]
-            local recipe = C_TradeSkillUI.GetRecipeInfo(rank.spell)
+        for i = #bandages.tiers, 1, -1 do
+            local tier = bandages.tiers[i]
+            local recipe = C_TradeSkillUI.GetRecipeInfo(tier.recipe)
 
             if recipe and recipe.learned then
-                aura_env.bandageID = rank.item
-                aura_env.bandageSpellID = rank.spell
+                aura_env.bandageID = tier.ids[1]
+                aura_env.bandageSpellID = tier.recipe
                 break
             end
         end
     end
 
     local btn = aura_env.bandageButton
-    local bandages = require("bandages")
     local skill = bandages.skill()
 
     -- Bandages in tiers by the First Aid skill each needs, like any tiered reminder: the best you can

@@ -1,18 +1,3 @@
-aura_env.bandageRanks = {
-    { spell = 3275,  item = 1251  }, -- Linen
-    { spell = 3276,  item = 2581  }, -- Heavy Linen
-    { spell = 3277,  item = 3530  }, -- Wool
-    { spell = 3278,  item = 3531  }, -- Heavy Wool
-    { spell = 7928,  item = 6450  }, -- Silk
-    { spell = 7929,  item = 6451  }, -- Heavy Silk
-    { spell = 10840, item = 8544  }, -- Mageweave
-    { spell = 10841, item = 8545  }, -- Heavy Mageweave
-    { spell = 18629, item = 14529 }, -- Runecloth
-    { spell = 18630, item = 14530 }, -- Heavy Runecloth
-}
-
-aura_env.bandageID = nil
-aura_env.bandageSpellID = nil
 aura_env.bandageNeed = 0
 
 local region = aura_env.region
