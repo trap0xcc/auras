@@ -41,7 +41,8 @@ auras.
 5. A Trap button appears on the minimap. Click it (or type
    `/click TrapAurasSettings`) to open the settings; right-click it to pick how
    you play: Questing (the default), Hardcore, Dungeoning, Raiding, Roleplay or
-   Farming.
+   Farming. Shift+click it for a table of what you carry against each reminder's
+   lines, in town and out.
 
 To update later, import the latest [TrapAuras.txt] the same way.
 

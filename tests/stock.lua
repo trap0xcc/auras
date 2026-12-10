@@ -1618,6 +1618,100 @@ do
   assert(defaults('General - Pots').scale == 1 and defaults('General - Weapon Oils').scale == 1, 'every reminder with stock numbers reads it')
   assert(defaults('Mining - Mining Picks').scale == nil, 'not one whose numbers are fixed (a single pick)')
 end
+
+-- The stock overview: every stock reminder's count and lines, recorded at its update and shown as a
+-- table with the crossed lines marked; a reminder with nothing to count has no row.
+do
+  local S = load('stock')
+  local states, gone = {}, {}
+  S.update(states, S.read({rate = 2, urgent = 1, supply = 4}), 1, false, 'Minor Healing Potion', 1, {itemId = 118})
+  local entry = _G.TrapAurasStock[states]
+  assert(entry and entry.id == 118 and entry.count == 1 and entry.critical == 2 and entry.town == 8, 'recorded, shown or not')
+  S.update(gone, S.read({rate = 2, urgent = 1, supply = 4}), 0, false, 'x', 1, {itemId = 2})
+  S.hide(gone)
+  assert(_G.TrapAurasStock[gone] == nil, 'a hidden reminder (off, or no item) takes its row away')
+  -- the panel, against frames that keep what is set on them
+  local function frame()
+    local f = {shown = false, scripts = {}}
+    return setmetatable(f, {__index = function(_, k)
+      if k == 'Show' then return function(self) self.shown = true end end
+      if k == 'Hide' then return function(self) self.shown = false end end
+      if k == 'IsShown' then return function(self) return self.shown end end
+      if k == 'SetShown' then return function(self, v) self.shown = v and true or false end end
+      if k == 'SetText' then return function(self, t) self.text = t end end
+      if k == 'SetScript' then return function(self, n, fn) self.scripts[n] = fn end end
+      if k == 'CreateFontString' or k == 'CreateTexture' then return function() return frame() end end
+      if k == 'GetStringWidth' then return function() return 40 end end
+      if k == 'SetWidth' then return function(self, w) self.width = w end end
+      if k == 'SetWordWrap' then return function(self, v) self.wraps = v end end
+      return function() end
+    end})
+  end
+  local named = {}
+  local e = setmetatable({CreateFrame = function(_, name) local f = frame(); if name then named[name] = f end; return f end, UIParent = frame(), UISpecialFrames = {},
+    C_Timer = {After = function(_, fn) fn() end}, C_Item = {GetItemNameByID = function(id) return 'Item ' .. id end,
+    GetItemIconByID = function() return 1 end, GetItemCount = function() return 0 end}}, {__index = _G})
+  e._G = e
+  e.TrapAurasStock = {[{}] = {id = 118, count = 1, critical = 2, town = 8, max = 10},
+    [{}] = {id = 159, count = 30, critical = 4, town = 20, max = 25}, [{}] = {id = 858, count = 5, critical = -1, town = 0, max = math.huge},
+    [{}] = {id = 999, count = 3, critical = 1, town = 6, max = 8}}
+  local O = load('stock-overview', e)
+  O.toggle()
+  local panel = named.TrapAurasStockOverview
+  assert(panel and panel.shown, 'a click opens it')
+  local function cells(i) local c = panel.rows[i].cells; return c[1].label.text, c[2].label.text, c[3].label.text, c[4].label.text end
+  -- those that alert first (Item 118 at its warning, Item 999 short of town), then the rest by name
+  local order = {}
+  for i = 1, 4 do order[i] = panel.rows[i].item end
+  assert(table.concat(order, ',') == '118,999,159,858', 'alerts first: ' .. table.concat(order, ','))
+  local have, warn, town, max = cells(1)
+  assert(have == 1 and warn:find('ff4040', 1, true) and town:find('ffd000', 1, true) and max:find('80c0ff', 1, true), 'at the warning, short of town, below the max (blue)')
+  have, warn, town, max = cells(3)
+  assert(have == 30 and warn == '4' and town == '20' and max:find('ff4040', 1, true), 'stocked, and too many')
+  _, warn, town, max = cells(4)
+  assert(warn == 'off' and town == 'off' and max == 'off', 'lines turned off')
+  assert(not panel.empty.shown, 'rows, so no empty note')
+  local name = panel.rows[1].text
+  assert(name.width and name.width >= 140 and name.wraps == false, 'a name has a fixed width and is cut short, not wrapped: ' .. tostring(name.width))
+  -- hovering a line's number: the item, how many it takes to reach it, and with Shift what that costs
+  local tip, totals, shift = {}, nil, false
+  e.GameTooltip = {SetOwner = function() end, Show = function() end, Hide = function() end, NumLines = function() return 0 end,
+    SetHyperlink = function(_, link) tip = {link}; totals = nil end, AddLine = function(_, text) tip[#tip + 1] = text end,
+    AddDoubleLine = function(_, left) totals = left:match('^(%a+) |cffa0b4ffx(%d+)|r$') and (left:match('^%a+') .. 'x' .. left:match('x(%d+)')) end}
+  e.IsShiftKeyDown = function() return shift end
+  e.Auctionator = {API = {v1 = {GetAuctionPriceByItemID = function() return 100 end}}}   -- an auction price, to be totalled
+  local first = panel.rows[1].cells
+  first[2].scripts.OnEnter(first[2])
+  assert(tip[1]:find('item:118', 1, true) and tip[2] == '2 more to clear the warning' and totals == nil, 'Warn: 1 of 2, so 2 more; no prices without Shift: ' .. tostring(tip[2]))
+  shift = true; first[3].scripts.OnEnter(first[3])
+  assert(tip[2] == '7 more for the town stock' and totals == 'Auctionx7', 'Town, with Shift: the price of 7: ' .. tostring(totals))
+  first[4].scripts.OnEnter(first[4])
+  assert(tip[2] == '9 to the max' and totals == 'Auctionx9', 'Max: 9 to fill it')
+  local over = panel.rows[3].cells
+  totals = nil; over[4].scripts.OnEnter(over[4])
+  assert(tip[2] == '5 too many' and totals == nil, 'over the max: how many too many, nothing to buy')
+  assert(first[1].scripts.OnEnter == nil, 'Have takes no hover of its own')
+  e.TrapAurasStock = {}; O.refresh()
+  assert(panel.empty.shown and not panel.rows[1].shown, 'nothing recorded: the note, no rows')
+  O.toggle()
+  assert(not panel.shown, 'a second click closes it')
+  assert(e.UISpecialFrames[1] == 'TrapAurasStockOverview', 'Escape closes it')
+  -- a changed setting (a tier, say) is shown once the reminders have recounted, without a bag change
+  local later = {}
+  local g = setmetatable({CreateFrame = function(_, name) local fr = frame(); if name then named[name] = fr end; return fr end,
+    UIParent = frame(), UISpecialFrames = {}, C_Timer = {After = function(_, fn) later[#later + 1] = fn end},
+    C_Item = e.C_Item}, {__index = _G})
+  sandbox(g)
+  g.TrapAurasStock = {[{}] = {id = 118, count = 9, critical = 2, town = 8, max = 10}}
+  local L = g.TrapAurasLibrary
+  L.require('stock-overview').toggle()
+  local live = named.TrapAurasStockOverview
+  assert(live.rows[1].cells[3].label.text == '8', 'stocked to start with')
+  g.TrapAurasStock = {[{}] = {id = 118, count = 9, critical = 2, town = 12, max = 15}}   -- what the reminder recounts
+  L.require('settings').set('stock.healingPotions.tier', 'One tier lower', 'account')
+  for _, fn in ipairs(later) do fn() end
+  assert(live.rows[1].cells[3].label.text:find('12', 1, true) and live.rows[1].cells[3].label.text:find('ffd000', 1, true), 'refreshed after the change: ' .. tostring(live.rows[1].cells[3].label.text))
+end
 -- Every setting is listed in the window: a section, a heading, a label and what it does; no key twice;
 -- each aura that reads one reads it once, by one name.
 do

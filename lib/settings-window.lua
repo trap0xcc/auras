@@ -14,7 +14,7 @@
 -- window, its sections and the mount list.
 return {
     name = "settings-window",
-    dependencies = { "settings", "panel", "log", "rounded-panel" },
+    dependencies = { "settings", "panel", "log", "rounded-panel", "stock-overview" },
     init = function(require, trap)
         local settings, panel = require("settings"), require("panel")
         local M = {}
@@ -1038,6 +1038,8 @@ return {
                             WeakAuras.ScanEvents("DADDYCHILL", m)
                         end)
                     end
+                elseif IsShiftKeyDown() and mouse ~= "RightButton" then
+                    require("stock-overview").toggle()
                 elseif mouse ~= "RightButton" then
                     M.toggle()
                 elseif popup and popup:IsShown() then
@@ -1105,6 +1107,7 @@ return {
                 tip:AddLine(" ")
                 pair(tip, "Left Click", "Settings")
                 pair(tip, "Right Click", "Pick a profile")
+                pair(tip, "Shift + Click", "Stock overview")
                 tip:AddLine(" ")
                 pair(tip, "Ctrl + Shift + Click", hidden and "Show everything"
                     or ("Hide everything for " .. settings.duration(settings.get("chill.minutes"))))

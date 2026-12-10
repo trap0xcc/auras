@@ -138,6 +138,24 @@ return {
             return found
         end
 
+        -- The prices of `need` of item `id` on `tooltip`: a price addon's Vendor and Auction lines
+        -- rewritten as totals ("Vendor x7"), or lines of our own when it has none.
+        function M.totals(tooltip, id, need)
+            local vendor, auction = vendorPrice(id), auctionPrice(id)
+
+            if not rewrite(tooltip, need, vendor, auction) then
+                if vendor then
+                    tooltip:AddDoubleLine(label("Vendor", need), coins(vendor * need), 1, 0.82, 0, 1, 1, 1)
+                end
+
+                if auction then
+                    tooltip:AddDoubleLine(label("Auction", need), coins(auction * need), 1, 0.82, 0, 1, 1, 1)
+                end
+            end
+
+            tooltip:Show()
+        end
+
         -- For the shopping list (General - Shopping List): a price addon's price of one item, or nil;
         -- and coins as text, the one way the pack writes money (the mail list's auction sales too).
         M.price, M.money = auctionPrice, coins
@@ -319,25 +337,16 @@ return {
             end
 
             local need, id = math.ceil(state.need / (state.per or 1)), state.itemId
-            local vendor, auction = vendorPrice(id), auctionPrice(id)
 
             -- The price addon's lines may be added after this runs, so look after everything has.
             local function apply()
-                if not ownerState(tooltip) or rewrite(tooltip, need, vendor, auction) then
+                if not ownerState(tooltip) then
                     tooltip:Show()
 
                     return
                 end
 
-                if vendor then
-                    tooltip:AddDoubleLine(label("Vendor", need), coins(vendor * need), 1, 0.82, 0, 1, 1, 1)
-                end
-
-                if auction then
-                    tooltip:AddDoubleLine(label("Auction", need), coins(auction * need), 1, 0.82, 0, 1, 1, 1)
-                end
-
-                tooltip:Show()
+                M.totals(tooltip, id, need)
             end
 
             if C_Timer and C_Timer.After then

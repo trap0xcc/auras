@@ -121,6 +121,7 @@ return {
         function M.hide(allstates)
             list("TrapAurasShort", allstates, nil)
             list("TrapAurasSurplus", allstates, nil)
+            list("TrapAurasStock", allstates, nil)
 
             return state.hide(allstates)
         end
@@ -213,6 +214,11 @@ return {
             -- Neither list takes what you make yourself (conjured food and water): that is not bought,
             -- and cannot be mailed.
             local per = extra.stack or 1
+
+            -- Every reminder's count and lines, shown or not, for the stock overview.
+            list("TrapAurasStock", allstates, {
+                id = itemId, count = count, critical = th.critical, town = th.town, max = th.max, per = per,
+            })
 
             list("TrapAurasShort", allstates, need > 0 and not extra.made and {
                 id = itemId, need = math.ceil(need / per), least = math.ceil(math.min(least, need) / per),

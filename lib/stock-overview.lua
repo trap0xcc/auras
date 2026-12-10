@@ -1,0 +1,233 @@
+-- Shift+click on the minimap button: a table of every stock reminder, whether or not its icon shows,
+-- so you can see where you stand in town and out of it without going there. Each row is an item
+-- (the best of its line) with how many you carry and the three lines its reminder compares that
+-- with (stock.read):
+--   Warn   out of town the icon shows at or below this (red while it does)
+--   Town   in town the icon shows below this (yellow while it does)
+--   Max    the most to carry (light blue while you have less, red while you have more)
+-- Off where a line is turned off. Hovering a line's number shows the item and how many it takes to
+-- reach that line; with Shift, what that many cost (restock-tip.totals), as a reminder's tooltip
+-- does. The rows go in four groups: the warning firing, then short of town, then off the maximum,
+-- then the rest, each by item name. They come from what the reminders recorded at their last update
+-- (TrapAurasStock, see stock.update); a reminder that is off or has no item yet has no row.
+return {
+    name = "stock-overview",
+    dependencies = { "item-info", "log", "panel", "restock-tip", "settings" },
+    init = function(require)
+        local ui, items = require("panel"), require("item-info")
+        local M = {}
+
+        -- The panel's width, a row's height, and each number column's width. The name gets what is
+        -- left (NAME); a longer one is cut short with "..." rather than widening the panel.
+        local WIDTH, HEIGHT, COLUMN = 350, 18, 40
+        local NAME = WIDTH - 2 * ui.pad - (HEIGHT + 2) - 4 * COLUMN - 6
+        local RED, YELLOW, BLUE = "|cffff4040", "|cffffd000", "|cff80c0ff"
+        local panel
+
+        local function warns(e)
+            return e.critical >= 0 and e.count <= e.critical
+        end
+
+        local function short(e)
+            return e.town > 0 and e.count < e.town
+        end
+
+        local function offMax(e)
+            return e.max ~= math.huge and e.count ~= e.max
+        end
+
+        -- The row's group: 1 the warning fires, 2 short of town, 3 off the maximum, 4 the rest.
+        local function group(e)
+            return warns(e) and 1 or short(e) and 2 or offMax(e) and 3 or 4
+        end
+
+        local function entries()
+            local list = {}
+
+            for _, entry in pairs(_G.TrapAurasStock or {}) do
+                list[#list + 1] = entry
+            end
+
+            table.sort(list, function(a, b)
+                local p, q = group(a), group(b)
+
+                if p ~= q then
+                    return p < q
+                end
+
+                local x, y = items.name(a.id) or "", items.name(b.id) or ""
+
+                return x ~= y and x < y or (x == y and a.id < b.id)
+            end)
+
+            return list
+        end
+
+        -- How many it takes to reach each line from what you carry (negative: that many over), and
+        -- what the tooltip says about it.
+        local REACH = {
+            function(e) return e.critical + 1 - e.count, "more to clear the warning" end,
+            function(e) return e.town - e.count, "more for the town stock" end,
+            function(e) return e.max - e.count, "to the max", "too many" end,
+        }
+
+        -- The item's tooltip, then how many it takes to reach line `i`, and with Shift what that costs.
+        local function hover(cell)
+            local e, i = cell.entry, cell.index
+
+            if not e then
+                return
+            end
+
+            GameTooltip:SetOwner(cell, "ANCHOR_RIGHT")
+            GameTooltip:SetHyperlink("item:" .. e.id .. ":0:0:0:0:0:0:0")
+
+            local n, more, over = REACH[i](e)
+
+            if n > 0 then
+                local need = math.ceil(n / (e.per or 1))
+
+                GameTooltip:AddLine(need .. " " .. more, 0.4, 0.8, 1)
+
+                if IsShiftKeyDown() then
+                    require("restock-tip").totals(GameTooltip, e.id, need)
+                end
+            elseif n < 0 and over then
+                GameTooltip:AddLine(math.ceil(-n / (e.per or 1)) .. " " .. over, 1, 0.25, 0.25)
+            end
+
+            GameTooltip:Show()
+        end
+
+        local function row(index)
+            local line, made = ui.row(panel, index, "Frame", WIDTH, HEIGHT)
+
+            if made then
+                line.text:SetWidth(NAME)
+                line.text:SetJustifyH("LEFT")
+                line.text:SetWordWrap(false)
+                line.cells = {}
+
+                for i = 1, 4 do
+                    local cell = CreateFrame("Frame", nil, line)
+
+                    cell:SetSize(COLUMN, HEIGHT)
+                    cell:SetPoint("RIGHT", -(4 - i) * COLUMN, 0)
+                    cell.label = ui.label(cell, "GameFontHighlightSmall", "RIGHT", 0, 0)
+                    cell.index = i - 1
+
+                    -- The three lines (not Have) tell how far it is to them.
+                    if i > 1 then
+                        cell:EnableMouse(true)
+                        cell:SetScript("OnEnter", function(self)
+                            panel.hovered = self
+                            hover(self)
+                        end)
+                        cell:SetScript("OnLeave", function()
+                            panel.hovered = nil
+                            GameTooltip:Hide()
+                        end)
+                    end
+
+                    line.cells[i] = cell
+                end
+            end
+
+            return line
+        end
+
+        local function set(cell, e, text)
+            cell.entry = e
+            cell.label:SetText(text)
+        end
+
+        local function fill(line, e)
+            line.item = e.id                -- its tooltip on hover (panel.row)
+
+            local c = line.cells
+            local maxText = e.max == math.huge and "off"
+                or e.count > e.max and (RED .. e.max .. "|r")
+                or e.count < e.max and (BLUE .. e.max .. "|r")
+                or tostring(e.max)
+
+            set(c[1], e, e.count)
+            set(c[2], e, e.critical < 0 and "off" or warns(e) and (RED .. e.critical .. "|r") or tostring(e.critical))
+            set(c[3], e, e.town <= 0 and "off" or short(e) and (YELLOW .. e.town .. "|r") or tostring(e.town))
+            set(c[4], e, maxText)
+        end
+
+        -- Fill the panel from what the reminders recorded.
+        function M.refresh()
+            if not (panel and panel:IsShown()) then
+                return
+            end
+
+            local list = entries()
+
+            ui.show(panel, list, row, fill)
+            panel.empty:SetShown(#list == 0)
+            panel:SetHeight(2 * ui.pad + (math.max(#list, 1) + 1) * HEIGHT)
+        end
+
+        local function make()
+            panel = CreateFrame("Frame", "TrapAurasStockOverview", UIParent)
+            ui.base(panel, WIDTH)
+            panel.rows = {}
+            panel:SetPoint("CENTER")
+            panel:SetMovable(true)
+            panel:RegisterForDrag("LeftButton")
+            panel:SetScript("OnDragStart", panel.StartMoving)
+            panel:SetScript("OnDragStop", panel.StopMovingOrSizing)
+            ui.label(panel, "GameFontNormal", "TOPLEFT", ui.pad, -ui.pad, "Stock")
+
+            for i, name in ipairs({ "Have", "Warn", "Town", "Max" }) do
+                ui.label(panel, "GameFontDisableSmall", "TOPRIGHT", -ui.pad - (4 - i) * COLUMN, -ui.pad, name)
+            end
+
+            panel.empty = ui.label(panel, "GameFontDisableSmall", "TOPLEFT", ui.pad, -ui.pad - HEIGHT,
+                "No reminder keeps a stock yet.")
+
+            -- Escape closes it, as it does the game's windows.
+            if type(UISpecialFrames) == "table" then
+                table.insert(UISpecialFrames, "TrapAurasStockOverview")
+            end
+
+            -- The reminders count again when the bags change; look a frame later, after them. Shift
+            -- pressed or let go redraws the tooltip of the number under the mouse.
+            panel:RegisterEvent("BAG_UPDATE_DELAYED")
+            panel:RegisterEvent("PLAYER_UPDATE_RESTING")
+            panel:RegisterEvent("MODIFIER_STATE_CHANGED")
+            panel:SetScript("OnEvent", function(_, event)
+                if event == "MODIFIER_STATE_CHANGED" then
+                    if panel.hovered then
+                        hover(panel.hovered)
+                    end
+                else
+                    C_Timer.After(0, M.refresh)
+                end
+            end)
+
+            -- A changed setting or profile (a tier, a stock factor) changes what the reminders want;
+            -- look again once they have recounted, as the shopping list does.
+            require("settings").watch("stock-overview", function()
+                C_Timer.After(0.3, M.refresh)
+            end)
+        end
+
+        -- Open the panel, or close it when it is open.
+        function M.toggle()
+            if not panel then
+                make()
+            end
+
+            if panel:IsShown() then
+                panel:Hide()
+            else
+                panel:Show()
+                M.refresh()
+            end
+        end
+
+        return M
+    end,
+}
