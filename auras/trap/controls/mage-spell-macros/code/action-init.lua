@@ -47,14 +47,7 @@ local list = {
     { "MageArmor-Trap", "/cast Mage Armor" },
 }
 
-local armor = _G.TrapAurasFrostArmor or CreateFrame("Button", "TrapAurasFrostArmor", UIParent, "SecureActionButtonTemplate")
-
-if not armor.trapReady then
-    armor.trapReady = true
-    armor:RegisterForClicks("AnyUp", "AnyDown")
-    armor:SetAttribute("useOnKeyDown", false)
-    armor:SetAttribute("type", "spell")
-end
+local armor = require("macro-item").button("TrapAurasFrostArmor", "spell")
 
 armor:SetScript("PostClick", function(self, mouse, down)
     --@debug@
@@ -94,15 +87,7 @@ offer()
 -- Arcane Intellect: the macro clicks a button that casts it at the rank your target can take. The
 -- button is set out of combat whenever your target, your spells or a level change; in combat it keeps
 -- the rank and unit it had (a secure button cannot change there).
-local intellect = _G.TrapAurasArcaneInt
-    or CreateFrame("Button", "TrapAurasArcaneInt", UIParent, "SecureActionButtonTemplate")
-
-if not intellect.trapReady then
-    intellect.trapReady = true
-    intellect:RegisterForClicks("AnyUp", "AnyDown")
-    intellect:SetAttribute("useOnKeyDown", false)
-    intellect:SetAttribute("type", "spell")
-end
+local intellect = require("macro-item").button("TrapAurasArcaneInt", "spell")
 
 intellect:SetScript("PostClick", function(self)
     --@debug@

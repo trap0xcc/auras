@@ -11,14 +11,7 @@
 -- The macro clicks a hidden button that casts the mount's spell, set out of combat (see
 -- bar-macro for how the macro is made). NOT YET SEEN IN THE CLIENT.
 local env = aura_env
-local button = _G.TrapAurasMount or CreateFrame("Button", "TrapAurasMount", UIParent, "SecureActionButtonTemplate")
-
-if not button.trapReady then
-    button.trapReady = true
-    button:RegisterForClicks("AnyUp", "AnyDown")
-    button:SetAttribute("useOnKeyDown", false)
-    button:SetAttribute("type", "spell")
-end
+local button = require("macro-item").button("TrapAurasMount", "spell")
 
 button:SetScript("PostClick", function(self, mouse, down)
     --@debug@

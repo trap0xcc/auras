@@ -7,64 +7,40 @@
 --     #showtooltip                          #showtooltip
 --     /click TrapAurasHealthPotion          /click TrapAurasManaPotion
 --
--- and this aura owns the buttons they click, which are never shown. Each uses one item, kept up
--- to date out of combat as your bags and level change. In combat it stays as it was (a secure
--- button cannot change there): the potion you entered the fight with is the one a press drinks.
--- Give a macro the question-mark icon and it shows the potion with its count and cooldown (see
+-- and this aura keeps the hidden buttons they click (see macro-item), each using one item, up to
+-- date out of combat as your bags and level change. In combat it stays as it was (a secure button
+-- cannot change there): the potion you entered the fight with is the one a press drinks. Give a
+-- macro the question-mark icon and it shows the potion with its count and cooldown (see
 -- bar-macro).
---
--- A /click from a macro runs a button of ours that uses an item directly, acting on the release
--- (seen in the client on General - Regen Macro, which this copies).
-local buttons = {}
-
-for line, name in pairs({ healing = "TrapAurasHealthPotion", mana = "TrapAurasManaPotion" }) do
-    local button = _G[name] or CreateFrame("Button", name, UIParent, "SecureActionButtonTemplate")
-
-    buttons[line] = button
-
-    button:SetScript("PostClick", function(self, mouse, down)
-        --@debug@
-        require("log").print("potion-macro", "click", name, tostring(mouse), down and "down" or "up", tostring(self.trapItem))
-        --@end-debug@
-    end)
-end
+local BUTTONS = { healing = "TrapAurasHealthPotion", mana = "TrapAurasManaPotion" }
+-- The potion each button uses, for its macro's icon.
+local using = {}
 
 local function refresh(_, event)
     if InCombatLockdown() then
         return
     end
 
-    for line, button in pairs(buttons) do
-        if not button.trapReady then
-            button.trapReady = true
-            button:RegisterForClicks("AnyUp", "AnyDown")
-            button:SetAttribute("useOnKeyDown", false)
-            button:SetAttribute("type", "item")
-        end
-
+    for line, name in pairs(BUTTONS) do
         if event ~= "UPDATE_MACROS" and event ~= "GET_ITEM_INFO_RECEIVED" then
             local _, id = require("tiers").bestCarried(require("potion-tiers").lines[line], UnitLevel("player"))
-            local item = id and ("item:" .. id) or nil
 
-            button.trapId = id
-
-            if button.trapItem ~= item then
-                button.trapItem = item
-                button:SetAttribute("item", item)
-
-                --@debug@
-                require("log").print("potion-macro", "set", line, tostring(item))
-                --@end-debug@
+            --@debug@
+            if using[name] ~= id then
+                require("log").print("potion-macro", "set", line, tostring(id))
             end
+            --@end-debug@
+
+            using[name] = id
+            require("macro-item").set(name, id)
         end
 
-        require("bar-macro").show(button:GetName(), button.trapId, event == "UPDATE_MACROS")
+        require("bar-macro").show(name, using[name], event == "UPDATE_MACROS")
     end
 end
 
-local watcher = buttons.healing.trapWatcher or CreateFrame("Frame")
+local watcher = TrapAurasPotionWatcher or CreateFrame("Frame", "TrapAurasPotionWatcher")
 
-buttons.healing.trapWatcher = watcher
 watcher:UnregisterAllEvents()
 
 for _, event in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD",

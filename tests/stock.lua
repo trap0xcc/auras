@@ -2874,6 +2874,7 @@ do
   local def = built('General - Regen Macro')
   local made, events, counts, fighting, lvl = {}, {}, {}, false, 60
   local shift, macroItem, class = false, {}, 'MAGE'
+  local env
   local function frame(kind, name, parent, template)
     local f = {scripts = {}, attrs = {}}
     made[#made + 1] = {kind, name, parent, template, f}
@@ -2883,9 +2884,10 @@ do
     function f:SetScript(n, fn) self.scripts[n] = fn end
     function f:RegisterEvent(e) events[e] = true end
     function f:UnregisterAllEvents() end
+    if name then env[name] = f end   -- a named frame is a global, as in the game
     return f
   end
-  local env = sandbox(setmetatable({
+  env = sandbox(setmetatable({
     UIParent = {}, CreateFrame = frame, InCombatLockdown = function() return fighting end, UnitLevel = function() return lvl end,
     C_Item = {GetItemCount = function(id) return counts[id] or 0 end, GetItemNameByID = function(id) return 'Item ' .. id end},
     IsShiftKeyDown = function() return shift end, UnitClass = function() return 'x', class end,
@@ -2897,8 +2899,9 @@ do
   env._G = env
   counts[4540], counts[159] = 5, 5                    -- Tough Hunk of Bread, Refreshing Spring Water
   setfenv(data.compile(def.actions.init.custom, 'init'), env)()
-  local eat, drink, watcher = made[1][5], made[2][5], made[3][5]
-  assert(made[1][2] == 'TrapAurasRegenShift' and made[2][2] == 'TrapAurasRegen' and made[1][4] == 'SecureActionButtonTemplate', 'two named secure buttons for /click')
+  local eat, drink, watcher = env.TrapAurasRegenShift, env.TrapAurasRegen, env.TrapAurasRegenWatcher
+  for _, m in ipairs(made) do assert(m[1] ~= 'Button' or m[4] == 'SecureActionButtonTemplate') end
+  assert(#made == 3 and eat and drink and watcher, 'two named secure buttons for /click')
   assert(eat.attrs.type == 'item' and drink.attrs.type == 'item' and drink.attrs.macrotext == nil, 'each uses an item directly: a macro text of its own did not run from a /click')
   assert(drink.attrs.useOnKeyDown == false, 'it acts on the release, which is what a plain /click sends')
   assert(eat.attrs.item == 'item:4540' and drink.attrs.item == 'item:159', 'the best food and drink in the bags')
@@ -3001,6 +3004,7 @@ end
 do
   local def = built('General - Potion Macros')
   local made, counts, fighting, lvl, macroItem, class = {}, {}, false, 60, {}, 'MAGE'
+  local env
   local function frame(kind, name, parent, template)
     local f = {scripts = {}, attrs = {}}
     made[#made + 1] = {kind, name, parent, template, f}
@@ -3010,9 +3014,10 @@ do
     function f:SetScript(n, fn) self.scripts[n] = fn end
     function f:RegisterEvent(e) end
     function f:UnregisterAllEvents() end
+    if name then env[name] = f end   -- a named frame is a global, as in the game
     return f
   end
-  local env = sandbox(setmetatable({
+  env = sandbox(setmetatable({
     UIParent = {}, CreateFrame = frame, InCombatLockdown = function() return fighting end, UnitLevel = function() return lvl end,
     C_Item = {GetItemCount = function(id) return counts[id] or 0 end, GetItemNameByID = function(id) return 'Item ' .. id end},
     MAX_ACCOUNT_MACROS = 120,
@@ -3025,7 +3030,7 @@ do
   counts[118], counts[13446] = 5, 2                   -- Minor and Major Healing Potion
   setfenv(data.compile(def.actions.init.custom, 'init'), env)()
   local by, onEvent = {}
-  for _, m in ipairs(made) do if m[2] then by[m[2]] = m[5]; assert(m[4] == 'SecureActionButtonTemplate' and m[3] == env.UIParent) else onEvent = m[5].scripts.OnEvent end end
+  for _, m in ipairs(made) do if m[1] == 'Button' then by[m[2]] = m[5]; assert(m[4] == 'SecureActionButtonTemplate' and m[3] == env.UIParent) else onEvent = m[5].scripts.OnEvent end end
   local button, mana = by.TrapAurasHealthPotion, by.TrapAurasManaPotion
   assert(mana.attrs.type == 'item' and mana.attrs.item == nil and macroItem[2] == nil, 'no mana potion: that button uses nothing')
   counts[13444], counts[3827] = 4, 6; lvl = 48; onEvent()

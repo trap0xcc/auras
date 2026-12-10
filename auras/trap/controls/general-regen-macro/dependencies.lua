@@ -3,4 +3,5 @@ return {
     "drinks",
     "foods",
     "log",
+    "macro-item",
 }

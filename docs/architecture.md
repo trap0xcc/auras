@@ -487,8 +487,9 @@ all from WoW Forever 1.60.1.71139 item data:
 - `conjured`: which rank of Conjure Water or Food to cast: the best one whose
   cast makes at least "Switch rank at" (a new rank makes 2, and 2 more a level).
   For a friendly player you target, the best one you know that they can use.
-- `macro-item`: a hidden named button that uses one item, for a `/click` line of
-  a macro the user made.
+- `macro-item`: a hidden named button that uses one item (or, with
+  `macro-item.button`, casts a spell), for a `/click` line of a macro the user
+  made.
 - `bandages`: bandages by the First Aid skill they need.
 - `bar-macro`: gives a macro the user made the icon and tooltip of an item;
   keeps the list of the pack's macros (`TrapAurasMacros.list`) that the line in
