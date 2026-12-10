@@ -71,6 +71,16 @@ The ones most likely to bring players in, best value first.
 - **Swap a shopping-list item for a lower tier.** When the best tier is not for
   sale, choose the tier below on the list itself: the right-click "Tier to
   stock" menu every tiered reminder has (2026-12-09), on a shopping-list line.
+- **Stock that respects bags and gold** (the user, 2026-12-10). A full town
+  stock of every reminder can take many bag slots and much gold, especially with
+  small bags. Three ways, simplest first:
+  - Show the cost: a footer on the stock overview such as "Full town stock: 14
+    of 64 bag slots, about 23g", from each maximum, stack sizes, the bags and
+    auction prices; the player tunes with "Stock in town, times".
+  - A bag budget: "stock at most 25% of my bag slots", every town stock and
+    maximum shrinking in proportion when the whole would not fit.
+  - Gold-aware stocking: less of expensive items. Auction prices come and go
+    with the price addon, so the numbers would move on their own.
 - **Quiet until you have carried it.** A reminder stays silent until the item
   has been in your bags once, so a fresh character is not shown a dozen icons.
 - **A healthstone or tuber icon.** The second health and mana cooldown
