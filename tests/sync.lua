@@ -79,6 +79,20 @@ temp(function(root)
   assert(not ok and msg:find('conflicting incoming contents', 1, true) and data.read(e.path) == old)
 end)
 temp(function(root)
+  -- Another aura by the name of one already in the source, elsewhere in the tree: refused, as the
+  -- game links groups by name.
+  local displays = data.copy(db.displays)
+  assert(sync.import(repo.scan(root), displays, {'CCCCCCCCCCC'}) == 1)
+  local mine = displays['My Aura']                   -- renamed in the game since the import
+  mine.id, displays['Renamed'] = 'Renamed', mine
+  local children = displays[mine.parent].controlledChildren
+  for i, child in ipairs(children) do if child == 'My Aura' then children[i] = 'Renamed' end end
+  local twin = {id = 'My Aura', uid = 'HHHHHHHHHHH', regionType = 'icon'}
+  displays['My Aura'] = twin
+  local ok, msg = pcall(sync.import, repo.scan(root), displays, {twin.uid})
+  assert(not ok and msg:find('display name collision', 1, true), tostring(msg))
+end)
+temp(function(root)
   local function interactive(confirm)
     local original, answers = io.read, {'Managed Group', '1', confirm}
     io.read = function() return table.remove(answers, 1) end
@@ -114,10 +128,10 @@ temp(function(root)
   local previous, refs = data.definition(e.path, true)
   previous.config = {a = 10, b = 2}
   fs.atomic(e.path, repo.text(previous, refs))
-  displays['My Aura'].config = {a = 99, b = 2, c = 3}
+  displays['My Aura'].config = {a = 99, b = 'two', c = 3}
   sync.pull(repo.scan(root), displays, model.live(displays))
   local config = repo.scan(root).uids.CCCCCCCCCCC.data.config
-  assert(config.a == 10 and config.b == 2 and config.c == 3, data.serialize(config))
+  assert(config.a == 10 and config.b == 'two' and config.c == 3, 'an option of another kind in the game is the game\'s: ' .. data.serialize(config))
 end)
 
 -- A field can come from a file shared by many auras: source("shared:x.lua") is shared/x.lua at the top

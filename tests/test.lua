@@ -43,6 +43,18 @@ assert(d.serialize({color = {1, 0.8, 0, 1}, ['end'] = 0.1, ['a-b'] = 2 ^ 53 + 2,
 z",
   },
 }]], 'readable serialization format')
+assert(d.serialize(15 / 7) == '2.142857142857143', 'the shortest digits that read back: ' .. d.serialize(15 / 7))
+assert(d.serialize({[true] = 1, [false] = 2, [2] = 'b', [1] = 'a', x = 3}) == '{\n  [false] = 2,\n  [true] = 1,\n  [1] = "a",\n  [2] = "b",\n  x = 3,\n}',
+  'keys by type, then false before true: ' .. d.serialize({[true] = 1, [false] = 2, [2] = 'b', [1] = 'a', x = 3}))
+do -- a list of scalars stays on one line up to 80 columns
+  local function list(n) local t = {100001} for i = 2, n do t[i] = 1000 + i end return t end
+  local fits, over = d.serialize(list(13)), d.serialize(list(14))
+  assert(#fits == 80 and not fits:find('\n'), #fits)
+  assert(over:find('\n'), 'past 80 columns: one value a line')
+end
+fails(function() d.serialize(1 / 0) end, 'non%-finite')
+fails(function() d.serialize(0 / 0) end, 'non%-finite')
+fails(function() d.serialize({[{}] = 1}) end, 'unsupported key')
 local code = require('tools.code')
 -- Comments before a native function stay above `return` and round-trip exactly.
 local native = '-- note\nfunction(event)\n  return true\nend'

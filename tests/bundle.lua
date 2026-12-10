@@ -158,6 +158,11 @@ state.callback = function() return lib.state(state), lib.leaf end]]},
   local retailed = data.copy(old)
   retailed.actions.init.custom = retailed.actions.init.custom .. '\n'
   fails(function() bundle.reverse(retailed, 'fixture', true) end, 'bad tail')
+  for _, marker in ipairs({'--[=[TrapAuras:authored:1]=]', '--[=[TrapAuras:bundle:2:chunk]=]'}) do
+    local twice = data.copy(old)
+    twice.actions.init.custom = twice.actions.init.custom:gsub('%-%-%[=%[TrapAuras:authored:1%]=%]\n', function(m) return m .. 'x = 1\n' .. marker .. '\n' end, 1)
+    fails(function() bundle.reverse(twice, 'fixture', true) end, marker:find('authored', 1, true) and 'second authored marker' or 'second bundle marker')
+  end
   fails(function() bundle.reverse(data.copy(old), 'fixture', false) end, 'already bundled')
   fs.atomic(deps, 'return {"leaf"}')
   fails(function() bundle.build(entry, bundle.modules(root)) end, 'requires undeclared module branch')
@@ -170,6 +175,8 @@ state.callback = function() return lib.state(state), lib.leaf end]]},
   fails(function() bundle.modules(root) end, 'cycle')
   fs.atomic(lib .. 'leaf.lua', leaf('01.0.0'))
   fails(function() bundle.modules(root) end, 'semantic version')
+  fs.atomic(lib .. 'leaf.lua', leaf('1.0.0-01'))
+  fails(function() bundle.modules(root) end, 'semantic version')    -- nor in a pre-release number
 end)
 temp(function(root)
   -- The debug flag is fixed when the library is built and reaches modules as `build`; a debug-only
@@ -191,6 +198,9 @@ temp(function(root)
   local debug, debugText = probe(true)
   assert(release.debug == false and debug.debug == true)
   assert(not releaseText:find('noisy', 1, true) and debugText:find('["noisy"]', 1, true) and not debugText:find('debugOnly', 1, true))
+  local id, without = bundle.id(modules), {}
+  for name, m in pairs(modules) do if name ~= 'noisy' then without[name] = m end end
+  assert(bundle.id(without) == id and releaseText:find(id, 1, true) and debugText:find(id, 1, true), 'one id for both builds; a debug-only module is no part of it')
   local live = {Lib = bundle.build(library, modules, true)}
   bundle.reverse(live.Lib, 'fixture', true) -- reversal ignores the flag
   assert(live.Lib.actions.init.custom == '-- the library')
@@ -266,6 +276,8 @@ do
   assert(bundle.strip('a\n--@debug@\nb\n--@end-debug@\nc') == 'a\nc')
   fails(function() bundle.strip('--@debug@\nx') end, 'unterminated')
   fails(function() bundle.strip('--@end-debug@') end, 'without')
+  fails(function() bundle.strip('--@debug@\n--@debug@\n--@end-debug@\n--@end-debug@') end, 'nested')
+  assert(bundle.minify('a\n  -- note\n--[[ long\n  comment ]]\nb') == 'a\n--[[ long\n  comment ]]\nb', 'a long comment keeps its first line')
   local function entry(id) for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == id then return e end end end
   local camp = entry('General - Camp Item')
   local function field(def) return def.triggers[3].trigger.custom end
@@ -275,6 +287,9 @@ do
   local library = entry('Trap - Library')
   local releaseLib, debugLib = bundle.build(library, modules, false).actions.init.custom, bundle.build(library, modules, true).actions.init.custom
   assert(not releaseLib:find('["log"]', 1, true) and not releaseLib:find('TrapAurasLog', 1, true) and debugLib:find('["log"]', 1, true))
+  -- restock-tip requires only the log, in debug blocks: in a release build it takes no require
+  local tip = releaseLib:sub(releaseLib:find('["restock-tip"]', 1, true), -1)
+  assert(tip:match('^[^\n]*\n[^\n]*\n([^\n]*)') == 'init = function()', 'restock-tip takes no require: ' .. tip:sub(1, 80))
   -- The library carries every module: none is left for an aura to carry.
   for name, m in pairs(modules) do
     assert(debugLib:find(('[%q] = function()'):format(name), 1, true), 'the library lacks ' .. name)
@@ -334,6 +349,23 @@ temp(function(root)
   displays = {Dbg = live}
   sync.pull(repo.scan(auras), displays, model.live(displays))
   assert(data.read(file) == before)
+end)
+
+-- A "libs" field whose only require() is in a debug block needs no lookup in a release build.
+temp(function(root)
+  fs.atomic(root .. '/lib/probe.lua', "return {name = 'probe', version = '1.0.0', dependencies = {}, init = function() return {} end}")
+  local auras = root .. '/auras'
+  local d = {id = 'Quiet', uid = 'QQQQQQQQQQQ', regionType = 'icon',
+    actions = {init = {custom = "--@debug@\naura_env.p = require('probe')\n--@end-debug@\naura_env.x = 1\n"}}}
+  fs.mkdir(auras)
+  assert(sync.import(repo.scan(auras), {Quiet = d}, {d.uid}) == 1)
+  local entry = repo.scan(auras).uids[d.uid]
+  fs.atomic(entry.dir .. '/dependencies.lua', 'return {"probe"}\n')
+  entry = opt_in(auras, entry, 'libs', {'actions', 'init', 'custom'})
+  local modules = bundle.modules(root)
+  local release, debug = bundle.build(entry, modules, false).actions.init.custom, bundle.build(entry, modules, true).actions.init.custom
+  assert(not release:find('TrapAuras:bundle', 1, true) and release:find('aura_env.x = 1', 1, true), release)
+  assert(debug:find('TrapAuras:bundle', 1, true), 'a debug build has the lookup')
 end)
 
 -- Every module of the library initialises (no missing member at load time), release and debug, in a
