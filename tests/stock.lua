@@ -1510,16 +1510,17 @@ do
       if d.regionType == 'group' or d.regionType == 'dynamicgroup' then
         if not e.parent then roots = roots + 1; assert(d.id == 'Trap', 'the root group is Trap, not ' .. d.id) end
       else
-        local kind = d.id:match('^(%a+) %- %S')
-        assert(kind == 'Mage' or kind == 'General' or kind == 'Undead' or kind == 'Troll' or kind == 'Engineering' or kind == 'Mining' or kind == 'Trap',
-          d.id .. ': name must start with "General - ", "Mage - ", "Undead - ", "Troll - ", "Engineering - ", "Mining - " or "Trap - "')
-        local mage = load.use_class == true and load.class and load.class.single == 'MAGE'
-        local undead = load.use_race == true and load.race and load.race.single == 'Scourge'
-        local troll = load.use_race == true and load.race and load.race.single == 'Troll'
-        assert(mage == (kind == 'Mage'), d.id .. ': the mage class load condition must match the name')
-        assert(undead == (kind == 'Undead'), d.id .. ': the undead race load condition must match the name')
-        assert(troll == (kind == 'Troll'), d.id .. ': the troll race load condition must match the name')
-        assert(kind == 'Mage' or not load.use_class, d.id .. ': no class condition unless it is a mage aura')
+        -- A class's or a race's aura is named for it and loads only for it; the rest are General,
+        -- Trap, or a profession's.
+        local CLASS = {Mage = 'MAGE', Priest = 'PRIEST', Rogue = 'ROGUE', Warrior = 'WARRIOR', Warlock = 'WARLOCK', Hunter = 'HUNTER', Druid = 'DRUID', Paladin = 'PALADIN', Shaman = 'SHAMAN'}
+        local RACE = {Undead = 'Scourge', Troll = 'Troll', Tauren = 'Tauren', Dwarf = 'Dwarf', Gnome = 'Gnome', ['Night Elf'] = 'NightElf', Human = 'Human', Orc = 'Orc'}
+        local kind = d.id:match('^(.-) %- %S')
+        assert(kind == 'General' or kind == 'Trap' or kind == 'Engineering' or kind == 'Mining' or CLASS[kind] or RACE[kind],
+          d.id .. ': name must start with a class, a race, "General - ", "Engineering - ", "Mining - " or "Trap - "')
+        local class = load.use_class == true and load.class and load.class.single
+        local race = load.use_race == true and load.race and load.race.single
+        assert(class == (CLASS[kind] or nil) or (CLASS[kind] == nil and not class), d.id .. ': the class load condition must match the name')
+        assert(race == (RACE[kind] or nil) or (RACE[kind] == nil and not race), d.id .. ': the race load condition must match the name')
       end
     end
   end
@@ -1634,7 +1635,7 @@ do
     end
   end
   for _, e in ipairs(auras.entries) do
-    local kind = e.path:match('/trap/(%a+)/[^/]+/aura%.lua$')
+    local kind = e.path:match('/trap/([%w-]+)/[^/]+/aura%.lua$')
     if not e.ref and kind and e.data.id ~= 'General - Hiding' then
       local b = bundle.build(e, modules, false)
       local last = b.triggers[#b.triggers].trigger
@@ -1643,7 +1644,12 @@ do
       n = n + 1
     end
   end
-  assert(n == 118, n)
+  -- every aura but the groups, the library and Hiding itself
+  local every = 0
+  for _, e in ipairs(auras.entries) do
+    if not e.ref and e.path:match('/trap/[%w-]+/[^/]+/aura%.lua$') and e.data.id ~= 'General - Hiding' then every = every + 1 end
+  end
+  assert(n == every and n > 100, n .. ' of ' .. every)
   local _, anyData = built('Engineering - Bombs')
   local reader = setfenv(data.compile('return ' .. bundle.build((function()
     for _, e in ipairs(auras.entries) do if not e.ref and e.data.id == 'Engineering - Bombs' then return e end end
