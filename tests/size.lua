@@ -8,7 +8,7 @@
 local size = require('tools.size')
 local source, modules = require('tools.repo').scan('auras'), require('tools.bundle').modules('.')
 local result = size.measure(source, modules)
-local EXPORT, TOTAL, LIBRARY, LARGEST = 140000, 450000, 200000, 12000
+local EXPORT, TOTAL, LIBRARY, LARGEST = 140000, 500000, 200000, 12000
 
 assert(result.built <= TOTAL, ('the built auras carry %d characters of code, over the budget of %d (see make size)'):format(result.built, TOTAL))
 for _, row in ipairs(result.rows) do

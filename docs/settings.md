@@ -232,6 +232,11 @@ character's):
   best first (the order of its default), then the rest.
 - **Back and forward** (decided 2026-12-10): "<" and ">" above the sections step
   through the sections opened, by a section button or a link, as in a browser.
+- **Areas open and shut** (decided 2026-12-10): a click on an area's heading
+  (Bars, Items, Classes...) shows or hides its sections, kept with the window's
+  place. At first every area is shut; opening a section opens its area. The list
+  scrolls with the mouse wheel when it is taller than the window, so the window
+  never has to be taller than the screen.
 - **Left:** the sections (decided 2026-12-08, after a look in the client).
   General (pet, mount) first; then, each kind under its heading (`areas` in
   `lib/setting-list.lua`): Bars (Item, Buff, Combat and Cooldown Bar: whether

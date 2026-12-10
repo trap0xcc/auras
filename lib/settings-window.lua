@@ -28,6 +28,7 @@ return {
         -- window is never narrower than a row.
         local CHOICE, BUTTONS = 170, LABEL + 180
         local TOP = -124                                   -- where the settings start
+        local HEAD, INDENT, LINE = 28, 14, 20              -- an area heading's height; its sections' indent; a section's line
         local GREY = "|cff9d9d9d"
 
         local window, popup, footer, go
@@ -78,18 +79,22 @@ return {
             return list, areaOf
         end
 
-        -- How tall the list of sections is, headings included.
-        local function sectionsHeight()
+        -- How tall the list of sections is, headings included, with the areas in `collapsed` shut.
+        local function sectionsHeight(collapsed)
             local list, areaOf = sections()
-            local headings, last = 0, ""
+            local headings, shown, last = 0, 0, ""
 
             for _, name in ipairs(list) do
                 if areaOf[name] ~= last then
                     headings, last = headings + 1, areaOf[name]
                 end
+
+                if not collapsed[areaOf[name]] then
+                    shown = shown + 1
+                end
             end
 
-            return #list * (ROW + 4) + headings * 18
+            return shown * LINE + headings * HEAD
         end
 
         local function button(parent, text, width, onClick)
@@ -742,9 +747,28 @@ return {
                 place.w, place.h = window:GetWidth(), window:GetHeight()
             end
 
-            -- Never shorter than the list of sections (seen in the client: at 400 the last ones fell
-            -- out of the bottom).
-            local tall = -TOP + sectionsHeight() + panel.pad
+            -- Each area of sections (Bars, Items, Classes...) opens and shuts with a click on its
+            -- heading, and stays so (kept with the window's place). At first all are shut but the
+            -- first's, and opening a section opens its area.
+            if type(place.collapsed) ~= "table" then
+                place.collapsed = {}
+
+                for _, area in ipairs(AREAS) do
+                    place.collapsed[area] = true
+                end
+            end
+
+            -- Never shorter than the list of sections with every area shut (seen in the client: at
+            -- 400 the last ones fell out of the bottom). An open area that does not fit scrolls
+            -- (the list has a scroll frame of its own), so the window need not be taller than the
+            -- screen however many sections there are.
+            local shut = {}
+
+            for _, area in ipairs(AREAS) do
+                shut[area] = true
+            end
+
+            local tall = -TOP + sectionsHeight(shut) + panel.pad
 
             window:SetSize(math.max(place.w or WIDTH, WIDTH), math.max(place.h or HEIGHT, tall))
             window:ClearAllPoints()
@@ -869,26 +893,69 @@ return {
             window.sections = {}
 
             local list, areaOf = sections()
-            local y, last = TOP, ""
+
+            window.headings = {}
+
+            -- The list scrolls on its own, with the mouse wheel, under the tabs and down to the
+            -- window's bottom.
+            local nav = CreateFrame("ScrollFrame", nil, window)
+
+            nav:SetPoint("TOPLEFT", window, "TOPLEFT", panel.pad, TOP)
+            nav:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", panel.pad, panel.pad)
+            nav:SetWidth(LEFT - panel.pad * 2)
+            nav.child = CreateFrame("Frame", nil, nav)
+            nav.child:SetSize(LEFT - panel.pad * 2, 1)
+            nav:SetScrollChild(nav.child)
+            nav:EnableMouseWheel(true)
+            nav:SetScript("OnMouseWheel", function(self, delta)
+                local most = math.max(0, nav.child:GetHeight() - self:GetHeight())
+
+                self:SetVerticalScroll(math.min(most, math.max(0, self:GetVerticalScroll() - delta * 40)))
+            end)
+            window.nav = nav
 
             for _, name in ipairs(list) do
+                local area = areaOf[name]
+
                 -- a heading where the kind changes: Items, Classes, Races, Professions, Odds & Ends
-                if areaOf[name] ~= last then
-                    last = areaOf[name]
-                    panel.label(window, "GameFontNormalSmall", "TOPLEFT", panel.pad + 4, y - 4, last)
-                    y = y - 18
+                if area ~= "" and not window.headings[area] then
+                    -- A heading that stands out from the buttons: the game's plus or minus square,
+                    -- the area's name in the larger gold font.
+                    local heading = CreateFrame("Button", nil, nav.child)
+
+                    heading:SetSize(LEFT - panel.pad * 2, HEAD - 6)
+                    heading.sign = heading:CreateTexture(nil, "ARTWORK")
+                    heading.sign:SetSize(16, 16)
+                    heading.sign:SetPoint("LEFT", heading, "LEFT", 3, 0)
+                    heading.text = panel.label(heading, "GameFontNormal", "LEFT", 24, 0, area)
+                    heading:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+                    heading:SetScript("OnClick", function()
+                        --@debug@
+                        require("log").print("settings-window", "click", "area", area)
+                        --@end-debug@
+                        place.collapsed[area] = not place.collapsed[area] or nil
+                        M.layout()
+                    end)
+                    window.headings[area] = heading
                 end
 
-                local b = button(window, name, LEFT - panel.pad * 2, function()
+                -- Each section a line of text, lit on hover and while it is the one shown (in gold).
+                local line = CreateFrame("Button", nil, nav.child)
+
+                line:SetSize(LEFT - panel.pad * 2, LINE)
+                line.text = panel.label(line, "GameFontHighlight", "LEFT", 6, 0, name)
+                line:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+                line:SetScript("OnClick", function()
+                    --@debug@
+                    require("log").print("settings-window", "click", "section", name)
+                    --@end-debug@
                     go(name)
                 end)
-
-                b:SetPoint("TOPLEFT", window, "TOPLEFT", panel.pad, y)
-                window.sections[name] = b
-                y = y - (ROW + 4)
+                window.sections[name] = line
             end
 
             window.section = sections()[1]
+            M.layout()
 
             local scroll = CreateFrame("ScrollFrame", nil, window, "UIPanelScrollFrameTemplate")
 
@@ -918,7 +985,71 @@ return {
             end
 
             window.section, window.scrollTo = name, scrollTo
+
+            -- Its area opens, so its button can be seen lit.
+            local _, areaOf = sections()
+
+            settings.window().collapsed[areaOf[name]] = nil
+            M.layout()
             M.refresh()
+        end
+
+        -- Places the area headings and section buttons, the sections of a shut area hidden, and
+        -- makes the window tall enough for them.
+        function M.layout()
+            local place, list, areaOf = settings.window(), sections()
+            local y, last, at = 0, "", nil
+
+            for _, name in ipairs(list) do
+                local area = areaOf[name]
+                local shut = place.collapsed[area]
+
+                if area ~= last then
+                    last = area
+
+                    local heading = window.headings[area]
+
+                    if heading then
+                        heading.sign:SetTexture(shut and "Interface\\Buttons\\UI-PlusButton-Up" or "Interface\\Buttons\\UI-MinusButton-Up")
+                        heading:ClearAllPoints()
+                        heading:SetPoint("TOPLEFT", window.nav.child, "TOPLEFT", 0, y - 4)
+                        y = y - HEAD
+                    end
+                end
+
+                local b = window.sections[name]
+
+                b:SetShown(not shut)
+
+                if not shut then
+                    -- Under a heading, indented.
+                    local indent = area ~= "" and INDENT or 0
+
+                    b:SetWidth(LEFT - panel.pad * 2 - indent)
+                    b:ClearAllPoints()
+                    b:SetPoint("TOPLEFT", window.nav.child, "TOPLEFT", indent, y)
+
+                    if name == window.section then
+                        at = -y
+                    end
+
+                    y = y - LINE
+                end
+            end
+
+            -- The list as tall as it is now; the section shown kept in view.
+            local nav = window.nav
+
+            nav.child:SetHeight(math.max(1, -y))
+            nav:UpdateScrollChildRect()
+
+            if at then
+                local top, view = nav:GetVerticalScroll(), nav:GetHeight()
+
+                if at < top or at + LINE > top + view then
+                    nav:SetVerticalScroll(math.max(0, math.min(at, -y - view)))
+                end
+            end
         end
 
         -- A group's footer on `page` at `y`: its line, then a link to each of its sections that the
@@ -1000,8 +1131,10 @@ return {
             for name, b in pairs(window.sections) do
                 if name == window.section then
                     b:LockHighlight()
+                    b.text:SetTextColor(1, 0.82, 0)
                 else
                     b:UnlockHighlight()
+                    b.text:SetTextColor(1, 1, 1)
                 end
             end
 
