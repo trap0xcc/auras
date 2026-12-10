@@ -13,6 +13,9 @@ local env = sandbox(setmetatable({
   date = function() return '2026-12-01 10:00:00' end,
   issecretvalue = function(v) return v == secret end,
   print = function(...) printed[#printed + 1] = table.concat({...}, ' ') end,
+  -- the TrapAuras chat window, where debug lines go (lib/log.lua)
+  GetChatWindowInfo = function(i) return i == 3 and 'TrapAuras' or 'General' end,
+  ChatFrame3 = {AddMessage = function(_, text) printed[#printed + 1] = text end},
   CreateFrame = function(kind, name, parent, template)
     local f = {name = name, calls = {}}
     setmetatable(f, {__index = function(self, method)
@@ -77,6 +80,18 @@ assert(#printed == 2 and printed[2]:find('<restricted>', 1, true))
 env.issecretvalue = nil -- clients without the API still print normally
 debug.print('tag', 'plain')
 assert(#printed == 3 and printed[3]:find('plain', 1, true))
+
+-- Without a TrapAuras chat window the lines stay out of chat: one hint says how to make the window.
+do
+  local window, frame = env.GetChatWindowInfo, env.ChatFrame3
+  env.GetChatWindowInfo = function() return 'General' end
+  local before = #printed
+  debug.print('tag', 'unseen'); debug.print('tag', 'unseen again')
+  assert(#printed == before + 1 and printed[#printed]:find('chat window named TrapAuras', 1, true), 'one hint, and no line in General')
+  env.GetChatWindowInfo = window
+  debug.print('tag', 'seen')
+  assert(#printed == before + 2 and printed[#printed]:find('seen', 1, true) and env.ChatFrame3 == frame, 'the window, once there is one')
+end
 
 -- A plain copy also goes to TrapAurasLog (when AuraSync provides it); a missing table is not an error.
 do

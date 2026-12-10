@@ -365,3 +365,54 @@ temp(function(root)
   settings.check(back, settings.list(require('tools.bundle').modules('.')), 'config.lua')
 end)
 print('local settings tests passed')
+
+-- AuraSync makes the TrapAuras chat window a debug build writes to, when there is none, and keeps its
+-- text at size 10; an existing one is used as it is.
+do
+  local function login(windows, chat, held)
+    local frame = {scripts = {}}
+    function frame:RegisterEvent() end
+    function frame:UnregisterEvent() end
+    function frame:SetScript(event, handler) self.scripts[event] = handler end
+    local made, sized = {}, {}
+    local env = setmetatable({CreateFrame = function() return frame end, SlashCmdList = {}, print = function() end,
+      UIParent = {CreateFontString = function() return setmetatable({}, {__index = function() return function() end end}) end},
+      AuraSyncSaved = {}}, {__index = _G})
+    env._G = env
+    if chat then
+      env.NUM_CHAT_WINDOWS = 10
+      env.GetChatWindowInfo = function(i) return windows[i] end
+      local function lines(window)
+        window.max = held or 128
+        function window:GetMaxLines() return self.max end
+        function window:SetMaxLines(n) self.max, self.set = n, (self.set or 0) + 1 end
+        return window
+      end
+      env.FCF_OpenNewWindow = function(name)
+        windows[#windows + 1] = name
+        local window = lines({name = name})
+        env['ChatFrame' .. #windows] = window
+        made[#made + 1] = window
+        return window
+      end
+      env.FCF_SetChatWindowFontSize = function(_, window, size) sized[#sized + 1] = {window, size} end
+      for i, name in ipairs(windows) do env['ChatFrame' .. i] = lines({name = name}) end
+    end
+    setfenv(assert(loadfile('companion/AuraSync.lua')), env)('AuraSync', {deployment = {id = 'D', settings = {}}})
+    env.AuraSyncSaved.lastAppliedDeployment = 'D'          -- already applied: login only shows "saved"
+    frame.scripts.OnEvent(frame, 'PLAYER_LOGIN')
+    return made, sized, env
+  end
+  local made, sized = login({'General', 'Combat Log'}, true)
+  assert(#made == 1 and made[1].name == 'TrapAuras' and sized[1][1] == made[1] and sized[1][2] == 10, 'none: made, at size 10')
+  assert(made[1].max == 5000, 'and it holds 5,000 lines')
+  local windows = {'General', 'Combat Log', 'TrapAuras'}
+  made, sized = login(windows, true)
+  assert(#made == 0 and #windows == 3 and sized[1][1].name == 'TrapAuras' and sized[1][2] == 10, 'one already: used as it is, at size 10')
+  local window = sized[1][1]
+  assert(window.max == 5000 and window.set == 1, '5,000 lines: ' .. tostring(window.max))
+  local _, _, again = login(windows, true, 5000)
+  assert(again.ChatFrame3.max == 5000 and again.ChatFrame3.set == nil, 'already holding 5,000: left alone (setting it would empty it)')
+  made, sized = login({}, false)
+  assert(#made == 0 and #sized == 0, 'a client without the chat functions: nothing done')
+end

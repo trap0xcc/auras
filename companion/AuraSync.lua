@@ -100,10 +100,37 @@ local function attempt()
   return saved.lastResult
 end
 
+-- A debug build of the pack writes its lines to a chat window named TrapAuras (lib/log.lua), so that
+-- General stays clear. Make that window when there is none, keep its text at size 10, and let it hold
+-- 5,000 lines so a busy session does not scroll the start away. The game does not keep a window's
+-- line limit, so it is set at every login; setting it empties the window, so only when it is lower.
+local DEBUG_WINDOW, DEBUG_FONT_SIZE, DEBUG_LINES = 'TrapAuras', 10, 5000
+
+local function debugWindow()
+  if type(GetChatWindowInfo) ~= 'function' then return end
+  local function find()
+    for i = 1, tonumber(NUM_CHAT_WINDOWS) or 10 do
+      if GetChatWindowInfo(i) == DEBUG_WINDOW then return _G['ChatFrame' .. i] end
+    end
+  end
+  local window = find()
+  if not window and type(FCF_OpenNewWindow) == 'function' then
+    window = FCF_OpenNewWindow(DEBUG_WINDOW) or find()
+  end
+  if window and type(FCF_SetChatWindowFontSize) == 'function' then
+    FCF_SetChatWindowFontSize(nil, window, DEBUG_FONT_SIZE)
+  end
+  if window and type(window.SetMaxLines) == 'function' and type(window.GetMaxLines) == 'function'
+    and (tonumber(window:GetMaxLines()) or 0) < DEBUG_LINES then
+    window:SetMaxLines(DEBUG_LINES)
+  end
+end
+
 local frame = CreateFrame('Frame')
 frame:RegisterEvent('PLAYER_LOGIN')
 frame:SetScript('OnEvent', function(self)
   self:UnregisterEvent('PLAYER_LOGIN')
+  debugWindow()
   if type(addon.deployment) == 'table' and addon.deployment.id ~= nil and addon.deployment.id == state().lastAppliedDeployment then
     show('|cff40ff40saved|r')
     return
