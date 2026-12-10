@@ -3081,6 +3081,40 @@ do
   assert(not panel.takeLeast.shown and not panel.headLeast.shown and panel.rows[1].full.text.text == '16x', 'nothing to clear: that column and its button go; the bank holds 16')
   panel.takeFull.scripts.OnClick(panel.takeFull); settle()
   assert(table.concat(moves, ', ') == 'pick -1:1, put 0:3', 'one whole stack, then no empty slot left: it stops: ' .. table.concat(moves, ', '))
+  -- too many: 8 to put in the bank, a "to bank" column alone; they go a stack at a time into the
+  -- bank's empty slots, until it has none
+  moves = {}
+  _G.TrapAurasShort = setmetatable({}, {__mode = 'k'})
+  _G.TrapAurasSurplus = setmetatable({[a] = {id = 929, extra = 8, per = 1}}, {__mode = 'k'})
+  panel.scripts.OnEvent(panel, 'BAG_UPDATE_DELAYED'); settle()
+  line = panel.rows[1]
+  assert(panel.shown and line.put.text.text == '8x' and panel.headPut.shown and not panel.headFull.shown and panel.takePut.text.text == 'Bank all', 'to bank: 8')
+  panel.takePut.scripts.OnClick(panel.takePut); settle()
+  assert(table.concat(moves, ', ') == 'pick 0:1, put -1:1', 'the bags\' first stack (1), then the bank is full: ' .. table.concat(moves, ', '))
+  -- a free slot in a profession bag (a reagent bag) is not one: nothing more moves
+  moves = {}
+  bags[-1][1] = false
+  env.C_Container.GetContainerNumFreeSlots = function(bag) return 1, bag == -1 and 1024 or 0 end
+  panel.scripts.OnEvent(panel, 'BAG_UPDATE_DELAYED'); settle()
+  panel.takePut.scripts.OnClick(panel.takePut); settle()
+  assert(#moves == 0, 'the only free slot is in a reagent bag: ' .. table.concat(moves, ', '))
+  env.C_Container.GetContainerNumFreeSlots = nil
+  -- a client that names its bags: the bank is its character bank tabs (6 on), not -1 (the Keyring);
+  -- the reagent bag (5) never takes what comes out of the bank
+  moves = {}
+  env.Enum = {BagIndex = {Keyring = -1, ReagentBag = 5, CharacterBankTab_1 = 6, CharacterBankTab_2 = 7}}
+  local kept = bags[-1]
+  bags[-1] = {false, false}                                               -- an empty keyring
+  bags[6] = {false}                                                       -- the bank, one free slot
+  panel.scripts.OnEvent(panel, 'BAG_UPDATE_DELAYED'); settle()
+  panel.takePut.scripts.OnClick(panel.takePut); settle()
+  assert(moves[2] == 'put 6:1', 'into the bank tab, not the keyring: ' .. table.concat(moves, ', '))
+  env.Enum, bags[-1], bags[6] = nil, kept, nil
+  -- an item with charges is left to the surplus mail
+  _G.TrapAurasSurplus = setmetatable({[a] = {id = 929, extra = 8, per = 5}}, {__mode = 'k'})
+  panel.scripts.OnEvent(panel, 'BAG_UPDATE_DELAYED'); settle()
+  assert(not panel.shown, 'charges: not listed')
+  _G.TrapAurasSurplus = nil
   bank.visible = false
 end
 

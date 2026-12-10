@@ -4,6 +4,10 @@
 -- name takes the smaller one). Under each column a button takes the whole column: "Clear" and
 -- "Stock up". The "for town" column is left out when nothing listed has an amount there.
 --
+-- The other way, a "to bank" column: what the reminders have too many of (TrapAurasSurplus, the red
+-- icons, and a tool used only in town carried out of it), to put in the bank, with "Bank all"
+-- under it. Items with charges (a weapon oil) are left to the surplus mail, which counts copies.
+--
 -- Items move one stack per step: a whole stack is picked up and put in an empty bag slot; part of a
 -- stack is split off into one (as the surplus mail does, seen in the client). The next step waits
 -- until the bags show the last one. It stops when everything asked for is in the bags, the bank
@@ -12,8 +16,8 @@
 -- The reminders put what they are short of in the shared table TrapAurasShort (see stock.update); this
 -- aura only shows it. The aura's own icon is never visible: the panel below is the display.
 --
--- Seen in the client (2026-12-08): the bank's bag numbers (the bank itself is -1, its bags follow the
--- equipped ones) and taking items out of it from aura code, both buttons.
+-- Seen in the client (2026-12-08): taking items out of the bank from aura code, both buttons. Which bags
+-- are the bank: see bankBags (2026-12-10).
 local ui = require("panel")
 local PAD = ui.pad
 local ROW, NAME, AMOUNT = 18, 100, 70
@@ -21,26 +25,28 @@ local panel = TrapAurasBankList or CreateFrame("Frame", "TrapAurasBankList", UIP
 
 local label = ui.label
 
--- Built once (version 3: a short word under each column, no totals).
-if panel.built ~= 3 then
-    panel.built = 3
+-- Built once (version 4: a third column, what goes into the bank).
+if panel.built ~= 4 then
+    panel.built = 4
 
     for _, old in ipairs(panel.rows or {}) do
         old:Hide()
     end
 
-    for _, old in ipairs({ panel.headLeast, panel.headFull, panel.takeLeast, panel.takeFull, panel.takeName }) do
+    for _, old in ipairs({ panel.headLeast, panel.headFull, panel.headPut, panel.takeLeast, panel.takeFull, panel.takePut,
+                           panel.takeName }) do
         old:Hide()
     end
 
     panel.rows = {}
-    ui.base(panel, 2 * PAD + ROW + NAME + 2 * AMOUNT)
+    ui.base(panel, 2 * PAD + ROW + NAME + 3 * AMOUNT)
 
-    panel.headLeast = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD - AMOUNT, -PAD, "for town")
-    panel.headFull = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD, -PAD, "full stock")
+    panel.headLeast = label(panel, "GameFontDisableSmall", "TOPRIGHT", 0, 0, "for town")
+    panel.headFull = label(panel, "GameFontDisableSmall", "TOPRIGHT", 0, 0, "full stock")
+    panel.headPut = label(panel, "GameFontDisableSmall", "TOPRIGHT", 0, 0, "to bank")
 
-    -- A button under each column that takes all of it, in the yellow of a clickable word.
-    for _, name in ipairs({ "takeLeast", "takeFull" }) do
+    -- A button under each column that moves all of it, in the yellow of a clickable word.
+    for _, name in ipairs({ "takeLeast", "takeFull", "takePut" }) do
         local button = CreateFrame("Button", nil, panel)
 
         button:SetSize(AMOUNT, ROW)
@@ -49,8 +55,23 @@ if panel.built ~= 3 then
     end
 end
 
--- The bank and its bags: the bank itself, then the bags after the ones you wear.
+-- The bank and its bags. WoW Forever's client names them (seen in the client 2026-12-10:
+-- Enum.BagIndex.CharacterBankTab_1 to _9 are 6 to 14, the first the bank's own 48 slots and the next
+-- its bags; -1 is the Keyring, which takes only keys). Without those names: the bank itself (-1),
+-- then the bags after the ones you wear.
 local function bankBags()
+    local index = Enum and Enum.BagIndex
+
+    if index and index.CharacterBankTab_1 then
+        local bags = {}
+
+        for i = 1, 9 do
+            bags[#bags + 1] = index["CharacterBankTab_" .. i]
+        end
+
+        return bags
+    end
+
     local first = (NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4) + 1
     local bags = { BANK_CONTAINER or -1 }
 
@@ -93,11 +114,42 @@ local function bankStack(id)
     return nil
 end
 
+-- A stack of item `id` in your bags that is not busy. Returns bag, slot, size.
+local function bagStack(id)
+    for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 do
+        for where = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+            local info = C_Container.GetContainerItemInfo(bag, where)
+
+            if info and info.itemID == id and not info.isLocked then
+                return bag, where, info.stackCount or 1
+            end
+        end
+    end
+
+    return nil
+end
+
+-- An empty slot in the bank or its bags that takes anything (not a profession bag).
+local function bankEmpty()
+    local plain = require("player-state").plainBag
+
+    for _, bag in ipairs(bankBags()) do
+        for where = 1, plain(bag) and C_Container.GetContainerNumSlots(bag) or 0 do
+            if not C_Container.GetContainerItemInfo(bag, where) then
+                return bag, where
+            end
+        end
+    end
+
+    return nil
+end
+
 local function bankOpen()
     return BankFrame and BankFrame:IsVisible() and true or false
 end
 
--- Take `want` (item id to how many) out of the bank: see the top of this file.
+-- Move `want` (item id to how many) out of the bank, or into it: see the top of this file. The job
+-- says where a stack comes from (`from(id)`: bag, slot, size) and where it goes (`to()`: bag, slot).
 local function takeStep()
     local job = panel.taking
 
@@ -134,10 +186,10 @@ local function takeStep()
     local bag, where, size
 
     if id then
-        bag, where, size = bankStack(id)
+        bag, where, size = job.from(id)
     end
 
-    local toBag, toSlot = require("player-state").emptySlot()
+    local toBag, toSlot = job.to()
 
     if not (id and bag and toBag and bankOpen()) or (job.stuck or 0) >= 3 then
         panel.taking = nil
@@ -162,26 +214,32 @@ end
 
 panel.take = function(want)
     if not panel.taking and next(want) then
-        panel.taking = { want = want }
+        panel.taking = { want = want, from = bankStack, to = require("player-state").emptySlot }
         takeStep()
     end
 end
 
--- One amount of a line: a button that takes that many.
-local function amount(line, offset)
+panel.put = function(want)
+    if not panel.taking and next(want) then
+        panel.taking = { want = want, from = bagStack, to = bankEmpty }
+        takeStep()
+    end
+end
+
+-- One amount of a line: a button that takes that many (or, for the "to bank" column, puts them in).
+local function amount(line, put)
     local cell = CreateFrame("Button", nil, line)
 
     cell:SetSize(AMOUNT, ROW)
-    cell:SetPoint("RIGHT", line, "RIGHT", offset, 0)
     cell.text = label(cell, "GameFontHighlightSmall", "RIGHT", 0, 0)
 
     cell:SetScript("OnClick", function(self)
         --@debug@
-        require("log").print("bank-list", "click", tostring(line.item), tostring(self.count))
+        require("log").print("bank-list", "click", tostring(line.item), tostring(self.count), put and "put" or "take")
         --@end-debug@
 
         if line.item and self.count > 0 then
-            panel.take({ [line.item] = self.count })
+            (put and panel.put or panel.take)({ [line.item] = self.count })
         end
     end)
 
@@ -189,17 +247,23 @@ local function amount(line, offset)
 end
 
 local function row(index)
-    local line, new = ui.row(panel, index, "Button", 2 * PAD + ROW + NAME + 2 * AMOUNT, ROW)
+    local line, new = ui.row(panel, index, "Button", 2 * PAD + ROW + NAME + 3 * AMOUNT, ROW)
 
     if new then
-        line.least = amount(line, -AMOUNT)
-        line.full = amount(line, 0)
+        line.least = amount(line)
+        line.full = amount(line)
+        line.put = amount(line, true)
 
-        -- The name: the smaller amount (the full stock when there is nothing to clear).
+        -- The name: the smaller amount (the full stock when there is nothing to clear), or what
+        -- goes into the bank.
         line:SetScript("OnClick", function(self)
             --@debug@
             require("log").print("bank-list", "click", "name", tostring(self.item))
             --@end-debug@
+
+            if self.item and self.put.count > 0 then
+                return panel.put({ [self.item] = self.put.count })
+            end
 
             local count = self.least.count > 0 and self.least.count or self.full.count
 
@@ -232,8 +296,17 @@ local function refresh()
         for _, entry in pairs(TrapAurasShort or {}) do
             if held[entry.id] then
                 list[#list + 1] = {
-                    id = entry.id, least = math.min(entry.least, held[entry.id]), full = math.min(entry.need, held[entry.id]),
+                    id = entry.id, least = math.min(entry.least, held[entry.id]), full = math.min(entry.need, held[entry.id]), put = 0,
                 }
+            end
+        end
+
+        -- Too many, in whole items you carry (not charges: see the top).
+        for _, entry in pairs(TrapAurasSurplus or {}) do
+            local count = (entry.per or 1) == 1 and math.min(entry.extra, C_Item.GetItemCount(entry.id) or 0) or 0
+
+            if count > 0 then
+                list[#list + 1] = { id = entry.id, least = 0, full = 0, put = count }
             end
         end
     end
@@ -246,36 +319,55 @@ local function refresh()
 
     ui.sort(list)
 
-    local clearing = false
+    -- The columns with something in them, right to left: to bank, full stock, for town.
+    local has = {}
 
     for _, entry in ipairs(list) do
-        clearing = clearing or entry.least > 0
+        for _, key in ipairs({ "least", "full", "put" }) do
+            has[key] = has[key] or entry[key] > 0
+        end
+    end
+
+    local columns, offset = {}, 0
+
+    for _, key in ipairs({ "put", "full", "least" }) do
+        if has[key] then
+            columns[key], offset = -offset, offset + AMOUNT
+        end
     end
 
     ui.show(panel, list, row, function(line, entry)
         line.item = entry.id
-        set(line.least, entry.least)
-        set(line.full, entry.full)
-        line.least:SetShown(clearing)
+
+        for _, key in ipairs({ "least", "full", "put" }) do
+            set(line[key], entry[key])
+            line[key]:SetShown(columns[key] ~= nil)
+            line[key]:ClearAllPoints()
+            line[key]:SetPoint("RIGHT", line, "RIGHT", columns[key] or 0, 0)
+        end
     end)
 
     -- The name column as wide as the longest name listed (NAME at least), as on the shopping list.
-    local width = ui.fit(panel, #list, NAME, ROW + 2 + (clearing and 2 or 1) * AMOUNT)
+    local width = ui.fit(panel, #list, NAME, ROW + 2 + offset)
 
-    panel.headLeast:SetShown(clearing)
-
-    -- Under the list, a button in each column that takes all of it ("for town" only when there is
-    -- something to clear).
+    -- Over each column its word, under it a button that moves all of it.
     local y = -PAD - (#list + 1) * ROW
 
-    for _, b in ipairs({ { panel.takeLeast, "least", -PAD - AMOUNT, "Clear" }, { panel.takeFull, "full", -PAD, "Stock up" } }) do
-        local button = b[1]
+    for _, b in ipairs({ { panel.headLeast, panel.takeLeast, "least", "Clear" }, { panel.headFull, panel.takeFull, "full", "Stock up" },
+                         { panel.headPut, panel.takePut, "put", "Bank all" } }) do
+        local head, button, x = b[1], b[2], columns[b[3]]
 
-        button.column = b[2]
-        button:SetShown(b[2] == "full" or clearing)
-        button:ClearAllPoints()
-        button:SetPoint("TOPRIGHT", panel, "TOPRIGHT", b[3], y)
-        button.text:SetText(panel.taking and "Taking..." or b[4])
+        head:SetShown(x ~= nil)
+        button:SetShown(x ~= nil)
+
+        if x then
+            head:ClearAllPoints()
+            head:SetPoint("TOPRIGHT", panel, "TOPRIGHT", x - PAD, -PAD)
+            button.column = b[3]
+            button:ClearAllPoints()
+            button:SetPoint("TOPRIGHT", panel, "TOPRIGHT", x - PAD, y)
+            button.text:SetText(panel.taking and "Moving..." or b[4])
+        end
     end
 
     -- The last line's text is at the top of its row and about 10 high: the padding is from the text.
@@ -288,10 +380,10 @@ end
 
 panel.refresh = refresh
 
-for _, button in ipairs({ panel.takeLeast, panel.takeFull }) do
+for _, button in ipairs({ panel.takeLeast, panel.takeFull, panel.takePut }) do
     button:SetScript("OnClick", function(self)
         --@debug@
-        require("log").print("bank-list", "click", "take column", self.column)
+        require("log").print("bank-list", "click", "column", self.column)
         --@end-debug@
 
         local want = {}
@@ -302,7 +394,7 @@ for _, button in ipairs({ panel.takeLeast, panel.takeFull }) do
             end
         end
 
-        panel.take(want)
+        (self.column == "put" and panel.put or panel.take)(want)
     end)
 end
 

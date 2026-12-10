@@ -251,9 +251,31 @@ return {
         end
 
         -- An empty slot in the bags you wear (bag, slot), or nil: where a split stack is put down.
+        -- Whether bag `bag` takes anything: not a profession bag (a reagent, herb or soul bag takes
+        -- only its own kind; seen in the client: "That item doesn't go in that container"), nor the
+        -- reagent bag. A
+        -- client that does not say is taken at its word that any bag does.
+        function M.plainBag(bag)
+            -- The reagent bag takes only reagents, yet says it is a plain bag (seen in the client
+            -- 2026-12-10: bag type 0).
+            local index = Enum and Enum.BagIndex
+
+            if index and bag == index.ReagentBag then
+                return false
+            end
+
+            if not C_Container.GetContainerNumFreeSlots then
+                return true
+            end
+
+            local _, kind = C_Container.GetContainerNumFreeSlots(bag)
+
+            return kind == nil or kind == 0
+        end
+
         function M.emptySlot()
             for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4 do
-                for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+                for slot = 1, M.plainBag(bag) and C_Container.GetContainerNumSlots(bag) or 0 do
                     if not C_Container.GetContainerItemInfo(bag, slot) then
                         return bag, slot
                     end

@@ -727,8 +727,16 @@ each column takes the whole column ("Clear", "Stock up"). Items move one stack
 per step: a whole stack goes to an empty bag slot, part of one is split off into
 one, and the next step waits until the bags show the last. It stops when
 everything asked for is in the bags, the bank closes, the bags are full, or
-nothing moves after a few tries. Seen in the client (2026-12-08): the bank's bag
-numbers and taking items out from aura code.
+nothing moves after a few tries. Seen in the client (2026-12-08): taking items
+out from aura code. The bank is the client's character bank tabs
+(`Enum.BagIndex.CharacterBankTab_1` on, bags 6 to 14; seen 2026-12-10), where it
+names them; there `-1` is the Keyring. Neither way uses a profession bag or the
+reagent bag.
+
+The other way, a "to bank" column lists what `TrapAurasSurplus` says you carry
+too many of, in whole items (an item with charges is left to the surplus mail),
+and puts that many into the bank's empty slots the same way, with "Bank all"
+under it. Columns with nothing in them are left out.
 
 ## Surplus mail
 
