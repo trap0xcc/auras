@@ -982,7 +982,7 @@ do
       g.AuctionFrameBrowse_Search = function() end
       inserted = nil; scripts.OnMouseUp(owner)
       assert(searched == nil and inserted == 'link:102', 'the same at the auction house: no search')
-      assert(R.search(102) == true and searched == 'Item 102', 'the search itself is for the shopping list')
+      assert(R.searchAll({{id = 102}}) == true and searched == 'Item 102', 'the search itself is for the shopping list')
       g.IsControlKeyDown = function() return true end; inserted = nil
       scripts.OnMouseUp(owner); assert(inserted == nil, 'Ctrl+Shift+click is the Hiding aura\'s')
       -- an icon under a click button is not given the click

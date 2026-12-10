@@ -140,13 +140,7 @@ return {
 
         -- For the shopping list (General - Shopping List): a price addon's price of one item, or nil;
         -- and coins as text, the one way the pack writes money (the mail list's auction sales too).
-        function M.price(id)
-            return auctionPrice(id)
-        end
-
-        function M.money(copper)
-            return coins(copper)
-        end
+        M.price, M.money = auctionPrice, coins
 
         -- Whether the auction house window is open, in either of the forms the game has had.
         local function atAuctionHouse()
@@ -203,11 +197,6 @@ return {
             end
 
             return true
-        end
-
-        -- The same for one item.
-        function M.search(id, quantity)
-            return M.searchAll({ { id = id, quantity = quantity } })
         end
 
         -- Put item `id`'s link in chat, as a Shift-click on an item in your bags does: into the chat box
