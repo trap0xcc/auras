@@ -5,6 +5,10 @@
 -- anyway (the default, say) removes the value instead, so it follows the default again. Not in a
 -- fight.
 --
+-- Every item reminder (one with a stock Enabled setting) takes a right-click too: "Turn this
+-- reminder off", the last line of the tier menu, or the only one where there are no tiers. It is
+-- kept the same way; the settings window turns it back on.
+--
 -- Shift+right-click on one that also has a kind to choose (the bombs' longest stun or most damage,
 -- the buff food's stat, an elixir line, a flask, an oil, an imbue): the same menu for that setting,
 -- kept the same way. The icon's tooltip says so (restock-tip reads `trapKindName`).
@@ -20,39 +24,58 @@ return {
         local settings = require("settings")
         local M = {}
 
-        -- The "Tier to stock" setting of each aura that has one, and the first other choice of each
-        -- (its kind: what to stock of it).
-        local byAura, kinds = {}, {}
+        local OFF = "Turn this reminder off"
+
+        -- The "Tier to stock" setting of each aura that has one, the first other choice of each (its
+        -- kind: what to stock of it), and each item reminder's Enabled setting.
+        local byAura, kinds, offs = {}, {}, {}
 
         for _, s in ipairs(settings.list) do
             for _, id in ipairs(s.auras or {}) do
                 if s.leaf == "tier" then
                     byAura[id] = s
+                elseif s.leaf == "enabled" and s.key:find("^stock%.") then
+                    offs[id] = s
                 elseif s.type == "choice" and s.values and not kinds[id] then
                     kinds[id] = s
                 end
             end
         end
 
-        -- A menu at the mouse of `s`'s choices, the one in use in green, `note(i)` after each when
-        -- given. The pick is kept where the value comes from now (this character when that is the
-        -- default), and taken away instead when that place gives it without one.
-        local function menu(s, note)
-            local current, from = settings.get(s.key)
-            local text = {}
+        -- Keep `value` for `s` where its value comes from now (this character when that is the
+        -- default), or take that place's value away when the place gives `value` without one.
+        local function keep(s, value)
+            local _, from = settings.get(s.key)
+            local where = from == "default" and "character" or from
 
-            for i, name in ipairs(s.values) do
+            settings.clear(s.key, where)
+
+            if settings.get(s.key) ~= value then
+                settings.set(s.key, value, where)
+            end
+        end
+
+        -- A menu at the mouse of `s`'s choices (none without `s`), the one in use in green, `note(i)`
+        -- after each when given, and last "Turn this reminder off" when `off` is its Enabled setting.
+        local function menu(s, note, off)
+            local current = s and settings.get(s.key)
+            local names, text = {}, {}
+
+            for i, name in ipairs(s and s.values or {}) do
+                names[#names + 1] = name
                 text[name] = note and note(i)
             end
 
-            require("settings-window").choose("cursor", s.values, function(name)
-                local where = from == "default" and "character" or from
+            if off then
+                names[#names + 1] = OFF
+            end
 
-                settings.clear(s.key, where)
-
-                if settings.get(s.key) ~= name then
-                    settings.set(s.key, name, where)
+            require("settings-window").choose("cursor", names, function(name)
+                if name == OFF then
+                    return keep(off, false)
                 end
+
+                keep(s, name)
             end, false, function(name)
                 local shown = name .. (text[name] and (":  " .. text[name]) or "")
 
@@ -62,8 +85,8 @@ return {
 
         -- Gives aura `id`'s icon (TrapAurasIcons, listed by its own trigger) the menu, once.
         function M.attach(id)
-            local s = byAura[id]
-            local region = s and _G.TrapAurasIcons and _G.TrapAurasIcons[id]
+            local s, off = byAura[id], offs[id]
+            local region = (s or off) and _G.TrapAurasIcons and _G.TrapAurasIcons[id]
 
             if not region or region.trapTierMenu then
                 return
@@ -73,6 +96,7 @@ return {
 
             region.trapTierMenu = true
             region.trapKindName = kind and (kind.short or kind.name)
+            region.trapTurnOff = off and true
             region:EnableMouse(true)
             region.trapRightClick = function(self)
                 --@debug@
@@ -92,7 +116,7 @@ return {
 
                 menu(s, function(i)
                     return type(st) == "table" and st.tierLine and tiers.choiceText(st.tierLine, st.tierValue, st.tierTop or nil, i)
-                end)
+                end, off)
             end
 
             if not region.trapSearch then

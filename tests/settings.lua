@@ -347,16 +347,25 @@ do
   local menu, window = env.TrapAurasLibrary.require('tier-menu'), env.TrapAurasLibrary.require('settings-window')
   local scripts, mouse = {}, false
   local region = {EnableMouse = function(_, on) mouse = on end, SetScript = function(_, k, fn) scripts[k] = fn end}
-  rawset(env, 'TrapAurasIcons', {['General - Camp Items'] = region, ['Mining - Mining Picks'] = {}})
+  local pick = {EnableMouse = function() end, SetScript = function() end}
+  rawset(env, 'TrapAurasIcons', {['General - Camp Items'] = region, ['Mining - Mining Picks'] = pick, ['General - Hiding'] = {}})
   rawset(env, 'InCombatLockdown', function() return false end)
   local shown, picked
   window.choose = function(_, names, pick, _, show) shown = {names = names, show = show}; picked = pick end
-  menu.attach('Mining - Mining Picks')                   -- no tiers: nothing, and no error on a bare table
+  menu.attach('General - Hiding')                        -- not an item reminder: nothing, and no error on a bare table
+  menu.attach('Mining - Mining Picks')                   -- no tiers: only the line that turns it off
+  assert(pick.trapTurnOff, 'the tooltip says a right-click turns it off')
+  pick.trapRightClick(pick)
+  assert(#shown.names == 1 and shown.names[1] == 'Turn this reminder off', 'only that line: ' .. tostring(shown.names[1]))
+  picked('Turn this reminder off')
+  assert(S.get('stock.miningPicks.enabled') == false, 'off')
+  shown = nil
   menu.attach('General - Camp Items')
   assert(mouse and scripts.OnMouseUp, 'the icon takes the mouse')
   scripts.OnMouseUp(region, 'LeftButton'); assert(not shown, 'a left click opens nothing')
   scripts.OnMouseUp(region, 'RightButton')
   assert(shown.names[5] == 'Lowest' and shown.show('Best I can use'):find('ff40ff40'), 'the one in use in green')
+  assert(shown.names[6] == 'Turn this reminder off' and #shown.names == 6, 'turning it off is the last line')
   assert(shown.show('Lowest') == 'Lowest', 'no line in the state: just the choice')
   local line = env.TrapAurasLibrary.require('craft-tiers').campLine(7).tiers
   rawset(env, 'C_Item', {GetItemIconByID = function() return 4777763 end})
@@ -365,6 +374,7 @@ do
   assert(shown.show('Lowest') == 'Lowest:  |T4777763:0|t Fish Bowl (skill 20): +8% all stats' and shown.show('Best I can use'):find('Fishing Rack (skill 140)', 1, true), shown.show('Lowest'))
   picked('Lowest')
   assert(S.get('stock.campItems.tier') == 'Lowest' and select(2, S.get('stock.campItems.tier')) == 'character')
+  assert(S.get('stock.campItems.enabled') ~= false, 'a tier pick leaves it on')
   -- Shift+right-click on a reminder with a kind to choose: that setting's menu, kept the same way
   local bombs = {EnableMouse = function() end, SetScript = function() end}
   env.TrapAurasIcons['Engineering - Bombs'] = bombs
@@ -373,6 +383,7 @@ do
   rawset(env, 'IsShiftKeyDown', function() return true end)
   bombs.trapRightClick(bombs)
   assert(shown.names[2] == 'Most damage' and shown.show('Longest stun'):find('ff40ff40'), 'the kinds, the one in use in green')
+  assert(shown.names[#shown.names] ~= 'Turn this reminder off', 'the kind menu has no off line')
   picked('Most damage')
   assert(S.get('bombs.focus') == 'Most damage' and select(2, S.get('bombs.focus')) == 'character', 'kept for the character')
   rawset(env, 'IsShiftKeyDown', function() return false end)

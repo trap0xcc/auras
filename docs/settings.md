@@ -278,6 +278,10 @@ character's):
   character while it was the default. The icon takes the mouse for this, so
   clicks no longer pass through it (a reminder is a button of sorts). Not in a
   fight (`lib/tier-menu.lua`).
+- **Right-click turns any item reminder off** (decided 2026-12-10): "Turn this
+  reminder off" is the last line of the tier menu, or the only one on a reminder
+  without tiers. It is kept like a tier pick; the reminder's Enabled setting in
+  the window turns it back on.
 
 ## Steps
 

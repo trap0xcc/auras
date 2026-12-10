@@ -317,14 +317,18 @@ return {
                     tooltip:AddLine(state.banked .. " in the bank", 0.4, 0.8, 1)
                 end
 
-                -- A reminder with a "Tier to stock" setting takes a right-click for it, and one with a
-                -- kind to choose a Shift+right-click for that (tier-menu).
-                if state.tierLine then
-                    tooltip:AddLine("Right-click: pick the tier to stock", 0.3, 0.75, 1)
-                end
-
+                -- A reminder with a "Tier to stock" setting takes a right-click for it, any item
+                -- reminder one to turn it off, and one with a kind to choose a Shift+right-click for
+                -- that (tier-menu).
                 local owner = tooltip.GetOwner and tooltip:GetOwner()
                 local region = owner and (owner.trapRegion or owner)
+                local off = region and region.trapTurnOff
+
+                if state.tierLine then
+                    tooltip:AddLine("Right-click: pick the tier to stock" .. (off and ", or turn it off" or ""), 0.3, 0.75, 1)
+                elseif off then
+                    tooltip:AddLine("Right-click: turn this reminder off", 0.3, 0.75, 1)
+                end
 
                 if region and region.trapKindName then
                     tooltip:AddLine("Shift+right-click: " .. region.trapKindName:lower(), 0.3, 0.75, 1)
