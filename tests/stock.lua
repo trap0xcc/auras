@@ -615,11 +615,10 @@ assert(not shows('Mage - Light Feathers', function() level = 11 end), 'not befor
 do
   assert(defaults('General - Buff Food').stat == 4, 'Spell Damage by default')
   -- Buff Food counts the food of its stat (4 = Spell Damage: Smoked Sagefish at 10).
-  level = 12
-  local low = shows('General - Buff Food', function() counts[21072] = 0 end)
+  local low = shows('General - Buff Food', function() level = 12; counts[21072] = 0 end)
   assert(low and low.stacks == 0, 'no spell damage food: remind')
-  local _, gl, runl, sl = shows('General - Buff Food', function() counts[21072] = 3 end)
-  assert(sl[''].stacks == 3 and not sl[''].show == false or sl[''].show, 'counted its stat')
+  local _, gl, runl, sl = shows('General - Buff Food', function() level = 12; counts[21072] = 1 end)
+  assert(sl[''] and sl[''].stacks == 1, 'counted its stat: ' .. tostring(sl[''] and sl[''].stacks))
   assert(set(gl.aura_env.config, 'stat', 1))                               -- Stamina: no Sagefish in that list
   runl(sl)
   assert(sl[''].stacks == 0, 'changing the stat changes what is counted')
