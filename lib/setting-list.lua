@@ -769,29 +769,129 @@ Gotta scrollmax.]]
         -- The Combat bar: its size, and which action sits in each place (see combat-bar). The
         -- defaults follow the class and race: mana and what restores it across the top, health and
         -- the emergencies below; a place with nothing for the character is left empty.
-        local ACTIONS = { "None", "Health Potion", "Mana Potion", "Bandage", "Evocation", "Mana Gem", "Ice Block", "Cannibalize" }
+        -- Each action that can take a place: its name in the dropdown, and its aura (combat-bar).
+        -- Spells of the same name in two classes say whose.
+        local COMBAT = {
+            { "Health Potion", "General - Use Health Potion" }, { "Mana Potion", "General - Use Mana Potion" },
+            { "Bandage", "General - Use Bandage" }, { "Cannibalize", "Undead - Use Cannibalize" },
+            { "Evocation", "Mage - Apply Evocate" }, { "Mana Gem", "Mage - Use Mana Gem" }, { "Ice Block", "Mage - Use Ice Block" },
+            { "Power Word: Shield", "Priest - Use Power Word: Shield" }, { "Desperate Prayer", "Priest - Use Desperate Prayer" },
+            { "Fade", "Priest - Use Fade" }, { "Psychic Scream", "Priest - Use Psychic Scream" }, { "Inner Focus", "Priest - Use Inner Focus" },
+            { "Evasion", "Rogue - Use Evasion" }, { "Vanish", "Rogue - Use Vanish" }, { "Sprint", "Rogue - Use Sprint" },
+            { "Blind", "Rogue - Use Blind" }, { "Gouge", "Rogue - Use Gouge" },
+            { "Shield Wall", "Warrior - Use Shield Wall" }, { "Last Stand", "Warrior - Use Last Stand" },
+            { "Intimidating Shout", "Warrior - Use Intimidating Shout" }, { "Retaliation", "Warrior - Use Retaliation" },
+            { "Berserker Rage", "Warrior - Use Berserker Rage" },
+            { "Death Coil", "Warlock - Use Death Coil" }, { "Howl of Terror", "Warlock - Use Howl of Terror" },
+            { "Shadow Ward", "Warlock - Use Shadow Ward" }, { "Life Tap", "Warlock - Use Life Tap" },
+            { "Feign Death", "Hunter - Use Feign Death" }, { "Deterrence", "Hunter - Use Deterrence" },
+            { "Disengage", "Hunter - Use Disengage" }, { "Rapid Fire", "Hunter - Use Rapid Fire" },
+            { "Barkskin", "Druid - Use Barkskin" }, { "Frenzied Regeneration", "Druid - Use Frenzied Regeneration" },
+            { "Innervate", "Druid - Use Innervate" }, { "Nature's Swiftness (Druid)", "Druid - Use Nature's Swiftness" },
+            { "Dash", "Druid - Use Dash" },
+            { "Divine Shield", "Paladin - Use Divine Shield" }, { "Lay on Hands", "Paladin - Use Lay on Hands" },
+            { "Divine Protection", "Paladin - Use Divine Protection" }, { "Hammer of Justice", "Paladin - Use Hammer of Justice" },
+            { "Blessing of Protection", "Paladin - Use Blessing of Protection" },
+            { "Mana Tide Totem", "Shaman - Use Mana Tide Totem" }, { "Nature's Swiftness (Shaman)", "Shaman - Use Nature's Swiftness" },
+            { "Stoneclaw Totem", "Shaman - Use Stoneclaw Totem" }, { "Grounding Totem", "Shaman - Use Grounding Totem" },
+        }
+        local ACTIONS = { "None" }
 
+        for _, action in ipairs(COMBAT) do
+            ACTIONS[#ACTIONS + 1] = action[1]
+        end
+
+        -- The default places of a 4 by 2 bar, by class: mana and what restores it, or the class's
+        -- own quick answers, across the top; health and the emergencies below. An undead takes
+        -- Cannibalize in a place marked "race".
+        local PLACES = {
+            MAGE = { "Mana Potion", "Evocation", "race", "Mana Gem", "Health Potion", "Bandage", "None", "Ice Block" },
+            PRIEST = { "Mana Potion", "Inner Focus", "race", "Fade", "Health Potion", "Power Word: Shield", "Psychic Scream", "Desperate Prayer" },
+            ROGUE = { "Health Potion", "Evasion", "Vanish", "Sprint", "Bandage", "Blind", "Gouge", "race" },
+            WARRIOR = { "Health Potion", "Shield Wall", "Last Stand", "Retaliation", "Bandage", "Intimidating Shout", "Berserker Rage", "race" },
+            WARLOCK = { "Mana Potion", "Life Tap", "race", "Shadow Ward", "Health Potion", "Death Coil", "Howl of Terror", "Bandage" },
+            HUNTER = { "Mana Potion", "Rapid Fire", "race", "Disengage", "Health Potion", "Feign Death", "Deterrence", "Bandage" },
+            DRUID = { "Mana Potion", "Innervate", "Nature's Swiftness (Druid)", "Dash", "Health Potion", "Barkskin", "Frenzied Regeneration", "Bandage" },
+            PALADIN = { "Mana Potion", "Hammer of Justice", "race", "Blessing of Protection", "Health Potion", "Divine Protection", "Divine Shield", "Lay on Hands" },
+            SHAMAN = { "Mana Potion", "Mana Tide Totem", "Nature's Swiftness (Shaman)", "Grounding Totem", "Health Potion", "Stoneclaw Totem", "Bandage", "race" },
+        }
+
+        -- The actions in the order a Place list shows them: None and those this character can use
+        -- (General ones, its class's, its race's, by the name their aura starts with) in their
+        -- usual order, then the rest, dimmed in the window; and how many come first.
+        local RACES = { Undead = "Scourge", ["Night Elf"] = "NightElf" }
+
+        local function combatOrder(who)
+            local mine, rest = { "None" }, {}
+
+            for _, action in ipairs(COMBAT) do
+                local owner = action[2]:match("^(.-) %- ")
+                local race = RACES[owner] or (owner and owner:gsub(" ", ""))
+                local usable = owner == "General" or (owner and owner:upper() == who.class) or race == who.race
+
+                local into = usable and mine or rest
+
+                into[#into + 1] = action[1]
+            end
+
+            local count = #mine
+
+            for _, name in ipairs(rest) do
+                mine[#mine + 1] = name
+            end
+
+            return mine, count
+        end
+
+        -- Packed: a place left empty (by the class, or a race with no action) goes to the end, so
+        -- the bar has no gap (seen in the client: an undead mage's place 7 stood empty).
         local function places(who)
-            local mana = who.class ~= "WARRIOR" and who.class ~= "ROGUE"
-            local mage, undead = who.class == "MAGE", who.race == "Scourge"
+            local mine, out = PLACES[who.class] or PLACES.MAGE, {}
 
-            return {
-                mana and "Mana Potion" or "None", mage and "Evocation" or "None", undead and "Cannibalize" or "None",
-                mage and "Mana Gem" or "None",
-                "Health Potion", "Bandage", "None", mage and "Ice Block" or "None",
-            }
+            for i = 1, #mine do
+                local action = mine[i] == "race" and (who.race == "Scourge" and "Cannibalize" or "None") or mine[i]
+
+                if action ~= "None" then
+                    out[#out + 1] = action
+                end
+            end
+
+            return out
+        end
+
+        -- The size that fits `n` places: as wide as needed up to 5 across, two rows from 2 places on
+        -- and three from 11 (1: 1 by 1, 2: 1 by 2, 3 and 4: 2 by 2, ... 13 to 15: 5 by 3).
+        function list.combatSize(n)
+            if n <= 1 then
+                return 1, 1
+            elseif n <= 10 then
+                return (n + n % 2) / 2, 2
+            elseif n <= 12 then
+                return 4, 3
+            end
+
+            return 5, 3
         end
 
         -- Columns and rows are one grid in the window (`grid`: the other setting it sets; that one
-        -- is `inGrid` and has no line of its own).
+        -- is `inGrid` and has no line of its own). Unset, they fit the places in use (combat-bar
+        -- counts them; the defaults here count the default places).
         add({ key = "combat.columns", grid = "combat.rows", section = "Combat Bar", group = "Size", name = "Columns × rows", type = "number", min = 1, max = 5,
-              default = const(4), desc = "How many places the Combat bar has: up to 5 across and 3 down. Hover the grid to see a size, click to take it; more rows grow the bar downward." })
+              default = function(who)
+                  return (list.combatSize(#places(who))), "fits the places in use"
+              end,
+              desc = "How many places the Combat bar has: up to 5 across and 3 down. Not set, it fits the places in use, growing and shrinking with them. Hover the grid to see a size, click to take it; more rows grow the bar downward." })
         add({ key = "combat.rows", inGrid = true, section = "Combat Bar", group = "Size", name = "Rows", type = "number", min = 1, max = 3,
-              default = const(2), desc = "How many rows of places (1 to 3). More rows grow the bar downward; the Trinket Bar moves down with it." })
+              default = function(who)
+                  local _, rows = list.combatSize(#places(who))
+
+                  return rows, "fits the places in use"
+              end,
+              desc = "How many rows of places (1 to 3). More rows grow the bar downward; the Trinket Bar moves down with it." })
 
         for i = 1, 15 do
             add({ key = "combat.place" .. i, section = "Combat Bar", group = "Places", name = "Place " .. i, type = "choice",
-                  values = ACTIONS, default = function(who)
+                  values = ACTIONS, order = combatOrder, default = function(who)
                       return places(who)[i] or "None", "your class and race"
                   end,
                   desc = "What sits in this place, counting across each row from the top left. Places past the bar's size are not used." })
@@ -843,6 +943,7 @@ Gotta scrollmax.]]
               desc = "Scales every reminder's stock in town at once: 2 keeps twice as much, 0.5 half. Each reminder's own hours stay as set, and the warning when nearly out does not change." })
 
         list.profiles = PROFILES
+        list.combat = COMBAT
         list.areas = { ["Item Bar"] = "Bars", ["Buff Bar"] = "Bars", ["Combat Bar"] = "Bars", ["Trinket Bar"] = "Bars", ["Cooldown Bar"] = "Bars",
                        Camping = "Items", Regen = "Items", Potions = "Items", Flasks = "Items",
                        ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Stock = "Items", Reagents = "Items", Trinkets = "Equipment",

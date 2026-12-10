@@ -515,6 +515,19 @@ do
   assert(names('Professions') == keys(U.tested.professions), 'README professions: ' .. names('Professions'))
 end
 
+-- The Combat bar's Place lists: what this character can use first, the rest after (dimmed).
+do
+  local list = tools.list(modules)
+  local order = list['combat.place1'].order
+  local names, count = order({class = 'MAGE', race = 'Scourge', professions = {}})
+  local first = {}
+  for i = 1, count do first[names[i]] = true end
+  assert(first.None and first['Health Potion'] and first.Evocation and first.Cannibalize, 'general, class and race first')
+  assert(not first.Evasion and not first['Shield Wall'], 'another class\'s after')
+  for i = count + 1, #names do assert(not first[names[i]]) end
+  assert(#names == #list['combat.place1'].values, 'every action, once')
+end
+
 -- A character on the Hardcore ruleset starts on Hardcore; anyone else on Questing.
 do                                                         -- anyone else: see the layers above
   local S = game('Trap', {C_GameRules = {IsHardcoreActive = function() return true end}})
@@ -876,7 +889,7 @@ do
   end
   -- 12 between the bars: each 3 further from the middle than at the old 6
   local expect = {['General - Use Mana Potion'] = {-42, -159}, ['Mage - Apply Evocate'] = {10, -159}, ['Undead - Use Cannibalize'] = {62, -159},
-    ['Mage - Use Mana Gem'] = {114, -159}, ['General - Use Health Potion'] = {-42, -201}, ['General - Use Bandage'] = {10, -201}, ['Mage - Use Ice Block'] = {114, -201},
+    ['Mage - Use Mana Gem'] = {114, -159}, ['General - Use Health Potion'] = {-42, -201}, ['General - Use Bandage'] = {10, -201}, ['Mage - Use Ice Block'] = {62, -201},
     ['General - Combat Backdrop'] = {36, -180}, ['General - Trinket Backdrop'] = {-114, -180}, ['General - Use Trinket 1'] = {-114, -159},
     ['General - Use Trinket 2'] = {-114, -201}, ['General - Swap Trinket 1'] = {-176, -163}}
   for id, xy in pairs(expect) do
@@ -905,7 +918,7 @@ do
   shown, x, y = at('Mage - Use Mana Gem')                       -- place 4: second row, left
   assert(shown and x == cx - 52 and y == -201, x .. ',' .. y)
   -- an action with no place hides; nothing moves in a fight
-  S.set('combat.place8', 'None', 'account')
+  S.set('combat.place7', 'None', 'account')
   assert(at('Mage - Use Ice Block') == false, 'no place: hidden')
   fight = true
   assert(select(2, at('General - Use Health Potion')) == nil, 'in a fight: not moved')
@@ -913,5 +926,38 @@ do
   -- the defaults follow the class: a warrior has no mana places
   local list = tools.list(modules)
   local function default(i, class) return (setfenv(list['combat.place' .. i].default, {})({class = class, race = 'Human', professions = {}})) end
-  assert(default(1, 'WARRIOR') == 'None' and default(5, 'WARRIOR') == 'Health Potion' and default(2, 'MAGE') == 'Evocation' and default(3, 'MAGE') == 'None')
+  assert(default(1, 'WARRIOR') == 'Health Potion' and default(2, 'WARRIOR') == 'Shield Wall' and default(2, 'MAGE') == 'Evocation' and default(3, 'MAGE') == 'Mana Gem'
+    and default(5, 'PRIEST') == 'Power Word: Shield' and default(3, 'DRUID') == "Nature's Swiftness (Druid)" and default(9, 'MAGE') == 'None', 'by class')
+  -- unset, the size fits the places in use
+  local want = {[1] = '1x1', [2] = '1x2', [3] = '2x2', [4] = '2x2', [5] = '3x2', [6] = '3x2', [7] = '4x2', [8] = '4x2',
+    [9] = '5x2', [10] = '5x2', [11] = '4x3', [12] = '4x3', [13] = '5x3', [14] = '5x3', [15] = '5x3'}
+  for n, size in pairs(want) do
+    local c, r = S.list.combatSize(n)
+    assert(c .. 'x' .. r == size, n .. ': ' .. c .. 'x' .. r)
+  end
+  S.clear('combat.columns', 'account'); S.clear('combat.rows', 'account')
+  for i = 1, 15 do S.set('combat.place' .. i, i <= 3 and 'Health Potion' or 'None', 'account') end
+  S.set('combat.place2', 'Mana Potion', 'account'); S.set('combat.place3', 'Bandage', 'account')
+  assert(select(1, B.layout()) == 2 and select(2, B.layout()) == 2, 'three places in use: 2 by 2')
+  S.set('combat.place5', 'Evocation', 'account')
+  assert(select(1, B.layout()) == 3, 'the last one with an action counts: five, 3 by 2')
+  S.set('combat.columns', 1, 'account')
+  assert(select(1, B.layout()) == 1, 'a size set wins')
+  -- every place None: no Combat bar at all, the Trinket Bar alone in the middle
+  S.clear('combat.columns', 'account')
+  worn, fight = {[13] = 1, [14] = 2}, false
+  for i = 1, 15 do S.set('combat.place' .. i, 'None', 'account') end
+  assert(at('General - Combat Backdrop') == false, 'nothing on the bar: no backdrop')
+  assert(select(2, at('General - Trinket Backdrop')) == 0, 'the Trinket Bar centred alone')
+  -- packed: no empty place before a filled one, whatever the class and race
+  for _, class in ipairs({'MAGE', 'PRIEST', 'ROGUE', 'WARRIOR', 'WARLOCK', 'HUNTER', 'DRUID', 'PALADIN', 'SHAMAN'}) do
+    for _, race in ipairs({'Human', 'Scourge'}) do
+      local seenEmpty = false
+      for i = 1, 15 do
+        local action = (setfenv(list['combat.place' .. i].default, {})({class = class, race = race, professions = {}}))
+        assert(not (seenEmpty and action ~= 'None'), class .. ' ' .. race .. ': a gap before place ' .. i)
+        seenEmpty = seenEmpty or action == 'None'
+      end
+    end
+  end
 end

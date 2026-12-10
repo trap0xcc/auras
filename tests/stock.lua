@@ -4019,3 +4019,16 @@ do
     assert(wells[(d.xOffset - bar.xOffset) .. ',' .. (d.yOffset - bar.yOffset)], id .. ' sits on a well')
   end
 end
+
+-- Every Combat aura is an action the bar can place, and every action names a Combat aura.
+do
+  local ids, listed = {}, {}
+  for _, e in ipairs(auras.entries) do
+    if not e.ref and e.path:find('/combat/', 1, true) and e.data.regionType == 'icon' then ids[e.data.id] = true end
+  end
+  for _, action in ipairs(load('setting-list', env).combat) do
+    assert(ids[action[2]], action[1] .. ': no aura ' .. action[2])
+    listed[action[2]] = true
+  end
+  for id in pairs(ids) do assert(listed[id], id .. ' has no place on the Combat bar') end
+end

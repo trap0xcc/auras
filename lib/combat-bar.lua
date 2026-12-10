@@ -29,16 +29,12 @@ return {
 
         M.MAX_COLUMNS, M.MAX_ROWS = 5, 3
 
-        -- Each action that can take a place, and its aura.
-        M.actions = {
-            ["Health Potion"] = "General - Use Health Potion",
-            ["Mana Potion"] = "General - Use Mana Potion",
-            ["Bandage"] = "General - Use Bandage",
-            ["Evocation"] = "Mage - Apply Evocate",
-            ["Mana Gem"] = "Mage - Use Mana Gem",
-            ["Ice Block"] = "Mage - Use Ice Block",
-            ["Cannibalize"] = "Undead - Use Cannibalize",
-        }
+        -- Each action that can take a place, and its aura (setting-list's `combat`).
+        M.actions = {}
+
+        for _, action in ipairs(settings.list.combat) do
+            M.actions[action[1]] = action[2]
+        end
 
         local byAura = {}
 
@@ -64,9 +60,28 @@ return {
 
         -- Columns, rows, and the place of each aura that has one (its number, 1 at the top left,
         -- row by row). An action named twice keeps its first place.
+        --
+        -- With neither size set anywhere, the bar fits the places in use: as many as the last one
+        -- with an action (setting-list's combatSize), so filling or emptying a place resizes it.
         function M.layout()
-            local columns = math.max(1, math.min(M.MAX_COLUMNS, tonumber((settings.get("combat.columns"))) or 4))
-            local rows = math.max(1, math.min(M.MAX_ROWS, tonumber((settings.get("combat.rows"))) or 2))
+            local columns, fromC = settings.get("combat.columns")
+            local rows, fromR = settings.get("combat.rows")
+
+            if fromC == "default" and fromR == "default" then
+                local last = 0
+
+                for i = 1, M.MAX_COLUMNS * M.MAX_ROWS do
+                    if M.actions[settings.get("combat.place" .. i)] then
+                        last = i
+                    end
+                end
+
+                columns, rows = settings.list.combatSize(last)
+            end
+
+            columns = math.max(1, math.min(M.MAX_COLUMNS, tonumber(columns) or 4))
+            rows = math.max(1, math.min(M.MAX_ROWS, tonumber(rows) or 2))
+
             local places = {}
 
             for i = 1, columns * rows do
@@ -95,13 +110,18 @@ return {
 
         -- Where everything goes: the Combat backdrop's centre and size, the Trinket Bar's (nil with no
         -- trinkets), and where the swap offers go: the right edge and top of their column.
+        --
+        -- With no place holding an action, the Combat bar is not there at all (`combat.empty`: its
+        -- backdrop hides) and the Trinket Bar is centred alone.
         function M.frame()
-            local columns, rows = M.layout()
+            local columns, rows, places = M.layout()
+            local empty = next(places) == nil
             local trinkets = #M.worn()
-            local cw, ch = columns * WIDE + 2 * MARGIN, rows * HIGH + 2 * MARGIN
+            local cw, ch = empty and 0 or columns * WIDE + 2 * MARGIN, rows * HIGH + 2 * MARGIN
             local tw = trinkets > 0 and WIDE + 2 * MARGIN or 0
-            local left = -(tw + (trinkets > 0 and BETWEEN or 0) + cw) / 2
-            local out = { combat = { x = left + (tw > 0 and tw + BETWEEN or 0) + cw / 2, y = TOP - ch / 2, w = cw, h = ch } }
+            local gap = (trinkets > 0 and not empty) and BETWEEN or 0
+            local left = -(tw + gap + cw) / 2
+            local out = { combat = { x = left + tw + gap + cw / 2, y = TOP - ch / 2, w = cw, h = ch, empty = empty } }
 
             if trinkets > 0 then
                 local th = trinkets * HIGH + 2 * MARGIN
@@ -112,7 +132,6 @@ return {
 
             -- The column as tall as the offers there are now (trinket-swap), centred beside.
             local offers = math.max(1, math.min(4, #require("trinket-swap").current().offers))
-
 
             out.swaps = { right = beside.x - beside.w / 2 - BETWEEN, top = beside.y + (offers * (SWAP_H + 2) - 2) / 2, offers = offers }
 
@@ -160,6 +179,7 @@ return {
             local x, y, show = nil, nil, true
 
             if id == "General - Combat Backdrop" then
+                show = not f.combat.empty
                 x, y = f.combat.x, f.combat.y
             elseif id == "General - Trinket Backdrop" then
                 show = f.trinkets ~= nil
