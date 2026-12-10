@@ -19,10 +19,10 @@ return {
     "TooltipDataProcessor", "UIErrorsFrame", "UIParent", "UISpecialFrames",
 
     -- The game's functions and API namespaces
-    "AuraUtil", "BuyMerchantItem", "C_ChatInfo", "C_Container", "C_EventUtils", "C_MerchantFrame", "CreateFrame",
+    "AuraUtil", "BuyMerchantItem", "C_AddOns", "C_ChatInfo", "C_Container", "C_EventUtils", "C_MerchantFrame", "CreateFrame",
     "ChatEdit_GetActiveWindow", "ChatEdit_InsertLink", "ChatFrame_OpenChat", "C_Item", "ClearCursor",
     "ClickSendMailItemButton", "C_MountJournal", "C_PetJournal", "C_Spell", "C_Timer",
-    "C_TradeSkillUI", "C_UnitAuras", "CursorHasItem", "GetCursorPosition", "GetInboxHeaderInfo",
+    "C_TradeSkillUI", "C_UnitAuras", "CursorHasItem", "GetBuildInfo", "GetCursorPosition", "GetInboxHeaderInfo",
     "GetInboxInvoiceInfo", "GetInboxItem", "GetInboxNumItems", "GetInventoryItemCooldown",
     "GetInventoryItemID", "GetItemCooldown", "GetItemInfo", "GetItemInfoInstant", "GetItemSpell",
     "GetMacroIndexByName", "GetMacroInfo", "GetMerchantItemID", "GetMerchantItemInfo",

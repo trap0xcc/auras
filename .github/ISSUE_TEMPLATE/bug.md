@@ -10,10 +10,9 @@ labels: bug
 
 **How to see it again** (where you were, what you clicked)
 
-**The pack's version**: hover the Trap button on the minimap; it is in the
-top right corner of its tooltip.
-
-**ForeverAuras version**:
+**The self-check**: type `/click TrapAurasSelfCheck` in the chat box and paste the
+two lines it prints (the pack's, the game's and ForeverAuras' versions, and any
+game function the pack misses).
 
 **Your character**: class, race, level, professions.
 

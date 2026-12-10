@@ -8,6 +8,7 @@ local settings = require("settings")
 
 settings.attach(aura_env, AuraSyncSettings)
 require("settings-window").install(settings.minimap())
+require("self-check").install()
 
 -- Whether an aura's bar is shown, for the trigger every icon carries (shared:not-chilling), which
 -- cannot use require(). Asked with the icon just listed, it is also when a reminder with tiers gets

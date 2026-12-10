@@ -1500,6 +1500,31 @@ do
   assert(s[''].show and s[''].itemId == 23123, 'but it is offered when chosen')
 end
 
+
+-- The self-check: versions, and the game functions this client lacks; printed by /click TrapAurasSelfCheck.
+do
+  local printed, frames = {}, {}
+  local e = sandbox(setmetatable({
+    GetBuildInfo = function() return '1.60.1', '71139' end,
+    C_AddOns = {GetAddOnMetadata = function(name, key) return name == 'ForeverAuras' and key == 'Version' and '1.4.0' or nil end},
+    C_Spell = {GetSpellName = function() end}, C_Item = {}, AuraUtil = {FindAuraByName = function() end},
+    CreateFrame = function(_, name) local f = {scripts = {}}; function f:SetScript(n, fn) self.scripts[n] = fn end; frames[name] = f; return f end,
+    UIParent = {}, print = function(text) printed[#printed + 1] = text end,
+  }, {__index = _G}), false)
+  e._G = e
+  local S = load('self-check', e)
+  local missing = table.concat(S.missing(), ',')
+  assert(not missing:find('C_Spell.GetSpellName', 1, true) and not missing:find('AuraUtil', 1, true), 'what is there is not missing: ' .. missing)
+  assert(missing:find('C_Item.GetItemSpell', 1, true) and missing:find('TooltipDataProcessor.AddTooltipPostCall', 1, true), 'a missing function, and a missing namespace')
+  local lines = S.report()
+  assert(lines[1]:find('game 1.60.1 (71139), ForeverAuras 1.4.0', 1, true), lines[1])
+  assert(lines[2]:find('^Missing: AuraUtil') == nil and lines[2]:find('^Missing: '), lines[2])
+  S.install()
+  frames.TrapAurasSelfCheck.scripts.OnClick()
+  local ours = {}
+  for _, text in ipairs(printed) do if text:find('^|cff69ccf0TrapAuras|r: ') then ours[#ours + 1] = text end end
+  assert(#ours == 2 and ours[1]:find('ForeverAuras 1.4.0', 1, true) and ours[2]:find('Missing: ', 1, true), 'a click prints both lines')
+end
 -- Every setting is listed in the window: a section, a heading, a label and what it does; no key twice;
 -- each aura that reads one reads it once, by one name.
 do
