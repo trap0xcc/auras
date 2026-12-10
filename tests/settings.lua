@@ -337,6 +337,7 @@ do
   local S = game()
   assert(S.duration(0.1) == '6 seconds' and S.duration(1) == '1 minute' and S.duration(5) == '5 minutes')
   assert(S.duration(2.5) == '2 minutes 30 seconds' and S.duration(1 / 60) == '1 second', S.duration(2.5))
+  assert(S.duration(0.0999) == '6 seconds' and S.duration(0) == '0 seconds', 'rounded to the second; nothing left says so')
 end
 
 -- Right-click on a reminder with tiers: its choices, the one in use marked; a pick is kept where
@@ -424,4 +425,20 @@ do
   assert(P.buffStacks('Well-Rested') == nil)
   count = 0; assert(P.buffStacks('Well-Rested') == 1)
   count = 2; assert(P.buffStacks('Well-Rested') == 2)
+end
+
+-- player-state: an item is ready with no cooldown at all or one not started (start 0, as the game
+-- gives for an item that waits on something else); a buff name the game keeps secret matches nothing.
+do
+  local _, env = game()
+  local P = env.TrapAurasLibrary.require('player-state')
+  local cd = {0, 0}
+  rawset(env, 'C_Container', {GetItemCooldown = function() return cd[1], cd[2] end})
+  assert(P.itemReady(1) == true)
+  cd = {0, 30}; assert(P.itemReady(1) == true, 'not started: ready')
+  cd = {100, 30}; assert(P.itemReady(1) == false, 'running: not ready')
+  local hidden = 'Resting'                         -- the name itself, so only the check stops a match
+  rawset(env, 'issecretvalue', function(v) return v == hidden end)
+  rawset(env, 'UnitAura', function(_, i) if i == 1 then return hidden end end)
+  assert(P.hasBuff('Resting') == false, 'a secret name is never compared')
 end

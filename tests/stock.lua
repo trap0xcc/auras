@@ -983,6 +983,8 @@ do
       inserted = nil; scripts.OnMouseUp(owner)
       assert(searched == nil and inserted == 'link:102', 'the same at the auction house: no search')
       assert(R.searchAll({{id = 102}}) == true and searched == 'Item 102', 'the search itself is for the shopping list')
+      assert(R.money(10507):find('^1|T[^ ]+ 05|T[^ ]+ 07|T'), 'with gold, silver and copper take two digits: ' .. R.money(10507))
+      assert(R.money(507):find('^5|T[^ ]+ 07|T') and R.money(7):find('^7|T'), 'without gold, silver takes one digit; copper two after silver, one alone: ' .. R.money(507))
       g.IsControlKeyDown = function() return true end; inserted = nil
       scripts.OnMouseUp(owner); assert(inserted == nil, 'Ctrl+Shift+click is the Hiding aura\'s')
       -- an icon under a click button is not given the click
