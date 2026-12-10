@@ -437,14 +437,6 @@ do
     end
     error(id .. ' has no setting ' .. key)
   end
--- "Quip every N clicks" of 1 means every click (seen in the client: it used to skip every other one).
-do
-  local M = load('quip-rhythm', false)
-  local state = {}
-  for _, r in ipairs({function(a, b) return b or a end, function(a, b) return b and a or 1 end}) do
-    for _ = 1, 6 do M.roll(state, 'one\ntwo\nthree', r, 1); assert(state.say == true, 'a gap of 1 speaks on every click') end
-  end
-end
   local scroll, cannibal = setting('Mage - Comprehend Scrolls', 'comprehendLines'), setting('Undead - Use Cannibalize', 'cannibalizeLines')
   local lines = R.lines(scroll)
   assert(#lines >= 10 and R.line(scroll, 1, 'X') == 'I know some of these words.')
@@ -467,9 +459,14 @@ end
 end
 print('library module tests passed')
 
--- quip-rhythm gap: a wider gap speaks less often, and 0 never speaks.
+-- quip-rhythm gap: 1 speaks on every click (seen in the client: it used to skip every other one), a
+-- wider gap speaks less often, and 0 never speaks.
 do
   local R = load('quip-rhythm', false)
+  local state = {}
+  for _, r in ipairs({function(a, b) return b or a end, function(a, b) return b and a or 1 end}) do
+    for _ = 1, 6 do R.roll(state, 'one\ntwo\nthree', r, 1); assert(state.say == true, 'a gap of 1 speaks on every click') end
+  end
   local function rate(gap)
     local state, says = {}, 0
     for _ = 1, 3000 do
@@ -479,7 +476,8 @@ do
     return says / 3000
   end
   assert(rate(0) == 0, 'a gap of 0 turns quips off')
-  assert(rate(1) > 0.4 and rate(6) < 0.25 and rate(6) > 0.1, 'a wider gap speaks less often')
+  local six = rate(6)
+  assert(six < 0.25 and six > 0.1, 'a wider gap speaks less often: ' .. six)
 end
 
 -- The quips setting: one per line, trimmed and cut; an empty one never speaks.

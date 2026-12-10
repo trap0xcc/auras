@@ -371,8 +371,7 @@ do
 end
 
 -- A character on the Hardcore ruleset starts on Hardcore; anyone else on Questing.
-do
-  assert(game().profile() == 'Questing')
+do                                                         -- anyone else: see the layers above
   local S = game('Trap', {C_GameRules = {IsHardcoreActive = function() return true end}})
   assert(S.profile() == 'Hardcore' and S.get('stock.healingPotions.grace') == 0)
   S.use('Raiding'); assert(S.profile() == 'Raiding', 'a pick still wins')

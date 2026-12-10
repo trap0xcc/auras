@@ -50,18 +50,6 @@ for _, e in ipairs(entries) do
 end
 assert(seen == 1, 'expected one hand-built button aura, saw ' .. seen)
 
--- Guard: any aura that builds a button by hand must log presses (or use the shared library).
-for _, e in ipairs(entries) do
-  local path = e.dir .. '/code/action-init.lua'
-  local f = io.open(path, 'rb')
-  if f then
-    local text = f:read('*a'); f:close()
-    -- The Hiding aura's DaddyChill button is never shown or pressed: it only gives /click a name to call.
-    if text:find('CreateFrame%(%s*"Button"') and not text:find('secure%-button') and e.data.id ~= 'General - Hiding' then
-      assert(text:find('require("log").print', 1, true), path .. ': a hand-built button must log presses in debug builds')
-    end
-  end
-end
 -- Every handler of a click, anywhere in the pack, logs the press in debug builds: buttons have been
 -- the hardest thing to get right, and a press that leaves no line cannot be told from one that never
 -- arrived. (The log call is in a debug block, so a release build carries none of it.)
