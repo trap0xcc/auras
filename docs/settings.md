@@ -230,6 +230,8 @@ character's):
 - The window opens on this character's level (decided 2026-12-08).
 - **Camp item** lists first the professions you can put something down with,
   best first (the order of its default), then the rest.
+- **Back and forward** (decided 2026-12-10): "<" and ">" above the sections step
+  through the sections opened, by a section button or a link, as in a browser.
 - **Left:** the sections (decided 2026-12-08, after a look in the client).
   General (pet, mount) first; then, each kind under its heading (`areas` in
   `lib/setting-list.lua`): Bars (Item, Buff, Combat and Cooldown Bar: whether

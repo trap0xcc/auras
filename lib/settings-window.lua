@@ -30,7 +30,7 @@ return {
         local TOP = -124                                   -- where the settings start
         local GREY = "|cff9d9d9d"
 
-        local window, popup, footer
+        local window, popup, footer, go
         local where, owners = "character", {}             -- the level shown, and whose (by level)
 
         -- The sections in the order the window lists them: those for every character first, in the
@@ -837,6 +837,17 @@ return {
                 window:Hide()
             end)
 
+            -- Back and forward through the sections opened, as in a browser.
+            window.back = button(window, "<", 36, function()
+                go(table.remove(window.history.back), nil, "back")
+            end)
+            window.back:SetPoint("TOPLEFT", window, "TOPLEFT", panel.pad, -40)
+            window.ahead = button(window, ">", 36, function()
+                go(table.remove(window.history.ahead), nil, "ahead")
+            end)
+            window.ahead:SetPoint("LEFT", window.back, "RIGHT", 4, 0)
+            window.history = { back = {}, ahead = {} }
+
             -- The tabs: which level is shown.
             window.tabs = {}
 
@@ -869,8 +880,7 @@ return {
                 end
 
                 local b = button(window, name, LEFT - panel.pad * 2, function()
-                    window.section = name
-                    M.refresh()
+                    go(name)
                 end)
 
                 b:SetPoint("TOPLEFT", window, "TOPLEFT", panel.pad, y)
@@ -886,6 +896,29 @@ return {
             -- clear of the size grip in the corner below it
             scroll:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -30, 26)
             window.scroll = scroll
+        end
+
+        -- Opens section `name` (scrolled to its group `scrollTo` when given), remembering where it
+        -- was for the back button; `way` is "back" or "ahead" for those buttons' own steps.
+        function go(name, scrollTo, way)
+            local history = window.history
+
+            if not name or name == window.section then
+                return
+            end
+
+            if way == "back" then
+                history.ahead[#history.ahead + 1] = window.section
+            else
+                history.back[#history.back + 1] = window.section
+
+                if way ~= "ahead" then
+                    history.ahead = {}
+                end
+            end
+
+            window.section, window.scrollTo = name, scrollTo
+            M.refresh()
         end
 
         -- A group's footer on `page` at `y`: its line, then a link to each of its sections that the
@@ -927,8 +960,7 @@ return {
                         --@debug@
                         require("log").print("settings-window", "click", "link", name)
                         --@end-debug@
-                        window.section, window.scrollTo = name, target
-                        M.refresh()
+                        go(name, target)
                     end)
                     link:SetScript("OnEnter", function()
                         label:SetText("|cff8fc8ff" .. name .. "|r")
@@ -961,6 +993,9 @@ return {
                     tab:UnlockHighlight()
                 end
             end
+
+            window.back:SetEnabled(#window.history.back > 0)
+            window.ahead:SetEnabled(#window.history.ahead > 0)
 
             for name, b in pairs(window.sections) do
                 if name == window.section then
