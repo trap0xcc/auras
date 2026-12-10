@@ -708,3 +708,20 @@ do
   assert(S.stored('pet.name', 'account') == nil and select(2, S.get('pet.name')) == 'default', 'every character\'s go too')
   S.reset('character', 'Nobody')                                  -- no such character: nothing, no error
 end
+
+-- Buff food: Stamina on Hardcore (the ruleset or the profile) for every class; otherwise the class's
+-- own stat, spell damage for a caster.
+do
+  local stat = tools.list(modules)['food.stat'].default
+  local function pick(class, extra)
+    local who = {class = class, race = 'Human', professions = {}, profile = 'Questing'}
+    for k, v in pairs(extra or {}) do who[k] = v end
+    return (setfenv(stat, {})(who))
+  end
+  assert(pick('MAGE') == 'Spell Damage' and pick('WARLOCK') == 'Spell Damage', 'a caster: spell damage')
+  assert(pick('WARRIOR') == 'Strength' and pick('ROGUE') == 'Agility' and pick('HUNTER') == 'Agility', 'the class\'s own stat')
+  for _, class in ipairs({'MAGE', 'WARRIOR', 'ROGUE', 'PRIEST'}) do
+    assert(pick(class, {hardcore = true}) == 'Stamina', 'the Hardcore ruleset: stamina, ' .. class)
+    assert(pick(class, {profile = 'Hardcore'}) == 'Stamina', 'the Hardcore profile: stamina, ' .. class)
+  end
+end

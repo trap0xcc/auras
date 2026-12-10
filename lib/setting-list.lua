@@ -506,8 +506,24 @@ Gotta scrollmax.]]
         -- Regen: eating, drinking and bandages
         reminder("Regen", "Food", "stock.food", "General - Food", { profiles = LIFE, rate = 10, urgent = 1, supply = 4, grace = 6, tier = 1 })
         reminder("Regen", "Water", "stock.water", "General - Water", { profiles = LIFE, rate = 10, urgent = 1, supply = 4, grace = 6, tier = 1 })
+        -- Buff food: Stamina on Hardcore (the ruleset or the profile), where staying alive comes
+        -- first, for every class; otherwise the class's own stat (spell damage for a caster).
+        local function buffFood(who)
+            if who.hardcore or who.profile == "Hardcore" then
+                return "Stamina", "Hardcore: stamina keeps you alive"
+            end
+
+            if who.class == "WARRIOR" then
+                return "Strength", "your class's own stat"
+            elseif who.class == "ROGUE" or who.class == "HUNTER" then
+                return "Agility", "your class's own stat"
+            end
+
+            return "Spell Damage", "your class casts"
+        end
+
         add({ key = "food.stat", leaf = "stat", auras = { "General - Buff Food" }, section = "Regen", group = "Buff Food",
-              name = "Buff food stat", type = "choice", values = STATS, default = const(STATS[4]),
+              name = "Buff food stat", type = "choice", values = STATS, default = buffFood,
               desc = "Which stat of buff food to keep stocked (Buff Food) and to eat (Stat Food)." })
         add({ key = "food.offer", section = "Regen", group = "Buff Food", name = "Offer buff food you carry", type = "toggle",
               default = by(const(true), FARM, "offer"), desc = "Off: the Stat Food icon never offers buff food to eat." })

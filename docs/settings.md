@@ -71,8 +71,9 @@ that layer.
   it.
   - Hardcore: food, water, bandages, healing, mana and swiftness potions, and
     the emergency potions (Free Action, Limited Invulnerability) warn at 2 hours
-    left instead of 1; and no reminder has grace, so the next tier is asked for
-    as soon as you can use it.
+    left instead of 1; buff food is stamina for every class (as on the Hardcore
+    ruleset); and no reminder has grace, so the next tier is asked for as soon
+    as you can use it.
   - Dungeoning: healing and mana potions at 4 an hour.
   - Raiding: the same, flasks and elixirs warn when you have none anywhere, and
     the camp reminders are off.
