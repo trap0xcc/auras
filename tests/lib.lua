@@ -495,6 +495,10 @@ do
     if state.say then seen[state.index] = true end
   end
   assert(seen[1] and seen[2] and not seen[3], 'every line is dealt')
+  local fewer = {}
+  R.roll(fewer, 'a\nb\nc', function(a, b) return b and a or 1 end, 1)       -- deals line 1; 2 and 3 are left
+  R.roll(fewer, 'only', function(a, b) return b and a or 1 end, 1)
+  assert(fewer.say and fewer.index == 1, 'the lines changed: a new deck of them')
   for _, empty in ipairs({'', '  \n '}) do
     local quiet = {}
     for _ = 1, 20 do R.roll(quiet, empty, math.random, 1); assert(not quiet.say, 'no lines: never speaks') end

@@ -91,6 +91,13 @@ do
   assert(not TT.describe(T.lines.healing, 0, 6, 60):find('\n[>+]'), 'nothing counts before the first tier opens')
 end
 assert(names('healing', 21, 0) == 'Greater Healing Potion')                           -- no grace configured
+assert(TT.text({name = 'X', level = 5, ids = {1}, bonus = '+1', minutes = 0}) == 'X (level 5): +1', 'no duration: none written')
+do -- an item joins the tier of the highest staple level it reaches, that level included
+  local around = TT.around({{1, 10}, {5, 20}}, {{30, 5}, {31, 4}})
+  assert(table.concat(around[2].ids, ',') == '20,30' and table.concat(around[1].ids, ',') == '10,31')
+end
+-- "Three tiers lower" with six tiers open: three below the best, not the first
+assert(select(2, TT.stocked(T.lines.healing, 60, 6, 60, 4)) == 'Healing Potion')
 
 -- Counting adds every id of every tier that counts, and reports the best tier's name and icon.
 items[929], items[1710], items[223914], items[3928] = 3, 4, 1, 100
@@ -113,13 +120,15 @@ do -- "Enabled" off: the reminder shows nothing and asks the lists for nothing
   for _, entry in pairs(_G.TrapAurasShort or {}) do assert(entry.id ~= 929, 'nothing on the shopping list') end
 end
 assert(S.read({rate = '3', urgent = 1}).critical == 3 and S.read(nil).max == 8, 'defaults: 2 an hour, 4 hours in town')
+assert(S.read(nil).critical == 2 and S.read(nil).grace == 6, 'defaults: an hour out of town, six levels of grace')
 local function ev(count, resting) local show, over = S.evaluate(th, count, resting); return show, over end
 assert(select(1, ev(2, false)) == true and select(1, ev(3, false)) == false)           -- out of town: only at or below critical
 assert(select(1, ev(4, true)) == true and select(1, ev(5, true)) == false)             -- in town: below the minimum
 assert(select(1, ev(21, true)) == true and select(2, ev(21, true)) == true)            -- in town: over the max, red
 assert(select(1, ev(21, false)) == false)                                              -- out of town, too many: quiet
+assert(select(1, ev(20, true)) == false and select(2, ev(20, true)) == false)          -- at the max: neither shown nor red
 assert(S.range(th, false) == '(3-20)' and S.range(th, true) == '(5-20)')               -- both ends are counts that need no reminder
-assert(S.range({critical = 2, town = 10, max = 10}, true) == '(10)')
+assert(S.range({critical = 2, town = 10, max = 10}, true) == '(10)')                   -- same ends: one number
 do -- -1 hours turns a warning off, 0 warns only when you have none
   local none = S.read({rate = 2, urgent = 0, supply = 0})
   assert(none.critical == 0 and none.town == 1)
@@ -132,7 +141,38 @@ do -- -1 hours turns a warning off, 0 warns only when you have none
   assert(S.range(off, true) == '(0+)')
   local only = S.read({rate = 2, urgent = -1, supply = 5})
   assert(select(1, S.evaluate(only, 0, false)) == false and select(1, S.evaluate(only, 9, true)) == true, 'only the town warning')
-end                   -- same ends: one number
+  -- no town stock: a reminder that shows out of town has nothing to top up, and asks the lists for nothing
+  local states = {}
+  S.update(states, S.read({rate = 2, urgent = 1, supply = -1}), 0, false, 'x', 1, {itemId = 1})
+  assert(states[''].show and states[''].need == 0 and _G.TrapAurasShort[states] == nil, 'no town stock: nothing to buy')
+end
+do -- warned out of town at more than the town stock: the lists still ask for the town stock only
+  local states = {}
+  S.update(states, S.read({rate = 2, urgent = 4, supply = 1}), 1, false, 'x', 1, {itemId = 1})   -- warns at 8, stocks 2
+  local entry = _G.TrapAurasShort[states]
+  assert(states[''].show and entry.need == 1 and entry.least == 1, 'never more than a full stock: ' .. tostring(entry and entry.least))
+end
+do -- a reminder for fixed items starts at the very level it is for
+  local level = 12
+  local Sf = load('stock', setmetatable({UnitLevel = function() return level end, IsResting = function() return false end,
+    C_Item = {GetItemCount = function() return 0 end}}, {__index = _G}))
+  local states = {}
+  Sf.fixed(states, {}, {17056}, 12)
+  assert(states[''] and states[''].show, 'at its level')
+  level = 11; Sf.fixed(states, {}, {17056}, 12)
+  assert(not states[''].show, 'a level below')
+end
+do -- the line a reminder with a "Tier to stock" counted goes to its state, and only to that one
+  local cache = {}
+  local St = load('stock', nil, cache)
+  local line = {tiers = {}, value = 1, top = 60}
+  local tiered = S.read({rate = 2, tier = 2})
+  local first, second = {}, {}
+  load('tiers', nil, cache).last = line
+  St.update(first, tiered, 0, false, 'x', 1, {itemId = 1})
+  St.update(second, tiered, 0, false, 'x', 1, {itemId = 1})
+  assert(first[''].tierLine == line.tiers and second[''].tierLine == false, 'a line counted once is handed on once')
+end
 do -- the maximum is whole stacks of the item shown
   local cfg = {rate = 1, urgent = 1, supply = 2}
   local t, shown = S.read(cfg), {}
@@ -151,6 +191,7 @@ assert(S.update(all, th, 2, false, 'x', 1, {itemId = 1}) == false)              
 assert(S.update(all, th, 2, true, 'x', 1, {itemId = 1}) == true and all[''].resting == true)         -- walking into town changes it
 assert(S.update(all, th, 30, true, 'x', 1, {itemId = 1}) == true and all[''].over == true)
 assert(S.update(all, th, 12, false, 'x', 1, {itemId = 1}) == true and all[''].show == false and all[''].changed)
+assert(S.update(all, th, 12, false, 'x', 1, {itemId = 1}) == false, 'hidden again: no change')
 -- With no item to name there is nothing to remind about (a mana potion at level 1: no tier is open
 -- yet, and the icon would have no tooltip to say what it is).
 do
@@ -531,6 +572,10 @@ do
   items[8077], items[8078] = 2, 20
   local was = rawget(env, 'IsSpellKnown'); env.IsSpellKnown = function() return false end
   assert(M.stock('water', {rank = 5}, 50) == 22 and M.stock('water', {rank = 5}, 49) == 2, 'a rank counts from the very level it opens at')
+  local _, note = M.stock('water', {rank = 5}, 49)
+  local _, untrained = note:gsub('not trained', '')
+  assert(untrained == 5, 'only a rank you could have learned is "not trained": ' .. untrained)
+  assert(M.least == 8, 'switch rank at 8 by default')
   env.IsSpellKnown, items[8077], items[8078] = was, nil, nil
 end
 assert(not shows('Mage - Conjured Food'))
@@ -905,6 +950,17 @@ do
   fire()
   assert(added[1]:find('^Vendor |cffa0b4ffx7|r='), table.concat(added, '|'))
   added = {}
+  -- an item that sells for nothing has no vendor line
+  g.GetItemInfo = function() return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 0 end
+  fire()
+  assert(added[1] and not table.concat(added, '|'):find('Vendor'), 'no sell price: ' .. table.concat(added, '|'))
+  g.GetItemInfo = function() return nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 7 end
+  -- topped off before the totals are written (they wait a moment): none are
+  added = {}
+  tooltip.hooked(tooltip); owner.state.need = 0
+  for _, fn in ipairs(queued) do fn() end; queued = {}
+  assert(#added == 0, 'nothing short any more: ' .. table.concat(added, '|'))
+  owner.state.need = 7
   -- A line with no price ("unknown") keeps its text and gets the right multiplier, with no extra block.
   priceLines(); g.Auctionator = nil
   g.GameTooltipTextRight3.text = 'unknown'
@@ -940,6 +996,10 @@ do
     owner.state.need = 0; added = {}
     tooltip.hooked(tooltip)
     assert(added[2]:find('^   Small %(level 1%)=20|T') and added[2]:find('x8|r$'), 'short of none: for a full town stock: ' .. added[2])
+    owner.state.want = 0; added = {}
+    tooltip.hooked(tooltip)
+    assert(added[2]:find('^   Small %(level 1%)=2|T') and not added[2]:find('x0'), 'no stock to keep: the price of one: ' .. added[2])
+    owner.state.want = 8
     owner.state.need, owner.state.per = 8, 5; added = {}
     tooltip.hooked(tooltip)
     assert(added[2]:find('x2|r$'), 'counted in charges, five to an item: 8 charges short is 2 items to buy: ' .. added[2])
@@ -983,8 +1043,15 @@ do
       inserted = nil; scripts.OnMouseUp(owner)
       assert(searched == nil and inserted == 'link:102', 'the same at the auction house: no search')
       assert(R.searchAll({{id = 102}}) == true and searched == 'Item 102', 'the search itself is for the shopping list')
+      do
+        local was, terms = g.Auctionator, nil
+        g.Auctionator = {API = {v1 = {MultiSearchAdvanced = function(_, t) terms = t end}}}
+        assert(R.searchAll({{id = 102, quantity = 0}}) == true and terms[1].quantity == nil and terms[1].isExact, 'no amount: none asked for')
+        g.Auctionator = was
+      end
       assert(R.money(10507):find('^1|T[^ ]+ 05|T[^ ]+ 07|T'), 'with gold, silver and copper take two digits: ' .. R.money(10507))
       assert(R.money(507):find('^5|T[^ ]+ 07|T') and R.money(7):find('^7|T'), 'without gold, silver takes one digit; copper two after silver, one alone: ' .. R.money(507))
+      assert(R.money(10005):find('^1|T[^ ]+ 00|T[^ ]+ 05|T'), 'gold and no silver: the silver is written all the same: ' .. R.money(10005))
       g.IsControlKeyDown = function() return true end; inserted = nil
       scripts.OnMouseUp(owner); assert(inserted == nil, 'Ctrl+Shift+click is the Hiding aura\'s')
       -- an icon under a click button is not given the click
@@ -995,11 +1062,11 @@ do
     end
     -- an item with several uses: one more line with what a single use costs
     g.AucAdvanced = nil
-    g.Auctionator = {API = {v1 = {GetAuctionPriceByItemID = function() return 1000 end}}}
+    g.Auctionator = {API = {v1 = {GetAuctionPriceByItemID = function() return 1008 end}}}
     owner = {state = {itemId = 20750, charges = 5}}
     added, shift = {}, false
     tooltip.hooked(tooltip)
-    assert(#added == 1 and added[1]:find('^Auction, per charge |cffa0b4ff%(5%)|r=2|T'), 'a fifth of the price: ' .. table.concat(added, ' / '))
+    assert(#added == 1 and added[1]:find('^Auction, per charge |cffa0b4ff%(5%)|r=2|T[^ ]+ 02|T'), 'a fifth of the price, to the nearest copper: ' .. table.concat(added, ' / '))
     owner.state.charges = 1; added = {}
     tooltip.hooked(tooltip); assert(#added == 0, 'a single-use item gets no such line')
     g.Auctionator = nil
@@ -1267,6 +1334,16 @@ do
   C.item(items, ienv, 'GET_ITEM_INFO_RECEIVED', nil, nil, {5, 6})
   C.item(items, ienv, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 222, {5, 6})
   assert(asked == 2 and items[''].icon == 'item6', 'asked again after another event')
+  -- two candidates with the same spell: the first one listed
+  genv.C_Item.GetItemSpell = function(id) return 'x', (id == 5 or id == 7) and 111 or nil end
+  C.item(items, ienv, 'GET_ITEM_INFO_RECEIVED', nil, nil, {5, 7})
+  C.item(items, ienv, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 111, {5, 7})
+  assert(items[''].icon == 'item5', 'the first of two with one spell')
+  -- a spell id the game keeps secret is never looked at
+  genv.issecretvalue = function(v) return v == 400640 end
+  C.spell(all, env, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 400640, 2136, {'Ice Lance'})
+  assert(all[''].icon == 'FB', 'a secret cast: the icon stays')
+  genv.issecretvalue = nil
   genv.C_Spell.GetSpellName = nil
   C.spell(all, env, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 400640, 2136, {'Ice Lance'})
   assert(all[''].icon == 'FB', 'without the spell-name call the icon just stays its own')
@@ -1880,6 +1957,20 @@ do
     bags[4], bags[5] = was4, was5
     worn[13].cd, worn[14].cd = {now - 95, 120, 1}, {now - 280, 300, 1}   -- back as before: 25 and 20 left
   end
+  do -- the look again comes at the first line crossed: a worn trinket's 30 seconds, or a spare's end
+    local was4 = bags[4]
+    worn[13].cd, worn[14].cd = {now - 10, 120, 1}, {now - 250, 300, 1}   -- 110 and 50 left
+    local _, soon = T.targets()
+    assert(math.abs(soon - 20) < 0.001, 'the slot nearer its 30 seconds: ' .. tostring(soon))
+    tick(); bags[4] = {603, now - 50, 60, 1}                              -- a spare ready in 10
+    timers = {}; row()
+    assert(math.abs(timers[1][1] - 10.1) < 0.001, 'the spare comes first: ' .. tostring(timers[1] and timers[1][1]))
+    -- a spare whose cooldown has run out (the numbers still given), and one the game says has a use with true
+    tick(); bags[4] = {603, now - 100, 60, true}
+    assert(row() == '601,603,-,-', 'both are ready: ' .. row())
+    bags[4] = was4
+    worn[13].cd, worn[14].cd = {now - 95, 120, 1}, {now - 280, 300, 1}   -- back as before: 25 and 20 left
+  end
   tick(); worn[13] = nil
   assert(row() == '601,-,-,-' and macro[1] == '/equipslot 13 Trinket 601', 'an empty slot is worth filling')
   tick(); worn[13] = {id = 501, cd = {now - 10, 120, 1}}; combat = true
@@ -1917,7 +2008,7 @@ do
     now = now + 10; want(1, ' trinket 603 ')   -- any case, spaces around it ignored
     assert(offered() == '603>13,-,-,-' and macro[1] == '/equipslot 13 Trinket 603', 'a preferred trinket in the bags is offered although nothing is on cooldown: ' .. offered())
     now = now + 10; worn[14].cd = {now - 10, 120, 1}
-    assert(offered() == '603>14,601>13,-,-' or offered() == '603>14,-,-,-', 'it takes the slot with the cooldown; the ordinary spare gets what is left: ' .. offered())
+    assert(offered() == '603>14,-,-,-', 'it takes the slot with the cooldown; the ordinary spare waits, the other slot being ready: ' .. offered())
     now = now + 10; worn[14].cd = {0, 0, 1}; bags[2] = {603, now - 5, 60, 1}
     assert(offered() == '-,-,-,-', 'a preferred trinket that is itself on cooldown waits')
     now = now + 10; bags[2] = {603, 0, 0, 1}; want(2, 'Trinket 602')
@@ -2099,7 +2190,7 @@ do
   run(states); assert(states[''].show and states[''].itemId == 13454, 'Greater Arcane at 47')
   g.aura_env.config.line = 1
   run(states); assert(not states[''].show, 'None: the reminder is off')
-  -- "Tier to stock": one tier lower by default, and anything better that you carry still counts
+  -- "Tier to stock": two tiers lower by default for this line, and anything better that you carry still counts
   do
     local _, d = built('General - Elixirs and Scrolls 1')
     assert(defaults(d.id).tier == 3 and table.concat(listed('tier'), '|') == 'Best I can use|One tier lower|Two tiers lower|Three tiers lower|Lowest')
@@ -2989,6 +3080,8 @@ do
   assert(water.attrs.spell == 'Conjure Water(Rank 4)' and food.attrs.spell == 'Conjure Food(Rank 3)' and macroItem[1] == 'Item 3772', 'level 27: Spring Water (25), Rye')
   target.level = 22; onEvent(nil, 'PLAYER_TARGET_CHANGED')
   assert(water.attrs.spell == 'Conjure Water(Rank 3)', 'level 22: Purified Water (15)')
+  target.level = 25; onEvent(nil, 'PLAYER_TARGET_CHANGED')
+  assert(water.attrs.spell == 'Conjure Water(Rank 4)', 'level 25: Spring Water, from the very level it can be drunk')
   target.level = 60; onEvent(nil, 'PLAYER_TARGET_CHANGED')
   assert(water.attrs.spell == 'Conjure Water(Rank 5)', 'a higher level: your best rank, though it makes only 4')
   target.level = 10; onEvent(nil, 'PLAYER_TARGET_CHANGED')
