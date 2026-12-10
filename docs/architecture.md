@@ -636,7 +636,11 @@ imbue. `oil-tiers.pick` does the same for oils (preferred line, else the best
 Wizard or Mana oil; Blessed only when preferred), and any oil on the weapon
 (read from its tooltip, since `GetWeaponEnchantInfo` reports the imbue only)
 blocks another. Both are main hand only: a mage's off hand holds an orb or
-shield.
+shield. A rogue's two poison icons work the same way, one per hand (the aura's
+name says which): `poison-tiers.pick` gives the chosen line, else the best
+poison of any line you carry, and a poison already on that weapon (its tooltip
+line, `poison-tiers.tooltip`) blocks another. Of the two poison reminders, the
+off hand's stays quiet when both hands use the same line.
 
 The Oil icon's click goes to the copy of the oil in your bags with the fewest
 charges left (`player-state.fewestCharges`, read from each copy's tooltip line

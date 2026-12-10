@@ -230,6 +230,14 @@ return {
             "Blessed Wizard Oil (vs undead)",
         }
 
+        local POISONS = {
+            "Instant Poison (damage)",
+            "Deadly Poison (damage over time)",
+            "Crippling Poison (slows)",
+            "Mind-numbing Poison (slows casting)",
+            "Wound Poison (less healing)",
+        }
+
         local ARMORS = {
             "Frost/Ice Armor: +armor, slows attackers (Frost 1, Ice 30)",
             "Mage Armor: +magic resist, regen while casting (level 34)",
@@ -622,6 +630,21 @@ Gotta scrollmax.]]
 
         reminder("Weapon Oil", "Weapon Oil", "stock.oils", "General - Weapon Oils", { enabled = oils, profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
 
+        -- Rogue: a poison for each hand, the reminders that keep them stocked
+        for _, hand in ipairs({ "Main Hand", "Off Hand" }) do
+            local key = hand == "Main Hand" and "mainHand" or "offHand"
+
+            add({ key = "poison." .. key, leaf = "poison", auras = { "Rogue - " .. hand .. " Poison", "Rogue - " .. hand .. " Poisons" },
+                  section = "Rogue", group = hand .. " Poison", name = "Poison", type = "choice", values = POISONS, default = const(POISONS[1]),
+                  desc = "The poison for your " .. hand:lower() .. " weapon. Its reminder keeps it stocked and its buff icon offers it first; if you do not carry it, the icon offers any other poison you carry." })
+            reminder("Rogue", hand .. " Poison", "stock." .. key .. "Poisons", "Rogue - " .. hand .. " Poisons",
+                     { profiles = FARM, rate = 3, urgent = 1, supply = 4, grace = 6, tier = 1 })
+        end
+
+        add({ key = "poison.offer", leaf = "offer", auras = { "Rogue - Main Hand Poison", "Rogue - Off Hand Poison" }, section = "Rogue",
+              group = "Main Hand Poison", name = "Offer a poison you carry", type = "toggle", default = by(const(true), FARM, "offer"),
+              desc = "Off: the poison icons never offer a poison to put on." })
+
         -- Reagents more than one class uses
         reminder("Reagents", "Light Feathers", "stock.lightFeathers", "Mage - Light Feathers", { rate = 3, urgent = 1, supply = 4 })
 
@@ -713,7 +736,7 @@ Gotta scrollmax.]]
         -- Every owner with icons on the bar, by the names the icons start with (a test holds it to
         -- the auras in auras/trap/buffs and auras/trap/cds).
         local OWNERS = {
-            Buffs = { "Druid", "Hunter", "Mage", "Priest", "Shaman", "Warlock", "Mining" },
+            Buffs = { "Druid", "Hunter", "Mage", "Priest", "Rogue", "Shaman", "Warlock", "Mining" },
             CDs = { "Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior", "Dwarf", "Gnome",
                     "Human", "Night Elf", "Orc", "Tauren", "Troll", "Undead", "Engineering" },
         }

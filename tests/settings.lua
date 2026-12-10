@@ -248,13 +248,13 @@ end
 -- Farming: the fight buffs are neither offered nor reminded of.
 do
   local S = game()
-  for _, key in ipairs({'elixirs.offer', 'flask.offer', 'food.offer', 'oil.offer', 'imbue.offer', 'camp.offer', 'pet.familiar'}) do
+  for _, key in ipairs({'elixirs.offer', 'flask.offer', 'food.offer', 'oil.offer', 'imbue.offer', 'camp.offer', 'pet.familiar', 'poison.offer'}) do
     assert(S.get(key) == true, key)
   end
   S.use('Farming')
-  for _, key in ipairs({'elixirs.offer', 'flask.offer', 'food.offer', 'oil.offer', 'imbue.offer', 'camp.offer', 'pet.familiar',
+  for _, key in ipairs({'elixirs.offer', 'flask.offer', 'food.offer', 'oil.offer', 'imbue.offer', 'camp.offer', 'pet.familiar', 'poison.offer',
       'stock.buffFood.enabled', 'stock.oils.enabled', 'stock.imbueScrolls.enabled', 'stock.familiarScrolls.enabled',
-      'stock.campItems.enabled', 'stock.campfireKits.enabled', 'stock.flasks.enabled', 'stock.elixirs1.enabled'}) do
+      'stock.campItems.enabled', 'stock.campfireKits.enabled', 'stock.flasks.enabled', 'stock.elixirs1.enabled', 'stock.mainHandPoisons.enabled', 'stock.offHandPoisons.enabled'}) do
     assert(S.get(key) == false, key)
   end
 end
@@ -530,7 +530,7 @@ do
   local links = S.list.footers['Turned Off'].links
   local who = {class = 'ROGUE', race = 'Scourge', professions = {Mining = 1, Engineering = 1}}
   local function names(t) table.sort(t) return table.concat(t, ',') end
-  assert(names(links(who, 'Buff Bar')) == 'Mining', 'no rogue or undead buffs: ' .. names(links(who, 'Buff Bar')))
+  assert(names(links(who, 'Buff Bar')) == 'Mining,Rogue', 'no undead buffs: ' .. names(links(who, 'Buff Bar')))
   assert(names(links(who, 'Cooldown Bar')) == 'Engineering,Rogue,Undead', names(links(who, 'Cooldown Bar')))
 end
 

@@ -1852,6 +1852,70 @@ do
   S.update(states, S.read({rate = 2, urgent = 1, supply = 4}), 2, true, 'Wizard Oil', 1, {itemId = 20750, stack = 5})
   assert(states[''].banked == 2, 'in whole oils: ' .. tostring(states[''].banked))
 end
+-- A rogue's poisons: a buff for each hand that offers the poison chosen for it (else any you carry),
+-- and a reminder for each hand, the off hand's quiet when both hands use the same poison.
+do
+  local P = load('poison-tiers', env)
+  assert(table.concat(listed('poison'), ',') == table.concat(P.focus, ','), 'the dropdown is the module\'s list')
+  assert(('Instant Poison II (30 min)'):find(P.tooltip) and ('Crippling Poison (30 min)'):find(P.tooltip)
+    and not ('Minor Wizard Oil (30 min)'):find(P.tooltip) and not ('Poison Spit'):find(P.tooltip), 'the tooltip line of a poison on a weapon')
+  for _, hand in ipairs({'Main Hand', 'Off Hand'}) do
+    local bdef = built('Rogue - ' .. hand .. ' Poison')
+    local lines, worn = {}, {}
+    local bg = worldGame({}); bg.aura_env.id = bdef.id
+    bg.GetInventoryItemID = function(_, slot) return worn[slot] end
+    local reading
+    bg.CreateFrame = function()
+      return {SetOwner = function() end, ClearLines = function() end, NumLines = function() return #reading end,
+        SetInventoryItem = function(_, _, slot) reading = lines[slot] or {} end}
+    end
+    bg.UIParent = {}
+    setmetatable(bg, {__index = function(_, k)
+      local n = k:match('^TrapAurasScanTipTextLeft(%d+)$')
+      if n then return {GetText = function() return reading[tonumber(n)] end} end
+      return _G[k]
+    end})
+    local macro = {}
+    bg.aura_env.button = {SetAttribute = function(_, k, v) macro[k] = v end}
+    local run, s = trigger(bdef, bg), {}
+    local slot = hand == 'Main Hand' and 16 or 17
+    counts, level, worn = {[6949] = 5, [3775] = 5}, 30, {[16] = 1, [17] = 2}
+    run(s)
+    assert(s[''] and s[''].show and s[''].itemId == 6949 and macro['target-slot'] == slot and macro.item == 'item:6949', hand .. ': Instant Poison II onto its own hand')
+    lines[slot] = {'Dagger', 'Crippling Poison (30 min)'}
+    run(s)
+    assert(s[''].show == false and macro.item == nil, hand .. ': a poison is on it already')
+    lines[slot], worn[slot] = nil, nil
+    run(s)
+    assert(s[''].show == false, hand .. ': nothing in that hand')
+    worn[slot] = 1
+    bg.TrapAurasLibrary.require('settings').set(hand == 'Main Hand' and 'poison.mainHand' or 'poison.offHand', P.focus[3], 'account')
+    clock = clock + 10; run(s)
+    assert(s[''].show and s[''].itemId == 3775, hand .. ': the chosen Crippling Poison first')
+    counts = {[6949] = 5}
+    clock = clock + 10; run(s)
+    assert(s[''].show and s[''].itemId == 6949, hand .. ': none carried, so another poison stands in')
+    bg.TrapAurasLibrary.require('settings').set('poison.offer', false, 'account')
+    clock = clock + 10; run(s)
+    assert(s[''].show == false, hand .. ': offers turned off')
+    bg.TrapAurasLibrary.require('settings').set('poison.offer', true, 'account')
+    level = 19
+    clock = clock + 10; run(s)
+    assert(s[''].show == false, hand .. ': no poison before 20')
+  end
+  -- the reminders
+  local mdef, md = built('Rogue - Main Hand Poisons')
+  local odef, od = built('Rogue - Off Hand Poisons')
+  local mg, og = worldGame(data.copy(md.config)), worldGame(data.copy(od.config))
+  local mrun, orun, ms, os_ = trigger(mdef, mg), trigger(odef, og), {}, {}
+  counts, level = {}, 30
+  mrun(ms); orun(os_)
+  assert(ms[''] and ms[''].show and ms[''].name == 'Instant Poison II', 'none carried: remind')
+  assert(not (os_[''] and os_[''].show), 'the same poison in both hands: only the main hand reminds')
+  og.TrapAurasLibrary.require('settings').set('poison.offHand', P.focus[2], 'account')
+  clock = clock + 10; orun(os_)
+  assert(os_[''] and os_[''].show and os_[''].name == 'Deadly Poison', 'Deadly Poison in the off hand: its own reminder')
+end
 -- Profession tools: like the mining pick, one tool that only those with the profession see.
 do
   for _, c in ipairs({{'Skinning - Skinning Knife', 'Skinning', 7005, 12709}, {'Fishing - Fishing Pole', 'Fishing', 6256, 19970}}) do
