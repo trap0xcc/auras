@@ -177,6 +177,23 @@ return {
         end
 
         -- A character's own settings gone (one no longer played, or a name that was wrong).
+        -- Every value set in one layer, the account's or a character's (`owner`, this one when left
+        -- out), taken away, so its settings follow the defaults again. A character keeps the profile
+        -- it uses; nothing but the values of the settings goes.
+        function M.reset(where, owner)
+            local t = where == "account" and store.account or store.characters[owner or M.me()]
+
+            if type(t) ~= "table" then
+                return
+            end
+
+            for _, s in ipairs(M.list) do
+                put(t, s.key, nil)
+            end
+
+            changed()
+        end
+
         function M.forget(name)
             store.characters[name] = nil
             changed()

@@ -675,3 +675,22 @@ do
   warn, town = lines()
   assert(warn == 10 and town == 20, 'Hardcore: warn at 10, still one stack: ' .. warn .. ' ' .. town)
 end
+
+-- Reset: one layer's values go, back to the defaults; a character keeps the profile it uses, and the
+-- other layers stay.
+do
+  local S = game()
+  S.set('pet.name', 'Account Pet', 'account')
+  S.set('stock.food.rate', 9, 'account')
+  S.use('Raiding')
+  S.set('pet.name', 'Mine', 'character')
+  S.set('stock.food.rate', 7, 'character')
+  S.set('stock.water.rate', 3, 'profile')
+  S.reset('character')
+  assert(S.stored('pet.name', 'character') == nil and S.stored('stock.food.rate', 'character') == nil, 'the character\'s values go')
+  assert(S.profile() == 'Raiding', 'it keeps the profile it uses')
+  assert(S.get('pet.name') == 'Account Pet' and S.stored('stock.water.rate', 'profile') == 3, 'every character\'s and the profile\'s stay')
+  S.reset('account')
+  assert(S.stored('pet.name', 'account') == nil and select(2, S.get('pet.name')) == 'default', 'every character\'s go too')
+  S.reset('character', 'Nobody')                                  -- no such character: nothing, no error
+end

@@ -24,8 +24,10 @@ not suit you.
 - **Lists from what you have.** Pickers list what the game says you own, for
   example every mount, each with a box to leave it out of the random mount.
 - **Undoing a change.** Clear takes a value away from the level you set it at,
-  and the default (or the level below) applies again. On a shipped profile,
-  Reset empties it back to its defaults.
+  and the default (or the level below) applies again. Reset, on the Every
+  character tab, a character or a shipped profile, takes away everything set
+  there at once (a character keeps the profile it uses). Reset, Delete and
+  Forget ask first, and say what goes and what stays.
 
 The window closes when a fight starts and comes back when it ends, since some
 settings change buttons that cannot change in combat.

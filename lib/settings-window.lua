@@ -566,23 +566,81 @@ return {
             return ROW + math.ceil(#names / 2) * ROW + 6
         end
 
+        -- Asks before something that cannot be undone: `text` says what goes and what stays, and
+        -- `yes` (the button's word) does it. A click anywhere else, Cancel or a fight leaves it.
+        local confirm
+
+        function M.confirm(text, yes, onYes)
+            if not confirm then
+                confirm = CreateFrame("Frame", nil, UIParent)
+                panel.base(confirm, 320)
+                confirm:SetFrameStrata("FULLSCREEN_DIALOG")
+                confirm:SetPoint("CENTER")
+                confirm.text = panel.label(confirm, "GameFontHighlight", "TOPLEFT", panel.pad, -panel.pad)
+                confirm.text:SetWidth(320 - 2 * panel.pad)
+                confirm.text:SetJustifyH("LEFT")
+                confirm.yes = button(confirm, "", 80, function()
+                    confirm:Hide()
+                    confirm.onYes()
+                end)
+                confirm.no = button(confirm, "Cancel", 80, function()
+                    confirm:Hide()
+                end)
+                confirm.yes:SetPoint("BOTTOMRIGHT", confirm, "BOTTOM", -4, panel.pad)
+                confirm.no:SetPoint("BOTTOMLEFT", confirm, "BOTTOM", 4, panel.pad)
+                clickAway(confirm, function()
+                    confirm:Hide()
+                end)
+            end
+
+            confirm.onYes = onYes
+            confirm.text:SetText(text)
+            confirm.yes:SetText(yes)
+            confirm:SetHeight(confirm.text:GetStringHeight() + 3 * panel.pad + ROW)
+            confirm:Show()
+        end
+
         -- Beside the tabs: whose level is shown (a character or a profile), and for profiles, making
-        -- and deleting one. Drawn again with the page.
+        -- and deleting one; and a Reset for the level shown. Each of those asks first, saying what
+        -- goes. Drawn again with the page.
         local function owner(bar)
-            if where == "character" then
+            if where == "account" then
+                panel.label(bar, "GameFontNormalSmall", "LEFT", 0, 0, "Every character")
+                button(bar, "Reset", 64, function()
+                    M.confirm("Reset every character's settings to the defaults?\n\nThis removes what is set on the "
+                        .. "Every character tab. Each character's own settings and the profiles stay.", "Reset", function()
+                        settings.reset("account")
+                        M.refresh()
+                    end)
+                end):SetPoint("LEFT", bar, "LEFT", 110, 0)
+            elseif where == "character" then
+                local name = owners.character
+
                 panel.label(bar, "GameFontNormalSmall", "LEFT", 0, 0, "Character:")
-                dropdown(bar, owners.character, settings.characters(), function(name)
-                    owners.character = name
+                dropdown(bar, owners.character, settings.characters(), function(picked)
+                    owners.character = picked
                     M.refresh()
                 end, false, false, 180):SetPoint("LEFT", bar, "LEFT", 72, 0)
+                button(bar, "Reset", 64, function()
+                    M.confirm("Reset " .. name .. "'s settings to the defaults?\n\nThis removes what is set for "
+                        .. name .. ". Every character's settings and the profiles stay, and " .. name
+                        .. " keeps the profile it uses.", "Reset", function()
+                        settings.reset("character", name)
+                        M.refresh()
+                    end)
+                end):SetPoint("LEFT", bar, "LEFT", 258, 0)
 
                 -- Another character's settings can be forgotten (one no longer played).
-                if owners.character ~= settings.me() then
+                if name ~= settings.me() then
                     button(bar, "Forget", 64, function()
-                        settings.forget(owners.character)
-                        owners.character = settings.me()
-                        M.refresh()
-                    end):SetPoint("LEFT", bar, "LEFT", 258, 0)
+                        M.confirm("Forget " .. name .. "?\n\nThis removes everything kept for " .. name
+                            .. ": its own settings and the profile it uses. Use it for a character you no longer "
+                            .. "play; it starts again from the defaults if you log in on it.", "Forget", function()
+                            settings.forget(name)
+                            owners.character = settings.me()
+                            M.refresh()
+                        end)
+                    end):SetPoint("LEFT", bar, "LEFT", 326, 0)
                 end
             elseif where == "profile" then
                 panel.label(bar, "GameFontNormalSmall", "LEFT", 0, 0, "Profile:")
@@ -594,9 +652,18 @@ return {
                     settings.use(name)
                     M.refresh()
                 end, false, false, 180):SetPoint("LEFT", bar, "LEFT", 60, 0)
-                button(bar, settings.shipped(owners.profile) and "Reset" or "Delete", 64, function()
-                    settings.remove(owners.profile)
-                    M.refresh()
+                local profile, shipped = owners.profile, settings.shipped(owners.profile)
+
+                button(bar, shipped and "Reset" or "Delete", 64, function()
+                    M.confirm(shipped
+                        and ("Reset the profile " .. profile .. " to its defaults?\n\nThis removes what is set in "
+                            .. profile .. ". Characters' own settings and every character's stay.")
+                        or ("Delete the profile " .. profile .. "?\n\nIt and what is set in it go. Characters "
+                            .. "using it go back to their default profile."),
+                        shipped and "Reset" or "Delete", function()
+                        settings.remove(profile)
+                        M.refresh()
+                    end)
                 end):SetPoint("LEFT", bar, "LEFT", 246, 0)
 
                 -- A box to name a new one, with that said inside it while it is empty.
