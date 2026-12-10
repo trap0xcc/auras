@@ -10,18 +10,18 @@
 -- The reminders put their surplus in the shared table TrapAurasSurplus (see stock.update). The aura's
 -- own icon is never visible; the panel below is the display, beside the game's send-mail frame.
 --
-local items, player = require("item-info"), require("player-state")
+local ui, player = require("panel"), require("player-state")
 local ROW, NAME, NUMBER = 18, 200, 60
-local PAD = require("panel").pad
+local PAD = ui.pad
 local WIDTH = 2 * PAD + ROW + NAME + NUMBER
 local panel = TrapAurasSurplusMail or CreateFrame("Frame", "TrapAurasSurplusMail", UIParent)
 
-local label = require("panel").label
+local label = ui.label
 
 if panel.built ~= 1 then
     panel.built = 1
     panel.rows = {}
-    require("panel").base(panel, WIDTH)
+    ui.base(panel, WIDTH)
 
     panel.head = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD, -PAD, "surplus")
 
@@ -124,21 +124,13 @@ local function surplus()
         end
     end
 
-    table.sort(list, function(a, b)
-        local x, y = items.name(a.id) or "", items.name(b.id) or ""
-
-        if x ~= y then
-            return x < y
-        end
-
-        return a.id < b.id
-    end)
+    ui.sort(list)
 
     return list
 end
 
 local function row(index)
-    local line, new = require("panel").row(panel, index, "Frame", WIDTH, ROW)
+    local line, new = ui.row(panel, index, "Frame", WIDTH, ROW)
 
     if new then
         line.count = label(line, "GameFontHighlightSmall", "RIGHT", 0, 0)
@@ -156,18 +148,9 @@ local function refresh()
         return
     end
 
-    for index, entry in ipairs(list) do
-        local line = row(index)
-
-        line.icon:SetTexture(items.icon(entry.id) or 134400)
-        line.text:SetText(items.name(entry.id) or "?")
+    ui.show(panel, list, row, function(line, entry)
         line.count:SetText(entry.count .. "x")
-        line:Show()
-    end
-
-    for index = #list + 1, #panel.rows do
-        panel.rows[index]:Hide()
-    end
+    end)
 
     panel.go:ClearAllPoints()
     panel.go:SetPoint("TOPLEFT", panel, "TOPLEFT", PAD, -PAD - (#list + 1) * ROW)
@@ -186,19 +169,6 @@ local function freeSlot()
     for slot = 1, ATTACHMENTS_MAX_SEND or 12 do
         if not GetSendMailItem(slot) then
             return slot
-        end
-    end
-
-    return nil
-end
-
--- An empty bag slot, or nil.
-local function emptySlot()
-    for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4 do
-        for where = 1, C_Container.GetContainerNumSlots(bag) or 0 do
-            if not C_Container.GetContainerItemInfo(bag, where) then
-                return bag, where
-            end
         end
     end
 
@@ -322,7 +292,7 @@ local function step()
                 table.remove(job.list, 1)
             end
         else
-            local toBag, toSlot = emptySlot()
+            local toBag, toSlot = player.emptySlot()
 
             if toBag then
                 C_Container.SplitContainerItem(bag, where, entry.count)

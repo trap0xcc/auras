@@ -14,12 +14,12 @@
 --
 -- Seen in the client (2026-12-08): the bank's bag numbers (the bank itself is -1, its bags follow the
 -- equipped ones) and taking items out of it from aura code, both buttons.
-local items = require("item-info")
-local PAD = require("panel").pad
+local ui = require("panel")
+local PAD = ui.pad
 local ROW, NAME, AMOUNT = 18, 100, 70
 local panel = TrapAurasBankList or CreateFrame("Frame", "TrapAurasBankList", UIParent)
 
-local label = require("panel").label
+local label = ui.label
 
 -- Built once (version 3: a short word under each column, no totals).
 if panel.built ~= 3 then
@@ -34,7 +34,7 @@ if panel.built ~= 3 then
     end
 
     panel.rows = {}
-    require("panel").base(panel, 2 * PAD + ROW + NAME + 2 * AMOUNT)
+    ui.base(panel, 2 * PAD + ROW + NAME + 2 * AMOUNT)
 
     panel.headLeast = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD - AMOUNT, -PAD, "to clear")
     panel.headFull = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD, -PAD, "full stock")
@@ -93,19 +93,6 @@ local function bankStack(id)
     return nil
 end
 
--- An empty slot in the bags you wear, or nil.
-local function emptySlot()
-    for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 do
-        for where = 1, C_Container.GetContainerNumSlots(bag) or 0 do
-            if not C_Container.GetContainerItemInfo(bag, where) then
-                return bag, where
-            end
-        end
-    end
-
-    return nil
-end
-
 local function bankOpen()
     return BankFrame and BankFrame:IsVisible() and true or false
 end
@@ -150,7 +137,7 @@ local function takeStep()
         bag, where, size = bankStack(id)
     end
 
-    local toBag, toSlot = emptySlot()
+    local toBag, toSlot = require("player-state").emptySlot()
 
     if not (id and bag and toBag and bankOpen()) or (job.stuck or 0) >= 3 then
         panel.taking = nil
@@ -202,7 +189,7 @@ local function amount(line, offset)
 end
 
 local function row(index)
-    local line, new = require("panel").row(panel, index, "Button", 2 * PAD + ROW + NAME + 2 * AMOUNT, ROW)
+    local line, new = ui.row(panel, index, "Button", 2 * PAD + ROW + NAME + 2 * AMOUNT, ROW)
 
     if new then
         line.least = amount(line, -AMOUNT)
@@ -257,15 +244,7 @@ local function refresh()
         return
     end
 
-    table.sort(list, function(a, b)
-        local x, y = items.name(a.id) or "", items.name(b.id) or ""
-
-        if x ~= y then
-            return x < y
-        end
-
-        return a.id < b.id
-    end)
+    ui.sort(list)
 
     local clearing = false
 
@@ -273,34 +252,15 @@ local function refresh()
         clearing = clearing or entry.least > 0
     end
 
-    for index, entry in ipairs(list) do
-        local line = row(index)
-
+    ui.show(panel, list, row, function(line, entry)
         line.item = entry.id
-        line.icon:SetTexture(items.icon(entry.id) or 134400)
-        line.text:SetText(items.name(entry.id) or "?")
         set(line.least, entry.least)
         set(line.full, entry.full)
         line.least:SetShown(clearing)
-        line:Show()
-    end
-
-    for index = #list + 1, #panel.rows do
-        panel.rows[index]:Hide()
-    end
+    end)
 
     -- The name column as wide as the longest name listed (NAME at least), as on the shopping list.
-    local names = NAME
-
-    for index = 1, #list do
-        names = math.max(names, math.ceil(panel.rows[index].text:GetStringWidth()) + 6)
-    end
-
-    local width = 2 * PAD + ROW + 2 + names + (clearing and 2 or 1) * AMOUNT
-
-    for index = 1, #list do
-        panel.rows[index]:SetWidth(width - 2 * PAD)
-    end
+    local width = ui.fit(panel, #list, NAME, ROW + 2 + (clearing and 2 or 1) * AMOUNT)
 
     panel.headLeast:SetShown(clearing)
 

@@ -250,6 +250,19 @@ return {
             return nil
         end
 
+        -- An empty slot in the bags you wear (bag, slot), or nil: where a split stack is put down.
+        function M.emptySlot()
+            for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4 do
+                for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+                    if not C_Container.GetContainerItemInfo(bag, slot) then
+                        return bag, slot
+                    end
+                end
+            end
+
+            return nil
+        end
+
         -- Every copy of item `id` in your bags, as { bag = , slot = , charges = }. An item with
         -- charges (a weapon oil) says "3 Charges" in its tooltip; `charges` is nil for a copy that
         -- says nothing. Read from a hidden tooltip, in English, like slotHasLine.

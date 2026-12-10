@@ -818,12 +818,14 @@ The small libraries most auras use:
 - `secure-attribute`: changes a click button's action outside combat. It is
   apart from `secure-button` so a trigger does not carry the code that builds
   the button.
-- `player-state`: buffs, item cooldowns, weapon enchants, tooltip text.
+- `player-state`: buffs, item cooldowns, weapon enchants, tooltip text, the
+  first empty bag slot (`emptySlot`).
 - `skills`: a profession's rank (0 without the profession; an unreadable rank
   hides the profession reminders).
 - `settings`, `setting-list`, `settings-window`: the settings, their list and
   the window (see "Settings" and `docs/settings.md`).
-- `panel`: the text line and frame look of the list panels.
+- `panel`: the list panels' frame and text lines, and how their rows are sorted,
+  shown and fitted (`sort`, `show`, `fit`).
 
 Dropdown choices are stored by position, so lists only grow at the end. The
 tests rebuild each dropdown's text from the lookup the code uses (`campLine`,

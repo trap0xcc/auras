@@ -23,14 +23,14 @@
 -- At a vendor the same panel sits beside the merchant window, with only the lines that vendor sells
 -- (a reagent vendor: your runes, powder and feathers) at the vendor's price, and a click BUYS that
 -- amount instead of searching. A total buys the whole column. Seen in the client (2026-12-06).
-local tip, items = require("restock-tip"), require("item-info")
+local tip, ui = require("restock-tip"), require("panel")
 -- NAME is the least the name column takes; it grows to the longest name listed.
 local ROW, NAME, AMOUNT, PRICE = 18, 100, 125, 88   -- an amount is a count and, right of it, a price
-local PAD = require("panel").pad
+local PAD = ui.pad
 local WIDTH = 2 * PAD + ROW + NAME + 2 * AMOUNT
 local panel = TrapAurasShoppingList or CreateFrame("Frame", "TrapAurasShoppingList", UIParent)
 
-local label = require("panel").label
+local label = ui.label
 
 -- The items ignored on this list (see above), by id.
 aura_env.saved = aura_env.saved or {}
@@ -50,7 +50,7 @@ if panel.built ~= 7 then
     end
 
     panel.rows = {}
-    require("panel").base(panel, WIDTH)
+    ui.base(panel, WIDTH)
 
     -- No title: the column headings say what the numbers are.
     if panel.title then
@@ -244,7 +244,7 @@ local function describe(line)
 end
 
 local function row(index)
-    local line, new = require("panel").row(panel, index, "Button", WIDTH, ROW, describe)
+    local line, new = ui.row(panel, index, "Button", WIDTH, ROW, describe)
 
     if new then
         line.least = amount(line, -AMOUNT)
@@ -330,20 +330,8 @@ local function refresh()
     end
 
     -- Ignored items last, each part by name.
-    table.sort(list, function(a, b)
-        local p, q = panel.ignored[a.id] and 1 or 0, panel.ignored[b.id] and 1 or 0
-
-        if p ~= q then
-            return p < q
-        end
-
-        local x, y = items.name(a.id) or "", items.name(b.id) or ""
-
-        if x ~= y then
-            return x < y
-        end
-
-        return a.id < b.id
+    ui.sort(list, function(entry)
+        return panel.ignored[entry.id]
     end)
 
     -- The "to clear" column only when something on the list has an amount there.
@@ -356,8 +344,7 @@ local function refresh()
     local least, full, leastUnknown, fullUnknown = 0, 0, false, false
     local gold = GetMoney and GetMoney() or 0
 
-    for index, entry in ipairs(list) do
-        local line = row(index)
+    ui.show(panel, list, row, function(line, entry)
         local price = sold and sold[entry.id].price or tip.price(entry.id)
 
         price = price and price > 0 and price or nil
@@ -368,9 +355,7 @@ local function refresh()
         line.least:SetShown(clearing)
 
         line.item = entry.id
-        line.icon:SetTexture(items.icon(entry.id) or 134400)
         line.icon:SetDesaturated(ignored)
-        line.text:SetText(items.name(entry.id) or "?")
 
         if ignored then
             line.text:SetTextColor(0.5, 0.5, 0.5)
@@ -383,26 +368,11 @@ local function refresh()
         least, leastUnknown = least + cost, leastUnknown or unknown
         cost, unknown = priced(line.full, ignored and 0 or entry.need, price, gold)
         full, fullUnknown = full + cost, fullUnknown or unknown
-        line:Show()
-    end
+    end)
 
-    for index = #list + 1, #panel.rows do
-        panel.rows[index]:Hide()
-    end
-
-    -- The name column as wide as the longest name listed (and NAME at least), so a short list has no
-    -- gap between the names and the amounts; the name starts ROW + 2 in, and 6 separate it from them.
-    local names = NAME
-
-    for index = 1, #list do
-        names = math.max(names, math.ceil(panel.rows[index].text:GetStringWidth()) + 6)
-    end
-
-    local width = 2 * PAD + ROW + 2 + names + (clearing and 2 or 1) * AMOUNT
-
-    for index = 1, #list do
-        panel.rows[index]:SetWidth(width - 2 * PAD)
-    end
+    -- The name column as wide as the longest name listed (and NAME at least); the name starts
+    -- ROW + 2 in.
+    local width = ui.fit(panel, #list, NAME, ROW + 2 + (clearing and 2 or 1) * AMOUNT)
 
     -- The totals, then the gold you have, under the lines.
     local y = -PAD - (#list + 1) * ROW

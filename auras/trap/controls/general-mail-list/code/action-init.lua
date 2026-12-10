@@ -17,13 +17,13 @@
 --
 -- The list was seen working in the client (2026-12-05). Taking items and collecting gold are NOT
 -- VERIFIED IN THE CLIENT.
-local items = require("item-info")
+local ui = require("panel")
 local ROW, NAME, NUMBER = 18, 190, 70
-local PAD = require("panel").pad
+local PAD = ui.pad
 local WIDTH = 2 * PAD + ROW + NAME + 2 * NUMBER
 local panel = TrapAurasMailList or CreateFrame("Frame", "TrapAurasMailList", UIParent)
 
-local label = require("panel").label
+local label = ui.label
 
 if panel.built ~= 2 then
     panel.built = 2
@@ -33,7 +33,7 @@ if panel.built ~= 2 then
     end
 
     panel.rows = {}
-    require("panel").base(panel, WIDTH)
+    ui.base(panel, WIDTH)
 
     panel.headMail = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD - NUMBER, -PAD, "in mail")
     panel.headShort = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD, -PAD, "short of")
@@ -65,7 +65,7 @@ local function sales()
 end
 
 local function row(index)
-    local line, new = require("panel").row(panel, index, "Button", WIDTH, ROW)
+    local line, new = ui.row(panel, index, "Button", WIDTH, ROW)
 
     if new then
         line:SetScript("OnClick", function(self)
@@ -147,30 +147,12 @@ local function refresh()
         return
     end
 
-    table.sort(list, function(a, b)
-        local x, y = items.name(a.id) or "", items.name(b.id) or ""
-
-        if x ~= y then
-            return x < y
-        end
-
-        return a.id < b.id
-    end)
-
-    for index, entry in ipairs(list) do
-        local line = row(index)
-
+    ui.sort(list)
+    ui.show(panel, list, row, function(line, entry)
         line.item, line.need = entry.id, entry.short
-        line.icon:SetTexture(items.icon(entry.id) or 134400)
-        line.text:SetText(items.name(entry.id) or "?")
         line.mail:SetText(entry.mail .. "x")
         line.short:SetText(entry.short .. "x")
-        line:Show()
-    end
-
-    for index = #list + 1, #panel.rows do
-        panel.rows[index]:Hide()
-    end
+    end)
 
     -- The headings only when there are item lines; the button for the sales under them.
     local lines = #list > 0 and #list + 1 or 0
