@@ -1,19 +1,29 @@
 # TrapAuras
 
 A pack of auras for [ForeverAuras], the WeakAuras-style addon for WoW Forever.
-It looks after the small things so you can play: it tells you what you are low
-on before you leave town, shows a buff that is missing with a click to put it
-up, and keeps the things you reach for in a fight in one fixed place on the
-screen. Questing, dungeons, raids, farming or a hardcore run: pick a profile for
-how you play, and it adjusts.
+It looks after the small things so you can enjoy the game: it tells you what you
+are running low on before you leave town, shows a buff you are missing with a
+click to put it up, and keeps the things you reach for in a fight in one fixed
+place on the screen.
+
+It is for any character and any way of playing: levelling and questing,
+dungeons, raids, farming, roleplay, or a hardcore run where a death is for good.
+You pick a profile for how you play, and the pack adjusts. Every class and race
+gets the general reminders; mages, undead, trolls, engineers and miners get some
+extras of their own.
 
 ## Getting started
 
-1. Install [ForeverAuras].
-2. Optionally install [Auctionator].
-3. Download [TrapAuras.txt] from the latest release, open it and copy all of it,
-   then in the game open `/fa`, choose Import and paste. Or import it from
-   wago.io, which has the same pack:
+Installing takes a few minutes, and nothing in it changes your other addons or
+auras.
+
+1. Install the [ForeverAuras] addon.
+2. Optionally install [Auctionator]: the tooltips then show auction prices, and
+   a click on the shopping list fills in Auctionator's search with the amount
+   you need. TradeSkillMaster or Auctioneer also give prices.
+3. Download [TrapAuras.txt] from the latest release, open it and copy all of it.
+   In the game, type `/fa`, choose Import and paste. Or import it from wago.io,
+   which has the same pack:
 
    <a href="https://wago.io/qCBANI8ij"><picture><source
    media="(prefers-color-scheme: dark)"
@@ -28,9 +38,22 @@ how you play, and it adjusts.
 /run local i="INV_MISC_QUESTIONMARK" for n,b,x in TrapAurasMacros.changes() do if x<1 then CreateMacro(n,i,b) else EditMacro(x,n,i,b) end print("TrapAuras: "..(x<1 and "created" or "updated").." macro "..n) end
 ```
 
-5. Click the Trap button on the minimap (or type `/click TrapAurasSettings`) to
-   open the settings. Right-click it to pick how you play: Questing (the
-   default), Hardcore, Dungeoning, Raiding, Roleplay or Farming.
+5. A Trap button appears on the minimap. Click it (or type
+   `/click TrapAurasSettings`) to open the settings; right-click it to pick how
+   you play: Questing (the default), Hardcore, Dungeoning, Raiding, Roleplay or
+   Farming.
+
+To update later, import the latest [TrapAuras.txt] the same way.
+
+## What to expect
+
+The pack stays out of the way: an icon shows only when there is something to
+tell you or something to click, so on a quiet moment in the open world you may
+see nothing at all. Low-item reminders sit to the left of your character,
+cooldowns to the right, missing buffs near the top and the combat icons just
+below your character. The defaults are worked out from your class, race, level
+and professions, so most characters need no setup. When something does not suit
+you, change it in the settings window rather than in `/fa`.
 
 ## What is in it
 
@@ -41,23 +64,26 @@ Everything sits in one group, `Trap`, in four main parts:
   in hours of play rather than item counts. Out of town a reminder shows when
   you are nearly out; in town (or at a mailbox, vendor or auction house) it
   shows when you are below a full stock, and turns red when you carry more than
-  you need. The tooltip lists the tiers of the item and their auction price.
+  you need. The tooltip lists the tiers of the item (its better and weaker
+  versions, which open as you level) and their auction price.
 - **Buffs**: an icon for each buff you could have and do not (armor, intellect,
   food, weapon oil, elixirs, scrolls, a flask, a pet, a camp item, a sleeping
   bag). Click it to cast the spell or use the item. They show out of combat
   only.
 - **Combat**: a small fixed grid of icons you click during a fight to stay alive
-  and keep going: potions, mana gem, Evocation, Ice Block, trinkets,
-  Cannibalize. Each is dim until it is needed and always in the same spot.
+  and keep going: potions, a bandage, trinkets, and for mages and undead the
+  mana gem, Evocation, Ice Block and Cannibalize. Each is dim until it is needed
+  and always in the same spot.
 - **CDs**: an icon for each ability or item while it is on cooldown.
 
 Two smaller groups sit beside them. **Trinkets** offers a trinket from your bags
 when a worn one is on cooldown. **Controls** holds helpers that are not icons: a
 shopping list beside the auction window, which at a vendor lists what that
 vendor sells of it with a click to buy, and lists beside the mailbox and the
-bank that take what you are short of. Ctrl+Shift+click on any icon hides it for
-a few minutes; the Trap button on the minimap says what is hidden, and
-Ctrl+Shift+click on it brings everything back.
+bank that take what you are short of. **Hiding**: Ctrl+Shift+click on any icon
+hides it for a while (a slider asks how long, 5 minutes to start with; not in a
+fight); the Trap button on the minimap says what is hidden, and Ctrl+Shift+click
+on it brings everything back.
 
 ### Bar macros
 
@@ -101,7 +127,7 @@ bags, so a bar is never left on an outgrown rank.
 - **You never edit them.** The pack keeps each macro's item, icon and tooltip
   current.
 - **Updating.** When a macro is missing or out of date, an icon appears among
-  the buffs, click it to update your macros.
+  the buffs; click it to update your macros.
 
 ## Design goals
 
@@ -116,7 +142,7 @@ bags, so a bar is never left on an outgrown rank.
   button on the minimap: for every character or just one, with defaults that fit
   your class, race and professions, and profiles (Hardcore, Raiding, Farming...)
   you switch with a right-click. You should never have to edit a trigger or Lua
-  to make the pack fit you.
+  to make the pack fit you. [docs/settings.md] has the details.
 - **Low overhead.** You should never notice the pack in your frame rate. It
   leans on ForeverAuras' built-in checks (your class, being in combat, low
   mana), which are nearly free. Its own code handles only what those cannot
@@ -126,55 +152,40 @@ bags, so a bar is never left on an outgrown rank.
   The icons you click mid-fight are built to keep working under those rules, and
   the pack works with the restrictions rather than around them.
 - **Before, not after.** The pack warns you before you run out, not when you
-  already have, and its default stock levels are generous. On a hardcore
-  character, where a death is for good, the Hardcore profile goes further.
+  already have, and its default stock levels are generous. The Hardcore profile
+  goes further, for a character where a death is for good.
 
 ## Something wrong, or an idea?
 
 Open an issue on [GitHub][issues]: there is a short form for a problem and one
 for an idea. For a problem, the pack's version (top right of the Trap button's
-tooltip) and any Lua error text help most.
+tooltip) and any Lua error text help most. Questions are welcome there too.
 
 ## From source
 
 To build the import string yourself, for instance from the latest source rather
-than a release.
-
-Dependencies:
-
-1. GNU Make
-2. Rootless Podman (Linux)
-
-Run:
+than a release, you need GNU Make and rootless Podman on Linux. Then:
 
 ```sh
 make image    # once: builds the tooling container
 make export   # writes build/exports/trap-<id>.txt
 ```
 
-Then import `build/exports/trap-<id>.txt` as in [Getting started].
+Import `build/exports/trap-<id>.txt` as in [Getting started].
 
 ## Working on it
 
-The auras are plain Lua files under `auras/`, one directory per aura, with their
-code in separate files. `make install` builds them and stages them for the game;
-a small developer-only addon, AuraSync, applies them on the next `/reload`.
-`make pull` goes the other way and brings changes you made in `/fa` back into
-the files. People who only import the pack never need AuraSync.
-
-```sh
-cp .env.example .env.local   # set the two paths to your game folders
-direnv allow                 # or export the two variables yourself
-make install                 # then /reload twice: to apply, then to save
-make pull                    # after editing in /fa and a /reload
-make test && make validate && make lint   # before committing
-```
+Contributions are welcome. The auras are plain Lua files under `auras/`, one
+directory per aura, with their code in separate files. The `make` commands turn
+them into the pack and back: you can edit in the files or in `/fa`, and keep
+both in step. [docs/developing.md] walks you through the setup and the daily
+workflow.
 
 | Path         | What it holds                                                 |
 | ------------ | ------------------------------------------------------------- |
 | `auras/`     | The auras. `auras/shared/` is code many of them include.      |
 | `lib/`       | Library modules; a build puts them all in the library aura.   |
-| `companion/` | The AuraSync addon.                                           |
+| `companion/` | AuraSync, a developer-only addon that applies an install.     |
 | `tools/`     | The tooling behind the `make` commands (runs in a container). |
 | `tests/`     | Tests against a mocked game.                                  |
 
@@ -182,12 +193,13 @@ More detail:
 
 - [docs/developing.md]: setup, every command, the full workflow and how to test
   against a disposable client.
-- [docs/architecture.md]: how the build, the libraries and AuraSync work, and
-  what has been verified in the client.
+- [docs/settings.md]: the settings window: how settings are kept and read.
+- [docs/architecture.md]: how the build, the libraries and AuraSync work, how
+  each kind of aura works, what has been verified in the client, and a glossary
+  of the terms the documents use.
 - [docs/todo.md]: what is open, including what has only been tested against
   mocks.
 - [docs/ideas.md]: ideas nobody has committed to.
-- [docs/settings.md]: the settings window: how settings are kept and read.
 - [AGENTS.md]: the rules for changing the code.
 
 Licensed under the [MIT licence].
@@ -196,12 +208,12 @@ Licensed under the [MIT licence].
 [Auctionator]: https://www.curseforge.com/wow/addons/auctionator
 [TrapAuras.txt]: https://github.com/trap0xcc/auras/releases/latest/download/TrapAuras.txt
 [bar macros]: #bar-macros
-[Getting started]: #getting-started
-[docs/todo.md]: docs/todo.md
-[docs/ideas.md]: docs/ideas.md
 [docs/settings.md]: docs/settings.md
+[issues]: https://github.com/trap0xcc/auras/issues
+[Getting started]: #getting-started
 [docs/developing.md]: docs/developing.md
 [docs/architecture.md]: docs/architecture.md
+[docs/todo.md]: docs/todo.md
+[docs/ideas.md]: docs/ideas.md
 [AGENTS.md]: AGENTS.md
 [MIT licence]: LICENSE
-[issues]: https://github.com/trap0xcc/auras/issues

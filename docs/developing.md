@@ -1,10 +1,16 @@
 # Developing TrapAuras
 
-How to set up the tooling, what each command does, and the day-to-day workflow
-of editing auras in files and in the game. [README.md] has the overview;
-[docs/architecture.md] explains how the build and the companion addon work.
+Welcome, and thank you for helping. This page takes you from a fresh checkout to
+editing the pack and trying your change in the game. You do not need to know the
+tooling's internals to start: [README.md] has the overview of the pack, and
+[docs/architecture.md] explains how things work underneath, with a [glossary] of
+the terms used here.
 
-**The short version**, on Linux with GNU Make and rootless Podman:
+**What you need:** Linux with GNU Make and rootless Podman, and a WoW Forever
+client with [ForeverAuras]. All the tooling runs in a container with no network,
+so nothing else is installed on your machine.
+
+**The short version:**
 
 ```sh
 make image                    # once: build the tooling container
@@ -16,24 +22,29 @@ make install                  # stage the pack for the game
 Then `/reload` twice in the game: the first applies the pack, the second saves
 it. The rest of this page explains each step and what can go wrong.
 
+**How it fits together.** The auras live as Lua files in this repository, and
+git is where your work is kept. `make install` builds them and stages them for a
+small developer-only addon, AuraSync (in `companion/`), which applies them in
+the game on the next `/reload`. `make pull` goes the other way and writes edits
+you made in `/fa` back into the files. Players who only import the pack never
+need AuraSync.
+
 **Compatibility:** reviewed against [ForeverAuras `83ab020`] (WoW Forever
 interface `16001`, internal DB version `90`) and used daily on ForeverAuras
 1.4.0 (`91`). Back up with `make backup`, and use the smoke test below in a
 disposable client before trusting anything the other documents do not list as
 verified.
 
-**Use `make export` for distribution.** Every aura the tooling installs carries
-`_fa_sync`, a small table that marks it as managed from this repository (see
-"Ownership" in [docs/architecture.md]). The pinned addon's native `/fa` and chat
-exporters can leak that marker, even on copies where it no longer means
-anything.
+**Use `make export` for distribution**, never the game's own `/fa` export of an
+installed aura: that can carry the marker the tooling puts on managed auras
+([why]).
 
 ## Setup and commands
 
-Use GNU Make and rootless Podman on Linux. Run `make image` once to build the
-pinned tooling image; normal runs use no network. Set the following variables in
-your environment. The committed `.envrc` loads them with [direnv] from a
-gitignored `.env.local`; Make and the tools only read the environment:
+Run `make image` once to build the pinned tooling image; normal runs use no
+network. Set the following variables in your environment. The committed `.envrc`
+loads them with [direnv] from a gitignored `.env.local`; Make and the tools only
+read the environment:
 
 ```sh
 cp .env.example .env.local   # then edit the paths
@@ -43,8 +54,8 @@ direnv allow
 Without direnv, export the variables however you like.
 
 - `WOW_SAVEDVARIABLES`: Absolute account directory at
-  `WTF/Account/<account>/SavedVariables`, containing `ForeverAuras.lua`. Import,
-  pull, and install mount this directory read-only.
+  `WTF/Account/<account>/SavedVariables`, containing `ForeverAuras.lua`. The
+  tooling only ever reads it (the container mounts it read-only).
 - `WOW_ADDONS`: Absolute game `Interface/AddOns` directory. Only install uses
   it; it reads `ForeverAuras/` and writes to `AuraSync/`. Paths with spaces
   work, but Podman's comma-separated mount syntax does not support commas in
@@ -62,6 +73,7 @@ Without direnv, export the variables however you like.
 | `make validate`               | Check source, dependencies, and Lua 5.1 syntax.                         |
 | `make lint`                   | luacheck over the built code (as wago.io reads it), `tools/`, `tests/`. |
 | `make wago [TAG=v1.2.3]`      | Upload a GitHub release to the wago.io import.                          |
+| `make release`                | Tag a commit and push the tag; GitHub builds the release.               |
 | `make size`                   | Show the code each built aura carries, and the export size.             |
 | `make install DRY_RUN=1`      | Preview a deployment without writing files.                             |
 | `make install DEBUG=0`        | Stage a release build: no debug code at all.                            |
@@ -111,8 +123,8 @@ out of redirected output.
 
 Two things to keep in mind throughout. The tooling only ever sees what the game
 has saved to disk, which happens on `/reload` or logout, never your live
-session. And it never writes either addon's SavedVariables: the game applies a
-staged deployment itself, through AuraSync.
+session. And it never writes either addon's [SavedVariables]: the game applies a
+staged [deployment] itself, through AuraSync.
 
 ### From files to the game
 
@@ -149,7 +161,7 @@ top level.
 ### From the game to files
 
 After editing in `/fa`, `/reload` (or log out) and run `make pull`. It updates
-every enrolled aura by UID, including code, names and directory moves, and
+every enrolled aura by [UID], including code, names and directory moves, and
 reports UIDs it could not find without removing them. Review the result with
 `git diff` and commit it yourself.
 
@@ -257,8 +269,7 @@ make export                   # the auras say "develop"
 make export VERSION=v1.2.3    # the auras say "v1.2.3"
 ```
 
-A build given no version says `develop`. The version appears on every aura's
-options card and in the import window.
+The version appears on every aura's options card and in the import window.
 
 A release is made by the workflow in `.github/workflows/release.yml`. It runs
 the tests, builds the import string with the version from the tag, and attaches
@@ -334,21 +345,21 @@ Every setting and its default is in `lib/setting-list.lua` (see
 default, edit it there.
 
 Your own values go in `config.local.lua` at the top of the repository, which git
-ignores; copy `config.local.example.lua` to start. It holds settings by name for
-every character (`account`), for one (`characters["First Last"]`, with the
-profile it uses) and per profile (`profiles`), and every install hands them to
-the game, where they win over what was set there, once per install.
-`make install RESET_CONFIG=1` first empties every setting. A name or value that
-does not fit stops the install with a message. Nothing in it reaches the
-repository or an export.
+ignores; copy `config.local.example.lua` to start. Every `make install` hands
+them to the game, where they win over what was set there, and
+`make install RESET_CONFIG=1` first empties every setting. `make config` writes
+what the game saved to `build/config.lua`, to diff against your file. Its shape
+and rules are in [settings: config.local.lua].
 
-`make config` writes the settings the game has saved (after a `/reload` or
-logout) to `build/config.lua` in the same shape, so
-`diff config.local.lua build/config.lua` shows what you changed in the game
-since, to copy back into `config.local.lua` if you want to keep it.
-
-[README.md]: ../README.md
+[settings: config.local.lua]: settings.md#configlocallua-reset_config-and-make-config
+[glossary]: architecture.md#glossary
+[ForeverAuras]: https://github.com/Tulkas22/ForeverAuras
+[why]: architecture.md#exports-and-verification-limits
+[SavedVariables]: architecture.md#glossary
+[deployment]: architecture.md#glossary
+[UID]: architecture.md#glossary
 [docs/settings.md]: settings.md
+[README.md]: ../README.md
 [docs/architecture.md]: architecture.md
 [ForeverAuras `83ab020`]: https://github.com/Tulkas22/ForeverAuras/tree/83ab0205cc8725fc5f635f97e04d06dbc80ea181
 [direnv]: https://direnv.net/

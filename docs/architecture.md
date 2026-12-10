@@ -2,12 +2,15 @@
 
 How the project works, in two halves. The first five sections are the tooling:
 how auras are kept as files, built, installed and exported. The rest is the
-pack: the rules every aura follows and how each kind of aura works.
+pack: the rules every aura follows and how each kind of aura works. Terms of
+ForeverAuras, the game and this project that are not everyday words are defined
+once, in the [Glossary] at the end.
 
-Source represents the long-term desired set; persisted native game state is the
-input for `import`, `pull`, and the install preview. There is no sync history,
-per-aura hash, baseline, or manifest. Installation stages one full deployment,
-and the in-game companion checks it again against live state before mutation.
+Source (the files in the repository) is the long-term desired set; the game's
+saved state (its [SavedVariables]) is the input for `import`, `pull`, and the
+install preview. There is no sync history, per-aura hash, baseline, or manifest.
+Installation stages one full deployment, and AuraSync, the in-game companion
+addon, checks it again against live state before changing anything.
 
 ## Source and directional operations
 
@@ -18,14 +21,14 @@ filesystem supplies the parent and membership links. The builder ignores native
 `parent` and `controlledChildren` fields in source, and import/pull omit those
 fields. Default managed child order is alphanumeric by display name. Unknown
 native values are otherwise preserved; unsupported values and shared/cyclic
-tables are errors. A display name or path can change without changing its UID.
+tables are errors. A display name or path can change without changing its [UID].
 
 **Code in files.** Use explicit table values such as
 `custom = source("code/init.lua")` for a standalone statement chunk,
 `custom = source("code/trigger.lua", "function")` for a chunk returning one
 anonymous function, or
 `customVariables = source("code/variables.lua", "expression")` for a standalone
-`return <expression>` chunk. The latter matches the verified TSU variables
+`return <expression>` chunk. The latter matches the verified [TSU] variables
 loader, which expects a Lua expression, not a function body. A referenced file's
 single trailing newline is not part of the native string; extraction adds one.
 Comments before `return` in function and expression files are part of the native
@@ -83,7 +86,7 @@ never embedded in auras.)
 **The library aura.** Its init is written
 `source("code/action-init.lua", "library")`. The build puts every module there
 (whole, minified in a release build), then code that publishes them as
-`_G.TrapAurasLibrary` (in the aura sandbox `_G` is one table all auras share,
+`_G.TrapAurasLibrary` (in the aura [sandbox] `_G` is one table all auras share,
 see `AuraEnvironment.lua`). A module runs its initializer the first time
 something asks for it, once; everyone shares that instance. Treat a returned
 library as immutable, keep frames, counters and callbacks in each aura's own
@@ -290,8 +293,8 @@ not repurpose them or patch the core. Native `/fa` and chat exports of installed
 managed displays are **not safe for distribution**; use host exports. Ordinary
 edit/move/rename paths in the reviewed code retain fields, but actual
 save/reload marker survival, first-install discovery, native runtime behavior,
-and external-client import compatibility still need the disposable-client tests
-in `docs/developing.md`.
+and external-client import compatibility still need the
+[disposable-client tests].
 
 ## Names
 
@@ -324,36 +327,21 @@ alphabetically.
 ## Settings
 
 What a player can change is a setting in `Trap - Library`, set in its window
-(the Trap button on the minimap); `docs/settings.md` has the whole design. Every
-setting is in `lib/setting-list.lua`, named for what it is
-(`stock.healingPotions.rate`, `food.stat`, `quips.gap`), with a default worked
-out for the character.
-
-An aura's code reads its settings with
-`require("settings").config(aura_env.id)`: a flat table by the names the code
-knew them by when they were Custom Options (`rate`, `urgent`, `supply`, `grace`,
-`allTiers`, `tier`, `line`, `stat`...), which is each setting's `leaf`; a choice
-from a fixed list reads as its number in the list. A setting several auras read
-(the flask, the oil, the imbue, the camp item, the gap between quips) lists them
-all in its `auras`, so one value serves the reminder and the buff. An aura reads
-another's by its name (`settings.config("General - Buff Food").stat`), anywhere:
-triggers, frame scripts, timers. A change sends `TRAP_LIBRARY`.
+(the Trap button on the minimap). Every setting is in `lib/setting-list.lua`,
+named for what it is (`stock.healingPotions.rate`, `food.stat`, `quips.gap`),
+with a default worked out for the character. An aura's code reads its own with
+`require("settings").config(aura_env.id)`, and a change sends `TRAP_LIBRARY`.
+[docs/settings.md] has the whole design: the layers and profiles, how values are
+kept, how code reads them, and the window.
 
 The pack's quips are the default of the `quips.*` settings and are kept nowhere
 else, so a player can change or delete any of them; `lib/quip-rhythm.lua` only
 reads them and decides when to speak, and an empty list never speaks. Chat sent
 by code is refused in a fight, so none of them speaks there.
 
-Each aura's Custom Options tab keeps only the card: the pack's name as a large
-coloured title, a small grey line with the version and the author (written
-`version("...%s...")`, so it shows the version the build was given, or
-`develop`), a small grey line with the repository's address, and a line saying
-where the settings are (the minimap button, or `/click TrapAurasSettings`). The
-text is identical on every aura, so the merged view shows it once.
-
 ## Click buttons
 
-An icon you can click needs a secure button, and the game sets hard rules for
+An icon you can click needs a [secure button], and the game sets hard rules for
 those: in combat a secure button cannot be shown, hidden, moved or given another
 action. `lib/secure-button.lua` is the one place that deals with them.
 
@@ -390,9 +378,8 @@ button under it. So:
   button when the cooldown ends mid-fight.
 
 **Clicks.** Every button answers both mouse buttons (`type` and `macrotext`,
-never `type1`). Ctrl+Shift+click is reserved: it hides the aura (see "Daddy
-Chill"). The button covers the icon, so it shows the item's or spell's tooltip
-itself.
+never `type1`). Ctrl+Shift+click is reserved: it hides the aura (see [Hiding]).
+The button covers the icon, so it shows the item's or spell's tooltip itself.
 
 ## Combat
 
@@ -410,7 +397,7 @@ buttons' mask was tried too: that mask is smaller than its texture, so the icons
 shrank, and their borders stayed square.
 
 **Health, mana and cooldown numbers are hidden from addons** in this client
-(secret values; comparing one throws). The Combat icons therefore layer three
+([secret values]; comparing one throws). The Combat icons therefore layer three
 things:
 
 1. Trigger 1 is the game's own Health or Power trigger. The aura's alpha is 0.3,
@@ -431,11 +418,12 @@ tried to keep these auras always active, and it evaluated false in the client.
 
 ## Cooldown icons
 
-Most CDs auras are one native Cooldown Progress trigger with no code. The four
-that share a cooldown between several spells or items (Fire Blast, Bomb, Potion,
-Mana Gem) add a second trigger (`lib/cooldown-cause`) whose one state carries
-the icon of whatever you last used among those; `iconSource = 2` takes the
-aura's icon from it.
+Most CDs auras are one native Cooldown Progress trigger and the "not chilling"
+trigger every aura ends with, and no other code. The four that share a cooldown
+between several spells or items (Fire Blast, Bomb, Potion, Mana Gem) add a
+second trigger (`lib/cooldown-cause`) whose one state carries the icon of
+whatever you last used among those; `iconSource = 2` takes the aura's icon from
+it.
 
 ## Stock reminders
 
@@ -464,15 +452,15 @@ dropped it), or you have not learned the spell that needs it.
 
 **Tiers.** Most consumables come in tiers that open at a level or a profession
 rank. `lib/tiers.lua` is the engine: the best tier you can use counts, and so
-does the previous one for a grace period that falls to nothing at level 60 (or
+does the previous one for a [grace] period that falls to nothing at level 60 (or
 rank 300). The **Always count lower tiers** option counts every tier you can
 use. Every reminder with tiers has a **Tier to stock** setting (camp items,
 food, water, buff food, potions, oils, imbue and familiar scrolls, bombs, target
 dummies: the best by default; elixirs, scrolls and Campfire Kits: one lower by
 default), relative to the best you can use so it follows you as you level
 (2026-12-09: a fixed item would go stale; one kept out of the way in the
-settings is still open). A dropdown stores the position of its choice, so lists
-only ever grow at the end.
+settings is still open). The choice is stored by its name and read as its
+position in the list ([docs/settings.md]).
 
 The item lists live in small libraries, each with its provenance in its header,
 all from WoW Forever 1.60.1.71139 item data:
@@ -725,6 +713,20 @@ more to take, the mailbox closes, or nothing moves after a few tries (full bags,
 or the game refusing). Nothing is deleted. Taking and collecting are not
 verified in the client.
 
+## Bank list
+
+`General - Bank List` (in `Controls`) is the same idea at the bank: a panel,
+`TrapAurasBankList`, listing each item in `TrapAurasShort` that your bank holds,
+with the two amounts of the shopping list (the least that makes the reminder go
+away, and a full stock), each no more than the bank has. A click on an amount
+takes that many into your bags (the name takes the smaller), and a button under
+each column takes the whole column ("Clear", "Stock up"). Items move one stack
+per step: a whole stack goes to an empty bag slot, part of one is split off into
+one, and the next step waits until the bags show the last. It stops when
+everything asked for is in the bags, the bank closes, the bags are full, or
+nothing moves after a few tries. Seen in the client (2026-12-08): the bank's bag
+numbers and taking items out from aura code.
+
 ## Surplus mail
 
 `General - Surplus Mail` (in `Controls`) is for sending what you carry too much
@@ -770,9 +772,9 @@ and brings everything back when something is. Both start only once the time
 slider (`settings-window` `M.slider`) has a time: OK takes it; Escape, a click
 elsewhere or four seconds alone take nothing. Typing `/click DaddyChill 10` also
 starts a chill: aura code cannot add a slash command (`SlashCmdList` is blocked
-in the aura sandbox, the restricted environment ForeverAuras runs aura code in),
-so the init code makes a named button that is never shown; the word after its
-name, normally a mouse button, is the minutes (5 when left out, 0 stops).
+in the aura [sandbox]), so the init code makes a named button that is never
+shown; the word after its name, normally a mouse button, is the minutes (5 when
+left out, 0 stops).
 
 **How the others hide.** The switch's trigger keeps two shared globals:
 `TrapAurasChillUntil`, when a chill ends, and `TrapAurasAway`, the auras sent
@@ -800,12 +802,12 @@ everything is back the next hiding starts from the setting again.
   release they are put back, so icons do not block clicks on the world the rest
   of the time.
 
-**In combat.** Click buttons cannot be hidden or shown in a fight (see "Click
-buttons"), so nothing is sent away and no chill starts in combat; combat ends a
-chill; and ending one in combat brings sent-away auras back only after the
-fight. A click button sends its aura away only while the switch exists (its init
-sets `TrapAurasSwitch`), so without the Hiding aura nothing can be hidden that
-could not be brought back.
+**In combat.** Click buttons cannot be hidden or shown in a fight (see
+[Click buttons]), so nothing is sent away and no chill starts in combat; combat
+ends a chill; and ending one in combat brings sent-away auras back only after
+the fight. A click button sends its aura away only while the switch exists (its
+init sets `TrapAurasSwitch`), so without the Hiding aura nothing can be hidden
+that could not be brought back.
 
 **Into a dungeon or raid.** The switch also listens for `PLAYER_ENTERING_WORLD`
 and `ZONE_CHANGED_NEW_AREA`; when `IsInInstance()` turns to a dungeon or raid, a
@@ -827,15 +829,117 @@ The small libraries most auras use:
 - `skills`: a profession's rank (0 without the profession; an unreadable rank
   hides the profession reminders).
 - `settings`, `setting-list`, `settings-window`: the settings, their list and
-  the window (see "Settings" and `docs/settings.md`).
+  the window (see [docs/settings.md]).
 - `panel`: the list panels' frame and text lines, and how their rows are sorted,
   shown and fitted (`sort`, `show`, `fit`).
 
-Dropdown choices are stored by position, so lists only grow at the end. The
-tests rebuild each dropdown's text from the lookup the code uses (`campLine`,
-`imbueLine`, `armor`, `line`), so the two cannot drift apart.
+The tests rebuild each dropdown's text from the lookup the code uses
+(`campLine`, `imbueLine`, `armor`, `line`), so the two cannot drift apart.
 
+## Glossary
+
+The game and ForeverAuras:
+
+- **Aura**, or **display** (ForeverAuras' own word): one thing ForeverAuras
+  shows, such as an icon or a text, or a group of them. Its settings are its
+  **definition**, a Lua table.
+- **Group**: an aura that holds others. A **static group** leaves each child
+  where it was placed; a **dynamic group** lays its children out in a row or
+  grid and closes the gaps as they show and hide.
+- **Region**: the frame on the screen that ForeverAuras draws for an aura
+  (`aura_env.region`).
+- **Trigger**: what decides whether an aura shows. A native trigger is one of
+  ForeverAuras' own (a cooldown, a buff, health); a custom trigger is Lua. In
+  this pack every trigger of an aura must be active for it to show.
+- **Trigger state**: what a custom trigger of the "trigger state updater" kind
+  (TSU) fills in: one entry per thing to show, with fields such as `show`,
+  `stacks` and `icon` that the aura's text and conditions read.
+- **Condition**: a rule in an aura's Conditions tab that changes its look
+  (alpha, colour) while a trigger's value matches.
+- **Load conditions**: the settings (class, race, in combat, ...) that decide
+  whether an aura is loaded at all. An aura that is not loaded runs no code and
+  costs nothing.
+- **Init**: an aura's On Init action, code that runs once when the aura loads.
+- **`aura_env`**: a table of the aura's own that its code keeps state in.
+- **Custom Options**: a per-aura options tab of ForeverAuras. This pack shows
+  only a card there; its settings are elsewhere ([docs/settings.md]).
+- **Sandbox**: the restricted environment ForeverAuras runs aura code in. Some
+  game functions are blocked, and some (`pcall` and others, see
+  [No error handling]) are replaced by a function that does nothing.
+- **SavedVariables**: the files under `WTF/Account/<account>/SavedVariables`
+  where the game keeps each addon's data. The game reads them at login and
+  writes them only on `/reload` or logout. This project's tooling reads them and
+  never writes them.
+- **`/reload`**: reloads the game's interface: saves SavedVariables, then reads
+  the addons' files again.
+- **TOC**: an addon's table-of-contents file: its files, the game interface
+  version it is for and its SavedVariables.
+- **Internal DB version**: ForeverAuras' number for the shape of its saved data
+  (`internalVersion` in a definition).
+- **Secure frame**, **secure button**: a frame the game trusts to do a protected
+  action, such as casting a spell or using an item, when clicked. Addon code can
+  set it up but not press it.
+- **Combat lockdown**: while you are in combat, addon code cannot show, hide,
+  move or change a secure frame, or any frame that holds or is anchored to one.
+- **Hardware event**: a real key press or mouse click. Protected actions happen
+  only in answer to one, so code cannot cast or use an item on a timer.
+- **State driver**: a rule such as `[combat] hide; show` that the game itself
+  applies to a secure frame, in combat too.
+- **Taint**: when addon code touches the game's own interface, the game may
+  refuse a protected action from it afterwards ("action blocked").
+- **Secret values**: numbers this client hides from addon code (health, mana,
+  cooldown times and the alpha set from them). Code can hand one back to the
+  game, but comparing it or doing arithmetic with it raises an error.
+- **Native**: built into ForeverAuras or the game, as opposed to this pack's
+  code.
+
+This project:
+
+- **UID**: an aura's unique 11-character id, kept when it is renamed or moved.
+  The tooling knows an aura by its UID, never by its name.
+- **Managed**: an aura that comes from this repository; it carries the
+  `_fa_sync` marker (see "Ownership" under [Source]). Every other aura is
+  **unmanaged**, and the tooling never changes or deletes it. To **enroll** an
+  aura is to bring it into the repository with `make import`. A **ref**
+  (`ref.lua`) stands for an unmanaged group that managed auras sit in.
+- **Deployment**: the complete set of managed auras that `make install`
+  **stages** (writes for AuraSync to find); AuraSync **applies** it on the next
+  `/reload`.
+- **Preflight**: the checks made before anything is changed; when one fails,
+  nothing is.
+- **Library**, **module**: the shared code in `lib/`, one module a file, all
+  carried by the hidden aura `Trap - Library`. A **marked field** is one written
+  with a `libs` mode, which can `require()` modules (see [Runtime libraries]).
+- **Debug build**, **release build**: a debug build (`make install`) keeps the
+  logging; a release build (`make install DEBUG=0`, every export) leaves it out.
+- **In town**: resting (in an inn or a city), or with a mailbox, vendor or
+  auction window open.
+- **Tier**: one rank of a consumable, such as Minor, Lesser or Greater Healing
+  Potion, that opens at a level or a profession rank. A **line** is a series of
+  tiers that replace each other.
+- **Grace**: how many levels (or profession points) the previous tier still
+  counts after a better one opens, so a stack you carry is not ignored at once.
+  It falls to nothing at level 60 (or rank 300).
+- **Chill**, **sent away**: a chill hides the whole pack for a while; an aura
+  sent away is hidden on its own (see [Hiding]).
+- **wago.io**: a site for sharing aura imports; it reviews uploaded code with
+  **luacheck**, a Lua linter.
+
+[docs/settings.md]: settings.md#how-it-is-kept-and-read
+[disposable-client tests]: developing.md#disposable-client-smoke-test
+[Glossary]: #glossary
+[SavedVariables]: #glossary
+[UID]: #glossary
+[TSU]: #glossary
+[sandbox]: #glossary
+[secure button]: #glossary
+[Hiding]: #hiding
+[secret values]: #glossary
+[grace]: #glossary
+[Click buttons]: #click-buttons
+[No error handling]: #runtime-libraries
+[Source]: #source-and-directional-operations
+[Runtime libraries]: #runtime-libraries
 [Tulkas22/ForeverAuras `83ab0205cc8725fc5f635f97e04d06dbc80ea181`]: https://github.com/Tulkas22/ForeverAuras/tree/83ab0205cc8725fc5f635f97e04d06dbc80ea181
 [LibSerialize v1.0.0]: https://github.com/rossnichols/LibSerialize/tree/31948db085e95807abf4dde4725b14e971df1dcb
 [LibDeflate 1.0.2]: https://github.com/SafeteeWoW/LibDeflate/tree/6831edcaa915154e7769d622e0de72ee5d25a882
-[docs/settings.md]: settings.md

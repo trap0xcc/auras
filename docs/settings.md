@@ -1,26 +1,38 @@
 # Settings
 
-One settings window for the whole pack, in place of each aura's Custom Options
-tab, which is global and fixed: settings per character or for every character,
-named profiles, defaults that fit the character, and lists built from what you
-actually have. Steps 1 to 3 are built (2026-12-08); step 4 is design. The
+Everything you can change about the pack is in one window. You do not need to
+touch it: every setting starts with a default worked out for your character, so
+a new character is close to right with nothing set. Open it when something does
+not suit you.
+
+## Using it
+
+- **Opening it.** Click the Trap button on the minimap, or make a macro with
+  `/click TrapAurasSettings`. Minimap button managers can collect the button.
+- **Finding a setting.** The sections are on the left: General, then Bars,
+  Items, Equipment, Classes, Races, Professions and Odds & Ends. Hover a label
+  to see what the setting does and where its value comes from.
+- **For one character or for all.** The tabs at the top choose where a change is
+  kept: "Every character", "Character" (this one) or "Profile". A value set for
+  this character wins over one set for every character, and one set in the
+  profile you use wins over both.
+- **Profiles.** Right-click the Trap button to pick how you play: Questing (the
+  default), Hardcore, Dungeoning, Raiding, Roleplay or Farming. Each adjusts the
+  defaults for that kind of play (see [the shipped profiles]), and anything you
+  set yourself still wins. You can make profiles of your own in the window's
+  Profile tab.
+- **Lists from what you have.** Pickers list what the game says you own, for
+  example every mount, each with a box to leave it out of the random mount.
+- **Undoing a change.** Clear takes a value away from the level you set it at,
+  and the default (or the level below) applies again. On a shipped profile,
+  Reset empties it back to its defaults.
+
+The window closes when a fight starts and comes back when it ends, since some
+settings change buttons that cannot change in combat.
+
+The rest of this page is the design, for contributors: how settings are layered,
+named, kept and read. Steps 1 to 3 are built (2026-12-08); step 4 is design. The
 decisions are dated.
-
-## What it does
-
-- **Per character or for all.** Each setting can be kept for this character only
-  or for every character, and the window shows which one is in effect.
-- **Profiles.** Named sets of settings for what you are doing: dungeon, raid,
-  PvP, RP, travel, world PvE, AoE farming. A dungeon wants every low-item
-  reminder; AoE farming wants fewer reagent reminders. Switched from the minimap
-  button's right-click menu (step 2).
-- **Defaults that fit the character.** A default is worked out from class, race,
-  professions and level, so a new character starts close to right with nothing
-  set.
-- **Lists from your own data.** For example every mount you own, each with a box
-  to leave it out of the random mount.
-- **One place.** The Trap button on the minimap opens the window; minimap button
-  managers can collect it.
 
 ## Layers
 
@@ -36,13 +48,14 @@ A setting's value is the first one found, top to bottom:
 Each layer holds only the settings it sets, so a profile that only turns off
 reagent reminders leaves everything else as it was. The window shows where each
 value comes from, and keeps a change for this character, for every character, or
-in the active profile (chosen at the top of the window). "Reset" drops it from
+in the active profile (chosen at the top of the window). Clear drops it from
 that layer.
 
 - **Profiles are account-wide and lie on top** (decided 2026-12-08): a "Raiding"
   profile is made once, every character can use it, and what it sets beats that
   character's own settings. Which profile is active is kept per character; a
-  character that has not picked one uses Questing.
+  character that has not picked one uses Questing, or Hardcore on the Hardcore
+  ruleset.
 - **The pack ships six profiles** (decided 2026-12-08): Questing (the plain
   defaults, and the one in use until you pick another; on the Hardcore ruleset
   that is Hardcore), Hardcore, Dungeoning, Raiding, Roleplay and Farming. They
@@ -50,10 +63,10 @@ that layer.
   and may answer for it. So a shipped profile changes only defaults: anything
   you set, in the profile or for a character, still wins. Their changes are in
   `lib/setting-list.lua`, beside `PROFILES`:
-  - Hardcore: food, water, bandages, healing and swiftness potions, and the
-    emergency potions (Free Action, Limited Invulnerability) warn at 2 hours and
-    stock 8 in town; and no reminder has grace, so the next tier is asked for as
-    soon as you can use it.
+  - Hardcore: food, water, bandages, healing, mana and swiftness potions, and
+    the emergency potions (Free Action, Limited Invulnerability) warn at 2 hours
+    and stock 8 in town; and no reminder has grace, so the next tier is asked
+    for as soon as you can use it.
   - Dungeoning: healing and mana potions at 4 an hour.
   - Raiding: the same, emergency potions stock 8, flasks and elixirs warn when
     you have none anywhere, and the camp reminders are off.
@@ -132,18 +145,7 @@ Auras read a setting with `require("settings").get("pet.name")`, which works
 anywhere: triggers, frame scripts, timers. A change sends `TRAP_LIBRARY`, which
 every trigger that uses the library already listens for; code that runs on game
 events asks to hear of changes with `settings.watch(aura_env.id, fn)` (the Pet
-icon's click and the mount macro do).
-
-## The Custom Options tab
-
-Decided 2026-12-08: it keeps only the card. Its fourth line says how to open the
-settings: the Trap button on the minimap, or, should that ever fail, a macro
-with `/click TrapAurasSettings` (the library makes a named button for it;
-`/click` on a named button made by aura code works, seen with the Hiding aura's
-`/click DaddyChill`). Nothing set in the old tab is carried over: everyone
-starts again from the defaults.
-
-## How the auras' code reads them
+icon, the mount macro and the list panels do).
 
 Each aura reads its settings with `require("settings").config(aura_env.id)`, a
 flat table by the names its code knew them by as Custom Options (each setting's
@@ -151,7 +153,21 @@ flat table by the names its code knew them by as Custom Options (each setting's
 an elixir line, a camp item) is stored by its name and reads as its number in
 the list, as the code expects. A setting several auras read lists them all in
 its `auras`: one flask, oil, imbue, camp item or quip gap serves both the
-reminder and the buff. See "Settings" in `docs/architecture.md`.
+reminder and the buff. An aura can read another's by its name
+(`settings.config("General - Buff Food").stat`).
+
+## The Custom Options tab
+
+Decided 2026-12-08: each aura's Custom Options tab keeps only a card: the pack's
+name as a large coloured title, a small grey line with the version and the
+author (written `version("...%s...")`, so it shows the version the build was
+given, or `develop`), a small grey line with the repository's address, and a
+line saying how to open the settings: the Trap button on the minimap, or, should
+that ever fail, a macro with `/click TrapAurasSettings`. The library makes a
+named button for that; `/click` on a named button made by aura code works, seen
+with the one the Hiding aura makes. The text is identical on every aura, so the
+merged view shows it once. Nothing set in the old tab is carried over: everyone
+starts again from the defaults.
 
 ## `config.local.lua`, `RESET_CONFIG` and `make config`
 
@@ -187,7 +203,7 @@ return {
 ## The window
 
 Plain frames from the library, built like the shopping list panel (no Blizzard
-option panels or dropdown menus, which taint easily from addon code).
+option panels or dropdown menus, which [taint] easily from addon code).
 
 A setting has a value at each level, so the window edits one level at a time
 (decided 2026-12-08, after the first version showed only the value in effect,
@@ -224,7 +240,7 @@ character's):
 - **Pickers** look like dropdowns (a dark box with an arrow) and list what the
   game says you have.
 - Escape or the X closes it, and it closes when a fight starts: some settings
-  change secure buttons, which cannot change in combat; it comes back when the
+  change [secure buttons], which cannot change in combat; it comes back when the
   fight ends if it was open, as `/fa` does.
 
 ## The minimap button
@@ -247,7 +263,8 @@ character's):
 - **What is hidden** (decided 2026-12-09: the hiding switch under the Combat
   panel went): its tooltip says how many icons are hidden, or that everything
   is, and for how long; Ctrl+Shift+click on it brings them all back, or with
-  nothing hidden hides the whole pack for Fiddly Bits' Minutes.
+  nothing hidden hides the whole pack for Fiddly Bits' Minutes. How hiding works
+  is in [Hiding].
 - **Right-click on a reminder with tiers** (decided 2026-12-09) opens its "Tier
   to stock" choices, the one in use in green; the pick is kept where the value
   came from (the profile, the character or every character), or for this
@@ -296,3 +313,8 @@ Each step is installed and played before the next:
   with an addon that replaces the player frame (with the game's own it does).
 - How large `aura_env.saved` can grow before it slows a `/reload` (ForeverAuras
   shows a warning past a set size).
+
+[the shipped profiles]: #layers
+[taint]: architecture.md#glossary
+[secure buttons]: architecture.md#glossary
+[Hiding]: architecture.md#hiding
