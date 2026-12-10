@@ -133,9 +133,12 @@ still or makes a moved button briefly inert:
 
 ## Build size
 
-Measured 2026-12-09 (release build, `make size`): 353,719 characters of code in
-128 auras, 156,935 of them the library; 107,677 in the export string, of a
-110,000 budget. The export string is the size players feel. Ideas, none decided:
+Measured 2026-12-10 (`make size`): 444,783 characters of code in 266 auras,
+182,895 of them the library; 127,160 in the export string, of a 140,000 budget.
+The export string is the size players feel. Many small auras cost little there:
+the 112 cooldown icons of the other classes and races add about 7,000 (some 65
+characters each), as they compress against each other; the library's code is
+what grows it. Ideas, none decided:
 
 - **The settings window in its own aura.** `setting-list` (about 27,600) and
   `settings-window` (about 25,700) are the library's largest modules. The window
