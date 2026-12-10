@@ -686,8 +686,9 @@ Gotta scrollmax.]]
         -- Buffs and CDs icons turned off one by one (a right-click on the icon, see tier-menu), the
         -- ones turned off listed first (settings.offerIcons), each shown without the owner its name
         -- starts with. The bar's own section lists the General ones; a class's, a race's or a
-        -- profession's are in that one's section (the owners below: those with icons on the bar), and
-        -- the bar's list says so with a button to each of this character's.
+        -- profession's are in that one's section, and under the bar's list a link leads to each of
+        -- this character's (settings-window draws `footers`).
+        --
         -- Every owner with icons on the bar, by the names the icons start with (a test holds it to
         -- the auras in auras/trap/buffs and auras/trap/cds).
         local OWNERS = {
@@ -724,28 +725,28 @@ Gotta scrollmax.]]
             end,
         } }
         list.footers["Turned Off"].links = function(who, section)
-                local names = { who.class:sub(1, 1) .. who.class:sub(2):lower(), who.race == "Scourge" and "Undead"
-                                or who.race == "NightElf" and "Night Elf" or who.race }
+            local names = { who.class:sub(1, 1) .. who.class:sub(2):lower(), who.race == "Scourge" and "Undead"
+                            or who.race == "NightElf" and "Night Elf" or who.race }
 
-                for name in pairs(who.professions) do
-                    names[#names + 1] = name
-                end
-
-                -- Only those with a list of their own for this bar.
-                local has, out = {}, {}
-
-                for _, owner in ipairs(OWNERS[section == "Buff Bar" and "Buffs" or "CDs"]) do
-                    has[owner] = true
-                end
-
-                for _, name in ipairs(names) do
-                    if has[name] then
-                        out[#out + 1] = name
-                    end
-                end
-
-                return out
+            for name in pairs(who.professions) do
+                names[#names + 1] = name
             end
+
+            -- Only those with a list of their own for this bar.
+            local has, out = {}, {}
+
+            for _, owner in ipairs(OWNERS[section == "Buff Bar" and "Buffs" or "CDs"]) do
+                has[owner] = true
+            end
+
+            for _, name in ipairs(names) do
+                if has[name] then
+                    out[#out + 1] = name
+                end
+            end
+
+            return out
+        end
 
         for _, bar in ipairs({ { "Buff Bar", "buffs", "Buffs", "buff" }, { "Cooldown Bar", "cds", "CDs", "cooldown" } }) do
             add({ key = bar[2] .. ".off", section = bar[1], group = "Turned Off", name = "Never show", type = "choices",
