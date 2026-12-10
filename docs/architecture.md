@@ -657,11 +657,11 @@ ordered alphabetically unless the group sorts them.
 
 ## Shopping list
 
-A mailbox, vendor or auction house window counts as being in town
-(`stock.shopping`): a mailbox is often a few yards outside the resting area. A
-watcher shared by the pack sends `TRAP_SHOPPING` when such a window opens or
-closes, and every reminder listens for it, so the lists below see what you are
-short of in town.
+A mailbox, vendor, auction house or bank window counts as being in town
+(`stock.shopping`): a mailbox or a bank is often a few yards outside the resting
+area (Gadgetzan). A watcher shared by the pack sends `TRAP_SHOPPING` when such a
+window opens or closes, and every reminder listens for it, so the lists below
+see what you are short of in town.
 
 The auction window covers the reminders, so `General - Shopping List` (in
 `Controls`) shows what they are short of beside it. Each reminder, while it is

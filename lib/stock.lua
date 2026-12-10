@@ -153,9 +153,10 @@ return {
             return state.hide(allstates)
         end
 
-        -- Whether a mailbox, vendor or auction house window is open. That counts as being in town: a
-        -- mailbox is often a few yards outside the resting area, and there a reminder that went
-        -- away when you stepped out (and the mail and shopping lists it feeds) should come back.
+        -- Whether a mailbox, vendor, auction house or bank window is open. That counts as being in
+        -- town: a mailbox or a bank is often a few yards outside the resting area (Gadgetzan), and
+        -- there a reminder that went away when you stepped out (and the mail, shopping and bank lists
+        -- it feeds) should come back.
         -- One watcher for the pack, kept in the shared table TrapAurasShopping: it looks when such a
         -- window opens and then every half second while one is open, and sends TRAP_SHOPPING when
         -- that changes, which the reminders listen for. (The mail-closed event was seen not to
@@ -173,7 +174,7 @@ return {
 
                 local function look()
                     local open = visible(InboxFrame) or visible(SendMailFrame) or visible(MerchantFrame)
-                        or visible(AuctionHouseFrame) or visible(AuctionFrame)
+                        or visible(AuctionHouseFrame) or visible(AuctionFrame) or visible(BankFrame)
 
                     if open ~= shared.on then
                         shared.on = open
@@ -187,7 +188,7 @@ return {
 
                 local watcher = CreateFrame("Frame")
 
-                for _, event in ipairs({ "MAIL_SHOW", "MERCHANT_SHOW", "AUCTION_HOUSE_SHOW" }) do
+                for _, event in ipairs({ "MAIL_SHOW", "MERCHANT_SHOW", "AUCTION_HOUSE_SHOW", "BANKFRAME_OPENED" }) do
                     watcher:RegisterEvent(event)
                 end
 
