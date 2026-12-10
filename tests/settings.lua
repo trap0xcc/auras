@@ -442,3 +442,131 @@ do
   rawset(env, 'UnitAura', function(_, i) if i == 1 then return hidden end end)
   assert(P.hasBuff('Resting') == false, 'a secret name is never compared')
 end
+
+-- player-state: answers in another shape, and what the game keeps secret.
+do
+  local _, env = game()
+  local P = env.TrapAurasLibrary.require('player-state')
+  local hidden = 'Brilliant Wizard Oil'              -- a real answer, so only the check stops a match
+  rawset(env, 'issecretvalue', function(v) return v == hidden or v == 1234 end)
+  rawset(env, 'C_Container', {GetItemCooldown = function() return 1234, 30 end})
+  local s, d = P.itemCooldown(1)
+  assert(s == 0 and d == 0, 'a secret cooldown reads as none')
+  rawset(env, 'C_Container', {GetItemCooldown = function() return {startTime = 5, duration = 30} end})
+  s, d = P.itemCooldown(1)
+  assert(s == 5 and d == 30, 'the answer as a table')
+  local class, subclass = 2, 7
+  rawset(env, 'GetInventoryItemID', function() return 99 end)
+  rawset(env, 'C_Item', {GetItemInfoInstant = function() return 99, 'Weapon', 'Maces', nil, nil, class, subclass end})
+  assert(P.weaponKind(16) == 'sword')
+  subclass = 4; assert(P.weaponKind(16) == 'Maces', 'another weapon: the game\'s own name for it')
+  class = 4; assert(P.weaponKind(16) == nil, 'not a weapon (a shield)')
+  rawset(env, 'GetWeaponEnchantInfo', function() return nil end)
+  assert(P.weaponEnchant() == false)
+  local quiet = function() end
+  rawset(env, 'TrapAurasScanTip', {SetOwner = quiet, ClearLines = quiet, SetInventoryItem = quiet, NumLines = function() return 1 end})
+  rawset(env, 'TrapAurasScanTipTextLeft1', {GetText = function() return hidden end})
+  assert(P.slotHasLine(16, 'Wizard Oil') == false, 'a secret tooltip line is never read')
+  -- in town a while, then the sleeping bag's buff with no rest under it: not town
+  local now, resting, bag = 0, true, false
+  rawset(env, 'GetTime', function() return now end)
+  rawset(env, 'IsResting', function() return resting end)
+  rawset(env, 'AuraUtil', {FindAuraByName = function(name) if bag then return name end end})
+  assert(P.inTown() == true)
+  now, resting, bag = 100, false, true
+  assert(P.inTown() == false)
+end
+
+-- The name: an empty player frame is no name; arriving again as the same character tells nobody.
+do
+  local S, env, sent = game('Cuda')
+  assert(S.characters()[1] == 'Cuda' and #S.characters() == 1, 'this character is listed before it has settings')
+  env.PlayerName = {GetText = function() return '' end}
+  assert(S.me() == 'Cuda', 'an empty player frame: the first name')
+  S.arrive()
+  local n = #sent
+  S.arrive()
+  assert(#sent == n, 'the same name again: nothing to tell')
+end
+
+-- The levels a layer falls back to, and what is kept: a copy, in the right place.
+do
+  local S = game()
+  S.use('Raiding')
+  S.set('stock.healingPotions.rate', 3, 'character')
+  assert(S.under('stock.healingPotions.rate', 'account') == 4, 'every character falls back to the default, never to a character')
+  assert(S.under('stock.healingPotions.rate', 'character', 'Bank') == 4, 'another character: the default of the profile in use')
+  local list = {'A'}
+  S.set('trinkets.preference', list, 'account')
+  list[1] = 'B'
+  assert(S.get('trinkets.preference')[1] == 'A', 'what is set is a copy')
+  assert(S.shipped('Questing') and S.shipped('Farming') and not S.shipped('Raid Night'))
+  -- a profile made again keeps what it sets; removing one leaves characters on others alone
+  S.create('Raid Night'); S.set('pet.name', 'Kept', 'profile', 'Raid Night'); S.create('Raid Night')
+  assert(S.stored('pet.name', 'profile', 'Raid Night') == 'Kept')
+  S.use('Raid Night'); S.remove('Other')
+  assert(S.profile() == 'Raid Night', 'only the characters using a removed profile lose it')
+end
+
+-- A choice reads as its number in the list: what is set, even before the default in the list; an
+-- unknown name reads as the default's.
+do
+  local S, env = game()
+  local real = env.TrapAurasLibrary.require('settings')
+  assert(real.config('General - Campfire Kits').tier == 2, 'one tier lower by default')
+  S.set('stock.campfireKits.tier', 'Best I can use', 'account')
+  assert(real.config('General - Campfire Kits').tier == 1, 'a choice before the default in the list')
+  S.set('stock.campfireKits.tier', 'No Such Tier', 'account')
+  assert(real.config('General - Campfire Kits').tier == 2, 'an unknown name: the default')
+end
+
+-- The character as the defaults see it: a profession with no rank is rank 0, no level is level 1.
+do
+  local S = game('Trap', {
+    UnitLevel = function() return nil end,
+    GetProfessions = function() return 1 end,
+    GetProfessionInfo = function() return 'Bergbau', 0, nil, 300, 0, 0, 186 end,
+  })
+  assert(S.who().professions.Mining == 0 and S.who().level == 1)
+end
+
+-- The defaults are worked out again when the level or a profession changes, and the pack is told;
+-- not when nothing did.
+do
+  local level, list = 10, {[1] = {'Mining', 50, 186}}
+  local S, _, sent = game('Trap', {
+    UnitLevel = function() return level end,
+    GetProfessions = function() return 1, list[2] and 2 end,
+    GetProfessionInfo = function(i) local p = list[i]; return p[1], 0, p[2], 300, 0, 0, p[3] end,
+  })
+  S.who()
+  local function told() local n = #sent; S.relearn(); return #sent > n end
+  assert(not told(), 'nothing changed: nothing to tell')
+  level = 11; assert(told() and S.who().level == 11, 'a level')
+  list[1][2] = 51; assert(told(), 'a rank')
+  list[2] = {'Fishing', 1, 356}; assert(told(), 'a profession learned')
+  list[2] = nil; assert(told(), 'and one dropped')
+end
+
+-- Profiles lent: back to Questing after them when none was picked, a moment early is on time, the
+-- next one gets a timer of its own, an early look says nothing, and a reload waits only for what is
+-- left. A loan kept in an older shape, or an empty one, is no loan.
+do
+  local now, timers, printed = 1000, {}, 0
+  local S, env = game('Trap', {time = function() return now end, print = function() printed = printed + 1 end,
+    C_Timer = {After = function(delay, fn) timers[#timers + 1] = {delay, fn} end}})
+  S.lend('Raiding', 10); S.lend('Farming', 2)                 -- until 1600 and 1120
+  assert(select(2, S.lent()) == 'Questing', 'none picked: Questing after them')
+  local n, p = #timers, printed
+  S.expire()
+  assert(#timers == n and printed == p and S.profile() == 'Farming', 'too early: nothing, said or timed')
+  now = 1119.5; S.expire()
+  assert(S.profile() == 'Raiding' and #timers == n + 1 and math.abs(timers[#timers][1] - 480.5) < 0.001, 'half a second early is on time; Raiding has its timer')
+  now = 1300; S.arrive()
+  assert(timers[#timers][1] == 300, 'after a reload: the time left')
+  local saved = env.TrapAurasLibraryEnv.saved
+  saved.borrowed.Trap = {profile = 'Raiding', ends = 2000}
+  assert(S.lent() == nil, 'an older shape: dropped')
+  saved.borrowed.Trap = {base = false, stack = {}}
+  assert(S.lent() == nil, 'nothing lent')
+end
