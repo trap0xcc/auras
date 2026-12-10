@@ -2,7 +2,7 @@
 -- two amounts, as on the shopping list: the least that makes the reminder go away, and a full stock,
 -- each no more than the bank holds. Click an amount to take that many into your bags (clicking the
 -- name takes the smaller one). Under each column a button takes the whole column: "Clear" and
--- "Stock up". The "to clear" column is left out when nothing listed has an amount there.
+-- "Stock up". The "for town" column is left out when nothing listed has an amount there.
 --
 -- Items move one stack per step: a whole stack is picked up and put in an empty bag slot; part of a
 -- stack is split off into one (as the surplus mail does, seen in the client). The next step waits
@@ -36,7 +36,7 @@ if panel.built ~= 3 then
     panel.rows = {}
     ui.base(panel, 2 * PAD + ROW + NAME + 2 * AMOUNT)
 
-    panel.headLeast = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD - AMOUNT, -PAD, "to clear")
+    panel.headLeast = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD - AMOUNT, -PAD, "for town")
     panel.headFull = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD, -PAD, "full stock")
 
     -- A button under each column that takes all of it, in the yellow of a clickable word.
@@ -264,7 +264,7 @@ local function refresh()
 
     panel.headLeast:SetShown(clearing)
 
-    -- Under the list, a button in each column that takes all of it ("to clear" only when there is
+    -- Under the list, a button in each column that takes all of it ("for town" only when there is
     -- something to clear).
     local y = -PAD - (#list + 1) * ROW
 

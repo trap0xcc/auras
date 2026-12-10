@@ -60,7 +60,7 @@ if panel.built ~= 7 then
     end
 
     -- Each heading centred over its column (the count and the price under it).
-    panel.headLeast = label(panel, "GameFontDisableSmall", "TOP", 0, 0, "to clear")
+    panel.headLeast = label(panel, "GameFontDisableSmall", "TOP", 0, 0, "for town")
     panel.headFull = label(panel, "GameFontDisableSmall", "TOP", 0, 0, "full stock")
     panel.headLeast:ClearAllPoints()
     panel.headLeast:SetPoint("TOP", panel, "TOPRIGHT", -PAD - AMOUNT * 1.5, -PAD)
@@ -339,7 +339,7 @@ local function refresh()
         return panel.ignored[entry.id]
     end)
 
-    -- The "to clear" column only when something on the list has an amount there.
+    -- The "for town" column only when something on the list has an amount there.
     local clearing = false
 
     for _, entry in ipairs(list) do
