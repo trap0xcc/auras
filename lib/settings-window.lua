@@ -91,6 +91,26 @@ return {
             return b
         end
 
+        -- For a frame that a click anywhere else puts away (a list, the time slider): an invisible
+        -- frame over the whole screen, just under it, that takes that click and calls
+        -- `click(self, mouse)`. It would also take clicks meant for the action bars, so a fight
+        -- hides `frame`. Shown with `frame`; `frame`'s OnHide hides it.
+        local function clickAway(frame, click)
+            local away = CreateFrame("Frame", nil, UIParent)
+
+            away:SetAllPoints(UIParent)
+            away:SetFrameStrata("FULLSCREEN")
+            away:EnableMouse(true)
+            away:Hide()
+            away:SetScript("OnMouseDown", click)
+            away:RegisterEvent("PLAYER_REGEN_DISABLED")
+            away:SetScript("OnEvent", function()
+                frame:Hide()
+            end)
+
+            return away
+        end
+
         -- A list of names to pick one from, under `anchor`; `pick(name)`, with "" for None when
         -- `none` says so. One list, on the screen's top layer, whose lines are made once and used
         -- again (a line left over from a longer list is hidden, never left behind).
@@ -118,15 +138,8 @@ return {
 
                     popup.away:Hide()
                 end)
-                -- A click anywhere else closes the list and does nothing more: an invisible frame
-                -- over the whole screen, just under the list, takes that click. It would also take
-                -- clicks meant for the action bars, so a fight closes the list.
-                popup.away = CreateFrame("Frame", nil, UIParent)
-                popup.away:SetAllPoints(UIParent)
-                popup.away:SetFrameStrata("FULLSCREEN")
-                popup.away:EnableMouse(true)
-                popup.away:Hide()
-                popup.away:SetScript("OnMouseDown", function(_, mouse)
+                -- A click anywhere else closes the list and does nothing more.
+                popup.away = clickAway(popup, function(_, mouse)
                     --@debug@
                     require("log").print("settings-window", "click", "away", tostring(mouse))
                     --@end-debug@
@@ -141,10 +154,6 @@ return {
                             end
                         end
                     end
-                end)
-                popup.away:RegisterEvent("PLAYER_REGEN_DISABLED")
-                popup.away:SetScript("OnEvent", function()
-                    popup:Hide()
                 end)
             end
 
@@ -922,14 +931,8 @@ return {
                     end
                 end)
                 table.insert(UISpecialFrames, "TrapAurasTimeSlider")
-                -- A click anywhere else puts it away and does nothing more, as Escape does: a frame
-                -- over the whole screen, just under it, takes that click.
-                slider.away = CreateFrame("Frame", nil, UIParent)
-                slider.away:SetAllPoints(UIParent)
-                slider.away:SetFrameStrata("FULLSCREEN")
-                slider.away:EnableMouse(true)
-                slider.away:Hide()
-                slider.away:SetScript("OnMouseDown", function()
+                -- A click anywhere else puts it away and does nothing more, as Escape does.
+                slider.away = clickAway(slider, function()
                     --@debug@
                     require("log").print("settings-window", "click", "away from the slider")
                     --@end-debug@
@@ -937,11 +940,6 @@ return {
                 end)
                 slider:SetScript("OnHide", function()
                     slider.away:Hide()
-                end)
-                -- That frame would hold back the action bars in a fight: a fight puts it all away.
-                slider.away:RegisterEvent("PLAYER_REGEN_DISABLED")
-                slider.away:SetScript("OnEvent", function()
-                    slider:Hide()
                 end)
             end
 
