@@ -92,17 +92,11 @@ sayer:SetScript("OnClick", function()
     require("log").print("comprehend", "macro click", line or "(quiet)")
     --@end-debug@
 
-    local locked = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown()
-    local send = SendChatMessage or (C_ChatInfo and C_ChatInfo.SendChatMessage)
-
     if InCombatLockdown() then
         return
     end
 
-    if line and send and not locked then
-        send(line, "SAY")
-    end
-
+    require("quip-rhythm").say(line, "SAY")
     require("quip-rhythm").roll(env.quipState, settings().comprehendLines, nil, settings().quipGap)
     env.updateMacro()
 end)

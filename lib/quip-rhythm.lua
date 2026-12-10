@@ -99,6 +99,23 @@ return {
             end
         end
 
+        -- Says `line` (nothing when it is nil) in `channel`, unless the game would refuse chat sent
+        -- by code: in a fight, or in a chat lockdown. Returns false then.
+        function M.say(line, channel)
+            local locked = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown()
+            local send = SendChatMessage or (C_ChatInfo and C_ChatInfo.SendChatMessage)
+
+            if InCombatLockdown() or locked then
+                return false
+            end
+
+            if line and send then
+                send(line, channel)
+            end
+
+            return true
+        end
+
         return M
     end,
 }

@@ -22,26 +22,21 @@ local function sayer(name, key, channel)
     require("quip-rhythm").roll(state, settings()[key], nil, settings().quipGap)
     button:RegisterForClicks("AnyUp", "AnyDown")
     button:SetScript("OnClick", function(self)
-        local locked = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown()
+        local quips = require("quip-rhythm")
         local item = self.trapItem and C_Item.GetItemNameByID(self.trapItem)
-        local line = state.say and require("quip-rhythm").line(settings()[key], state.index, item)
+        local line = state.say and quips.line(settings()[key], state.index, item)
 
         --@debug@
         require("log").print("bomb-macro", "say", name, line or "(quiet)",
             InCombatLockdown() and "in combat: no chat" or "")
         --@end-debug@
 
-        if InCombatLockdown() or locked then
+        -- Where it may not speak, the next click keeps the quip.
+        if not quips.say(line, channel) then
             return
         end
 
-        local send = SendChatMessage or (C_ChatInfo and C_ChatInfo.SendChatMessage)
-
-        if line and send then
-            send(line, channel)
-        end
-
-        require("quip-rhythm").roll(state, settings()[key], nil, settings().quipGap)
+        quips.roll(state, settings()[key], nil, settings().quipGap)
     end)
 
     return button

@@ -64,17 +64,10 @@ end
 -- protected function", seen in the client 2026-12-05), and nothing here can catch that. The cast
 -- still goes out; only the line is skipped.
 local function say()
-    local locked = C_ChatInfo and C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown()
+    local quips = require("quip-rhythm")
 
-    if not env.quipState.say or InCombatLockdown() or locked then
-        return
-    end
-
-    local line = require("quip-rhythm").line(settings().cannibalizeLines, env.quipState.index)
-    local send = SendChatMessage or (C_ChatInfo and C_ChatInfo.SendChatMessage)
-
-    if send and line then
-        send(line, "SAY")
+    if env.quipState.say then
+        quips.say(quips.line(settings().cannibalizeLines, env.quipState.index), "SAY")
     end
 end
 
