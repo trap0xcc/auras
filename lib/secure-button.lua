@@ -46,14 +46,20 @@ return {
 
         -- Put the button over its region. Secure frames cannot change in combat, so this
         -- does nothing then and the button keeps its last place until combat ends.
+        --
+        -- A region with a placeholder (`trapPlace()`, set by combat-bar: a grey copy behind it, shown
+        -- whenever the icon has a place) hides while it cannot be used. The button then sits over
+        -- the placeholder, so the place stays clickable, with the icon's tooltip and menu; it stays
+        -- in the icon's strata, above the placeholder's.
         local function follow(btn, force)
             local region = btn.trapRegion
+            local over = region and region.trapPlace and region.trapPlace() or region
 
             if InCombatLockdown() or not region then
                 return
             end
 
-            if not force and not region:IsVisible() then
+            if not force and not over:IsVisible() then
                 if btn:IsShown() then
                     btn:Hide()
                 end
@@ -61,16 +67,16 @@ return {
                 return
             end
 
-            local x, y = region:GetCenter()
+            local x, y = over:GetCenter()
 
             if not x or not y then
                 return
             end
 
-            local scale = region:GetEffectiveScale() / UIParent:GetEffectiveScale()
+            local scale = over:GetEffectiveScale() / UIParent:GetEffectiveScale()
 
             btn:ClearAllPoints()
-            btn:SetSize(region:GetWidth() * scale, region:GetHeight() * scale)
+            btn:SetSize(over:GetWidth() * scale, over:GetHeight() * scale)
             btn:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * scale, y * scale)
             btn:SetFrameStrata(region:GetFrameStrata())
             btn:SetFrameLevel(region:GetFrameLevel() + 5)
@@ -262,11 +268,13 @@ return {
             -- The button covers the icon, so show the item tooltip itself.
             btn:SetScript("OnEnter", function(self)
                 -- Nothing to describe over a hidden or faded-out icon (an alpha the game keeps
-                -- secret cannot be read, so the tooltip shows then).
+                -- secret cannot be read, so the tooltip shows then). An icon with a placeholder: over
+                -- whichever of the two shows (see `follow`).
                 local icon = self.trapRegion
-                local alpha = icon and alphaOf(icon)
+                local seen = icon and (icon.trapPlace and icon.trapPlace() or icon)
+                local alpha = seen and alphaOf(seen)
 
-                if not icon or not icon:IsVisible()
+                if not icon or not seen:IsVisible()
                     or (alpha and not (issecretvalue and issecretvalue(alpha)) and alpha <= 0) then
                     return
                 end

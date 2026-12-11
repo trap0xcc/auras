@@ -222,6 +222,26 @@ do
   local r2 = region({100, 120}); local created_before = #created
   assert(M.attach(r2, btn, {macro = '/cast Test'}) == btn and #created == created_before and btn.trapRegion == r2)
   x, y = select(4, lastPoint()); assert(x == 100 and y == 120)
+  -- A Combat icon with a placeholder (combat-bar sets trapPlace): the button sits over the
+  -- placeholder, so it stays while the icon hides (it cannot be used) and goes when the placeholder
+  -- does (no place); it keeps the icon's strata, above the placeholder's.
+  local place = region({140, 160}); place.GetFrameStrata = function() return 'LOW' end
+  r2.trapPlace = function() return place end
+  r2.visible = false; tick(nil, 1)
+  x, y = select(4, lastPoint()); assert(x == 140 and y == 160, 'over the placeholder while the icon hides')
+  local strata = calls(btn, 'SetFrameStrata'); assert(strata[#strata][2] == 'MEDIUM', 'in the icon\'s strata')
+  btn.IsShown = function() return true end; hides = #calls(btn, 'Hide'); place.visible = false; tick(nil, 1)
+  assert(#calls(btn, 'Hide') == hides + 1, 'gone with the placeholder')
+  local shown, onEnter = {}, nil
+  for _, c in ipairs(calls(btn, 'SetScript')) do if c[2] == 'OnEnter' then onEnter = c[3] end end
+  local tip = env.GameTooltip
+  env.GameTooltip = {SetOwner = function() end, SetSpellByID = function() end, AddLine = function() end, Show = function() shown[#shown + 1] = 'show' end}
+  r2.states = {[3] = {spellId = 11958}}
+  onEnter(btn)
+  assert(#shown == 0, 'no tooltip with neither showing')
+  place.visible = true; onEnter(btn)
+  assert(#shown == 1, 'the icon\'s tooltip over its placeholder')
+  env.GameTooltip = tip
 end
 -- hideInCombat: the button is a child of one shared frame that the game hides in combat. The driver
 -- is never on a button (the game re-applies it several times a second, which would show a button
