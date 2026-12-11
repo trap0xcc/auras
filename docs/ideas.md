@@ -30,6 +30,25 @@ What the user has in mind next (2026-12-09), roughly in order.
 
 The ones most likely to bring players in, best value first.
 
+- **Move and size the bars from the settings.** The Combat and Trinket bars sit
+  at fixed offsets from the centre, picked on one screen, and Items, Buffs and
+  CDs where their groups were placed. A player whose unit frames or action bars
+  already use those spots can only move them in `/fa`, which an update undoes.
+  Sliders in the settings window (Bars: across, up, icon size), read by
+  `combat-bar` for the two bars, would fix the commonest complaint a UI pack
+  gets; the other groups could follow.
+- **What changed, once.** After an update, one chat line the first time each
+  character logs in: the version and the two or three changes a player would
+  notice, with "more in the settings window". Today an update arrives silently,
+  and a new icon can look like a bug.
+- **A problem report to copy.** A button in the settings window that opens a box
+  with the version, class, race, level, profile and the settings changed from
+  their defaults, selected and ready to copy (the clipboard is closed to aura
+  code). A bug report then starts with what is needed.
+- **How faint a waiting icon is**, as a setting (today 0.2 grey and 0.3 in
+  colour), for players who find the combat icons too faint or too loud. Not
+  simple: the alpha is set by conditions, which cannot read settings, so it
+  would have to be set from code without fighting the conditions.)
 - **Say who it is for.** Today Combat, most Buffs and the spell macros are for a
   mage. One honest line on the README and wago page ("best on a mage today; the
   item reminders, trinkets and panels work for anyone") keeps a warrior who
