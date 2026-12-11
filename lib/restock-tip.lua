@@ -1,10 +1,9 @@
 -- A reminder's tooltip also lists every tier of its line, each with its auction price when a price
--- addon knows it (for one; with Shift, for as many as you are short of your town stock). Holding
--- Shift over it multiplies the price lines by the number you are short
--- of the aura's maximum (what topping off takes), the way Shift multiplies by the stack size on an
--- item in your bags: a price addon's "Vendor x1" and "Auction x1" lines become "Vendor x10" and
--- "Auction x10" with the totals (a line with no price yet, "unknown", just gets the new
--- multiplier). If no such lines are there, lines of our own are added.
+-- addon knows it. Holding Shift multiplies the price lines by the number you are short of a full
+-- stock (the aura's maximum, else its town stock: what topping off takes), the way Shift multiplies
+-- by the stack size on an item in your bags: a price addon's "Vendor x1" and "Auction x1" lines
+-- become "Vendor x10" and "Auction x10" with the totals (a line with no price yet, "unknown", just
+-- gets the new multiplier). If no such lines are there, lines of our own are added.
 --
 -- Vendor prices come from GetItemInfo. Auction prices come from the Auctionator, TSM or Auctioneer
 -- interface if one is installed, and are left out otherwise (seen in the client with Auctionator; the
