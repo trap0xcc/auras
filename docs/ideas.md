@@ -171,6 +171,14 @@ what grows it. Ideas, none decided:
 
 ## For the code
 
+- **One action in two places on the Combat bar** (the user, 2026-12-10; for
+  research, leaning against: complexity). Today an action set in two places
+  keeps the first. Two ways to allow it: a mirror icon (a copy that follows the
+  original's icon, count, cooldown and glow, with a second secure button made
+  before any fight), or fifteen "Place N" auras that each become the action set
+  there (any action anywhere, duplicates free, but the Combat bar rewritten). A
+  cheap step either way: mark an action already placed in the Place lists
+  ("Evocation (place 2)").
 - **A test with secret values everywhere:** run every custom trigger against a
   mock where each number the game can hide errors when compared or added.
 - **Fewer wake-ups at login:** `GET_ITEM_INFO_RECEIVED` wakes about fifty
