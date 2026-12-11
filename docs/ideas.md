@@ -62,6 +62,11 @@ The ones most likely to bring players in, best value first.
 
 ## For players
 
+- **Offer any ready trinket with no preference set** (the user, 2026-12-10; the
+  UX needs discussing first). Without preferred trinkets, a spare in the bags is
+  offered only into a slot that is empty or whose trinket is on cooldown. Should
+  a ready spare always be offered, and into which slot, without filling the
+  column with swaps nobody wants?
 - **Pick a playstyle on the first run.** The first time a character loads the
   pack, the settings window opens on "How do you play this character?" with the
   shipped profiles as buttons. A step beyond a one-line first-run note.
