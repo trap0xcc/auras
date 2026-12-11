@@ -170,30 +170,34 @@ still or makes a moved button briefly inert:
 
 ## Build size
 
-Measured 2026-12-10, night (`make size`): 541,476 characters of code in 309
-auras (budget 550,000), 212,046 of them the library (budget 220,000); 143,882 in
-the export string, of a 150,000 budget. The export string is the size players
-feel. Many small auras cost little there: the 112 cooldown icons of the other
-classes and races add about 7,000 (some 65 characters each), as they compress
-against each other; the library's code is what grows it. Ideas, none decided:
+Measured 2026-12-11, after release builds began minifying token by token
+(`make size`): 523,613 characters of code in 321 auras (budget 550,000), 190,239
+of them the library (budget 200,000); 142,797 in the export string, of a 150,000
+budget. The export string is the size players feel. Of it, the library's modules
+are about 71,000 (`setting-list` 17,800, `settings-window` 13,300, `settings`
+4,200, every other module 3,100 or less), the auras' own code about 35,000, and
+everything else in the definitions (regions, triggers, conditions) about 36,000.
+An aura's code costs the export little unless it is code no other aura has: the
+Use icons of the Combat bar add 10 to 20 characters each, the Shopping List
+2,700. Ideas, none decided:
 
-- **The settings window in its own aura.** `settings-window` (about 61,000
-  before minifying) and `setting-list` (about 50,000) are half the library, and
-  grow with each feature: the first is the largest lever. The window is needed
-  only while open, so it could live in an aura of its own: still in the export,
-  but out of the library every aura waits for. The user is fine either way
-  (2026-12-09).
+- **The settings window in its own aura.** `settings-window` and `setting-list`
+  are half the library, and grow with each feature. The window is needed only
+  while open, so it could live in an aura of its own: out of the library every
+  aura waits for, but still in the export, which it would not shrink. With the
+  library well under its budget it is not needed for size today. The user is
+  fine either way (2026-12-09).
 - **`restock-tip` does a lot for a tooltip**: three price addons, four ways to
   start an auction search, and both rewriting and adding price lines. Keeping
   Auctionator plus the plain fallback, and only adding lines, would about halve
-  it.
+  it, but the whole module is about 2,800 of the export: some 1,400 for features
+  players lose.
 - **`secure-button`'s tooltip code** builds item, spell and note tooltips for
-  every button; most need one kind.
+  every button; the module is about 2,100 of the export, the tooltips a part.
 - **More identical fields.** A field that is byte-identical in several auras is
   in the export once (see "Shared source files" in [docs/architecture.md]).
-  Candidates: buff icons whose init differs only in a macro (`/cast Blink`,
-  `/cast Find Minerals`, and the new class buffs) could read it from the
-  trigger; triggers that differ in one word, such as Conjured Food and Water.
+  Near-identical fields already compress against each other to a few characters
+  each (the Use icons above), so little is left to gain here.
 
 ## For the code
 
