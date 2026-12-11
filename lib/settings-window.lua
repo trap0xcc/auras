@@ -40,15 +40,13 @@ return {
         local AREAS = { "Bars", "Items", "Equipment", "Classes", "Races", "Professions", "Odds & Ends" }
 
         -- Only this character's own class and race have a section; every profession has one.
-        local RACES = { Undead = "Scourge" }
-
         local function mine(name, area)
             local who = settings.who()
 
             if area == "Classes" then
                 return name:upper() == who.class
             elseif area == "Races" then
-                return (RACES[name] or (name:gsub(" ", ""))) == who.race
+                return settings.list.raceToken(name) == who.race
             end
 
             return true

@@ -419,6 +419,16 @@ Gotta scrollmax.]]
 
         local list = { notes = {} }
 
+        -- A race's name ("Night Elf") as the game's token for it (UnitRace's second value,
+        -- "NightElf"), and back: Undead is Scourge, the rest are their names without spaces.
+        function list.raceToken(name)
+            return name == "Undead" and "Scourge" or (name:gsub(" ", ""))
+        end
+
+        function list.raceName(token)
+            return token == "Scourge" and "Undead" or token == "NightElf" and "Night Elf" or token
+        end
+
         local function add(entry)
             list[#list + 1] = entry
         end
@@ -726,8 +736,7 @@ Gotta scrollmax.]]
             end,
         } }
         list.footers["Turned Off"].links = function(who, section)
-            local names = { who.class:sub(1, 1) .. who.class:sub(2):lower(), who.race == "Scourge" and "Undead"
-                            or who.race == "NightElf" and "Night Elf" or who.race }
+            local names = { who.class:sub(1, 1) .. who.class:sub(2):lower(), list.raceName(who.race) }
 
             for name in pairs(who.professions) do
                 names[#names + 1] = name
@@ -823,14 +832,12 @@ Gotta scrollmax.]]
         -- The actions in the order a Place list shows them: None and those this character can use
         -- (General ones, its class's, its race's, by the name their aura starts with) in their
         -- usual order, then the rest, dimmed in the window; and how many come first.
-        local RACES = { Undead = "Scourge", ["Night Elf"] = "NightElf" }
-
         local function combatOrder(who)
             local mine, rest = { "None" }, {}
 
             for _, action in ipairs(COMBAT) do
                 local owner = action[2]:match("^(.-) %- ")
-                local race = RACES[owner] or (owner and owner:gsub(" ", ""))
+                local race = owner and list.raceToken(owner)
                 local usable = owner == "General" or (owner and owner:upper() == who.class) or race == who.race
 
                 local into = usable and mine or rest

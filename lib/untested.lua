@@ -16,9 +16,6 @@ return {
             professions = { Engineering = true, Mining = true, Fishing = true, ["First Aid"] = true, Cooking = true },
         }
 
-        -- The game's race tokens that are not the race's name.
-        local RACES = { Scourge = "Undead", NightElf = "Night Elf" }
-
         -- The names of `who`'s class, race and professions not yet played with, in that order.
         function M.names(who)
             local out = {}
@@ -28,7 +25,7 @@ return {
             end
 
             if who.race and not M.tested.races[who.race] then
-                out[#out + 1] = RACES[who.race] or who.race
+                out[#out + 1] = settings.list.raceName(who.race)
             end
 
             local professions = {}
