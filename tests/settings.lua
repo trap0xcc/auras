@@ -551,7 +551,7 @@ do
   assert(said == nil, 'told once')
   -- the README's list is the module's
   local f = assert(io.open('README.md')); local readme = f:read('*a'); f:close()
-  local part = readme:match('## What has been played\n(.-)\n## ')
+  local part = readme:match('## Supported classes, races and professions\n(.-)\n## ')
   local function names(line) local t = {} for n in (part:match('%- ' .. line .. ': ([^\n]+)') or ''):gmatch('[^,]+') do t[#t + 1] = n:match('^%s*(.-)%s*$') end table.sort(t) return table.concat(t, ',') end
   local function keys(t, map) local out = {} for k in pairs(t) do out[#out + 1] = map and map[k] or k end table.sort(out) return table.concat(out, ',') end
   local cap = setmetatable({}, {__index = function(_, k) return k:sub(1, 1) .. k:sub(2):lower() end})

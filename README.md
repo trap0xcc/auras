@@ -9,21 +9,8 @@ place on the screen.
 It is for any character and any way of playing: levelling and questing,
 dungeons, raids, farming, roleplay, or a hardcore run where a death is for good.
 You pick a profile for how you play, and the pack adjusts. Every class and race
-gets the general reminders; mages, undead, trolls, engineers and miners get some
-extras of their own.
-
-## What has been played
-
-The pack has auras for every class, race and profession, but only these have
-been played with in the game so far:
-
-- Class: Mage
-- Race: Undead
-- Professions: Engineering, Mining, Fishing, First Aid, Cooking
-
-Anything else is in development: its auras may be wrong or missing, and the
-first time such a character loads the pack, a notice says so. A report of what
-you find helps (see "Something wrong, or an idea?" below).
+gets the general reminders; see [Supported classes, races and professions] for
+which have been played so far.
 
 ## Getting started
 
@@ -149,6 +136,19 @@ bags, so a bar is never left on an outgrown rank.
 - **Updating.** When a macro is missing or out of date, an icon appears among
   the buffs; click it to update your macros.
 
+## Supported classes, races and professions
+
+The pack has auras for every class, race and profession, but only these have
+been played with in the game so far:
+
+- Class: Mage
+- Race: Undead
+- Professions: Engineering, Mining, Fishing, First Aid, Cooking
+
+Anything else is in development: its auras may be wrong or missing, and the
+first time such a character loads the pack, a notice says so. A report of what
+you find helps (see "Something wrong, or an idea?" below).
+
 ## Design goals
 
 - **One pack, one library.** The shared code lives in a single hidden aura,
@@ -237,3 +237,4 @@ Licensed under the [MIT licence].
 [docs/ideas.md]: docs/ideas.md
 [AGENTS.md]: AGENTS.md
 [MIT licence]: LICENSE
+[Supported classes, races and professions]: #supported-classes-races-and-professions

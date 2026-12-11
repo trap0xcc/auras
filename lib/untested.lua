@@ -9,7 +9,7 @@ return {
         local M = {}
 
         -- What has been played with in the client (2026-12-10). Add a name here once it has, and to
-        -- "What has been played" in the README (a test holds the two the same).
+        -- "Supported classes, races and professions" in the README (a test holds the two the same).
         M.tested = {
             classes = { MAGE = true },
             races = { Scourge = true },

@@ -21,7 +21,7 @@ how you play, and it adjusts.
 - Shenanigans: RP quips when you Cannibalize, comprehend a scroll or throw a bomb
 - Ctrl+Shift+click anything to hide it temporarily
 
-## What has been played
+## Supported classes, races and professions
 
 The pack has auras for every class, race and profession, but only these have
 been played with in the game so far; anything else is in development, and may

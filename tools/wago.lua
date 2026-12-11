@@ -76,10 +76,10 @@ function M.macro(readme)
     end
 end
 
--- The README's list of what has been played in the client (the "- Class: ..." lines under "What
--- has been played"), for the page. Nil when there is none.
+-- The README's list of what has been played in the client (the "- Class: ..." lines under "Supported
+-- classes, races and professions"), for the page. Nil when there is none.
 function M.played(readme)
-    local part = readme:match('\n## What has been played\n(.-)\n## ')
+    local part = readme:match('\n## Supported classes, races and professions\n(.-)\n## ')
     local lines = {}
 
     for line in ((part or '') .. '\n'):gmatch('(.-)\n') do
@@ -121,7 +121,7 @@ local function description()
     end
 
     if not played or not text:find('@PLAYED@', 1, true) then
-        io.stderr:write('wago: no list under "What has been played" in README.md, or no @PLAYED@ in .github/wago.md\n')
+        io.stderr:write('wago: no list under "Supported classes, races and professions" in README.md, or no @PLAYED@ in .github/wago.md\n')
         os.exit(2)
     end
 
