@@ -855,6 +855,8 @@ do
   rawset(env, 'UnitRace', function() return 'Undead', 'Scourge' end)
   S.relearn()
   local B = env.TrapAurasLibrary.require('combat-bar')
+  local offers = {{}, {}}                                     -- two trinkets on offer
+  env.TrapAurasLibrary.require('trinket-swap').current = function() return {offers = offers} end
   local fight, worn = false, {[13] = 1, [14] = 2}
   rawset(env, 'InCombatLockdown', function() return fight end)
   rawset(env, 'GetInventoryItemID', function(_, slot) return worn[slot] end)
@@ -872,11 +874,15 @@ do
   local expect = {['General - Use Mana Potion'] = {-42, -159}, ['Mage - Apply Evocate'] = {10, -159}, ['Undead - Use Cannibalize'] = {62, -159},
     ['Mage - Use Mana Gem'] = {114, -159}, ['General - Use Health Potion'] = {-42, -201}, ['General - Use Bandage'] = {10, -201}, ['Mage - Use Ice Block'] = {114, -201},
     ['General - Combat Backdrop'] = {36, -180}, ['General - Trinket Backdrop'] = {-114, -180}, ['General - Use Trinket 1'] = {-114, -159},
-    ['General - Use Trinket 2'] = {-114, -201}, ['General - Swap Trinket 1'] = {-170, -180}}
+    ['General - Use Trinket 2'] = {-114, -201}, ['General - Swap Trinket 1'] = {-176, -163}}
   for id, xy in pairs(expect) do
     local shown, x, y = at(id)
     assert(shown and x == xy[1] and y == xy[2], id .. ': ' .. tostring(x) .. ',' .. tostring(y))
   end
+  -- the offers' column is centred beside: two straddle the middle, one sits on it
+  offers = {{}}
+  assert(select(3, at('General - Swap Trinket 1')) == -180, 'one offer, level with the middle')
+  offers = {{}, {}}
   -- one trinket (in the second slot): one place, centred on the Combat bar's height, the bars centred again
   worn = {[14] = 2}
   assert(at('General - Use Trinket 1') == false, 'nothing in slot 13: no place')
@@ -886,7 +892,7 @@ do
   -- no trinkets: no Trinket Bar, Combat alone in the middle, the offers left of it
   worn = {}
   assert(at('General - Trinket Backdrop') == false and select(2, at('General - Combat Backdrop')) == 0)
-  assert(select(2, at('General - Use Mana Potion')) == -78 and select(2, at('General - Swap Trinket 1')) == -108 - 6 - 20)
+  assert(select(2, at('General - Use Mana Potion')) == -78 and select(2, at('General - Swap Trinket 1')) == -108 - 12 - 20)
   -- three rows: Combat grows downward and the Trinket Bar sits centred beside it
   worn = {[13] = 1, [14] = 2}
   S.set('combat.columns', 3, 'account'); S.set('combat.rows', 3, 'account')

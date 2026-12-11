@@ -5,8 +5,10 @@
 -- the other, to the left of Combat, and nothing with none. The two bars together are centred on
 -- the screen (Combat alone without trinkets). Combat's top edge stays put and more rows grow it
 -- downward; the Trinket Bar is centred on Combat's height beside it (seen in the client: with one
--- trinket, level with Combat's top, it looked out of place). The Swap Trinket offers sit to the left of the Trinket Bar (of
--- Combat without it), the first nearest, centred on it.
+-- trinket, level with Combat's top, it looked out of place). The Swap Trinket offers sit to the
+-- left of the Trinket Bar (of Combat without it), as far from it as the bars are from each other,
+-- one under another, the column centred on that bar's height (seen in the client: side by side
+-- and close, they did not read as part of the bars; from the top row, they sat high).
 --
 -- Every aura here is moved from the position its definition carries (BASE: the layout of a 4 by 2
 -- Combat bar with two trinkets) by a relative offset (`SetXOffsetRelative`, `SetYOffsetRelative`,
@@ -14,14 +16,14 @@
 -- only then. A backdrop is resized by its own code (`trapRedraw`, see shared:bar-backdrop).
 return {
     name = "combat-bar",
-    dependencies = { "settings" },
+    dependencies = { "settings", "trinket-swap" },
     init = function(require)
         local settings = require("settings")
         local M = {}
 
-        -- BETWEEN is the space between the Trinket Bar and the Combat bar (seen in the client: 6
-        -- looked cramped), GAP the space left of them for the swap offers.
-        local WIDE, HIGH, GAP, BETWEEN, MARGIN = 52, 42, 6, 12, 4
+        -- BETWEEN is the space between the Trinket Bar and the Combat bar, and left of them to the
+        -- swap offers (seen in the client: 6 looked cramped). An offer is SWAP_W by SWAP_H.
+        local WIDE, HIGH, BETWEEN, MARGIN, SWAP_W, SWAP_H = 52, 42, 12, 4, 40, 32
         -- The top edge of Combat's backdrop.
         local TOP = -134
 
@@ -92,7 +94,7 @@ return {
         end
 
         -- Where everything goes: the Combat backdrop's centre and size, the Trinket Bar's (nil with no
-        -- trinkets), and the centre of the space left of them for the swap offers.
+        -- trinkets), and where the swap offers go: the right edge and top of their column.
         function M.frame()
             local columns, rows = M.layout()
             local trinkets = #M.worn()
@@ -108,7 +110,11 @@ return {
 
             local beside = out.trinkets or out.combat
 
-            out.swaps = { right = beside.x - beside.w / 2 - GAP, y = beside.y }
+            -- The column as tall as the offers there are now (trinket-swap), centred beside.
+            local offers = math.max(1, math.min(4, #require("trinket-swap").current().offers))
+
+
+            out.swaps = { right = beside.x - beside.w / 2 - BETWEEN, top = beside.y + (offers * (SWAP_H + 2) - 2) / 2, offers = offers }
 
             return out
         end
@@ -143,6 +149,8 @@ return {
 
         -- Whether aura `id` may show by the layout, and, out of combat, its region moved there.
         -- An aura of none of the three: true, untouched.
+        local laidFor = {}
+
         function M.shown(id, region)
             if not BASE[id] then
                 return true
@@ -175,7 +183,10 @@ return {
             elseif id:find("^General %- Swap Trinket ") then
                 local i = tonumber(id:match("(%d+)$"))
 
-                x, y = f.swaps.right - 20 - (i - 1) * 40, f.swaps.y
+                x, y = f.swaps.right - SWAP_W / 2, f.swaps.top - SWAP_H / 2 - (i - 1) * (SWAP_H + 2)
+
+                -- How many offers this icon was placed for (the watcher below compares).
+                laidFor[id] = f.swaps.offers
             else
                 local columns, _, places = M.layout()
                 local place = places[id]
@@ -198,8 +209,22 @@ return {
             return show
         end
 
-        -- A trinket put on or taken off moves the bars: every aura looks again (TRAP_CHILL, which the
-        -- shared trigger that places them listens for).
+        -- A trinket put on or taken off moves the bars, and a change in how many swap offers there
+        -- are (a trinket banked or bought, the bags loading at login) moves their column: every
+        -- aura looks again (TRAP_CHILL, which the shared trigger that places them listens for).
+        -- trinket-swap says when the count changes, the frame after it sees the new bags; an offer
+        -- placed for another count is laid out again (seen in the client: three offers laid out
+        -- for one, and a 0.2 second wait after each bag change looked slow).
+        require("trinket-swap").onCount = function()
+            local now = math.max(1, math.min(4, #require("trinket-swap").current().offers))
+
+            for _, count in pairs(laidFor) do
+                if count ~= now then
+                    return WeakAuras.ScanEvents("TRAP_CHILL")
+                end
+            end
+        end
+
         if CreateFrame then
             local watcher = CreateFrame("Frame")
 

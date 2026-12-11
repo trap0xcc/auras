@@ -257,6 +257,16 @@ return {
 
                 plan.at, plan.offers = now, M.offers(targets, spares, back, wanted)
 
+                -- Say when the number of offers changes (combat-bar lays their column out again),
+                -- on the next frame rather than inside the trigger that asked.
+                if #plan.offers ~= plan.count then
+                    plan.count = #plan.offers
+
+                    if M.onCount then
+                        C_Timer.After(0, M.onCount)
+                    end
+                end
+
                 -- Look again when a cooldown crosses a line that no event announces.
                 if soon and plan.timer ~= now + soon then
                     plan.timer = now + soon

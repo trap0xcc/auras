@@ -401,8 +401,9 @@ static group with `General - Trinket Backdrop`): as many places as trinkets
 worn, and none at all with none. With the Trinket Bar there, the two bars
 together are centred on the screen, else the Combat bar alone, and the Trinket
 Bar is centred on the Combat bar's height beside it. The Swap Trinket offers sit
-left of the Trinket Bar (left of Combat without it), the first nearest, in a
-static group of fixed places that `lib/combat-bar.lua` moves like the rest. Both
+left of the Trinket Bar (left of Combat without it), as far from it as the bars
+are apart, one under another, the column centred on its height, in a static
+group of fixed places that `lib/combat-bar.lua` moves like the rest. Both
 backdrops run `shared:bar-backdrop.lua`. The panel is drawn by
 `lib/rounded-panel.lua` from seven textures: four corners cut from the round
 mask the game ships for portraits, and plain bands between them.
