@@ -9,7 +9,7 @@ return {
   },
   adjustedMax = "",
   adjustedMin = "",
-  alpha = 0.3,
+  alpha = 0.2,
   anchorFrameType = "SCREEN",
   anchorPoint = "CENTER",
   animation = {
@@ -38,15 +38,59 @@ return {
     [1] = {
       changes = {
         [1] = {
+          property = "desaturate",
+          value = false,
+        },
+        [2] = {
+          property = "alpha",
+          value = 0.3,
+        },
+      },
+      check = {
+        checks = {
+          [1] = {
+            trigger = 3,
+            value = 1,
+            variable = "available",
+          },
+          [2] = {
+            trigger = 2,
+            value = 0,
+            variable = "onCooldown",
+          },
+        },
+        trigger = -2,
+        variable = "AND",
+      },
+    },
+    [2] = {
+      changes = {
+        [1] = {
           property = "alpha",
           value = 1,
         },
       },
       check = {
-        op = "<=",
-        trigger = 1,
-        value = "60",
-        variable = "percenthealth",
+        checks = {
+          [1] = {
+            op = "<=",
+            trigger = 1,
+            value = "60",
+            variable = "percenthealth",
+          },
+          [2] = {
+            trigger = 3,
+            value = 1,
+            variable = "available",
+          },
+          [3] = {
+            trigger = 2,
+            value = 0,
+            variable = "onCooldown",
+          },
+        },
+        trigger = -2,
+        variable = "AND",
       },
     },
   },
@@ -55,13 +99,13 @@ return {
   cooldownEdge = false,
   cooldownSwipe = true,
   cooldownTextDisabled = false,
-  desaturate = false,
+  desaturate = true,
   desc = "Click to cast Berserking. Lights at 60% health or below, where its haste is greater.",
   displayIcon = 135727,
   frameStrata = 1,
   height = 42,
   icon = true,
-  iconSource = -1,
+  iconSource = 2,
   id = "Troll - Use Berserking",
   information = {},
   internalVersion = 91,
@@ -89,7 +133,7 @@ return {
     use_vehicle = false,
   },
   preferToUpdate = false,
-  progressSource = {-1, ""},
+  progressSource = {2, "expirationTime"},
   regionType = "icon",
   selfPoint = "CENTER",
   subRegions = {
@@ -150,17 +194,35 @@ return {
       trigger = {
         debuffType = "HELPFUL",
         event = "Cooldown Progress (Spell)",
-        genericShowOn = "showOnReady",
+        genericShowOn = "showAlways",
         spellName = 20554,
         type = "spell",
         unit = "player",
         use_genericShowOn = true,
+        use_ignoreSpellKnown = true,
         use_spellName = true,
         use_track = true,
       },
       untrigger = {},
     },
     [3] = {
+      trigger = {
+        custom = source("shared:spell-action.lua", "function+libs"),
+        customVariables = source("shared:action-variables.lua", "expression"),
+        custom_type = "stateupdate",
+        debuffType = "HELPFUL",
+        event = "Health",
+        events = "SPELLS_CHANGED PLAYER_ENTERING_WORLD PLAYER_REGEN_ENABLED TRAP_LIBRARY",
+        names = {},
+        spellIds = {},
+        subeventPrefix = "SPELL",
+        subeventSuffix = "_CAST_START",
+        type = "custom",
+        unit = "player",
+      },
+      untrigger = {},
+    },
+    [4] = {
       trigger = {
         check = "event",
         custom = source("shared:not-chilling.lua", "function"),
@@ -173,7 +235,7 @@ return {
       },
       untrigger = {},
     },
-    activeTriggerMode = 2,
+    activeTriggerMode = 3,
     disjunctive = "all",
   },
   uid = "jfumtkhFkJ2",

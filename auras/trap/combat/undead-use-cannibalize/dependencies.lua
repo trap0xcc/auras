@@ -1,4 +1,5 @@
 return {
+    "action-icon",
     "bar-macro",
     "drinks",
     "foods",

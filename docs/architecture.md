@@ -416,19 +416,41 @@ buttons' mask was tried too: that mask is smaller than its texture, so the icons
 shrank, and their borders stayed square.
 
 **Health, mana and cooldown numbers are hidden from addons** in this client
-([secret values]; comparing one throws). The Combat icons therefore layer three
-things:
+([secret values]; comparing one throws). The Combat icons, and the Trinket Bar's
+two, therefore layer four things:
 
-1. Trigger 1 is the game's own Health or Power trigger. The aura's alpha is 0.3,
-   and a condition on that trigger sets it to 1 while the percent is low. The
-   threshold lives in the aura's Conditions tab, because a condition cannot read
-   the settings. The icon is dim rather than invisible because its button cannot
-   be switched off by health or mana.
-2. A custom trigger covers what the addon can know: the item is carried or worn,
-   the spell is known, it is off cooldown. `lib/action-icon.lua` is the shared
-   code. While something is on cooldown it sets a timer that fires
-   `FA_REGEN_CHECK`, so the icon returns when the cooldown ends.
-3. The last trigger is "not chilling", as on every aura.
+1. Trigger 1 is the game's own Health or Power trigger, whose percent a
+   condition compares. The threshold lives in the aura's Conditions tab, because
+   a condition cannot read the settings.
+2. Trigger 2 is the game's own cooldown trigger, shown always:
+   `Cooldown Progress (Spell)` with the spell-known check off, `(Item)` on one
+   item of a kind that shares its cooldown (as the CD icons), or
+   `(Equipment Slot)`. For the bandage it is the Recently Bandaged debuff
+   instead (an aura trigger shown always; `buffed` takes the place of
+   `onCooldown`). Its `onCooldown` is a condition, and it leaves the global
+   cooldown out. The icon's swipe is its timer (`progressSource` is trigger 2's
+   `expirationTime`). Our own code read the cooldown before: in combat it got no
+   numbers, and the global cooldown after any cast (a mount too) flickered the
+   items.
+3. A custom trigger covers what the addon can know, and always shows: the item
+   is carried, the spell is known (`IsSpellKnown`; a Combat aura loads on its
+   class or race only, so an untrained spell shows too). Its state carries
+   `available` (`shared:action-variables.lua`). It is the active trigger, which
+   is what the button's tooltip reads: an item shows what you carry, or with
+   nothing carried the item you would want (what the low-stock reminder asks
+   for, the gem you would conjure), picture and tooltip; a spell takes its
+   picture from trigger 2 (`iconSource = 2`). `lib/action-icon.lua` is the
+   shared code (`item`, and `spell` through `shared:spell-action.lua`).
+4. The last trigger is "not chilling", as on every aura (Cannibalize has its
+   debuff trigger before it).
+
+So these icons have three looks: grey (desaturated) at alpha 0.2 while not
+available or on cooldown, in colour at 0.3 while available and off cooldown (a
+condition on both, joined by AND), and at 1 when the percent is low too. The
+icon never hides for that, as its button cannot be switched off by health or
+mana; which icons are on the bar at all is the layout's business
+(`lib/combat-bar.lua`). Whether `onCooldown` holds in combat, where the numbers
+are secret, is up to ForeverAuras 1.4.0, whose source we have not seen.
 
 An icon's alpha cannot be read back either (it is set from a secret value), so a
 button cannot follow its icon's fade; the tooltip is suppressed only when an
@@ -603,14 +625,15 @@ oil is used up before a full one is opened. Not verified in the client.
 `General - Use Trinket 1` and `2` (Combat) and `General - Trinket 1` and `2`
 (CDs) are about whatever is worn in equipment slots 13 and 14, not about named
 items. The cooldown is the game's own `Cooldown Progress (Equipment Slot)`
-trigger (`itemSlot`; ready for the Combat icon, on cooldown for the CD icon),
-which also supplies the CD icon's picture. The Combat icon's custom trigger asks
-`player-state.onUse(slot)` for the worn item, which answers only for a trinket
-with something to use (the third value of `GetInventoryItemCooldown`), and sets
-the button's macro to use it; a trinket with no use, or an empty slot, shows
-nothing. Like the other health icons they are dim until health is low (35
-percent for slot 1 and 50 for slot 2; the threshold is in each aura's Conditions
-tab).
+trigger (`itemSlot`; shown always for the Trinket Bar icon, on cooldown for the
+CD icon), which also supplies the CD icon's picture. The Trinket Bar icon's
+custom trigger asks `player-state.onUse(slot)` for the worn item, which answers
+only for a trinket with something to use (the third value of
+`GetInventoryItemCooldown`), and sets the button's macro to use it; a trinket
+with no use, or an empty slot, shows greyed (as the worn trinket, or an empty
+trinket slot), since an icon on a bar never hides. Otherwise they have the
+Combat icons' three looks (grey on cooldown, lit when health is low: 35 percent
+for slot 1 and 50 for slot 2; the threshold is in each aura's Conditions tab).
 
 `Trinkets` is a dynamic group (a row under the Combat icons) of four
 `General - Swap Trinket N` icons, for rotating spare trinkets in while the worn

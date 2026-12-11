@@ -9,7 +9,7 @@ return {
   },
   adjustedMax = "",
   adjustedMin = "",
-  alpha = 0.3,
+  alpha = 0.2,
   anchorFrameType = "SCREEN",
   anchorPoint = "CENTER",
   animation = {
@@ -38,15 +38,59 @@ return {
     [1] = {
       changes = {
         [1] = {
+          property = "desaturate",
+          value = false,
+        },
+        [2] = {
+          property = "alpha",
+          value = 0.3,
+        },
+      },
+      check = {
+        checks = {
+          [1] = {
+            trigger = 3,
+            value = 1,
+            variable = "available",
+          },
+          [2] = {
+            trigger = 2,
+            value = 0,
+            variable = "buffed",
+          },
+        },
+        trigger = -2,
+        variable = "AND",
+      },
+    },
+    [2] = {
+      changes = {
+        [1] = {
           property = "alpha",
           value = 1,
         },
       },
       check = {
-        op = "<=",
-        trigger = 1,
-        value = "50",
-        variable = "percenthealth",
+        checks = {
+          [1] = {
+            op = "<=",
+            trigger = 1,
+            value = "50",
+            variable = "percenthealth",
+          },
+          [2] = {
+            trigger = 3,
+            value = 1,
+            variable = "available",
+          },
+          [3] = {
+            trigger = 2,
+            value = 0,
+            variable = "buffed",
+          },
+        },
+        trigger = -2,
+        variable = "AND",
       },
     },
   },
@@ -55,7 +99,7 @@ return {
   cooldownEdge = false,
   cooldownSwipe = true,
   cooldownTextDisabled = false,
-  desaturate = false,
+  desaturate = true,
   desc = "Click to use your best bandage on your target, or on you when it is not friendly. Never loads yet: it has no place on the bar.",
   displayIcon = 133682,
   frameStrata = 1,
@@ -85,7 +129,7 @@ return {
     use_vehicle = false,
   },
   preferToUpdate = false,
-  progressSource = {-1, ""},
+  progressSource = {2, "expirationTime"},
   regionType = "icon",
   selfPoint = "CENTER",
   subRegions = {
@@ -144,11 +188,35 @@ return {
     },
     [2] = {
       trigger = {
-        custom = source("code/trigger-2/custom.lua", "function+libs"),
+        auranames = {"Recently Bandaged"},
+        debuffType = "HARMFUL",
+        event = "Cooldown Progress (Item)",
+        fetchTooltip = true,
+        itemName = 3531,
+        matchesShowOn = "showAlways",
+        names = {},
+        remaining_operator = ">",
+        spellIds = {},
+        subeventPrefix = "SPELL",
+        subeventSuffix = "_CAST_START",
+        type = "aura2",
+        unit = "player",
+        useName = true,
+        use_itemName = true,
+        use_remaining = false,
+        use_spellName = true,
+        use_track = true,
+      },
+      untrigger = {},
+    },
+    [3] = {
+      trigger = {
+        custom = source("code/trigger-3/custom.lua", "function+libs"),
+        customVariables = source("shared:action-variables.lua", "expression"),
         custom_type = "stateupdate",
         debuffType = "HELPFUL",
         event = "Health",
-        events = "BAG_UPDATE_DELAYED BAG_UPDATE_COOLDOWN SPELL_UPDATE_COOLDOWN PLAYER_ENTERING_WORLD PLAYER_LEVEL_UP GET_ITEM_INFO_RECEIVED PLAYER_REGEN_ENABLED FA_REGEN_CHECK TRAP_LIBRARY",
+        events = "BAG_UPDATE_DELAYED PLAYER_ENTERING_WORLD PLAYER_LEVEL_UP GET_ITEM_INFO_RECEIVED PLAYER_REGEN_ENABLED TRAP_LIBRARY",
         names = {},
         spellIds = {},
         subeventPrefix = "SPELL",
@@ -158,7 +226,7 @@ return {
       },
       untrigger = {},
     },
-    [3] = {
+    [4] = {
       trigger = {
         check = "event",
         custom = source("shared:not-chilling.lua", "function"),
@@ -171,7 +239,7 @@ return {
       },
       untrigger = {},
     },
-    activeTriggerMode = 2,
+    activeTriggerMode = 3,
     disjunctive = "all",
   },
   uid = "r6afS8nnp1)",

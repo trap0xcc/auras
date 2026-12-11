@@ -9,7 +9,7 @@ return {
   },
   adjustedMax = "",
   adjustedMin = "",
-  alpha = 0.3,
+  alpha = 0.2,
   anchorFrameType = "SCREEN",
   anchorPoint = "CENTER",
   animation = {
@@ -38,15 +38,59 @@ return {
     [1] = {
       changes = {
         [1] = {
+          property = "desaturate",
+          value = false,
+        },
+        [2] = {
+          property = "alpha",
+          value = 0.3,
+        },
+      },
+      check = {
+        checks = {
+          [1] = {
+            trigger = 3,
+            value = 1,
+            variable = "available",
+          },
+          [2] = {
+            trigger = 2,
+            value = 0,
+            variable = "onCooldown",
+          },
+        },
+        trigger = -2,
+        variable = "AND",
+      },
+    },
+    [2] = {
+      changes = {
+        [1] = {
           property = "alpha",
           value = 1,
         },
       },
       check = {
-        op = "<=",
-        trigger = 1,
-        value = "35",
-        variable = "percenthealth",
+        checks = {
+          [1] = {
+            op = "<=",
+            trigger = 1,
+            value = "35",
+            variable = "percenthealth",
+          },
+          [2] = {
+            trigger = 3,
+            value = 1,
+            variable = "available",
+          },
+          [3] = {
+            trigger = 2,
+            value = 0,
+            variable = "onCooldown",
+          },
+        },
+        trigger = -2,
+        variable = "AND",
       },
     },
   },
@@ -55,7 +99,7 @@ return {
   cooldownEdge = false,
   cooldownSwipe = true,
   cooldownTextDisabled = false,
-  desaturate = false,
+  desaturate = true,
   desc = "Click to use your first trinket.",
   displayIcon = 134580,
   frameStrata = 1,
@@ -85,7 +129,7 @@ return {
     use_vehicle = false,
   },
   preferToUpdate = false,
-  progressSource = {-1, ""},
+  progressSource = {2, "expirationTime"},
   regionType = "icon",
   selfPoint = "CENTER",
   subRegions = {
@@ -146,7 +190,7 @@ return {
       trigger = {
         debuffType = "HELPFUL",
         event = "Cooldown Progress (Equipment Slot)",
-        genericShowOn = "showOnReady",
+        genericShowOn = "showAlways",
         itemSlot = 13,
         type = "item",
         unit = "player",
@@ -158,6 +202,7 @@ return {
     [3] = {
       trigger = {
         custom = source("code/trigger-3/custom.lua", "function+libs"),
+        customVariables = source("shared:action-variables.lua", "expression"),
         custom_type = "stateupdate",
         debuffType = "HELPFUL",
         event = "Health",
