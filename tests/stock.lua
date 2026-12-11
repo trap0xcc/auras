@@ -4009,6 +4009,21 @@ do
   assert(#shown == 0, 'never in combat')
 end
 
+-- single-state: a change is marked `changed`, or the game does not redraw the icon; the same fields
+-- again change nothing.
+do
+  local S = load('single-state')
+  local all = {}
+  assert(S.show(all, {icon = 1}) == true and all[''].show and all[''].changed, 'first show: shown, marked changed')
+  all[''].changed = false
+  assert(S.show(all, {icon = 1}) == false and not all[''].changed, 'the same again: nothing')
+  assert(S.show(all, {icon = 2}) == true and all[''].changed and all[''].icon == 2, 'a field changed: marked')
+  all[''].changed = false
+  assert(S.hide(all) == true and not all[''].show and all[''].changed, 'hidden: marked')
+  all[''].changed = false
+  assert(S.hide(all) == false and not all[''].changed, 'hidden again: nothing')
+end
+
 -- The tests above share one scan of the repository: none of them may have changed it.
 do
   local fresh = repo.scan('auras')
