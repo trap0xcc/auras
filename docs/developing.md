@@ -205,6 +205,20 @@ auras, and never stage from two repositories into one AddOns folder. To point
 the tooling at another installation, change the two environment variables and
 preview again.
 
+### Branches after a landing
+
+Work waits on branches off `rebase-target` (see [AGENTS.md]). When a push moves
+`rebase-target`, the hook `tools/hooks/post-receive` in the repository pushed to
+rebases every other branch onto it, deletes the branches it now contains, and
+leaves a branch whose rebase conflicts, or that is checked out, for a person. It
+prints what it did to the pusher and keeps `auto-rebase.log` in the git
+directory. It is plain git on the host, as the tooling container has no git, and
+it runs no tests. Turn it on in that repository with:
+
+```sh
+git config core.hooksPath tools/hooks
+```
+
 ## Disposable-client smoke test
 
 1. Use a separate compatible client and account. Create a static group with a
@@ -367,3 +381,4 @@ and rules are in [settings: config.local.lua].
 [ForeverAuras `83ab020`]: https://github.com/Tulkas22/ForeverAuras/tree/83ab0205cc8725fc5f635f97e04d06dbc80ea181
 [direnv]: https://direnv.net/
 [wago.io]: https://wago.io/qCBANI8ij
+[AGENTS.md]: ../AGENTS.md
