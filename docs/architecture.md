@@ -918,7 +918,17 @@ The game and ForeverAuras:
   (TSU) fills in: one entry per thing to show, with fields such as `show`,
   `stacks` and `icon` that the aura's text and conditions read.
 - **Condition**: a rule in an aura's Conditions tab that changes its look
-  (alpha, colour) while a trigger's value matches.
+  (alpha, colour) while a trigger's value matches. Several checks can be joined
+  with AND or OR; when conditions set the same property, the later one wins.
+- **Active trigger** (`activeTriggerMode`): the one trigger whose state supplies
+  the aura's name, icon and timer, and which this pack's click buttons read for
+  their tooltip. **`iconSource`** and **`progressSource`** can take the icon or
+  the timer (the cooldown swipe) from another trigger instead.
+- **`onCooldown`**, **`buffed`**: values a native trigger offers its conditions
+  when it is set to show always: a cooldown trigger's "on cooldown" (not
+  counting the global cooldown), an aura trigger's "the aura is on you".
+- **Global cooldown** (GCD): the second or so after most casts when no other
+  spell can be cast. The game reports it as a short cooldown on every spell.
 - **Load conditions**: the settings (class, race, in combat, ...) that decide
   whether an aura is loaded at all. An aura that is not loaded runs no code and
   costs nothing.
