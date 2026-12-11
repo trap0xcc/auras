@@ -68,7 +68,7 @@ return {
       check = {
         op = "<=",
         trigger = 1,
-        value = "35",
+        value = "50",
         variable = "percenthealth",
       },
     },

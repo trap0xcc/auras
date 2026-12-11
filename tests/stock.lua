@@ -1300,6 +1300,7 @@ do
   for id, slot in pairs({['General - Use Trinket 1'] = 13, ['General - Use Trinket 2'] = 14}) do
     local t = layout(id, 'Health', 'Cooldown Progress (Equipment Slot)').triggers[2].trigger
     assert(t.itemSlot == slot and t.use_itemSlot and not t.itemName and built(id).iconSource == -1, id .. ': by equipment slot')
+    assert(built(id).conditions[2].check.value == '50', id .. ': lit below half health, in either slot')
   end
   local st, macro = run('General - Use Health Potion', function() counts[13446], counts[3928] = 4, 9; level = 43 end)
   assert(st and st.itemId == 3928 and st.stacks == 9 and st.available and macro == '/use [@player] item:3928', 'the best healing potion at your level (Major needs 45)')
