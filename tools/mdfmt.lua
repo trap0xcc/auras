@@ -179,8 +179,6 @@ local function wrap(text, limit)
   return lines
 end
 
-local indent_of_table = ''
-
 -- The cells of a table row; a | inside `code` does not split.
 local function cells(line)
   local out, current, i, inCode = {}, '', 1, false
@@ -204,7 +202,7 @@ local function cells(line)
 end
 
 -- Table rows with every column padded to its widest cell.
-local function alignTable(rows)
+local function alignTable(rows, indent)
   local parsed, widths = {}, {}
   for n, row in ipairs(rows) do
     parsed[n] = cells(row)
@@ -225,7 +223,7 @@ local function alignTable(rows)
         line[c] = cell .. (' '):rep(widths[c] - width(cell))
       end
     end
-    out[n] = rstrip(indent_of_table .. '| ' .. table.concat(line, ' | ') .. ' |')
+    out[n] = rstrip(indent .. '| ' .. table.concat(line, ' | ') .. ' |')
   end
   return out
 end
@@ -267,8 +265,7 @@ function formatBlock(lines, limit, links)
         rows[#rows + 1] = lines[i]
         i = i + 1
       end
-      indent_of_table = line:match('^%s*')
-      for _, row in ipairs(alignTable(rows)) do out[#out + 1] = row end
+      for _, row in ipairs(alignTable(rows, line:match('^%s*'))) do out[#out + 1] = row end
     elseif indent then
       local base = #indent
       local content = base + #marker + 1
