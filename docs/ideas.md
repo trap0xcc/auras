@@ -143,18 +143,19 @@ still or makes a moved button briefly inert:
 
 ## Build size
 
-Measured 2026-12-10 (`make size`): 444,783 characters of code in 266 auras,
-182,895 of them the library; 127,160 in the export string, of a 140,000 budget.
-The export string is the size players feel. Many small auras cost little there:
-the 112 cooldown icons of the other classes and races add about 7,000 (some 65
-characters each), as they compress against each other; the library's code is
-what grows it. Ideas, none decided:
+Measured 2026-12-10, evening (`make size`): 522,106 characters of code in 309
+auras, 211,203 of them the library (budget 220,000); 143,125 in the export
+string, of a 150,000 budget. The export string is the size players feel. Many
+small auras cost little there: the 112 cooldown icons of the other classes and
+races add about 7,000 (some 65 characters each), as they compress against each
+other; the library's code is what grows it. Ideas, none decided:
 
-- **The settings window in its own aura.** `setting-list` (about 27,600) and
-  `settings-window` (about 25,700) are the library's largest modules. The window
-  is needed only while open, so it could live in an aura of its own: still in
-  the export, but out of the library every aura waits for. The user is fine
-  either way (2026-12-09).
+- **The settings window in its own aura.** `settings-window` (about 61,000
+  before minifying) and `setting-list` (about 50,000) are half the library, and
+  grow with each feature: the first is the largest lever. The window is needed
+  only while open, so it could live in an aura of its own: still in the export,
+  but out of the library every aura waits for. The user is fine either way
+  (2026-12-09).
 - **`restock-tip` does a lot for a tooltip**: three price addons, four ways to
   start an auction search, and both rewriting and adding price lines. Keeping
   Auctionator plus the plain fallback, and only adding lines, would about halve
