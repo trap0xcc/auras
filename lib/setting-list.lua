@@ -782,9 +782,11 @@ Gotta scrollmax.]]
             }
         end
 
-        add({ key = "combat.columns", section = "Combat Bar", group = "Size", name = "Columns", type = "number", min = 1, max = 5,
-              default = const(4), desc = "How many places across the Combat bar has (1 to 5)." })
-        add({ key = "combat.rows", section = "Combat Bar", group = "Size", name = "Rows", type = "number", min = 1, max = 3,
+        -- Columns and rows are one grid in the window (`grid`: the other setting it sets; that one
+        -- is `inGrid` and has no line of its own).
+        add({ key = "combat.columns", grid = "combat.rows", section = "Combat Bar", group = "Size", name = "Columns × rows", type = "number", min = 1, max = 5,
+              default = const(4), desc = "How many places the Combat bar has: up to 5 across and 3 down. Hover the grid to see a size, click to take it; more rows grow the bar downward." })
+        add({ key = "combat.rows", inGrid = true, section = "Combat Bar", group = "Size", name = "Rows", type = "number", min = 1, max = 3,
               default = const(2), desc = "How many rows of places (1 to 3). More rows grow the bar downward; the Trinket Bar moves down with it." })
 
         for i = 1, 15 do

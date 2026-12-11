@@ -348,6 +348,11 @@ return {
         -- from; a value this level does not set itself shows dimmed, and Clear takes away one it
         -- does. Returns the height it took.
         local function row(parent, s, y)
+            -- Drawn by the grid of the setting it belongs to.
+            if s.inGrid then
+                return 0
+            end
+
             local owner = owners[where]
             local value = settings.stored(s.key, where, owner)
             local set = value ~= nil
@@ -381,6 +386,11 @@ return {
             if set then
                 button(parent, "Clear", 56, function()
                     settings.clear(s.key, where, owner)
+
+                    if s.grid then
+                        settings.clear(s.grid, where, owner)
+                    end
+
                     M.refresh()
                 end):SetPoint("TOPLEFT", parent, "TOPLEFT", BUTTONS + 60, y)
 
@@ -407,10 +417,16 @@ return {
                     else
                         choose(self, labels, function(picked)
                             local to = targets[picked]
-                            local moving = settings.stored(s.key, where, owner)
 
-                            settings.set(s.key, moving, to[1], to[2])
-                            settings.clear(s.key, where, owner)
+                            for _, key in ipairs({ s.key, s.grid }) do
+                                local moving = settings.stored(key, where, owner)
+
+                                if moving ~= nil then
+                                    settings.set(key, moving, to[1], to[2])
+                                    settings.clear(key, where, owner)
+                                end
+                            end
+
                             M.refresh()
                         end, false)
                     end
@@ -423,6 +439,92 @@ return {
             end
 
             local x, alpha = LABEL, set and 1 or 0.5
+
+            if s.grid then
+                -- A grid of the largest size, as a table picker: hover (or drag across from a press)
+                -- to see a size lit, click (or let go) to take it. `s` is the columns, `s.grid` the rows.
+                local other = (settings.stored(s.grid, where, owner)) or settings.under(s.grid, where, owner)
+                local rowsMax = 3
+
+                for _, each in ipairs(settings.list) do
+                    if each.key == s.grid then
+                        rowsMax = each.max
+                    end
+                end
+
+                -- Cell and step in whole screen pixels (seen in the client: at a UI scale that is not
+                -- 1, steps of 22 fell on fractions of a pixel and the gaps alternated).
+                -- One screen pixel in the page's units: the UI is 768 units tall on the screen's
+                -- physical height, times the page's scale. Without the screen size, a unit is a pixel.
+                local pixel = 1
+
+                if GetPhysicalScreenSize then
+                    local _, tall = GetPhysicalScreenSize()
+
+                    if tall and tall > 0 then
+                        pixel = 768 / tall / parent:GetEffectiveScale()
+                    end
+                end
+
+                local CELL = math.floor(20 / pixel + 0.5) * pixel
+                local STEP = CELL + 5 * pixel
+                local cells, wantC, wantR = {}, value, other
+
+                local function light(c, r)
+                    for _, cell in ipairs(cells) do
+                        local on = cell.c <= c and cell.r <= r
+
+                        cell.fill:SetColorTexture(on and 1 or 0.25, on and 0.82 or 0.25, on and 0 or 0.25, on and 0.9 or 0.6)
+                    end
+
+                end
+
+                for r = 1, rowsMax do
+                    for c = 1, s.max do
+                        local cell = CreateFrame("Button", nil, parent)
+
+                        cell.c, cell.r = c, r
+                        cell:SetSize(CELL, CELL)
+                        cell:SetPoint("TOPLEFT", parent, "TOPLEFT", x + 6 + (c - 1) * STEP, y - (r - 1) * STEP)
+                        cell.fill = cell:CreateTexture(nil, "ARTWORK")
+                        cell.fill:SetAllPoints()
+
+                        -- Not snapped cell by cell: the page may sit at a fraction of a pixel, and each
+                        -- cell rounded its own way (seen in the client: gaps of 7 and of 8).
+                        if cell.fill.SetSnapToPixelGrid then
+                            cell.fill:SetSnapToPixelGrid(false)
+                            cell.fill:SetTexelSnappingBias(0)
+                        end
+                        cell:SetAlpha(alpha)
+                        cell:SetScript("OnEnter", function(self)
+                            wantC, wantR = self.c, self.r
+                            light(wantC, wantR)
+                        end)
+                        cell:SetScript("OnMouseUp", function(_, mouse)
+                            --@debug@
+                            require("log").print("settings-window", "click", s.key, wantC, wantR)
+                            --@end-debug@
+                            if mouse == "LeftButton" then
+                                settings.set(s.key, wantC, where, owner)
+                                settings.set(s.grid, wantR, where, owner)
+                                M.refresh()
+                            end
+                        end)
+                        cells[#cells + 1] = cell
+                    end
+                end
+
+                -- Leaving a cell shows the size in use again, until the next cell lights its own.
+                for _, cell in ipairs(cells) do
+                    cell:SetScript("OnLeave", function()
+                        light(value, other)
+                    end)
+                end
+
+                light(value, other)
+
+                return rowsMax * STEP + 6
+            end
 
             if s.type == "toggle" then
                 local check = CreateFrame("CheckButton", nil, parent, "UICheckButtonTemplate")
