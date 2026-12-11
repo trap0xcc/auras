@@ -651,8 +651,10 @@ only for a trinket with something to use (the third value of
 `GetInventoryItemCooldown`), and sets the button's macro to use it; a trinket
 with no use, or an empty slot, shows greyed (as the worn trinket, or an empty
 trinket slot), since an icon on a bar never hides. Otherwise they have the
-Combat icons' three looks (grey on cooldown, lit when health is below half, in
-either slot; the threshold is in each aura's Conditions tab).
+Combat icons' three looks (grey on cooldown, lit when health is below half; the
+threshold is in each aura's Conditions tab). A trinket named in the setting
+`trinkets.alwaysLit` is lit whenever it is ready: its trigger's `always`
+(`shared:trinket-variables.lua`) is a fourth condition, before the grey one.
 
 `Trinkets` is a dynamic group (a row under the Combat icons) of four
 `General - Swap Trinket N` icons, for rotating spare trinkets in while the worn

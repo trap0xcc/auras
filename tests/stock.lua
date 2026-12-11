@@ -1264,7 +1264,9 @@ do
     -- Three conditions, the later winning: ready (in colour, dim); low (fully lit), a check of its
     -- own, as the secret percent is compared only so (seen in the client: inside an AND it never
     -- lit); not ready (grey and dim again), last so it wins over low.
-    local c1, c2, c3 = def.conditions[1], def.conditions[2], def.conditions[3]
+    -- (A trinket has one more before the last: an always lit trinket, fully lit whenever ready.)
+    local trinket = id:find('Trinket', 1, true) ~= nil
+    local c1, c2, c3 = def.conditions[1], def.conditions[2], def.conditions[#def.conditions]
     -- Grey means only "cannot be used": not available, or (the bandage) Recently Bandaged. A
     -- cooldown is the swipe alone: no condition reads onCooldown, whose test compares the timer,
     -- a secret value in combat ("Condition Custom Test" errors on every icon, seen in the client).
@@ -1278,7 +1280,9 @@ do
       return false
     end
     for i, c in ipairs(def.conditions) do assert(not reads(c.check), id .. ': condition ' .. i .. ' reads onCooldown') end
-    assert(#def.conditions == 3, id)
+    assert(#def.conditions == (trinket and 4 or 3), id)
+    assert(not trinket or (def.conditions[3].check.trigger == 3 and def.conditions[3].check.variable == 'always'
+      and def.conditions[3].check.value == 1 and def.conditions[3].changes[1].value == 1 and c2.check.value == '50'), id .. ': always lit, or below half health')
     assert(c1.check.variable == 'AND' and ready(c1.check.checks, 1) and c1.changes[1].property == 'desaturate'
       and c1.changes[1].value == false and c1.changes[2].property == 'alpha' and c1.changes[2].value == 0.5, id .. ': ready: in colour, half lit')
     local l = c2.check
@@ -1304,7 +1308,6 @@ do
   for id, slot in pairs({['General - Use Trinket 1'] = 13, ['General - Use Trinket 2'] = 14}) do
     local t = layout(id, 'Health', 'Cooldown Progress (Equipment Slot)').triggers[2].trigger
     assert(t.itemSlot == slot and t.use_itemSlot and not t.itemName and built(id).iconSource == -1, id .. ': by equipment slot')
-    assert(built(id).conditions[2].check.value == '50', id .. ': lit below half health, in either slot')
   end
   local st, macro = run('General - Use Health Potion', function() counts[13446], counts[3928] = 4, 9; level = 43 end)
   assert(st and st.itemId == 3928 and st.stacks == 9 and st.available and macro == '/use [@player] item:3928', 'the best healing potion at your level (Major needs 45)')
@@ -1348,7 +1351,7 @@ do
   st, macro = run('General - Use Trinket 1', function(g) wear(g, 13, 11111, 0) end)
   assert(st and not st.available and st.itemId == 11111 and macro == nil, 'a trinket with nothing to use: greyed, as itself')
   st, macro = run('General - Use Trinket 1', function(g) wear(g, 13, 276895, 1) end)
-  assert(st and st.itemId == 276895 and st.available and macro == '/use item:276895', 'the trinket worn in slot 13')
+  assert(st and st.itemId == 276895 and st.available and st.always == false and macro == '/use item:276895', 'the trinket worn in slot 13, not always lit by default')
   st, macro = run('General - Use Trinket 2', function(g) wear(g, 14, 999, 1) end)
   assert(st and st.itemId == 999 and macro == '/use item:999', 'any trinket, not a fixed one')
   do

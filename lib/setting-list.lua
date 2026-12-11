@@ -945,6 +945,9 @@ Gotta scrollmax.]]
         add({ key = "trinkets.preference", section = "Trinkets", group = "Trinkets", name = "Preferred trinkets", type = "list", size = 2,
               choices = trinkets, default = none,
               desc = "Trinkets to wear whenever they are ready, the first before the second; the Swap Trinket row offers them first. Picked from what you wear and carry." })
+        add({ key = "trinkets.alwaysLit", section = "Trinkets", group = "Trinkets", name = "Always lit trinkets", type = "choices",
+              choices = trinkets, default = none,
+              desc = "These trinkets light up on the Trinket Bar whenever they are ready, not only when your health is low: ones worth using on cooldown. Picked from what you wear and carry." })
 
         -- Shenanigans: what the macros say
         add({ key = "quips.gap", leaf = "quipGap", auras = { "Undead - Use Cannibalize", "Engineering - Bomb Macros", "Mage - Comprehend Scrolls" },

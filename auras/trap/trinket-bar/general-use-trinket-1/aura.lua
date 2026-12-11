@@ -75,6 +75,19 @@ return {
     [3] = {
       changes = {
         [1] = {
+          property = "alpha",
+          value = 1,
+        },
+      },
+      check = {
+        trigger = 3,
+        value = 1,
+        variable = "always",
+      },
+    },
+    [4] = {
+      changes = {
+        [1] = {
           property = "desaturate",
           value = true,
         },
@@ -204,7 +217,7 @@ return {
     [3] = {
       trigger = {
         custom = source("code/trigger-3/custom.lua", "function+libs"),
-        customVariables = source("shared:action-variables.lua", "expression"),
+        customVariables = source("shared:trinket-variables.lua", "expression"),
         custom_type = "stateupdate",
         debuffType = "HELPFUL",
         event = "Health",
