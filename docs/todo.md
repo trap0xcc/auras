@@ -7,15 +7,6 @@ client. Speculative ideas are in [docs/ideas.md].
 
 Changed or built without a look in the game. Each is one glance.
 
-- **The Combat bar's places** (2026-12-09, branch `combat-bar`): the icons sit
-  as before by default; set Columns to 3 and Rows to 3 and they move to their
-  new places, the backdrop grows downward and the Trinket Bar follows; set a
-  place to None and its icon goes. Unverified: that `SetXOffsetRelative` exists
-  beside `SetYOffsetRelative`, and that `SetRegionWidth`/`SetRegionHeight`
-  resize the backdrop.
-- **Evocation at 40%** (2026-12-09): the Evocation button stays dim above 40%
-  mana and lights at 40% and below. The line is fixed; one per character, from
-  the regeneration and the maximum mana, is in [docs/ideas.md].
 - **No Sleeping Bag** (2026-12-09): on a character that has carried the Cozy
   Sleeping Bag, put it in the bank: the reminder shows; take it out: it goes.
 - **Hardcore ruleset** (2026-12-09, once it is out): a new character on it
@@ -63,11 +54,9 @@ Changed or built without a look in the game. Each is one glance.
   tooltip lists the tiers, and any food or drink of your level counts. A mage
   sees them until Conjure Food and Conjure Water are learned, then only the
   conjured reminders. Water does not load for a warrior or rogue.
-- **Gem and potion buttons after a cooldown:** use a mana gem, conjure another,
-  start a fight inside the two minutes, and press the gem when its icon returns.
-- **Combat buttons at combat start:** start a fight above 40% mana, drop below
-  it, and press Evocation. A click on an empty Combat spot in combat runs that
-  spot's action; decide whether that is acceptable.
+- **Gem and potion buttons in a fight:** use a mana gem, conjure another, start
+  a fight inside the two minutes, and press the gem when its icon comes back in
+  colour.
 - **Scrolls and elixirs under a camp:** with the First Aid Kit's benefit up the
   stamina scroll icon is gone; with a camp that gives no stamina it shows.
   Assumed the same for strength, intellect and spirit. Unknown: what a scroll
@@ -79,8 +68,8 @@ Changed or built without a look in the game. Each is one glance.
 - **Ctrl+Shift+click** hides one icon, on an icon with a click button and on one
   without; Ctrl+Shift+click on the minimap button brings it back.
 - **Walking into a dungeon or raid** ends a chill.
-- **Ice Block and Find Minerals** show by "spell known": Find Minerals for a
-  miner without the tracking buff, and for nobody else.
+- **Find Minerals** shows by "spell known": for a miner without the tracking
+  buff, and for nobody else.
 - **Surplus mail and the mail list:** the panels return when you switch between
   the Inbox and Send Mail tabs; taking items and collecting auction sales work.
 - **Another screen:** Combat, Trinkets and the click buttons sit at fixed
@@ -123,8 +112,9 @@ Changed or built without a look in the game. Each is one glance.
   ignore the cooldown a wand `Shoot` puts on spells (`GenericTrigger.lua`,
   `CheckGCD` and the spell cooldown filter). If WoW Forever has no spell 61304,
   every GCD and every wand shot reads as a real cooldown, in the native Cooldown
-  Progress triggers (CDs, and the Combat and Buffs icons shown "on ready"). One
-  line in the client tells (cast a spell, then run it within a second):
+  Progress triggers (CDs, and the Buffs icons shown "on ready"; the Combat icons
+  read `onCooldown`, which leaves the GCD out). One line in the client tells
+  (cast a spell, then run it within a second):
 
   ```
   /run for _,id in ipairs({61304,29515,5019}) do local c=C_Spell.GetSpellCooldown(id) print(id, c and c.duration) end
@@ -132,8 +122,8 @@ Changed or built without a look in the game. Each is one glance.
 
   If 61304 prints nil or 0 while 29515 prints 1.5: report it to ForeverAuras
   (core is not ours to patch). Meanwhile the CDs triggers could require more
-  than a few seconds remaining, and the "on ready" icons could show always and
-  dim through a condition instead.
+  than a few seconds remaining, and the "on ready" Buffs icons could show always
+  and dim through a condition, as the Combat icons do.
 
 ## To decide
 

@@ -7,11 +7,8 @@ someone decides to do it, and leaves this file when it is built on a branch.
 
 What the user has in mind next (2026-12-09), roughly in order.
 
-- **Cooldowns on the Combat bar.** A Combat button shows its own cooldown (swipe
-  and time), and the same cooldown stays in CDs only for what is not on the bar.
-- **When a Combat button lights up.** Buttons brighten on fixed health or mana
-  lines (Evocation at 40% since 2026-12-09). Make the line say when the action
-  is worth most:
+- **When a Combat button lights up.** Buttons brighten on a fixed health or mana
+  line each (Evocation at 40%). Make the line say when the action is worth most:
   - Evocation (+1,500% mana regeneration for 8 seconds) when about 90% of what
     it gives would be used: 100 minus 85% of 16 × `GetManaRegen()` × 8 over the
     maximum mana, all readable (seen 2026-12-09). Current mana is a secret
@@ -21,8 +18,8 @@ What the user has in mind next (2026-12-09), roughly in order.
     first.
   - A potion when its heal would not be wasted.
   - A trinket by what its use does (its spell: a heal, mana, a shield, a burst):
-    low health, low mana, or in combat with a target; an exception per trinket
-    only where a rule cannot tell.
+    low health, low mana, or in combat with a target. Today: below half health,
+    or always for those named in a setting.
 
 - **Pictures and animations.** Short GIFs in the README (a reminder in town with
   its tooltip, a buff clicked up, the Combat bar lighting up, the settings
@@ -139,12 +136,12 @@ still or makes a moved button briefly inert:
 
 ## Build size
 
-Measured 2026-12-10, evening (`make size`): 522,106 characters of code in 309
-auras, 211,203 of them the library (budget 220,000); 143,125 in the export
-string, of a 150,000 budget. The export string is the size players feel. Many
-small auras cost little there: the 112 cooldown icons of the other classes and
-races add about 7,000 (some 65 characters each), as they compress against each
-other; the library's code is what grows it. Ideas, none decided:
+Measured 2026-12-10, night (`make size`): 541,476 characters of code in 309
+auras (budget 550,000), 212,046 of them the library (budget 220,000); 143,882 in
+the export string, of a 150,000 budget. The export string is the size players
+feel. Many small auras cost little there: the 112 cooldown icons of the other
+classes and races add about 7,000 (some 65 characters each), as they compress
+against each other; the library's code is what grows it. Ideas, none decided:
 
 - **The settings window in its own aura.** `settings-window` (about 61,000
   before minifying) and `setting-list` (about 50,000) are half the library, and
