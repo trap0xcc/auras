@@ -76,6 +76,21 @@ function M.macro(readme)
     end
 end
 
+-- The README's list of what has been played in the client (the "- Class: ..." lines under "What
+-- has been played"), for the page. Nil when there is none.
+function M.played(readme)
+    local part = readme:match('\n## What has been played\n(.-)\n## ')
+    local lines = {}
+
+    for line in ((part or '') .. '\n'):gmatch('(.-)\n') do
+        if line:match('^%- ') then
+            lines[#lines + 1] = line
+        end
+    end
+
+    return #lines > 0 and table.concat(lines, '\n') or nil
+end
+
 local function read(path)
     local f = assert(io.open(path, 'rb'), 'missing ' .. path)
     local s = f:read('*a')
@@ -93,9 +108,11 @@ local function ask(question)
     end
 end
 
--- The page's description: .github/wago.md with the README's macro in place of @MACRO@.
+-- The page's description: .github/wago.md with the README's macro in place of @MACRO@ and its list
+-- of what has been played in place of @PLAYED@, so the page never says something the README does not.
 local function description()
-    local macro = M.macro(read('build/wago/readme.md'))
+    local readme = read('build/wago/readme.md')
+    local macro, played = M.macro(readme), M.played(readme)
     local text = read('build/wago/description.md')
 
     if not macro or not text:find('@MACRO@', 1, true) then
@@ -103,7 +120,12 @@ local function description()
         os.exit(2)
     end
 
-    return (text:gsub('@MACRO@', function() return macro end))
+    if not played or not text:find('@PLAYED@', 1, true) then
+        io.stderr:write('wago: no list under "What has been played" in README.md, or no @PLAYED@ in .github/wago.md\n')
+        os.exit(2)
+    end
+
+    return (text:gsub('@MACRO@', function() return macro end):gsub('@PLAYED@', function() return played end))
 end
 
 function M.main()

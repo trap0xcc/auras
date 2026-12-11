@@ -108,6 +108,12 @@ do
   assert(W.macro('x\n```\n#showtooltip\n/run TrapAurasMacros.changes()\n```\n') == '#showtooltip\n/run TrapAurasMacros.changes()', 'a macro of several lines is taken whole')
   assert(W.macro('```\nother\n```\n```\n/run TrapAurasMacros\n```') == '/run TrapAurasMacros', 'the block that names it, not the first block')
   assert(W.macro('```\n/run TrapAurasMacros ' .. ('x'):rep(260) .. '\n```') == nil, 'longer than a macro may be: refused')
+  -- the page's list of what has been played is the README's
+  local played = W.played(d.read('README.md'))
+  assert(played and played:find('^%- Class: ') and played:find('\n%- Race: ') and not played:find('below'), 'the README\'s list, its lines only: ' .. tostring(played))
+  assert(W.played('# x\n\n## Other\n\ntext\n') == nil, 'none: nil')
+  local page = desc
+  assert(page:find('@PLAYED@', 1, true) and page:find('@MACRO@', 1, true), 'the page has both places')
   assert(W.refuse(W.numbers('v1.0.5'), W.numbers('1.0.5-4')), 'not higher than wago: refused')
   assert(W.refuse(W.numbers('v1.0.6'), W.numbers('1.0.5-4')) == nil and W.refuse(W.numbers('v1.0.0'), nil) == nil)
 end

@@ -49,10 +49,6 @@ The ones most likely to bring players in, best value first.
   colour), for players who find the combat icons too faint or too loud. Not
   simple: the alpha is set by conditions, which cannot read settings, so it
   would have to be set from code without fighting the conditions.
-- **Say who it is for.** Today Combat, most Buffs and the spell macros are for a
-  mage. One honest line on the README and wago page ("best on a mage today; the
-  item reminders, trinkets and panels work for anyone") keeps a warrior who
-  imports it from being let down. Rewrite it once the other classes land.
 - **A warlock's demon, a hungry pet.** A warlock's demon not out (which demon is
   the player's choice), and a hunter's pet unhappy, with a click to feed it and
   its food counted on the stock pattern.
