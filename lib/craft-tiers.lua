@@ -37,6 +37,11 @@ return {
                     { name = "Dark Iron Bomb", stun = 4, damage = 450, radius = 5, level = 285, ids = { 16005 }, icon = 133713 },
                 },
             },
+            -- Not a line of tiers: every dynamite, which shares the bombs' cooldown (the Bomb
+            -- cooldown icon names whichever you threw). Classic's item ids, Rough Dynamite seen in
+            -- the client (it is the Bomb icon's own trigger); the rest not checked against WoW
+            -- Forever's game data yet.
+            dynamite = { 4358, 4365, 4378, 6714, 10507, 18588, 18641 },
             dummies = {
                 skill = 202,
                 tiers = {

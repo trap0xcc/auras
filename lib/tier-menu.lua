@@ -256,10 +256,20 @@ return {
                 region:SetScript("OnEnter", function(self)
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 
-                    if spell then
-                        GameTooltip:SetSpellByID(spell)
-                    elseif item then
-                        GameTooltip:SetHyperlink("item:" .. item .. ":0:0:0:0:0:0:0")
+                    -- What the icon shows now, when its active trigger names it (the cause of a
+                    -- shared cooldown: the bomb or gem you used, see cooldown-cause), else what its
+                    -- first trigger follows.
+                    local state = type(self.state) == "table" and self.state or {}
+                    local showSpell, showItem = tonumber(state.spellId), tonumber(state.itemId)
+
+                    if not (showSpell or showItem) then
+                        showSpell, showItem = spell, item
+                    end
+
+                    if showSpell then
+                        GameTooltip:SetSpellByID(showSpell)
+                    elseif showItem then
+                        GameTooltip:SetHyperlink("item:" .. showItem .. ":0:0:0:0:0:0:0")
                     else
                         GameTooltip:SetText(id)
                     end

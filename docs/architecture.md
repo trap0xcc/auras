@@ -466,9 +466,13 @@ tried to keep these auras always active, and it evaluated false in the client.
 Most CDs auras are one native Cooldown Progress trigger and the "not chilling"
 trigger every aura ends with, and no other code. The four that share a cooldown
 between several spells or items (Fire Blast, Bomb, Potion, Mana Gem) add a
-second trigger (`lib/cooldown-cause`) whose one state carries the icon of
-whatever you last used among those; `iconSource = 2` takes the aura's icon from
-it.
+second trigger (`lib/cooldown-cause`) whose one state carries the icon and the
+item or spell id of whatever you last used among those. It is the active
+trigger, so the icon and the button's tooltip name the same thing; the swipe is
+the game trigger's timer (`progressSource`). What was used is kept in
+`aura_env.saved`, so a `/reload` remembers it; until something has been used, an
+item icon shows the first candidate you carry (the gem list holds only the ranks
+you can conjure).
 
 A cooldown shows once. A CDs icon hides while a Combat action or Trinket Bar
 icon with the same cooldown has a place on its bar, since that icon already

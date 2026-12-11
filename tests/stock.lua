@@ -1395,17 +1395,22 @@ do
   assert(all[''].show and all[''].icon == 'FB', 'its own icon to begin with')
   C.spell(all, env, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 400640, 2136, {'Ice Lance'})
   assert(all[''].icon == 'IL', 'the spell that shares the cooldown started it')
+  do -- a /reload: a fresh aura_env with the same saved data still knows what started it
+    local again = {}
+    C.spell(again, {saved = env.saved}, 'PLAYER_ENTERING_WORLD', nil, nil, 2136, {'Ice Lance'})
+    assert(again[''].icon == 'IL' and again[''].spellId == 400640, 'kept over a /reload')
+  end
   C.spell(all, env, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 133, 2136, {'Ice Lance'})
   assert(all[''].icon == 'IL', 'an unrelated cast changes nothing')
   C.spell(all, env, 'UNIT_SPELLCAST_SUCCEEDED', 'target', 2136, 2136, {'Ice Lance'})
   assert(all[''].icon == 'IL', 'only your own casts')
   C.spell(all, env, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 2136, 2136, {'Ice Lance'})
-  assert(all[''].icon == 'FB', 'and back to its own')
+  assert(all[''].icon == 'FB' and all[''].spellId == 2136, 'and back to its own, its id for the tooltip')
   local items, ienv = {}, {}
   C.item(items, ienv, 'PLAYER_ENTERING_WORLD', nil, nil, {5, 6})
   assert(items[''].icon == 'item5')
   C.item(items, ienv, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 222, {5, 6})
-  assert(items[''].icon == 'item6', 'the item whose spell you cast')
+  assert(items[''].icon == 'item6' and items[''].itemId == 6, 'the item whose spell you cast, its id for the tooltip')
   -- The item-to-spell lookups are made once, not on every cast; any other event asks again.
   local asked = 0
   local real = genv.C_Item.GetItemSpell
@@ -1420,6 +1425,16 @@ do
   C.item(items, ienv, 'GET_ITEM_INFO_RECEIVED', nil, nil, {5, 7})
   C.item(items, ienv, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 111, {5, 7})
   assert(items[''].icon == 'item5', 'the first of two with one spell')
+  -- nothing used yet: the one you carry, else the first listed
+  local carrying = {}
+  genv.C_Item.GetItemCount = function(id) return carrying[id] or 0 end
+  local fresh = {}
+  C.item(fresh, {}, 'PLAYER_ENTERING_WORLD', nil, nil, {5, 6})
+  assert(fresh[''].itemId == 5, 'none carried: the first listed')
+  carrying[6] = 2
+  C.item(fresh, {}, 'PLAYER_ENTERING_WORLD', nil, nil, {5, 6})
+  assert(fresh[''].itemId == 6, 'the one you carry')
+  genv.C_Item.GetItemCount = nil
   -- a spell id the game keeps secret is never looked at
   genv.issecretvalue = function(v) return v == 400640 end
   C.spell(all, env, 'UNIT_SPELLCAST_SUCCEEDED', 'player', 400640, 2136, {'Ice Lance'})
@@ -1430,7 +1445,29 @@ do
   assert(all[''].icon == 'FB', 'without the spell-name call the icon just stays its own')
   for _, id in ipairs({'Mage - Fire Blast', 'Engineering - Bomb', 'General - Potion', 'Mage - Mana Gem'}) do
     local def = built(id)
-    assert(def.iconSource == 2 and def.triggers[2].trigger.type == 'custom', id .. ': icon from the cause trigger')
+    assert(def.iconSource == -1 and def.triggers[2].trigger.type == 'custom' and def.triggers.activeTriggerMode == 2
+      and def.progressSource[1] == 1 and def.progressSource[2] == 'expirationTime',
+      id .. ': the cause trigger is the active one (icon, tooltip), the swipe the game trigger\'s timer')
+  end
+  do -- dynamite shares the bombs' cooldown: a throw of it names it (seen in the client: Heavy Dynamite
+     -- showed as the Big Iron Bomb thrown before)
+    local def = built('Engineering - Bomb')
+    local g = worldGame({}); g.aura_env.id = def.id
+    g.C_Item.GetItemSpell = function(id) return 'x', id == 4378 and 4061 or id == 4394 and 4069 or nil end
+    local run, st = setfenv(data.compile('return ' .. def.triggers[2].trigger.custom, 'trigger'), g)(), {}
+    run(st, 'UNIT_SPELLCAST_SUCCEEDED', 'player', nil, 4069)
+    assert(st[''].itemId == 4394, 'a Big Iron Bomb')
+    run(st, 'UNIT_SPELLCAST_SUCCEEDED', 'player', nil, 4061)
+    assert(st[''].itemId == 4378, 'then Heavy Dynamite: ' .. tostring(st[''].itemId))
+  end
+  do -- a rejuvenation potion shares the potions' cooldown (seen in the client: a Minor Rejuvenation
+     -- Potion showed as the Lesser Mana Potion carried)
+    local def = built('General - Potion')
+    local g = worldGame({}); g.aura_env.id = def.id
+    g.C_Item.GetItemSpell = function(id) return 'x', id == 2456 and 2370 or nil end
+    local run, st = setfenv(data.compile('return ' .. def.triggers[2].trigger.custom, 'trigger'), g)(), {}
+    run(st, 'UNIT_SPELLCAST_SUCCEEDED', 'player', nil, 2370)
+    assert(st[''].itemId == 2456, 'a Minor Rejuvenation Potion: ' .. tostring(st[''].itemId))
   end
 end
 

@@ -51,7 +51,9 @@ return {
                 end
             end
 
-            for _, id in ipairs({ 2459, 6372, 5634, 287976, 3387 }) do
+            -- Minor and Major Rejuvenation Potion (2456, 18253): classic's ids, not yet checked against
+            -- WoW Forever's game data (seen in the client: a Minor Rejuvenation Potion went unnamed).
+            for _, id in ipairs({ 2459, 6372, 5634, 287976, 3387, 2456, 18253 }) do
                 ids[#ids + 1] = id
             end
 

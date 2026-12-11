@@ -1,8 +1,9 @@
 -- Which spell or item started a cooldown, so a cooldown aura can show that icon instead of the one
 -- it tracks: a cooldown shared with another spell (Fire Blast and Ice Lance), or by every item of a
 -- kind (every bomb, every potion). The aura keeps the game's own cooldown trigger for the timing and
--- adds a trigger state updater with one always-on state whose icon this supplies, used as the aura's
--- icon (iconSource = the trigger's number).
+-- adds a trigger state updater with one always-on state: the icon, and the item or spell id the
+-- click button's tooltip names. That trigger is the active one (its state is what the tooltip reads);
+-- the swipe is the game trigger's timer (progressSource).
 --
 -- What you used is read from UNIT_SPELLCAST_SUCCEEDED (your own casts are readable in combat), and an
 -- item is matched through the spell it casts (C_Item.GetItemSpell).
@@ -12,6 +13,26 @@ return {
     init = function(require)
         local items, state = require("item-info"), require("single-state")
         local M = {}
+
+        -- What was used last, in the aura's saved data (aura_env.saved), so a /reload keeps it: a
+        -- shared cooldown can outlast one (seen in the client: after a /reload the gem's icon fell
+        -- back to Mana Ruby while a Mana Jade cooled down).
+        local function remembered(env)
+            env.saved = env.saved or {}
+
+            return env.saved
+        end
+
+        -- The first of `candidates` you carry, or nil.
+        local function carried(candidates)
+            for _, item in ipairs(candidates) do
+                if C_Item.GetItemCount and (C_Item.GetItemCount(item) or 0) > 0 then
+                    return item
+                end
+            end
+
+            return nil
+        end
 
         -- The spell id of a successful cast of yours, or nil for any other event.
         local function cast(event, unit, spellId)
@@ -39,11 +60,13 @@ return {
                 end
 
                 if found then
-                    env.cause = C_Spell.GetSpellTexture(id)
+                    remembered(env).cause = id
                 end
             end
 
-            return state.show(allstates, { icon = env.cause or C_Spell.GetSpellTexture(own) or false })
+            local spell = remembered(env).cause or own
+
+            return state.show(allstates, { icon = C_Spell.GetSpellTexture(spell) or false, spellId = spell })
         end
 
         -- An item cooldown aura. `candidates` are the item ids that start the cooldown, the first being
@@ -72,11 +95,14 @@ return {
                 local item = env.itemSpells[id]
 
                 if item then
-                    env.cause = items.icon(item)
+                    remembered(env).cause = item
                 end
             end
 
-            return state.show(allstates, { icon = env.cause or items.icon(candidates[1]) or false })
+            -- Nothing used yet: the one you carry, else the first listed.
+            local item = remembered(env).cause or carried(candidates) or candidates[1]
+
+            return state.show(allstates, { icon = items.icon(item) or false, itemId = item })
         end
 
         return M

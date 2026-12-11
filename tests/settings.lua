@@ -470,6 +470,15 @@ do
   assert(region.trapIconOff == 'CDs', 'a CDs icon')
   scripts.OnEnter(region)
   assert(tip.spell == 1953 and tip.line == 'Right-click: turn this cooldown off', 'its spell\'s tooltip, and the line')
+  -- a shared cooldown: the tooltip names what the icon shows now (its active trigger's state), not
+  -- what its first trigger follows (seen in the client: a Big Iron Bomb's cooldown said Rough Dynamite)
+  rawset(env.GameTooltip, 'SetHyperlink', function(_, link) tip.link = link end)
+  region.state = {itemId = 4394}
+  tip = {}; scripts.OnEnter(region)
+  assert(tip.link == 'item:4394:0:0:0:0:0:0:0' and not tip.spell, 'the item the icon shows now: ' .. tostring(tip.link))
+  region.state = nil
+  tip = {}; scripts.OnEnter(region)
+  assert(tip.spell == 1953 and not tip.link, 'and back to its own spell once the state names none')
   scripts.OnMouseUp(region, 'RightButton')
   assert(#shown == 1 and shown[1] == 'Turn this cooldown off', 'one line: ' .. tostring(shown[1]))
   rawset(env, 'TrapAurasSwitch', {})
