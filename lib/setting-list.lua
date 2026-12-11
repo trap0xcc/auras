@@ -775,6 +775,7 @@ Gotta scrollmax.]]
             { "Health Potion", "General - Use Health Potion" }, { "Mana Potion", "General - Use Mana Potion" },
             { "Bandage", "General - Use Bandage" }, { "Cannibalize", "Undead - Use Cannibalize" },
             { "Evocation", "Mage - Apply Evocate" }, { "Mana Gem", "Mage - Use Mana Gem" }, { "Ice Block", "Mage - Use Ice Block" },
+            { "Mana Shield", "Mage - Use Mana Shield" }, { "Ice Barrier", "Mage - Use Ice Barrier" },
             { "Power Word: Shield", "Priest - Use Power Word: Shield" }, { "Desperate Prayer", "Priest - Use Desperate Prayer" },
             { "Fade", "Priest - Use Fade" }, { "Psychic Scream", "Priest - Use Psychic Scream" }, { "Inner Focus", "Priest - Use Inner Focus" },
             { "Evasion", "Rogue - Use Evasion" }, { "Vanish", "Rogue - Use Vanish" }, { "Sprint", "Rogue - Use Sprint" },
@@ -805,7 +806,7 @@ Gotta scrollmax.]]
         -- own quick answers, across the top; health and the emergencies below. An undead takes
         -- Cannibalize in a place marked "race".
         local PLACES = {
-            MAGE = { "Mana Potion", "Evocation", "race", "Mana Gem", "Health Potion", "Bandage", "None", "Ice Block" },
+            MAGE = { "Mana Potion", "Evocation", "race", "Mana Gem", "Health Potion", "Bandage", "Ice Block", "Mana Shield" },
             PRIEST = { "Mana Potion", "Inner Focus", "race", "Fade", "Health Potion", "Power Word: Shield", "Psychic Scream", "Desperate Prayer" },
             ROGUE = { "Health Potion", "Evasion", "Vanish", "Sprint", "Bandage", "Blind", "Gouge", "race" },
             WARRIOR = { "Health Potion", "Shield Wall", "Last Stand", "Retaliation", "Bandage", "Intimidating Shout", "Berserker Rage", "race" },
