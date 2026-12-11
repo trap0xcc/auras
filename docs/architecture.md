@@ -995,6 +995,12 @@ This project:
   It falls to nothing at level 60 (or rank 300).
 - **Chill**, **sent away**: a chill hides the whole pack for a while; an aura
   sent away is hidden on its own (see [Hiding]).
+- **"Not chilling" trigger**: the last trigger of every aura
+  (`shared:not-chilling.lua`). It is false while the pack is chilling, the aura
+  is sent away, `Trap - Library` is not there yet, or the aura's bar (or the
+  aura itself) is turned off in the settings; it also asks `combat-bar` whether
+  a bar's icon has a place there. It re-checks on `TRAP_CHILL` and
+  `TRAP_LIBRARY`.
 - **wago.io**: a site for sharing aura imports; it reviews uploaded code with
   **luacheck**, a Lua linter.
 
