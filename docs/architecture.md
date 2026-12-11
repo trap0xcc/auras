@@ -678,19 +678,20 @@ rebuilt out of combat when your bags or level change.
 
 ## Cannibalize's DoT list
 
-Any damage cancels Cannibalize, so trigger 3 of
-`trap/combat/undead-use-cannibalize` is an aura trigger on the player that is
-active only when none of a list of named harmful auras is present. The list
-(about 500 names) comes from datamined tables on wago.tools for the `wowf` build
-1.60.1.71139 (2026-11-25): every spell whose effect applies a periodic damage,
-periodic leech or periodic damage-percent aura (`SpellEffect.EffectAura` 3, 53
-or 89), named from `SpellName`, minus internal entries (dummy, visual, DNC, PT,
-test and similar). The harmful-debuff filter means a helpful aura that shares a
-name never matches. About 120 more names exist whose debuff periodically
-triggers a damaging spell; they are not included. Aura matching is a hash lookup
-per name, but the options window makes one row per name, so leave that section
-collapsed in `/fa`. Combat Log triggers were tried first and did not work in the
-author's client.
+Any damage cancels Cannibalize, so trigger 4 of
+`trap/combat/undead-use-cannibalize` is an aura trigger on the player, shown
+always, whose `buffed` is true while any of a list of named harmful auras is
+present; the icon is then greyed like one on cooldown (it never hides, being on
+the bar). The list (about 500 names) comes from datamined tables on wago.tools
+for the `wowf` build 1.60.1.71139 (2026-11-25): every spell whose effect applies
+a periodic damage, periodic leech or periodic damage-percent aura
+(`SpellEffect.EffectAura` 3, 53 or 89), named from `SpellName`, minus internal
+entries (dummy, visual, DNC, PT, test and similar). The harmful-debuff filter
+means a helpful aura that shares a name never matches. About 120 more names
+exist whose debuff periodically triggers a damaging spell; they are not
+included. Aura matching is a hash lookup per name, but the options window makes
+one row per name, so leave that section collapsed in `/fa`. Combat Log triggers
+were tried first and did not work in the author's client.
 
 ## Dynamic groups
 

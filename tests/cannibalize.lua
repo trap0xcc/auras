@@ -154,4 +154,14 @@ g = game(true)
 assert(g.attrs.macrotext == '/cast Cannibalize', 'nothing with it')
 options.also = nil
 bags = {}
+-- A damage-over-time debuff (any damage cancels the channel) greys the icon; it never hides it, as a
+-- placed Combat icon is always there.
+do
+  local dot = entry.data.triggers[4].trigger
+  assert(dot.type == 'aura2' and dot.debuffType == 'HARMFUL' and dot.matchesShowOn == 'showAlways', 'the DoT list shows always')
+  for i, c in ipairs(entry.data.conditions) do
+    local last = c.check.checks[#c.check.checks]
+    assert(last.trigger == 4 and last.variable == 'buffed' and last.value == 0, 'condition ' .. i .. ': only with no DoT on you')
+  end
+end
 print('cannibalize aura tests passed')
