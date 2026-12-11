@@ -154,13 +154,11 @@ g = game(true)
 assert(g.attrs.macrotext == '/cast Cannibalize', 'nothing with it')
 options.also = nil
 bags = {}
--- A damage-over-time debuff (any damage cancels the channel) greys the icon; it never hides it, as a
--- placed Combat icon is always there.
+-- A damage-over-time debuff (any damage cancels the channel) hides the icon, so its grey
+-- placeholder shows (see tests/stock.lua).
 do
   local dot = entry.data.triggers[4].trigger
-  assert(dot.type == 'aura2' and dot.debuffType == 'HARMFUL' and dot.matchesShowOn == 'showAlways', 'the DoT list shows always')
-  local ready, grey = entry.data.conditions[1].check.checks, entry.data.conditions[3].check.checks
-  assert(ready[#ready].trigger == 4 and ready[#ready].variable == 'buffed' and ready[#ready].value == 0, 'in colour only with no DoT on you')
-  assert(grey[#grey].trigger == 4 and grey[#grey].variable == 'buffed' and grey[#grey].value == 1, 'grey with one')
+  assert(dot.type == 'aura2' and dot.debuffType == 'HARMFUL' and dot.matchesShowOn == 'showOnMissing', 'the icon shows only with no DoT on you')
+  assert(entry.data.triggers.disjunctive == 'all' and #entry.data.conditions == 1, 'and nothing else looks at it')
 end
 print('cannibalize aura tests passed')

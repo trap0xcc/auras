@@ -12,6 +12,6 @@ return function(allstates)
         end
     end
 
-    -- No gem: greyed, the gem you would conjure (as the reminder to conjure one).
-    return require("action-icon").item(allstates, aura_env.button, id, true, spells.gems[best > 0 and best or 1].item)
+    -- No gem: hidden, so its grey placeholder shows.
+    return require("action-icon").item(allstates, aura_env.button, id, true)
 end

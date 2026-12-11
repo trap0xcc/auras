@@ -64,7 +64,7 @@ The ones most likely to bring players in, best value first.
   with the version, class, race, level, profile and the settings changed from
   their defaults, selected and ready to copy (the clipboard is closed to aura
   code). A bug report then starts with what is needed.
-- **How faint a waiting icon is**, as a setting (today 0.2 grey and 0.3 in
+- **How faint a waiting icon is**, as a setting (today 0.2 grey and 0.5 in
   colour), for players who find the combat icons too faint or too loud. Not
   simple: the alpha is set by conditions, which cannot read settings, so it
   would have to be set from code without fighting the conditions.

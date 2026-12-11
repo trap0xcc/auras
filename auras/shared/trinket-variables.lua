@@ -1,1 +1,1 @@
-return { available = "bool", always = "bool" }
+return { always = "bool" }

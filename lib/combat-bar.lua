@@ -9,6 +9,7 @@
 -- left of the Trinket Bar (of Combat without it), as far from it as the bars are from each other,
 -- one under another, the column centred on that bar's height (seen in the client: side by side
 -- and close, they did not read as part of the bars; from the top row, they sat high).
+-- Each Combat and Trinket Bar icon has a grey placeholder behind it, laid out with it.
 --
 -- Every aura here is moved from the position its definition carries (BASE: the layout of a 4 by 2
 -- Combat bar with two trinkets) by a relative offset (`SetXOffsetRelative`, `SetYOffsetRelative`,
@@ -93,6 +94,19 @@ return {
             local _, _, places = M.layout()
 
             return places[id] ~= nil
+        end
+
+        -- Each icon's placeholder: a grey copy behind it (`<icon> Placeholder`), seen while the icon
+        -- hides because it cannot be used, and drawing the cooldown's swipe. It takes its icon's
+        -- place, and shows whenever its icon has one.
+        local liveOf = {}
+
+        for id in pairs(byAura) do
+            liveOf[id .. " Placeholder"] = id
+        end
+
+        for i = 1, 2 do
+            liveOf["General - Use Trinket " .. i .. " Placeholder"] = "General - Use Trinket " .. i
         end
 
         -- Where each aura's definition puts it.
@@ -327,7 +341,7 @@ return {
         -- Whether aura `id` may show by the layout, and, out of combat, its region moved there.
         -- A CDs aura whose cooldown a placed Combat or Trinket Bar icon already shows: false (one
         -- swipe, not two). An aura of none of these: true, untouched.
-        local laidFor, seen, again = {}, {}, false
+        local laidFor, seen, again, regionOf = {}, {}, false, {}
 
         local function laid(id, region)
             if covers[id] then
@@ -338,6 +352,33 @@ return {
                 end
 
                 return true
+            end
+
+            -- A placeholder goes with its icon: not where the icon is turned off or sent away
+            -- (Ctrl+Shift+click), and else laid out as it is. The icon's region is told where its
+            -- placeholder is, for its button to sit over (secure-button: the icon itself hides).
+            local live = liveOf[id]
+
+            if region then
+                regionOf[id] = region
+
+                local placeholder = id .. " Placeholder"
+
+                if liveOf[placeholder] then
+                    region.trapPlace = function()
+                        return regionOf[placeholder]
+                    end
+                end
+            end
+
+            if live then
+                local away = _G.TrapAurasAway
+
+                if not settings.shown(live) or (away and away[live]) then
+                    return false
+                end
+
+                id = live
             end
 
             if not BASE[id] then

@@ -1225,10 +1225,12 @@ do
   assert(printed[2]:find('offer 279981', 1, true), printed[2])
 end
 
--- Combat and Trinket Bar icons: trigger 1 is the game's own Health or Power trigger (secret amounts
--- never reach our code), trigger 2 the game's own cooldown trigger, shown always (its numbers are
--- secret in combat; `onCooldown` leaves the global cooldown out), trigger 3 says whether you have the
--- item or know the spell and sets the click, trigger 4 is "not chilling".
+-- Combat and Trinket Bar icons, each a pair at one place. The icon: trigger 1 is the game's own
+-- Health or Power trigger (secret amounts never reach our code), trigger 2 the game's own cooldown
+-- trigger, shown when ready (the game works it out, so it holds in combat, where the numbers are
+-- secret to code), trigger 3 shows while you have the item or know the spell and sets the click,
+-- trigger 4 is "not chilling". Behind it, its placeholder: grey, the same cooldown trigger shown
+-- always, whose swipe it draws, and "not chilling"; it shows whenever the icon has a place.
 do
   local equipped = {}
   local function run(id, setup)
@@ -1247,76 +1249,101 @@ do
   end
   local items = {['General - Use Health Potion'] = 3928, ['General - Use Mana Potion'] = 3928,
     ['General - Use Bandage'] = true, ['Mage - Use Mana Gem'] = 5514}
+  -- No condition reads a cooldown (onCooldown compares the timer, a secret value in combat:
+  -- "Condition Custom Test" errors on every icon, seen in the client), nor anything but the line.
+  local function reads(check, variable)
+    if check.variable == variable then return true end
+    for _, sub in ipairs(check.checks or {}) do if reads(sub, variable) then return true end end
+    return false
+  end
   local function layout(id, low, native)
     local def = built(id)
     local t = def.triggers
-    assert(#t >= 4 and t[1].trigger.type == 'unit' and t[1].trigger.event == low, id .. ': the game\'s ' .. low .. ' trigger first')
-    -- the bandage's cooldown is a debuff, Recently Bandaged: an aura trigger, shown always too
-    local debuff = t[2].trigger.type == 'aura2'
-    assert((debuff and t[2].trigger.matchesShowOn == 'showAlways' and t[2].trigger.auranames[1] == 'Recently Bandaged'
-        or not debuff and t[2].trigger.event == native and t[2].trigger.genericShowOn == 'showAlways') and t.activeTriggerMode == 3
-      and def.progressSource[1] == 2 and def.progressSource[2] == 'expirationTime',
-      id .. ': the game\'s cooldown trigger, always shown, gives the swipe; ours is the active one (picture, tooltip)')
-    assert(t[3].trigger.type == 'custom' and t[3].trigger.customVariables and not t[3].trigger.events:find('COOLDOWN', 1, true)
-      and not t[3].trigger.events:find('FA_REGEN_CHECK', 1, true), id .. ': the custom trigger declares `available` and never reads a cooldown')
-    assert(t[#t].trigger.events == 'TRAP_CHILL TRAP_LIBRARY', id .. ': not chilling last')
-    assert(def.alpha == 0.2 and def.desaturate == true, id .. ': grey and dim by default')
-    -- Three conditions, the later winning: ready (in colour, dim); low (fully lit), a check of its
-    -- own, as the secret percent is compared only so (seen in the client: inside an AND it never
-    -- lit); not ready (grey and dim again), last so it wins over low.
-    -- (A trinket has one more before the last: an always lit trinket, fully lit whenever ready.)
     local trinket = id:find('Trinket', 1, true) ~= nil
-    local c1, c2, c3 = def.conditions[1], def.conditions[2], def.conditions[#def.conditions]
-    -- Grey means only "cannot be used": not available, or (the bandage) Recently Bandaged. A
-    -- cooldown is the swipe alone: no condition reads onCooldown, whose test compares the timer,
-    -- a secret value in combat ("Condition Custom Test" errors on every icon, seen in the client).
-    local function ready(checks, want)
-      return checks[1].trigger == 3 and checks[1].variable == 'available' and checks[1].value == want
-        and (not debuff or checks[2].trigger == 2 and checks[2].variable == 'buffed' and checks[2].value == 1 - want)
+    assert(#t >= 4 and t[1].trigger.type == 'unit' and t[1].trigger.event == low, id .. ': the game\'s ' .. low .. ' trigger first')
+    -- the bandage's cooldown is a debuff, Recently Bandaged: an aura trigger, shown while missing
+    local debuff = t[2].trigger.type == 'aura2'
+    assert((debuff and t[2].trigger.matchesShowOn == 'showOnMissing' and t[2].trigger.auranames[1] == 'Recently Bandaged'
+        or not debuff and t[2].trigger.event == native and t[2].trigger.genericShowOn == 'showOnReady')
+      and t.disjunctive == 'all' and t.activeTriggerMode == 3,
+      id .. ': the game\'s cooldown trigger hides the icon while it cools down; ours is the active one (picture, tooltip)')
+    -- Cannibalize's DoT list: hidden while one is on you
+    for i = 3, #t - 1 do
+      assert(t[i].trigger.type ~= 'aura2' or t[i].trigger.matchesShowOn == 'showOnMissing', id .. ': trigger ' .. i .. ' hides it')
     end
-    local function reads(check)
-      if check.variable == 'onCooldown' then return true end
-      for _, sub in ipairs(check.checks or {}) do if reads(sub) then return true end end
-      return false
+    assert(t[3].trigger.type == 'custom' and not t[3].trigger.events:find('COOLDOWN', 1, true)
+      and not t[3].trigger.events:find('FA_REGEN_CHECK', 1, true), id .. ': the custom trigger never reads a cooldown')
+    assert((t[3].trigger.customVariables ~= nil) == trinket, id .. ': only a trinket declares a variable (always)')
+    assert(t[#t].trigger.events == 'TRAP_CHILL TRAP_LIBRARY', id .. ': not chilling last')
+    assert(def.alpha == 0.5 and def.desaturate == false and def.frameStrata == 1, id .. ': in colour, half lit, in the group\'s strata')
+    -- Two looks: half lit, and fully lit on the line, a check of its own (seen in the client: inside
+    -- an AND the secret percent never lit). A trinket also: an always lit trinket, whenever shown.
+    assert(#def.conditions == (trinket and 2 or 1), id)
+    for i, c in ipairs(def.conditions) do
+      assert(not reads(c.check, 'onCooldown') and not reads(c.check, 'available') and #c.changes == 1
+        and c.changes[1].property == 'alpha' and c.changes[1].value == 1, id .. ': condition ' .. i .. ' only lights it')
     end
-    for i, c in ipairs(def.conditions) do assert(not reads(c.check), id .. ': condition ' .. i .. ' reads onCooldown') end
-    assert(#def.conditions == (trinket and 4 or 3), id)
-    assert(not trinket or (def.conditions[3].check.trigger == 3 and def.conditions[3].check.variable == 'always'
-      and def.conditions[3].check.value == 1 and def.conditions[3].changes[1].value == 1 and c2.check.value == '50'), id .. ': always lit, or below half health')
-    assert(c1.check.variable == 'AND' and ready(c1.check.checks, 1) and c1.changes[1].property == 'desaturate'
-      and c1.changes[1].value == false and c1.changes[2].property == 'alpha' and c1.changes[2].value == 0.5, id .. ': ready: in colour, half lit')
-    local l = c2.check
-    assert(not l.checks and c2.changes[1].property == 'alpha' and c2.changes[1].value == 1
-      and l.trigger == 1 and l.variable == (low == 'Health' and 'percenthealth' or 'percentpower') and l.op == '<=', id .. ': low: fully lit, a check of its own')
-    assert(c3.check.variable == 'OR' and ready(c3.check.checks, 0) and c3.changes[1].property == 'desaturate' and c3.changes[1].value == true
-      and c3.changes[2].property == 'alpha' and c3.changes[2].value == 0.2, id .. ': not ready: grey and dim, whatever the line')
-    return def
+    local l = def.conditions[1].check
+    assert(not l.checks and l.trigger == 1 and l.variable == (low == 'Health' and 'percenthealth' or 'percentpower') and l.op == '<=', id .. ': low: fully lit')
+    assert(not trinket or (def.conditions[2].check.trigger == 3 and def.conditions[2].check.variable == 'always'
+      and def.conditions[2].check.value == 1 and l.value == '50'), id .. ': always lit, or below half health')
+    -- The placeholder: the same place, size and loading; grey, in the strata below the icon's
+    -- (LOW: under it whatever the names, and over the backdrop's BACKGROUND), no conditions, no code
+    -- but "not chilling", and the icon's cooldown shown always as its swipe.
+    local p, pd = built(id .. ' Placeholder')
+    local _, d = built(id)
+    local pt = p.triggers
+    for _, key in ipairs({'xOffset', 'yOffset', 'width', 'height', 'zoom', 'load', 'inverse', 'displayIcon'}) do
+      assert(data.serialize(pd[key]) == data.serialize(d[key]), id .. ' Placeholder: the icon\'s ' .. key)
+    end
+    assert(p.alpha == 0.2 and p.desaturate == true and next(p.conditions) == nil and p.frameStrata == 3,
+      id .. ' Placeholder: grey and dim, behind the icon, always')
+    -- A potion's placeholder also has a trigger for its picture (the tier the reminder shows).
+    local potion = id:find('Potion', 1, true) ~= nil
+    assert(not p.actions.init.custom and #pt == (potion and 3 or 2) and pt.disjunctive == 'all'
+      and pt[#pt].trigger.events == 'TRAP_CHILL TRAP_LIBRARY', id .. ' Placeholder: no code but not chilling')
+    local cd = data.copy(t[2].trigger)
+    if debuff then cd.matchesShowOn = 'showAlways' else cd.genericShowOn = 'showAlways' end
+    assert(data.serialize(pt[1].trigger) == data.serialize(cd) and p.progressSource[1] == 1 and p.progressSource[2] == 'expirationTime',
+      id .. ' Placeholder: the icon\'s cooldown trigger, shown always, gives the swipe')
+    return def, p
   end
   for _, action in ipairs(load('setting-list', env).combat) do
     local id = action[2]
     local spell = not items[id] and action[3]
-    local def = layout(id, built(id).triggers[1].trigger.event,
+    local def, p = layout(id, built(id).triggers[1].trigger.event,
       spell and 'Cooldown Progress (Spell)' or 'Cooldown Progress (Item)')
     local t = def.triggers[2].trigger
     if spell then
-      assert(t.spellName == spell and t.use_ignoreSpellKnown and def.iconSource == 2, id .. ': its spell\'s cooldown, known or not, and its picture')
+      assert(t.spellName == spell and t.use_ignoreSpellKnown and def.iconSource == 2 and p.iconSource == 1, id .. ': its spell\'s cooldown, known or not, and its picture')
       assert(def.triggers[3].trigger.custom:find('action-icon', 1, true), id .. ': the shared spell trigger')
     else
-      assert((t.type == 'aura2' or t.itemName == items[id] and t.use_itemName) and def.iconSource == -1, id .. ': the shared cooldown of its kind; the picture of what you carry')
+      -- the cooldown trigger names one item of the kind (the mana potion's is a healing potion), so
+      -- a potion's placeholder takes its picture from a trigger of its own (the reminder's tier)
+      local potion = id:find('Potion', 1, true) ~= nil
+      assert((t.type == 'aura2' or t.itemName == items[id] and t.use_itemName) and def.iconSource == -1
+        and p.iconSource == (potion and 2 or 0), id .. ': the shared cooldown of its kind; the picture of what you carry')
+      assert(not potion or p.triggers[2].trigger.custom:find('require', 1, true), id .. ' Placeholder: its picture comes from the library')
     end
   end
   for id, slot in pairs({['General - Use Trinket 1'] = 13, ['General - Use Trinket 2'] = 14}) do
-    local t = layout(id, 'Health', 'Cooldown Progress (Equipment Slot)').triggers[2].trigger
-    assert(t.itemSlot == slot and t.use_itemSlot and not t.itemName and built(id).iconSource == -1, id .. ': by equipment slot')
+    local def, p = layout(id, 'Health', 'Cooldown Progress (Equipment Slot)')
+    local t = def.triggers[2].trigger
+    assert(t.itemSlot == slot and t.use_itemSlot and not t.itemName and def.iconSource == -1 and p.iconSource == 1, id .. ': by equipment slot')
+  end
+  -- Every placeholder stands behind an icon.
+  for _, e in ipairs(auras.entries) do
+    local icon = e.data.id:match('^(.*) Placeholder$')
+    if icon then assert(pcall(built, icon), e.data.id .. ': no icon') end
   end
   local st, macro = run('General - Use Health Potion', function() counts[13446], counts[3928] = 4, 9; level = 43 end)
-  assert(st and st.itemId == 3928 and st.stacks == 9 and st.available and macro == '/use [@player] item:3928', 'the best healing potion at your level (Major needs 45)')
+  assert(st and st.itemId == 3928 and st.stacks == 9 and macro == '/use [@player] item:3928', 'the best healing potion at your level (Major needs 45)')
   st, macro = run('General - Use Health Potion', function() level = 43 end)
-  assert(st and not st.available and st.itemId == 3928 and macro == nil, 'nothing carried: greyed, as the potion the Pots reminder asks for, no click')
+  assert(not st and macro == nil, 'nothing carried: hidden (the placeholder shows), no click')
   st = run('General - Use Health Potion', function() counts[3928] = 2; cooldown = {90, 120} end)
-  assert(st and st.available, 'the cooldown is not this trigger\'s business')
+  assert(st, 'the cooldown is not this trigger\'s business')
   st, macro = run('General - Use Bandage', function() end)
-  assert(st and not st.available and st.itemId and macro == nil, 'no bandage carried: greyed, never gone (Linen without First Aid)')
+  assert(not st and macro == nil, 'no bandage carried: hidden')
   do -- the last potion used up: the button is cleared, so a click cannot try what is gone
     local def = built('General - Use Health Potion')
     local g = worldGame({}); g.aura_env.id = def.id
@@ -1329,29 +1356,44 @@ do
     assert(set == '/use [@player] item:3928', tostring(set))
     counts[3928] = nil
     trigger(states)
-    assert(set == nil and states[''].show and not states[''].available, 'none left: the macro cleared, the icon greyed')
+    assert(set == nil and not states[''].show and states[''].changed, 'none left: the macro cleared, the icon hidden')
   end
   st = run('General - Use Mana Potion', function() counts[13444] = 1 end)
   assert(st and st.itemId == 13444)
+  -- A potion's placeholder shows the same picture as its icon: the best tier carried, and with none
+  -- the tier the reminder shows (best usable), never one fixed potion.
+  local function behind(id, setup)
+    local def = built(id .. ' Placeholder')
+    local g = worldGame({}); g.aura_env.id = def.id
+    g.C_Item.GetItemIconByID = function(i) return 'i' .. i end
+    counts, known, level = {}, {}, 45
+    setup()
+    local states = {}
+    setfenv(data.compile('return ' .. def.triggers[2].trigger.custom, 'trigger'), g)()(states)
+    assert(states[''].show, 'always shown: it only gives the picture')
+    return states[''].icon
+  end
+  assert(behind('General - Use Mana Potion', function() counts[3385] = 10 end) == 'i3385', 'the Lesser Mana Potion carried')
+  assert(behind('General - Use Health Potion', function() counts[858] = 10 end) == 'i858', 'the Lesser Healing Potion carried')
+  assert(behind('General - Use Mana Potion', function() end) == 'i13443', 'none carried: the tier the reminder shows at 45')
+  assert(behind('General - Use Health Potion', function() end) == 'i13446', 'none carried: the best healing tier at 45')
   st = run('Mage - Use Mana Gem', function() known[3552] = true; counts[5513] = 1 end)
-  assert(st and st.itemId == 5513 and st.available, 'the best learned gem, when carried')
+  assert(st and st.itemId == 5513, 'the best learned gem, when carried')
   st, macro = run('Mage - Use Mana Gem', function() known[759], known[3552] = true, true end)
-  assert(st and not st.available and st.itemId == 5513 and macro == nil, 'no gem: greyed, as the gem you would conjure')
-  st = run('Mage - Use Mana Gem', function() end)
-  assert(st and not st.available and st.itemId == 5514, 'no gem known: as the first gem')
+  assert(not st and macro == nil, 'no gem: hidden')
   st = run('Mage - Use Mana Gem', function() known[759], known[3552] = true, true; counts[5514] = 1 end)
   assert(st and st.itemId == 5514, 'no gem of the best rank: a lower one you carry')
-  -- Trinkets: whatever is worn in slot 13 or 14, if it has a use; without one greyed (a placed icon never hides).
+  -- Trinkets: whatever is worn in slot 13 or 14, if it has a use; without one hidden.
   local function wear(g, slot, id, enable)
     g.GetInventoryItemID = function(_, s) return s == slot and id or nil end
     g.GetInventoryItemCooldown = function(_, s) if s == slot then return cooldown[1], cooldown[2], enable end return 0, 0, 0 end
   end
   st, macro = run('General - Use Trinket 1', function(g) wear(g, 14, 276895, 1) end)
-  assert(st and not st.available and not st.itemId and st.icon:find('Slot%-Trinket') and macro == nil, 'nothing in slot 13: greyed, an empty slot')
+  assert(not st and macro == nil, 'nothing in slot 13: hidden')
   st, macro = run('General - Use Trinket 1', function(g) wear(g, 13, 11111, 0) end)
-  assert(st and not st.available and st.itemId == 11111 and macro == nil, 'a trinket with nothing to use: greyed, as itself')
+  assert(not st and macro == nil, 'a trinket with nothing to use: hidden')
   st, macro = run('General - Use Trinket 1', function(g) wear(g, 13, 276895, 1) end)
-  assert(st and st.itemId == 276895 and st.available and st.always == false and macro == '/use item:276895', 'the trinket worn in slot 13, not always lit by default')
+  assert(st and st.itemId == 276895 and st.always == false and macro == '/use item:276895', 'the trinket worn in slot 13, not always lit by default')
   st, macro = run('General - Use Trinket 2', function(g) wear(g, 14, 999, 1) end)
   assert(st and st.itemId == 999 and macro == '/use item:999', 'any trinket, not a fixed one')
   do
@@ -1359,7 +1401,7 @@ do
     st = run('General - Use Trinket 2', function(g) wear(g, 14, 999, hidden); g.issecretvalue = function(v) return v == hidden end end)
     assert(st and st.itemId == 999, 'a secret answer is never compared')
   end
-  -- Ice Block: loads for any mage (an untrained spell shows greyed), and a button with a fixed macro.
+  -- Ice Block: loads for any mage (an untrained spell shows its placeholder), and a button with a fixed macro.
   do
     local def, d = built('Mage - Use Ice Block')
     assert(not d.load.use_spellknown and d.load.use_class and d.load.class.single == 'MAGE', 'loads for any mage')
@@ -1369,9 +1411,9 @@ do
     g.IsSpellKnown = function(spell) return not unknown[spell] end
     local run2, states = setfenv(data.compile('return ' .. def.triggers[3].trigger.custom, 'trigger'), g)(), {}
     run2(states)
-    assert(states[''].show and states[''].available, 'known: available')
+    assert(states[''].show and states[''].spellId == 11958, 'known: shown')
     unknown[11958] = true; run2(states)
-    assert(states[''].show and not states[''].available, 'not trained: shown, greyed')
+    assert(not states[''].show, 'not trained: hidden')
   end
   assert(not pcall(built, 'Use Kiss of the Spider'), 'removed')
 end
@@ -3271,7 +3313,7 @@ do
       local d = e.data
       assert(d.load.use_alive == true and d.load.use_vehicle == false and d.load.use_encounter == nil, d.id .. ': load conditions differ from the rest of Combat')
       if d.regionType == 'icon' then
-        local own = d.id == 'Mage - Apply Evocate' and 0.35
+        local own = (d.id == 'Mage - Apply Evocate' or d.id == 'Mage - Apply Evocate Placeholder') and 0.35
         zoom, width, height = zoom or (not own and d.zoom) or nil, width or d.width, height or d.height
         assert(d.zoom == (own or zoom or d.zoom) and d.width == width and d.height == height, d.id .. ': size or zoom differs from the other Combat icons')
       end
@@ -4329,11 +4371,12 @@ do
   end
 end
 
--- Every Combat aura is an action the bar can place, and every action names a Combat aura.
+-- Every Combat aura is an action the bar can place (or its placeholder), and every action names a
+-- Combat aura.
 do
   local ids, listed = {}, {}
   for _, e in ipairs(auras.entries) do
-    if not e.ref and e.path:find('/combat/', 1, true) and e.data.regionType == 'icon' then ids[e.data.id] = true end
+    if not e.ref and e.path:find('/combat/', 1, true) and e.data.regionType == 'icon' then ids[e.data.id:gsub(' Placeholder$', '')] = true end
   end
   for _, action in ipairs(load('setting-list', env).combat) do
     assert(ids[action[2]], action[1] .. ': no aura ' .. action[2])

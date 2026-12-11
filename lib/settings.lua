@@ -285,8 +285,14 @@ return {
                        Trinkets = "show.trinkets", CDs = "show.cds" }
         local parents, plain = {}, {}
 
-        -- The group (bar) an aura is in: Items, Buffs, Combat or CDs; nil while not known.
+        -- The group (bar) an aura is in: Items, Buffs, Combat or CDs; nil while not known. None for
+        -- a Combat or Trinket Bar icon's grey placeholder, which goes with its icon (combat-bar): it
+        -- has no menu and is not offered to turn off.
         function M.bar(id)
+            if type(id) == "string" and id:find(" Placeholder$") then
+                return nil
+            end
+
             if not parents[id] then
                 local fa = _G.ForeverAuras
                 local d = fa and fa.GetData and fa.GetData(id)

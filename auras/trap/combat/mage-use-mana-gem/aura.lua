@@ -9,7 +9,7 @@ return {
   },
   adjustedMax = "",
   adjustedMin = "",
-  alpha = 0.2,
+  alpha = 0.5,
   anchorFrameType = "SCREEN",
   anchorPoint = "CENTER",
   animation = {
@@ -38,29 +38,6 @@ return {
     [1] = {
       changes = {
         [1] = {
-          property = "desaturate",
-          value = false,
-        },
-        [2] = {
-          property = "alpha",
-          value = 0.5,
-        },
-      },
-      check = {
-        checks = {
-          [1] = {
-            trigger = 3,
-            value = 1,
-            variable = "available",
-          },
-        },
-        trigger = -2,
-        variable = "AND",
-      },
-    },
-    [2] = {
-      changes = {
-        [1] = {
           property = "alpha",
           value = 1,
         },
@@ -72,36 +49,13 @@ return {
         variable = "percentpower",
       },
     },
-    [3] = {
-      changes = {
-        [1] = {
-          property = "desaturate",
-          value = true,
-        },
-        [2] = {
-          property = "alpha",
-          value = 0.2,
-        },
-      },
-      check = {
-        checks = {
-          [1] = {
-            trigger = 3,
-            value = 0,
-            variable = "available",
-          },
-        },
-        trigger = -2,
-        variable = "OR",
-      },
-    },
   },
   config = {},
   cooldown = true,
   cooldownEdge = false,
   cooldownSwipe = true,
   cooldownTextDisabled = false,
-  desaturate = true,
+  desaturate = false,
   desc = "Click to use your mana gem.",
   displayIcon = 134128,
   frameStrata = 1,
@@ -194,7 +148,7 @@ return {
       trigger = {
         debuffType = "HELPFUL",
         event = "Cooldown Progress (Item)",
-        genericShowOn = "showAlways",
+        genericShowOn = "showOnReady",
         itemName = 5514,
         names = {},
         remaining_operator = ">",
@@ -214,7 +168,6 @@ return {
     [3] = {
       trigger = {
         custom = source("code/trigger-3/custom.lua", "function+libs"),
-        customVariables = source("shared:action-variables.lua", "expression"),
         custom_type = "stateupdate",
         debuffType = "HELPFUL",
         event = "Health",

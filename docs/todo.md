@@ -112,9 +112,10 @@ Changed or built without a look in the game. Each is one glance.
   ignore the cooldown a wand `Shoot` puts on spells (`GenericTrigger.lua`,
   `CheckGCD` and the spell cooldown filter). If WoW Forever has no spell 61304,
   every GCD and every wand shot reads as a real cooldown, in the native Cooldown
-  Progress triggers (CDs, and the Buffs icons shown "on ready"; the Combat icons
-  read `onCooldown`, which leaves the GCD out). One line in the client tells
-  (cast a spell, then run it within a second):
+  Progress triggers (CDs, and the Buffs and Combat spell icons shown "on ready":
+  a Combat spell would then go grey on its placeholder with every GCD; items
+  leave anything up to 1.5 seconds out). One line in the client tells (cast a
+  spell, then run it within a second):
 
   ```
   /run for _,id in ipairs({61304,29515,5019}) do local c=C_Spell.GetSpellCooldown(id) print(id, c and c.duration) end

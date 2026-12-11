@@ -985,7 +985,7 @@ do
     function r:SetXOffsetRelative(x) self.x = x end
     function r:SetYOffsetRelative(y) self.y = y end
     local shown = B.shown(id, r)
-    local b = base[id] or {-45, -159}
+    local b = base[id] or base[(id:gsub(' Placeholder$', ''))] or {-45, -159}
     return shown, r.x and r.x + b[1], r.y and r.y + b[2]
   end
   -- 12 between the bars: each 3 further from the middle than at the old 6
@@ -996,6 +996,11 @@ do
   for id, xy in pairs(expect) do
     local shown, x, y = at(id)
     assert(shown and x == xy[1] and y == xy[2], id .. ': ' .. tostring(x) .. ',' .. tostring(y))
+    -- each icon's grey placeholder at its place too
+    if id:find(' %- Use ') or id:find(' %- Apply ') then
+      shown, x, y = at(id .. ' Placeholder')
+      assert(shown and x == xy[1] and y == xy[2], id .. ' Placeholder: ' .. tostring(x) .. ',' .. tostring(y))
+    end
   end
   assert(env.TrapAurasOffBar['General - Use Mana Potion'] == nil, 'a placed action is not kept off')
   -- the offers' column is centred beside: two straddle the middle, one sits on it
@@ -1004,7 +1009,8 @@ do
   offers = {{}, {}}
   -- one trinket (in the second slot): one place, centred on the Combat bar's height, the bars centred again
   worn = {[14] = 2}
-  assert(at('General - Use Trinket 1') == false, 'nothing in slot 13: no place')
+  assert(at('General - Use Trinket 1') == false and at('General - Use Trinket 1 Placeholder') == false, 'nothing in slot 13: no place')
+  assert(select(3, at('General - Use Trinket 2 Placeholder')) == -180, 'its placeholder goes with it')
   local shown, x, y = at('General - Use Trinket 2')
   assert(shown and x == -114 and y == -180, 'the lone trinket level with the middle of Combat: ' .. x .. ',' .. y)
   assert(B.trinketRows() == 1 and select(3, at('General - Trinket Backdrop')) == -180, 'a one-place bar, centred beside Combat')
@@ -1046,7 +1052,7 @@ do
   assert(shown and x == cx and y == -243, x .. ',' .. y)
   -- an action with no place hides; nothing moves in a fight
   S.set('combat.columns', 1, 'account'); S.set('combat.rows', 1, 'account')
-  assert(at('Mage - Use Ice Block') == false, 'no room on a 1 by 1 bar: hidden')
+  assert(at('Mage - Use Ice Block') == false and at('Mage - Use Ice Block Placeholder') == false, 'no room on a 1 by 1 bar: hidden, both')
   assert(env.TrapAurasOffBar['Mage - Use Ice Block'] == true, 'kept off: no button at its old place in a fight')
   S.set('combat.columns', 3, 'account'); S.set('combat.rows', 3, 'account')
   assert(at('Mage - Use Ice Block') ~= false and env.TrapAurasOffBar['Mage - Use Ice Block'] == nil, 'placed again: no longer kept off')
@@ -1062,6 +1068,31 @@ do
     'Evocation, the potions and the gem are on the Combat bar')
   assert(B.shown('General - Trinket 1') == false and B.shown('General - Trinket 2') == false, 'both trinkets are on the Trinket Bar')
   assert(B.shown('Mage - Blink') == true, 'no Combat action for Blink: its CDs icon stays')
+  -- A placeholder goes with its icon: not while the icon is turned off or sent away. The icon's
+  -- region is told where its placeholder is, for the button (secure-button follows trapPlace).
+  do
+    local icon, place = {}, {}
+    assert(B.shown('Mage - Use Ice Block', icon) and B.shown('Mage - Use Ice Block Placeholder', place))
+    assert(icon.trapPlace() == place and place.trapPlace == nil, 'the icon\'s button sits over its placeholder')
+    local other = {}
+    B.shown('Mage - Use Ice Block Placeholder', other)
+    assert(icon.trapPlace() == other, 'a placeholder added again: the new region')
+    env.TrapAurasAway = {['Mage - Use Ice Block'] = true}
+    assert(B.shown('Mage - Use Ice Block Placeholder') == false and B.shown('Mage - Use Mana Gem Placeholder'), 'sent away with its icon')
+    env.TrapAurasAway = nil
+    S.set('combat.off', {'Mage - Use Ice Block'}, 'account')
+    assert(B.shown('Mage - Use Ice Block Placeholder') == false, 'turned off with its icon')
+    S.clear('combat.off', 'account')
+    assert(B.shown('Mage - Use Ice Block Placeholder') == true)
+    S.set('show.combat', false, 'account')
+    assert(B.shown('Mage - Use Ice Block Placeholder') == false, 'the bar off: gone too')
+    S.clear('show.combat', 'account')
+    -- and the "Never show" list offers the icon, never its placeholder (both seen by the window)
+    assert(S.shown('Mage - Use Ice Block') and S.shown('Mage - Use Ice Block Placeholder'))
+    assert(S.bar('Mage - Use Ice Block') == 'Combat' and S.bar('Mage - Use Ice Block Placeholder') == nil, 'no bar: no menu (tier-menu)')
+    local offered = table.concat(S.list.offerIcons('Combat'), '|')
+    assert(offered:find('Mage - Use Ice Block', 1, true) and not offered:find('Placeholder', 1, true), offered)
+  end
   S.set('combat.place9', "Nature's Swiftness (Druid)", 'account')
   assert(B.shown("Druid - Nature's Swiftness") == false, "Nature's Swiftness (Druid) on the bar: the CDs aura has no class in its name")
   S.clear('combat.place9', 'account')

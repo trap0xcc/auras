@@ -424,45 +424,69 @@ buttons' mask was tried too: that mask is smaller than its texture, so the icons
 shrank, and their borders stayed square.
 
 **Health, mana and cooldown numbers are hidden from addons** in this client
-([secret values]; comparing one throws). The Combat icons, and the Trinket Bar's
-two, therefore layer four things:
+([secret values]; comparing one throws). Each place on the Combat bar and the
+Trinket Bar therefore holds two auras: the icon, and behind it its placeholder
+(`<icon> Placeholder`), a grey copy that shows whenever the icon has a place.
+The icon layers four things:
 
 1. Trigger 1 is the game's own Health or Power trigger, whose percent a
    condition compares. The threshold lives in the aura's Conditions tab, because
    a condition cannot read the settings.
-2. Trigger 2 is the game's own cooldown trigger, shown always:
-   `Cooldown Progress (Spell)` with the spell-known check off, `(Item)` on one
-   item of a kind that shares its cooldown (as the CD icons), or
+2. Trigger 2 is the game's own cooldown trigger, shown when ready
+   (`showOnReady`): `Cooldown Progress (Spell)` with the spell-known check off,
+   `(Item)` on one item of a kind that shares its cooldown (as the CD icons), or
    `(Equipment Slot)`. For the bandage it is the Recently Bandaged debuff
-   instead (an aura trigger shown always; its `buffed`, "Recently Bandaged is on
-   you", greys the icon). The icon's swipe is its timer (`progressSource` is
-   trigger 2's `expirationTime`). Our own code read the cooldown before: in
+   instead (an aura trigger shown while missing). The global cooldown counts as
+   ready, provided ForeverAuras finds it in this client (see [docs/todo.md],
+   "The global cooldown hides icons"). Our own code read the cooldown before: in
    combat it got no numbers, and the global cooldown after any cast (a mount
    too) flickered the items.
-3. A custom trigger covers what the addon can know, and always shows: the item
-   is carried, the spell is known (`IsSpellKnown`; a Combat aura loads on its
-   class or race only, so an untrained spell shows too). Its state carries
-   `available` (`shared:action-variables.lua`). It is the active trigger, which
-   is what the button's tooltip reads: an item shows what you carry, or with
-   nothing carried the item you would want (what the low-stock reminder asks
-   for, the gem you would conjure), picture and tooltip; a spell takes its
-   picture from trigger 2 (`iconSource = 2`). `lib/action-icon.lua` is the
-   shared code (`item`, and `spell` through `shared:spell-action.lua`).
-4. The last trigger is "not chilling", as on every aura (Cannibalize has its
-   debuff trigger before it).
+3. A custom trigger covers what the addon can know, and shows only while there
+   is something to use: the item is carried, the spell is known (`IsSpellKnown`;
+   a Combat aura loads on its class or race only, so an untrained spell loads
+   too). It is the active trigger, which is what the button's tooltip reads: an
+   item shows what you carry, picture and tooltip; a spell takes its picture
+   from trigger 2 (`iconSource = 2`). `lib/action-icon.lua` is the shared code
+   (`item`, and `spell` through `shared:spell-action.lua`).
+4. The last trigger is "not chilling", as on every aura (Cannibalize has its DoT
+   trigger before it, shown while missing).
 
-So these icons have three looks, from three conditions where the later wins: in
-colour at 0.5 while available; at 1 while the percent is low, a condition of its
-own; grey (desaturated) at 0.2 while not available, last so a low line cannot
-light an icon that cannot be used. A cooldown is the swipe alone, the same in
-and out of a fight: the `onCooldown` condition compares the trigger's timer, a
-secret value in combat, and raised "Condition Custom Test" errors on every icon
-(seen in the client 2026-12-11); a trigger's own showing and swipe are worked
-out inside ForeverAuras and work in combat. The low check stays on its own
-because the percent is secret: inside an AND with the others it never lit in the
-client, alone it did (as before the icons always showed). The icon never hides
-for that, as its button cannot be switched off by health or mana; which icons
-are on the bar at all is the layout's business (`lib/combat-bar.lua`).
+So the icon shows only while it can be used, and has two looks: in colour at
+0.5, and at 1 while the percent is low, a condition of its own. When it cannot
+be used (nothing carried, not known, cooling down, Recently Bandaged, a DoT on
+an undead) it hides and the placeholder behind it is seen: desaturated at 0.2,
+with the cooldown's swipe. The placeholder is the icon's cooldown trigger shown
+always (its `progressSource` gives the swipe) and "not chilling", with no
+conditions and no code of its own (but for the potions' picture, below); a
+spell's or a trinket's takes its picture from that trigger, an item's is the
+icon's fixed `displayIcon`. A potion's cannot be (the cooldown trigger names one
+item of a kind: the mana potion's is a healing potion, and one fixed tier is
+wrong at most levels), so it has a trigger of its own
+(`shared:potion-placeholder.lua`) that only gives the picture
+(`iconSource = 2`): the tier the icon shows (the best you carry), else the one
+the low-stock reminder shows. A trigger's own showing and swipe are worked out
+inside ForeverAuras and work in combat, so the look is the same in and out of a
+fight, and no Lua of ours, nor any condition, reads a timer: the `onCooldown`
+condition compares the trigger's timer, a secret value in combat, and raised
+"Condition Custom Test" errors on every icon (seen in the client 2026-12-11).
+The low check stays on its own because the percent is secret: inside an AND with
+the others it never lit in the client, alone it did. Under a lit icon the
+placeholder is covered; under one at 0.5 it shows through a little, at 0.2.
+
+The placeholder is drawn below its icon by strata, not by name: it is `LOW`
+(`frameStrata = 3`), the icons inherit the group's `MEDIUM`, and the backdrop is
+`BACKGROUND`. ForeverAuras orders frame levels by a group's child order, which
+the installer makes alphabetical, so `... Placeholder` would otherwise sit on
+top. `lib/combat-bar.lua` lays each placeholder out with its icon (same place,
+same `BASE`), hides it where its icon is turned off, sent away
+(Ctrl+Shift+click) or has no place; `settings.bar` gives it no bar, so it has no
+right-click menu of its own and is not offered under "Never show". Combat-bar
+gives the icon's region `trapPlace()`, the placeholder's region: the click
+button (`lib/secure-button.lua`) sits over the placeholder, which is there
+whenever the place is, so a hidden icon's place stays clickable, with the icon's
+tooltip and right-click menu, and the button goes only with the place. The
+button keeps the icon's strata, above both. As before it is never a child of
+either region, and in combat it stays where it was.
 
 An icon's alpha cannot be read back either (it is set from a secret value), so a
 button cannot follow its icon's fade; the tooltip is suppressed only when an
@@ -484,12 +508,12 @@ you can conjure).
 
 A cooldown shows once. A CDs icon hides while a Combat action or Trinket Bar
 icon with the same cooldown has a place on its bar, since that icon already
-shows it greyed with its swipe (`combat-bar.shown`, through the "not chilling"
-trigger). The CDs aura is found by name: the action's owner and name ("Mage -
-Evocation"), both potions sharing `General - Potion`, and "Nature's Swiftness"
-without the class in brackets. `General - Trinket N` goes with
-`General - Use Trinket N`. With its bar turned off, or no place on it, the CDs
-icon is back.
+shows it grey with its swipe, on its placeholder (`combat-bar.shown`, through
+the "not chilling" trigger). The CDs aura is found by name: the action's owner
+and name ("Mage - Evocation"), both potions sharing `General - Potion`, and
+"Nature's Swiftness" without the class in brackets. `General - Trinket N` goes
+with `General - Use Trinket N`. With its bar turned off, or no place on it, the
+CDs icon is back.
 
 ## Stock reminders
 
@@ -656,17 +680,17 @@ oil is used up before a full one is opened. Not verified in the client.
 `General - Use Trinket 1` and `2` (Combat) and `General - Trinket 1` and `2`
 (CDs) are about whatever is worn in equipment slots 13 and 14, not about named
 items. The cooldown is the game's own `Cooldown Progress (Equipment Slot)`
-trigger (`itemSlot`; shown always for the Trinket Bar icon, on cooldown for the
-CD icon), which also supplies the CD icon's picture. The Trinket Bar icon's
-custom trigger asks `player-state.onUse(slot)` for the worn item, which answers
-only for a trinket with something to use (the third value of
-`GetInventoryItemCooldown`), and sets the button's macro to use it; a trinket
-with no use, or an empty slot, shows greyed (as the worn trinket, or an empty
-trinket slot), since an icon on a bar never hides. Otherwise they have the
-Combat icons' three looks (grey on cooldown, lit when health is below half; the
-threshold is in each aura's Conditions tab). A trinket named in the setting
+trigger (`itemSlot`; shown when ready for the Trinket Bar icon and always for
+its placeholder, on cooldown for the CD icon), which also supplies the CD icon's
+and the placeholder's picture. The Trinket Bar icon's custom trigger asks
+`player-state.onUse(slot)` for the worn item, which answers only for a trinket
+with something to use (the third value of `GetInventoryItemCooldown`), and sets
+the button's macro to use it; a trinket with no use hides the icon, so its grey
+placeholder shows (an empty slot has no place). Otherwise they look like the
+Combat icons (grey on cooldown, lit when health is below half; the threshold is
+in each aura's Conditions tab). A trinket named in the setting
 `trinkets.alwaysLit` is lit whenever it is ready: its trigger's `always`
-(`shared:trinket-variables.lua`) is a fourth condition, before the grey one.
+(`shared:trinket-variables.lua`) is a second condition.
 
 `Trinkets` is a dynamic group (a row under the Combat icons) of four
 `General - Swap Trinket N` icons, for rotating spare trinkets in while the worn
@@ -704,18 +728,18 @@ rebuilt out of combat when your bags or level change.
 
 Any damage cancels Cannibalize, so trigger 4 of
 `trap/combat/undead-use-cannibalize` is an aura trigger on the player, shown
-always, whose `buffed` is true while any of a list of named harmful auras is
-present; the icon is then greyed like one on cooldown (it never hides, being on
-the bar). The list (about 500 names) comes from datamined tables on wago.tools
-for the `wowf` build 1.60.1.71139 (2026-11-25): every spell whose effect applies
-a periodic damage, periodic leech or periodic damage-percent aura
-(`SpellEffect.EffectAura` 3, 53 or 89), named from `SpellName`, minus internal
-entries (dummy, visual, DNC, PT, test and similar). The harmful-debuff filter
-means a helpful aura that shares a name never matches. About 120 more names
-exist whose debuff periodically triggers a damaging spell; they are not
-included. Aura matching is a hash lookup per name, but the options window makes
-one row per name, so leave that section collapsed in `/fa`. Combat Log triggers
-were tried first and did not work in the author's client.
+while none of a list of named harmful auras is present; with one, the icon hides
+and its grey placeholder shows, as on cooldown. The list (about 500 names) comes
+from datamined tables on wago.tools for the `wowf` build 1.60.1.71139
+(2026-11-25): every spell whose effect applies a periodic damage, periodic leech
+or periodic damage-percent aura (`SpellEffect.EffectAura` 3, 53 or 89), named
+from `SpellName`, minus internal entries (dummy, visual, DNC, PT, test and
+similar). The harmful-debuff filter means a helpful aura that shares a name
+never matches. About 120 more names exist whose debuff periodically triggers a
+damaging spell; they are not included. Aura matching is a hash lookup per name,
+but the options window makes one row per name, so leave that section collapsed
+in `/fa`. Combat Log triggers were tried first and did not work in the author's
+client.
 
 ## Dynamic groups
 
@@ -1036,6 +1060,7 @@ This project:
   **luacheck**, a Lua linter.
 
 [docs/settings.md]: settings.md#how-it-is-kept-and-read
+[docs/todo.md]: todo.md
 [disposable-client tests]: developing.md#disposable-client-smoke-test
 [Glossary]: #glossary
 [SavedVariables]: #glossary
