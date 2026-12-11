@@ -106,18 +106,55 @@ function M.strip(text)
   return (table.concat(out, '\n'):gsub('function%(([%w_,%s]*)%)(%s*)%f[%w]end%f[^%w]', 'function()%2end'))
 end
 
--- Release builds drop comment-only lines, blank lines and indentation from library code (never from
--- an aura's own authored code, which must come back unchanged when it is pulled). A module with a
--- long string keeps its indentation, since that could be part of the string.
+-- Release builds minify library code, and an export an aura's own code too (never an install, whose
+-- authored code must come back unchanged when it is pulled). It reads the Lua token by token: the
+-- comments go, and the space between two tokens shrinks to what keeps them apart, or to one newline
+-- where there was one, so the lines stay as written. Strings are kept exactly.
+local function token(text, i)
+  local c = text:sub(i, i)
+  if c == '"' or c == "'" then
+    local j = i + 1
+    while text:sub(j, j) ~= c do
+      assert(j <= #text and text:sub(j, j) ~= '\n', 'unfinished string')
+      j = j + (text:sub(j, j) == '\\' and 2 or 1)
+    end
+    return j
+  end
+  local level = text:match('^%[(=*)%[', i)
+  if level then return (assert(select(2, text:find(']' .. level .. ']', i, true)), 'unfinished long string')) end
+  return select(2, text:find('^[%a_][%w_]*', i))
+    or select(2, text:find('^0[xX]%x+', i))
+    or select(2, text:find('^%d*%.?%d+[eE][%+%-]?%d+', i)) or select(2, text:find('^%d+%.?%d*', i))
+    or select(2, text:find('^%.%d+', i))
+    or select(2, text:find('^%.%.%.?', i)) or select(2, text:find('^[=~<>]=', i))
+    or i
+end
+
 function M.minify(text)
-  local out, plain = {}, not (text:find('%[=*%[') or text:find('\\\n'))
-  for line in (text .. '\n'):gmatch('(.-)\n') do
-    local comment = line:match('^%s*%-%-(.?)')
-    if line:match('%S') and not (comment and comment ~= '[') then
-      out[#out + 1] = plain and line:match('^%s*(.-)%s*$') or line
+  local out, i, gap = {}, 1, nil
+  while i <= #text do
+    local space = select(2, text:find('^%s+', i))
+    local long = text:match('^%-%-%[(=*)%[', i)
+    local stop = space
+      or long and assert(select(2, text:find(']' .. long .. ']', i, true)), 'unfinished long comment')
+      or text:sub(i, i + 1) == '--' and (text:find('\n', i, true) or #text + 1) - 1
+    if stop then
+      gap = (gap == '\n' or text:sub(i, stop):find('\n')) and '\n' or ' '
+      i = stop + 1
+    else
+      local e = token(text, i)
+      -- Whether the previous token and this one would run together without a space.
+      local p, b = out[#out] or '', text:sub(i, i)
+      local a = p:sub(-1)
+      local join = p:match('^[%a_]') and b:match('[%w_]') or p:match('^%.?%d') and b:match('[%w_.]')
+        or a == '.' and b == '.' or a == '-' and b == '-' or a == '[' and b:match('[%[=]')
+      if gap and #out > 0 and (gap == '\n' or join) then
+        out[#out + 1] = gap
+      end
+      out[#out + 1], i, gap = text:sub(i, e), e + 1, nil
     end
   end
-  return table.concat(out, '\n')
+  return table.concat(out)
 end
 
 local function requires(text)

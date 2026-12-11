@@ -148,13 +148,15 @@ environment, so module code sees the test's mocks.
 
 **Debug and release.** Code only a debug build needs sits between a `--@debug@`
 line and a `--@end-debug@` line. A release build deletes those blocks from
-library code and authored fields before wrapping them, and also drops comments,
-blank lines and indentation from library code. `lib/log.lua` has no off switch:
-every call to it is inside such a block, and it is marked `debugOnly`, so a
-release library leaves it out. The initializer's optional second argument is
-`build`, currently `{debug = boolean, version = "v1.2.3" or "develop"}`.
-`make install` builds debug unless `DEBUG=0`; `make export` always builds
-release.
+library code and authored fields before wrapping them, and minifies library code
+(an export, the authored code too): it reads the Lua token by token, drops the
+comments and the space tokens do not need, keeps a newline where there was one
+(so the lines stay as written), and keeps strings exactly. `lib/log.lua` has no
+off switch: every call to it is inside such a block, and it is marked
+`debugOnly`, so a release library leaves it out. The initializer's optional
+second argument is `build`, currently
+`{debug = boolean, version = "v1.2.3" or "develop"}`. `make install` builds
+debug unless `DEBUG=0`; `make export` always builds release.
 
 **Logging.** `log.print` prints to chat and appends a timestamped line to the
 global `TrapAurasLog` when it exists (capped at 500). AuraSync creates that

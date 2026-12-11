@@ -270,7 +270,7 @@ require("log").print("tag", "message", value)
   `[TrapAuras secure-button] click LeftButton down ...`.
 - **`make install DEBUG=0` and every `make export`** remove the blocks, and the
   `log` module is left out of `Trap - Library`. Release builds also drop
-  comments and indentation from library code.
+  comments and needless spaces from library code (an export, from all code).
 
 In a debug build each logged line goes to a chat window named `TrapAuras`, so
 General stays clear. AuraSync makes that window at login when there is none,

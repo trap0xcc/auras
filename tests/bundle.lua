@@ -259,7 +259,7 @@ temp(function(root)
   assert(built.actions.start.custom == 'aura_env.plain = true')
   assert(built.triggers[1].trigger.custom == 'function() return true end')
   -- The aura's own aura_env is kept for a later run only where the code uses it.
-  assert(built.actions.init.custom:find('local aura_env = aura_env', 1, true))
+  assert(built.actions.init.custom:find('local aura_env=aura_env', 1, true))
   local raw, refs = data.definition(flagged.path, true)
   local token = {}
   refs[token] = {name = 'x.lua', mode = 'libs', libs = true}
@@ -277,7 +277,11 @@ do
   fails(function() bundle.strip('--@debug@\nx') end, 'unterminated')
   fails(function() bundle.strip('--@end-debug@') end, 'without')
   fails(function() bundle.strip('--@debug@\n--@debug@\n--@end-debug@\n--@end-debug@') end, 'nested')
-  assert(bundle.minify('a\n  -- note\n--[[ long\n  comment ]]\nb') == 'a\n--[[ long\n  comment ]]\nb', 'a long comment keeps its first line')
+  -- Minifying drops comments and the space tokens do not need, keeps a newline where there was
+  -- one, and keeps strings exactly.
+  assert(bundle.minify('a\n  -- note\n--[[ long\n  comment ]]\nb') == 'a\nb', 'comments go')
+  assert(bundle.minify('local x = f( a , "  -- s" ) -- c\n  return x .. 1 .. y - -z') == 'local x=f(a,"  -- s")\nreturn x..1 ..y- -z')
+  assert(bundle.minify("t = {[ [[\n  a]] ] = 'q\\'' , 1.5e3, .5, 0x1F}") == "t={[ [[\n  a]]]='q\\'',1.5e3,.5,0x1F}")
   local function entry(id) for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == id then return e end end end
   local camp = entry('General - Camp Item')
   local function field(def) return def.triggers[3].trigger.custom end
@@ -289,7 +293,7 @@ do
   assert(not releaseLib:find('["log"]', 1, true) and not releaseLib:find('TrapAurasLog', 1, true) and debugLib:find('["log"]', 1, true))
   -- macro-item requires only the log, in debug blocks: in a release build it takes no require
   local tip = releaseLib:sub(releaseLib:find('["macro-item"]', 1, true), -1)
-  assert(tip:match('^[^\n]*\n[^\n]*\n([^\n]*)') == 'init = function()', 'macro-item takes no require: ' .. tip:sub(1, 80))
+  assert(tip:match('^[^\n]*\n[^\n]*\n([^\n]*)') == 'init=function()', 'macro-item takes no require: ' .. tip:sub(1, 80))
   -- The library carries every module: none is left for an aura to carry.
   for name, m in pairs(modules) do
     assert(debugLib:find(('[%q] = function()'):format(name), 1, true), 'the library lacks ' .. name)
