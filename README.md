@@ -88,10 +88,10 @@ Everything sits in one group, `Trap`, in four main parts:
 - **Combat**: a small fixed grid of icons you click during a fight to stay alive
   and keep going: potions, a bandage, and for mages and undead the mana gem,
   Evocation, Ice Block and Cannibalize. Each is always in the same spot: grey
-  while you cannot use it (none in your bags, or on cooldown, with the time
-  left), faint when you can, and lit when your health or mana says it is time.
-  Your trinkets sit on a small bar of their own to its left, one above the
-  other, and work the same way.
+  while you cannot use it (none in your bags, or not learned yet), faint when
+  you can (a cooldown shows as a sweep over it), and lit when your health or
+  mana says it is time. Your trinkets sit on a small bar of their own to its
+  left, one above the other, and work the same way.
 - **CDs**: an icon for each ability or item while it is on cooldown, except
   those already on the combat icons.
 

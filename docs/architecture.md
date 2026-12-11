@@ -426,12 +426,11 @@ two, therefore layer four things:
    `Cooldown Progress (Spell)` with the spell-known check off, `(Item)` on one
    item of a kind that shares its cooldown (as the CD icons), or
    `(Equipment Slot)`. For the bandage it is the Recently Bandaged debuff
-   instead (an aura trigger shown always; `buffed` takes the place of
-   `onCooldown`). Its `onCooldown` is a condition, and it leaves the global
-   cooldown out. The icon's swipe is its timer (`progressSource` is trigger 2's
-   `expirationTime`). Our own code read the cooldown before: in combat it got no
-   numbers, and the global cooldown after any cast (a mount too) flickered the
-   items.
+   instead (an aura trigger shown always; its `buffed`, "Recently Bandaged is on
+   you", greys the icon). The icon's swipe is its timer (`progressSource` is
+   trigger 2's `expirationTime`). Our own code read the cooldown before: in
+   combat it got no numbers, and the global cooldown after any cast (a mount
+   too) flickered the items.
 3. A custom trigger covers what the addon can know, and always shows: the item
    is carried, the spell is known (`IsSpellKnown`; a Combat aura loads on its
    class or race only, so an untrained spell shows too). Its state carries
@@ -445,16 +444,17 @@ two, therefore layer four things:
    debuff trigger before it).
 
 So these icons have three looks, from three conditions where the later wins: in
-colour at 0.5 while available and off cooldown (joined by AND); at 1 while the
-percent is low, a condition of its own; grey (desaturated) at 0.2 while not
-available or on cooldown (joined by OR), last so a low line cannot light an icon
-that cannot be used. The low check stays on its own because the percent is
-secret: inside an AND with the others it never lit in the client, alone it did
-(as before the icons always showed). The icon never hides for that, as its
-button cannot be switched off by health or mana; which icons are on the bar at
-all is the layout's business (`lib/combat-bar.lua`). Whether `onCooldown` holds
-in combat, where the numbers are secret, is up to ForeverAuras 1.4.0, whose
-source we have not seen.
+colour at 0.5 while available; at 1 while the percent is low, a condition of its
+own; grey (desaturated) at 0.2 while not available, last so a low line cannot
+light an icon that cannot be used. A cooldown is the swipe alone, the same in
+and out of a fight: the `onCooldown` condition compares the trigger's timer, a
+secret value in combat, and raised "Condition Custom Test" errors on every icon
+(seen in the client 2026-12-11); a trigger's own showing and swipe are worked
+out inside ForeverAuras and work in combat. The low check stays on its own
+because the percent is secret: inside an AND with the others it never lit in the
+client, alone it did (as before the icons always showed). The icon never hides
+for that, as its button cannot be switched off by health or mana; which icons
+are on the bar at all is the layout's business (`lib/combat-bar.lua`).
 
 An icon's alpha cannot be read back either (it is set from a secret value), so a
 button cannot follow its icon's fade; the tooltip is suppressed only when an

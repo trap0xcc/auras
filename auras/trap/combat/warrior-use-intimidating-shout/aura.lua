@@ -53,11 +53,6 @@ return {
             value = 1,
             variable = "available",
           },
-          [2] = {
-            trigger = 2,
-            value = 0,
-            variable = "onCooldown",
-          },
         },
         trigger = -2,
         variable = "AND",
@@ -94,11 +89,6 @@ return {
             trigger = 3,
             value = 0,
             variable = "available",
-          },
-          [2] = {
-            trigger = 2,
-            value = 1,
-            variable = "onCooldown",
           },
         },
         trigger = -2,

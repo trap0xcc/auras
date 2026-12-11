@@ -79,11 +79,6 @@ return {
             variable = "available",
           },
           [2] = {
-            trigger = 2,
-            value = 0,
-            variable = "onCooldown",
-          },
-          [3] = {
             trigger = 4,
             value = 0,
             variable = "buffed",
@@ -126,11 +121,6 @@ return {
             variable = "available",
           },
           [2] = {
-            trigger = 2,
-            value = 1,
-            variable = "onCooldown",
-          },
-          [3] = {
             trigger = 4,
             value = 1,
             variable = "buffed",

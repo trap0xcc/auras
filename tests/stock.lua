@@ -1249,7 +1249,6 @@ do
     assert(#t >= 4 and t[1].trigger.type == 'unit' and t[1].trigger.event == low, id .. ': the game\'s ' .. low .. ' trigger first')
     -- the bandage's cooldown is a debuff, Recently Bandaged: an aura trigger, shown always too
     local debuff = t[2].trigger.type == 'aura2'
-    local busy = debuff and 'buffed' or 'onCooldown'
     assert((debuff and t[2].trigger.matchesShowOn == 'showAlways' and t[2].trigger.auranames[1] == 'Recently Bandaged'
         or not debuff and t[2].trigger.event == native and t[2].trigger.genericShowOn == 'showAlways') and t.activeTriggerMode == 3
       and def.progressSource[1] == 2 and def.progressSource[2] == 'expirationTime',
@@ -1262,10 +1261,19 @@ do
     -- own, as the secret percent is compared only so (seen in the client: inside an AND it never
     -- lit); not ready (grey and dim again), last so it wins over low.
     local c1, c2, c3 = def.conditions[1], def.conditions[2], def.conditions[3]
+    -- Grey means only "cannot be used": not available, or (the bandage) Recently Bandaged. A
+    -- cooldown is the swipe alone: no condition reads onCooldown, whose test compares the timer,
+    -- a secret value in combat ("Condition Custom Test" errors on every icon, seen in the client).
     local function ready(checks, want)
       return checks[1].trigger == 3 and checks[1].variable == 'available' and checks[1].value == want
-        and checks[2].trigger == 2 and checks[2].variable == busy and checks[2].value == 1 - want
+        and (not debuff or checks[2].trigger == 2 and checks[2].variable == 'buffed' and checks[2].value == 1 - want)
     end
+    local function reads(check)
+      if check.variable == 'onCooldown' then return true end
+      for _, sub in ipairs(check.checks or {}) do if reads(sub) then return true end end
+      return false
+    end
+    for i, c in ipairs(def.conditions) do assert(not reads(c.check), id .. ': condition ' .. i .. ' reads onCooldown') end
     assert(#def.conditions == 3, id)
     assert(c1.check.variable == 'AND' and ready(c1.check.checks, 1) and c1.changes[1].property == 'desaturate'
       and c1.changes[1].value == false and c1.changes[2].property == 'alpha' and c1.changes[2].value == 0.5, id .. ': ready: in colour, half lit')

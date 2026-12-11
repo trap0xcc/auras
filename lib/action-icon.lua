@@ -3,10 +3,11 @@
 -- aura's conditions read) and sets the button over the icon to match, so a click can only ever do
 -- what the icon says. It is the aura's active trigger: the button's tooltip reads its state.
 --
--- The cooldown is the aura's own native trigger's (shown always; its `onCooldown` is a condition):
--- in combat the numbers are secret to code like this, and the game's trigger also leaves the global
--- cooldown out. Not available or on cooldown, the icon is grey and dim; otherwise in colour and dim;
--- and fully lit while the aura's own health or mana condition is met too.
+-- The cooldown is the aura's own native trigger's, shown always, as the icon's swipe and nothing
+-- else: in combat its numbers are secret to code (and to its onCooldown condition, which errored),
+-- so the icon looks the same in and out of a fight. Not available, the icon is grey and dim;
+-- otherwise in colour and half lit, and fully lit while the aura's own health or mana condition is
+-- met too.
 return {
     name = "action-icon",
     dependencies = { "item-info", "secure-attribute", "settings", "single-state" },
