@@ -160,9 +160,9 @@ return {
         -- there a reminder that went away when you stepped out (and the mail, shopping and bank lists
         -- it feeds) should come back.
         -- One watcher for the pack, kept in the shared table TrapAurasShopping: it looks when such a
-        -- window opens and then every half second while one is open, and sends TRAP_SHOPPING when
-        -- that changes, which the reminders listen for. (The mail-closed event was seen not to
-        -- arrive, so the windows themselves are looked at.)
+        -- window shows or hides (its OnShow and OnHide), when one opens, and every half second while
+        -- one is open, and sends TRAP_SHOPPING when that changes, which the reminders listen for.
+        -- (The mail-closed event was seen not to arrive, so the windows themselves are looked at.)
         function M.shopping()
             local shared = _G.TrapAurasShopping
 
@@ -170,21 +170,63 @@ return {
                 shared = { on = false }
                 _G.TrapAurasShopping = shared
 
+                -- Only a real frame: ForeverAuras hands aura code a function in place of some
+                -- (MailFrame is one; seen in the client: indexing it errored).
                 local function visible(frame)
-                    return frame and frame.IsVisible and frame:IsVisible() and true or false
+                    return type(frame) == "table" and frame.IsVisible and frame:IsVisible() and true or false
                 end
 
-                local function look()
-                    local open = visible(InboxFrame) or visible(SendMailFrame) or visible(MerchantFrame)
-                        or visible(AuctionHouseFrame) or visible(AuctionFrame) or visible(BankFrame)
+                -- The windows, by name: the auction house's loads only when first opened.
+                local NAMES = { "InboxFrame", "SendMailFrame", "MerchantFrame", "AuctionHouseFrame", "AuctionFrame", "BankFrame" }
+                local hooked, polling = {}, false
+                local look
+
+                -- Each window says when it shows or hides (its OnShow and OnHide, hooked once it
+                -- exists), so the reminders hear at once (seen in the client: waiting for a timer,
+                -- the lists came and went late).
+                local function hook()
+                    for _, name in ipairs(NAMES) do
+                        local frame = _G[name]
+
+                        if type(frame) == "table" and frame.HookScript and not hooked[name] then
+                            hooked[name] = true
+                            frame:HookScript("OnShow", function()
+                                look()
+                            end)
+                            -- And again on the next frame: while a window closes, the frames
+                            -- inside it can still say they are visible (seen in the client: the
+                            -- mail list stayed a quarter second after Esc closed MailFrame, which
+                            -- aura code cannot hook, until the next look).
+                            frame:HookScript("OnHide", function()
+                                look()
+                                C_Timer.After(0, look)
+                            end)
+                        end
+                    end
+                end
+
+                look = function()
+                    hook()
+
+                    local open = false
+
+                    for _, name in ipairs(NAMES) do
+                        open = open or visible(_G[name])
+                    end
 
                     if open ~= shared.on then
                         shared.on = open
                         WeakAuras.ScanEvents("TRAP_SHOPPING")
                     end
 
-                    if open then
-                        C_Timer.After(0.5, look)
+                    -- Still looked at twice a second while one is open, in case a window hides
+                    -- without its OnHide (the mail-closed event was seen not to arrive).
+                    if open and not polling then
+                        polling = true
+                        C_Timer.After(0.5, function()
+                            polling = false
+                            look()
+                        end)
                     end
                 end
 
@@ -194,8 +236,9 @@ return {
                     watcher:RegisterEvent(event)
                 end
 
+                -- The event comes as the window opens: look on the next frame, when it shows.
                 watcher:SetScript("OnEvent", function()
-                    C_Timer.After(0.2, look)
+                    C_Timer.After(0, look)
                 end)
             end
 

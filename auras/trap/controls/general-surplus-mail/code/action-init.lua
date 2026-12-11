@@ -29,6 +29,14 @@ if panel.built ~= 1 then
     panel.go.text = label(panel.go, "GameFontNormalSmall", "LEFT", 0, 0)
 end
 
+-- A child of the Send Mail tab, so the game hides the panel in the same frame as that window
+-- (seen in the client: closing the mailbox has no event that arrives, and the panel stayed until the
+-- half-second look below, up to half a second after Esc). The look still keeps its lines current.
+if type(SendMailFrame) == "table" and panel:GetParent() ~= SendMailFrame then
+    panel:SetParent(SendMailFrame)
+    panel:SetFrameStrata("HIGH")
+end
+
 local function sending()
     return SendMailFrame and SendMailFrame.IsVisible and SendMailFrame:IsVisible() and true or false
 end
@@ -329,7 +337,7 @@ for _, event in ipairs({ "MAIL_SHOW", "MAIL_CLOSED", "BAG_UPDATE_DELAYED", "MAIL
 end
 
 panel:SetScript("OnEvent", function()
-    C_Timer.After(0.3, refresh)
+    C_Timer.After(0, refresh)
 end)
 
 -- The Send Mail tab opening and closing has no event of its own: look twice a second while the mail
@@ -352,7 +360,20 @@ end)
 -- A changed setting or profile changes what the reminders want (seen in the client: the list kept
 -- the old amounts after a profile switch); look again once they have recounted.
 require("settings").watch(aura_env.id, function()
-    C_Timer.After(0.3, refresh)
+    C_Timer.After(0, refresh)
 end)
+
+-- Opening the Send Mail tab has no event, so the window says so itself (seen in the client: the
+-- half-second look left the list up to that long late). Hooked once; it calls the newest refresh.
+panel.refresh = refresh
+
+if type(SendMailFrame) == "table" and SendMailFrame.HookScript and not panel.hooked then
+    panel.hooked = true
+    SendMailFrame:HookScript("OnShow", function()
+        if not panel.job then
+            panel.refresh()
+        end
+    end)
+end
 
 refresh()

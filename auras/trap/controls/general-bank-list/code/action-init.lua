@@ -398,7 +398,7 @@ for _, button in ipairs({ panel.takeLeast, panel.takeFull, panel.takePut }) do
     end)
 end
 
--- The reminders recount on the same bag events; look a moment later, when they have.
+-- The reminders recount on the same bag events; look on the next frame, when they have.
 panel:UnregisterAllEvents()
 
 for _, event in ipairs({ "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "BAG_UPDATE_DELAYED", "PLAYERBANKSLOTS_CHANGED" }) do
@@ -406,13 +406,13 @@ for _, event in ipairs({ "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "BAG_UPDATE_DEL
 end
 
 panel:SetScript("OnEvent", function()
-    C_Timer.After(0.3, refresh)
+    C_Timer.After(0, refresh)
 end)
 
 -- A changed setting or profile changes what the reminders want (seen in the client: the list kept
 -- the old amounts after a profile switch); look again once they have recounted.
 require("settings").watch(aura_env.id, function()
-    C_Timer.After(0.3, refresh)
+    C_Timer.After(0, refresh)
 end)
 
 refresh()

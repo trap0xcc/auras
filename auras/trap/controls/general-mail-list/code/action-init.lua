@@ -47,6 +47,14 @@ if panel.built ~= 2 then
     panel.all.text = label(panel.all, "GameFontNormalSmall", "LEFT", 0, 0, "Take all of these")
 end
 
+-- A child of the inbox, so the game hides the panel in the same frame as that window
+-- (seen in the client: closing the mailbox has no event that arrives, and the panel stayed until the
+-- half-second look below, up to half a second after Esc). The look still keeps its lines current.
+if type(InboxFrame) == "table" and panel:GetParent() ~= InboxFrame then
+    panel:SetParent(InboxFrame)
+    panel:SetFrameStrata("HIGH")
+end
+
 -- The "auction successful" mails that still hold money: how many, how much, and the last of them
 -- (taking from the end leaves the positions of the others alone).
 local function sales()
@@ -319,7 +327,7 @@ panel.sales:SetScript("OnClick", function()
     end
 end)
 
--- The reminders recount on the same bag events; look a moment later, when they have.
+-- The reminders recount on the same bag events; look on the next frame, when they have.
 panel:UnregisterAllEvents()
 
 for _, event in ipairs({ "MAIL_SHOW", "MAIL_CLOSED", "MAIL_INBOX_UPDATE", "BAG_UPDATE_DELAYED" }) do
@@ -333,7 +341,7 @@ panel:SetScript("OnEvent", function(_, event)
         panel.open = false
     end
 
-    C_Timer.After(0.3, refresh)
+    C_Timer.After(0, refresh)
 end)
 
 -- Switching between the Inbox and Send Mail tabs, and closing the mailbox, have no event that can
@@ -358,7 +366,18 @@ end)
 -- A changed setting or profile changes what the reminders want (seen in the client: the list kept
 -- the old amounts after a profile switch); look again once they have recounted.
 require("settings").watch(aura_env.id, function()
-    C_Timer.After(0.3, refresh)
+    C_Timer.After(0, refresh)
 end)
+
+-- Opening the Inbox tab has no event, so the window says so itself (seen in the client: the
+-- half-second look left the list up to that long late). Hooked once; it calls the newest refresh.
+panel.refresh = refresh
+
+if type(InboxFrame) == "table" and InboxFrame.HookScript and not panel.hooked then
+    panel.hooked = true
+    InboxFrame:HookScript("OnShow", function()
+        panel.refresh()
+    end)
+end
 
 refresh()

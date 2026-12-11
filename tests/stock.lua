@@ -3246,9 +3246,13 @@ do
   local mails = {{cod = 0, {929, 5}, {929, 3}}, {cod = 500, {929, 20}}, {cod = 0, {4306, 20}, {20750, 1}}}
   local inbox = widget()
   function inbox:IsVisible() return self.visible end
+  inbox.hooks = {}
+  function inbox:HookScript(name, fn) self.hooks[name] = fn end
+
+  local function parent(f) function f:SetParent(p) self.parent = p end function f:GetParent() return self.parent end return f end
   local env = sandbox(setmetatable({
     UIParent = {}, InboxFrame = inbox,
-    CreateFrame = function(kind, name) local f = widget(); if name then _G[name] = f end; return f end,
+    CreateFrame = function(kind, name) local f = parent(widget()); if name then _G[name] = f end; return f end,
     C_Timer = {After = function(_, fn) later[#later + 1] = fn end},
     C_Item = {GetItemNameByID = function(id) return id == 929 and 'Healing Potion' or 'Wizard Oil' end, GetItemIconByID = function(id) return id end},
     GetInboxNumItems = function() return #mails, #mails end,
@@ -3270,6 +3274,7 @@ do
   _G.TrapAurasMailList = nil
   setfenv(data.compile(code, 'init'), env)()
   local panel = _G.TrapAurasMailList
+  assert(panel.parent == inbox, 'a child of the inbox, so it hides with it')
   local function fire(event) panel.scripts.OnEvent(panel, event); for _, fn in ipairs(later) do fn() end; later = {} end
   assert(panel.events.MAIL_SHOW and panel.events.MAIL_CLOSED and panel.events.MAIL_INBOX_UPDATE and not panel.shown, 'nothing until the mailbox opens')
   inbox.visible = true
@@ -3328,7 +3333,7 @@ do
   -- closing the mailbox: the list goes, with or without the game's "mail closed" event
   inbox.visible = false
   panel.watch.scripts.OnUpdate(panel.watch, 0.6); assert(not panel.shown, 'the inbox is gone (closed, or the Send Mail tab): the list goes, although no event said so')
-  inbox.visible = true; panel.watch.scripts.OnUpdate(panel.watch, 0.6); assert(panel.shown, 'back on the Inbox tab the list returns, again with no event')
+  inbox.visible = true; inbox.hooks.OnShow(); assert(panel.shown, 'back on the Inbox tab the list returns at once, with no event: the inbox says it shows')
   inbox.visible = false
   fire('MAIL_CLOSED'); assert(not panel.shown, 'the mailbox closed: the list goes')
   _G.TrapAurasShort, _G.TrapAurasMailList = nil, nil
@@ -3377,13 +3382,16 @@ do
   local bags, lines = {[1] = {929, 5}, [2] = {929, 8}, [3] = {20750, 1}, [4] = {20750, 1}, [5] = {20750, 1}, [6] = {20750, 1}}, {[6] = '1 Charge'}
   local attached, cursor, refuse, reading = {}, nil, {}, nil
   local sendFrame = widget(); sendFrame.visible = false
+  sendFrame.hooks = {}
+  function sendFrame:HookScript(name, fn) self.hooks[name] = fn end
+  local function parent(f) function f:SetParent(p) self.parent = p end function f:GetParent() return self.parent end return f end
   function sendFrame:IsVisible() return self.visible end
   local toBox, subjectBox = widget(), widget()
   local env
   env = sandbox(setmetatable({
     UIParent = {}, SendMailFrame = sendFrame, SendMailNameEditBox = toBox, SendMailSubjectEditBox = subjectBox,
     CreateFrame = function(kind, name)
-      local f = widget()
+      local f = parent(widget())
       if kind == 'GameTooltip' then
         f.SetBagItem = function(_, _, slot) reading = lines[slot] end
         f.NumLines = function() return reading and 1 or 0 end
@@ -3427,11 +3435,12 @@ do
   _G.TrapAurasSurplusMail, _G.TrapAurasScanTip = nil, nil
   setfenv(data.compile(code, 'init'), env)()
   local panel = _G.TrapAurasSurplusMail
+  assert(panel.parent == sendFrame, 'a child of the Send Mail tab, so it hides with it')
   local function settle() for _ = 1, 20 do local run = later; later = {}; for _, fn in ipairs(run) do fn() end end end
   local function inMail() local got = {}; for slot = 1, 12 do if attached[slot] then got[#got + 1] = attached[slot][1] .. 'x' .. attached[slot][2] end end; table.sort(got); return table.concat(got, ',') end
   assert(not panel.shown, 'nothing away from the Send Mail tab')
   sendFrame.visible = true
-  panel.watch.scripts.OnUpdate(panel.watch, 0.6)
+  sendFrame.hooks.OnShow()
   assert(panel.shown and #panel.rows == 2 and panel.point[2] == sendFrame, 'on the Send Mail tab: the two surplus items, beside the send frame')
   assert(panel.rows[1].text.text == 'Scroll of Imbue Frost' and panel.rows[1].count.text == '3x', '3 scrolls')
   assert(panel.rows[2].text.text == 'Wizard Oil' and panel.rows[2].count.text == '2x', '6 surplus charges is two oils: the full one and the one with 1 charge: ' .. tostring(panel.rows[2].count.text))
@@ -4034,6 +4043,29 @@ do
   assert(S.evaluate(th, 6, false) == false, 'outside town, 6 of 8 is fine')
   inbox.visible = false; run = later; later = {}; for _, fn in ipairs(run) do fn() end
   assert(S.shopping() == false and sent[2] == 'TRAP_SHOPPING', 'closed: out of town again')
+  -- each window there is hooked: its OnShow and OnHide tell at once, with no timer run
+  local hooks, bank = {}, {visible = false}
+  function bank:IsVisible() return self.visible end
+  function bank:HookScript(name, fn) hooks[name] = fn end
+  env.BankFrame = bank
+  inbox.visible = true; frames[1].onEvent(); run = later; later = {}; for _, fn in ipairs(run) do fn() end
+  assert(hooks.OnShow and hooks.OnHide and S.shopping() == true, 'a look hooks the windows it finds')
+  inbox.visible = false; hooks.OnHide()
+  assert(S.shopping() == false and sent[#sent] == 'TRAP_SHOPPING', 'a window hiding: out of town at once')
+  -- a window that still says it is visible while it hides (Esc on the mailbox): the next frame sees it gone
+  inbox.visible = true; hooks.OnShow(); later = {}
+  hooks.OnHide()
+  assert(S.shopping() == true, 'still visible during its OnHide')
+  inbox.visible = false; run = later; later = {}; for _, fn in ipairs(run) do fn() end
+  assert(S.shopping() == false, 'gone on the next frame')
+  -- a frame ForeverAuras hands aura code as a function (MailFrame): skipped, not indexed
+  env.InboxFrame = function() end
+  frames[1].onEvent(); run = later; later = {}; for _, fn in ipairs(run) do fn() end
+  assert(S.shopping() == false, 'a blocked frame is no window')
+  env.InboxFrame = inbox
+  bank.visible = true; hooks.OnShow()
+  assert(S.shopping() == true, 'the bank showing: in town at once')
+  bank.visible = false; hooks.OnHide(); later = {}
   for _, e in ipairs(auras.entries) do
     local t = not e.ref and e.data.triggers and e.data.triggers[1] and e.data.triggers[1].trigger
     if t and t.events and t.events:find('PLAYER_UPDATE_RESTING', 1, true) and e.path:find('/items/', 1, true) then

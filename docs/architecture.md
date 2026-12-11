@@ -720,9 +720,11 @@ ordered alphabetically unless the group sorts them.
 
 A mailbox, vendor, auction house or bank window counts as being in town
 (`stock.shopping`): a mailbox or a bank is often a few yards outside the resting
-area (Gadgetzan). A watcher shared by the pack sends `TRAP_SHOPPING` when such a
-window opens or closes, and every reminder listens for it, so the lists below
-see what you are short of in town.
+area (Gadgetzan). A watcher shared by the pack sends `TRAP_SHOPPING` the moment
+such a window shows or hides (it hooks their OnShow and OnHide, and looks again
+on the next frame after a hide: while Esc closes the mail window, which aura
+code cannot hook, the Inbox still says it is visible), and every reminder
+listens for it, so the lists below see what you are short of in town.
 
 The auction window covers the reminders, so `General - Shopping List` (in
 `Controls`) shows what they are short of beside it. Each reminder, while it is
@@ -740,9 +742,9 @@ Quantity box with the amount; seen in the client), else the game's browse box by
 name. The game's own buy screen is never driven from addon code: that was tried,
 and the game then refuses the purchase as tainted. It listens for
 `AUCTION_HOUSE_SHOW`, `AUCTION_HOUSE_CLOSED`, `BAG_UPDATE_DELAYED` and
-`PLAYER_MONEY` and looks a moment later, after the reminders have recounted. The
-aura's own icon is never visible (alpha 0). Reminders work without it, and it
-shows nothing without them.
+`PLAYER_MONEY` and looks on the next frame, after the reminders have recounted.
+The aura's own icon is never visible (alpha 0). Reminders work without it, and
+it shows nothing without them.
 
 **At a vendor** the same panel sits beside the merchant window (`MERCHANT_SHOW`,
 `MERCHANT_CLOSED`, `MERCHANT_UPDATE`). It keeps only the entries the vendor
@@ -760,11 +762,13 @@ auction purchases arrive: a panel, `TrapAurasMailList`, listing each item in
 and how many you are short. It reads the inbox with `GetInboxNumItems`,
 `GetInboxHeaderInfo` and `GetInboxItem`, and never counts or opens mail that
 asks for payment. The mail window itself is blocked for aura code, so the panel
-is placed beside `InboxFrame` and shows while that frame is visible; it listens
-for `MAIL_SHOW`, `MAIL_CLOSED` and `MAIL_INBOX_UPDATE`, and a watcher frame of
-its own looks twice a second, because closing the mailbox and switching between
-its tabs were seen not to send an event that can be relied on. The list was seen
-working in the client.
+is a child of `InboxFrame`, placed beside it, so it hides in the same frame as
+the inbox (seen in the client: the half-second look alone left it up to half a
+second after Esc), and it hooks the inbox's `OnShow` to come back at once on the
+Inbox tab; it listens for `MAIL_SHOW`, `MAIL_CLOSED` and `MAIL_INBOX_UPDATE`,
+and a watcher frame of its own looks twice a second, because closing the mailbox
+and switching between its tabs were seen not to send an event that can be relied
+on. The list was seen working in the client.
 
 A click on a line takes that item out of the mail: one attachment (a whole
 stack) per step with `TakeInboxItem`, from the last mail back, until the
@@ -807,8 +811,10 @@ of to a bank alt. Each reminder that is over its maximum (red, in town) puts
 never what you make yourself): `extra` is how far over it is in its own count,
 and `per` how many of that count one item is (a weapon oil's five charges, else
 1). On the mailbox's Send Mail tab (while `SendMailFrame` is visible; a watcher
-looks twice a second, since the tab has no event) a panel lists them, and one
-button puts them into the mail being written, one thing per step:
+looks twice a second, since the tab has no event, and the frame's `OnShow` is
+hooked so the list comes at once) a panel, a child of `SendMailFrame` so it
+hides with it, lists them, and one button puts them into the mail being written,
+one thing per step:
 
 - A stack that is all surplus is picked up and dropped on the next free
   attachment slot (`ClickSendMailItemButton`).

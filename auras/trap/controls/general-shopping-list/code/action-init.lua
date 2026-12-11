@@ -407,7 +407,7 @@ end
 
 panel.refresh = refresh
 
--- The reminders recount on the same events; look a moment later, when they have.
+-- The reminders recount on the same events; look on the next frame, when they have.
 panel:UnregisterAllEvents()
 
 for _, event in ipairs({ "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "BAG_UPDATE_DELAYED", "PLAYER_MONEY",
@@ -427,13 +427,13 @@ panel:SetScript("OnEvent", function(_, event)
         return
     end
 
-    C_Timer.After(0.3, refresh)
+    C_Timer.After(0, refresh)
 end)
 
 -- A changed setting or profile changes what the reminders want (seen in the client: the list kept
 -- the old amounts after a profile switch); look again once they have recounted.
 require("settings").watch(aura_env.id, function()
-    C_Timer.After(0.3, refresh)
+    C_Timer.After(0, refresh)
 end)
 
 refresh()
