@@ -965,6 +965,24 @@ do
   fight = true
   assert(select(2, at('General - Use Health Potion')) == nil, 'in a fight: not moved')
   assert(B.shown('General - Pots', {}) == true, 'anything else is untouched')
+  -- a cooldown shows once: a CDs icon hides while its action or trinket has a place on a bar
+  rawset(env, 'ForeverAuras', {GetData = function(id)
+    return {parent = id:find('^General %- Use Trinket') and 'Trinket Bar' or (id:find(' %- Use ') or id:find(' %- Apply ')) and 'Combat' or 'CDs'}
+  end})
+  rawset(env, '_G', env)
+  assert(B.shown('Mage - Evocation') == false and B.shown('General - Potion') == false and B.shown('Mage - Mana Gem') == false,
+    'Evocation, the potions and the gem are on the Combat bar')
+  assert(B.shown('General - Trinket 1') == false and B.shown('General - Trinket 2') == false, 'both trinkets are on the Trinket Bar')
+  assert(B.shown('Mage - Blink') == true, 'no Combat action for Blink: its CDs icon stays')
+  worn = {[14] = 2}
+  assert(B.shown('General - Trinket 1') == true and B.shown('General - Trinket 2') == false, 'nothing worn in slot 13: its CDs icon is back')
+  worn = {[13] = 1, [14] = 2}
+  S.set('show.combat', false, 'account')
+  assert(B.shown('Mage - Evocation') == true and B.shown('General - Potion') == true, 'the Combat bar off: the CDs icons are back')
+  S.clear('show.combat', 'account')
+  S.set('show.trinkets', false, 'account')
+  assert(B.shown('General - Trinket 1') == true, 'the Trinket Bar off: likewise')
+  S.clear('show.trinkets', 'account')
   -- the defaults follow the class: a warrior has no mana places
   local list = tools.list(modules)
   local function default(i, class) return (setfenv(list['combat.place' .. i].default, {})({class = class, race = 'Human', professions = {}})) end

@@ -55,6 +55,46 @@ return {
             byAura[id] = name
         end
 
+        -- The CDs aura that shows the cooldown of each Combat action and trinket, by its name
+        -- ("Mage - Evocation" for Evocation; both potions share General - Potion; Nature's
+        -- Swiftness drops the class it names). Actions with no cooldown aura are listed too, and
+        -- match none.
+        local covers = {
+            ["General - Trinket 1"] = { "General - Use Trinket 1" },
+            ["General - Trinket 2"] = { "General - Use Trinket 2" },
+        }
+
+        for name, id in pairs(M.actions) do
+            local cd = name:find("Potion$") and "General - Potion"
+                or id:match("^(.-) %- ") .. " - " .. name:gsub(" %(.*%)$", "")
+
+            covers[cd] = covers[cd] or {}
+            table.insert(covers[cd], id)
+        end
+
+        -- Whether Combat or Trinket Bar aura `id` has a place showing (its bar on, and a place on it).
+        local function onBar(id)
+            if not settings.shown(id) then
+                return false
+            end
+
+            if id == "General - Use Trinket 1" or id == "General - Use Trinket 2" then
+                local slot = id == "General - Use Trinket 1" and 13 or 14
+
+                for _, worn in ipairs(M.worn()) do
+                    if worn == slot then
+                        return true
+                    end
+                end
+
+                return false
+            end
+
+            local _, _, places = M.layout()
+
+            return places[id] ~= nil
+        end
+
         -- Where each aura's definition puts it.
         local BASE = {
             ["General - Combat Backdrop"] = { 33, -180 },
@@ -266,10 +306,21 @@ return {
         end
 
         -- Whether aura `id` may show by the layout, and, out of combat, its region moved there.
-        -- An aura of none of the three: true, untouched.
+        -- A CDs aura whose cooldown a placed Combat or Trinket Bar icon already shows: false (one
+        -- swipe, not two). An aura of none of these: true, untouched.
         local laidFor, seen, again = {}, {}, false
 
         function M.shown(id, region)
+            if covers[id] then
+                for _, action in ipairs(covers[id]) do
+                    if onBar(action) then
+                        return false
+                    end
+                end
+
+                return true
+            end
+
             if not BASE[id] then
                 return true
             end

@@ -466,6 +466,15 @@ second trigger (`lib/cooldown-cause`) whose one state carries the icon of
 whatever you last used among those; `iconSource = 2` takes the aura's icon from
 it.
 
+A cooldown shows once. A CDs icon hides while a Combat action or Trinket Bar
+icon with the same cooldown has a place on its bar, since that icon already
+shows it greyed with its swipe (`combat-bar.shown`, through the "not chilling"
+trigger). The CDs aura is found by name: the action's owner and name ("Mage -
+Evocation"), both potions sharing `General - Potion`, and "Nature's Swiftness"
+without the class in brackets. `General - Trinket N` goes with
+`General - Use Trinket N`. With its bar turned off, or no place on it, the CDs
+icon is back.
+
 ## Stock reminders
 
 The Items auras ("low on X") all work the same way, through `lib/stock.lua`.
