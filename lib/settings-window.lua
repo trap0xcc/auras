@@ -1686,6 +1686,8 @@ return {
                 tip:AddDoubleLine(left, right, 0.3, 0.75, 1, r or 1, g or 1, b or 1)
             end
 
+            local ticker
+
             launcher.OnTooltipShow = function(tip)
                 local lent, base = settings.lent()
                 -- What is hidden, and until when (General - Hiding keeps it in TrapAurasHidden).
@@ -1722,6 +1724,33 @@ return {
                 pair(tip, "Ctrl + Shift + Click", hidden and "Show everything"
                     or ("Hide everything for " .. settings.duration(settings.get("chill.minutes"))))
                 pair(tip, "Ctrl + Shift + Click a profile", "Use it for " .. settings.duration(settings.get("temporary.minutes")))
+
+                -- A countdown in it (a hiding, a lent profile) is drawn again each second while the
+                -- tooltip stays up for the same button (seen in the client: it stood still). A small
+                -- frame of its own looks each second and stops once the tooltip has moved on.
+                local over = tip.GetOwner and tip:GetOwner()
+
+                if (hidden or lent) and over then
+                    ticker = ticker or CreateFrame("Frame")
+                    ticker.tip, ticker.over, ticker.since = tip, over, 0
+                    ticker:SetScript("OnUpdate", function(self, elapsed)
+                        self.since = self.since + elapsed
+
+                        if self.since < 1 then
+                            return
+                        end
+
+                        self.since = 0
+
+                        if not (self.tip:IsShown() and self.tip:GetOwner() == self.over) then
+                            return self:SetScript("OnUpdate", nil)
+                        end
+
+                        self.tip:ClearLines()
+                        launcher.OnTooltipShow(self.tip)
+                        self.tip:Show()
+                    end)
+                end
             end
 
             if not icons:IsRegistered("TrapAuras") then
