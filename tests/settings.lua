@@ -291,14 +291,18 @@ end
 -- Bars: an aura shows by its group's setting, which Roleplay turns off for all four.
 do
   local S, env = game()
-  local parents = {['Mage - Blink'] = 'CDs', ['General - Pots'] = 'Items', ['Trinket Swap'] = 'Trinkets'}
+  local parents = {['Mage - Blink'] = 'CDs', ['General - Pots'] = 'Items', ['Trinket Swap'] = 'Trinkets', ['General - Mail List'] = 'Controls'}
   rawset(env, 'ForeverAuras', {GetData = function(id) return {parent = parents[id]} end})
   rawset(env, '_G', env)
   assert(S.shown('Mage - Blink') and S.shown('General - Pots') and S.shown('Trinket Swap'))
   S.set('show.cds', false, 'account')
   assert(not S.shown('Mage - Blink') and S.shown('General - Pots'))
-  S.clear('show.cds', 'account'); S.use('Roleplay')
-  assert(not S.shown('Mage - Blink') and not S.shown('General - Pots') and S.shown('Trinket Swap'), 'Roleplay: no bars, the rest as before')
+  S.clear('show.cds', 'account')
+  S.set('show.trinkets', false, 'account')
+  assert(not S.shown('Trinket Swap'), 'the swap offers go with the Trinket Bar')
+  S.clear('show.trinkets', 'account'); S.use('Roleplay')
+  assert(not S.shown('Mage - Blink') and not S.shown('General - Pots') and not S.shown('Trinket Swap') and S.shown('General - Mail List'),
+    'Roleplay: no bars, the rest as before')
   assert(S.shown('Unknown Aura'), 'an aura of no known group shows')
 end
 

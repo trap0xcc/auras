@@ -280,7 +280,9 @@ return {
         -- its parent in ForeverAuras' data. Asked from each aura's own trigger (shared:not-chilling),
         -- where GetData answers (it fails outside an aura's run, see conjured). An aura whose group is
         -- not known (yet) shows.
-        local bars = { Items = "show.items", Buffs = "show.buffs", Combat = "show.combat", ["Trinket Bar"] = "show.trinkets", CDs = "show.cds" }
+        -- The swap offers (Trinkets) go with the Trinket Bar.
+        local bars = { Items = "show.items", Buffs = "show.buffs", Combat = "show.combat", ["Trinket Bar"] = "show.trinkets",
+                       Trinkets = "show.trinkets", CDs = "show.cds" }
         local parents = {}
 
         -- The group (bar) an aura is in: Items, Buffs, Combat or CDs; nil while not known.

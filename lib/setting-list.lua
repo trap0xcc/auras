@@ -679,7 +679,7 @@ Gotta scrollmax.]]
         -- Bars: each of the pack's rows of icons, shown or not (see settings.shown)
         for _, bar in ipairs({ { "Item Bar", "items", "the item reminders (Items)" }, { "Buff Bar", "buffs", "the buff icons (Buffs)" },
                 { "Cooldown Bar", "cds", "the cooldown icons (CDs)" }, { "Combat Bar", "combat", "the combat bar (Combat)" },
-                { "Trinket Bar", "trinkets", "the trinkets to click (Trinket Bar)" } }) do
+                { "Trinket Bar", "trinkets", "the trinkets to click (Trinket Bar) or the trinkets offered beside it" } }) do
             add({ key = "show." .. bar[2], section = bar[1], group = bar[1], name = "Show", type = "toggle",
                   default = by(const(true), QUIET, "show"), desc = "Off: none of " .. bar[3] .. " shows." })
         end
