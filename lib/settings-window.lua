@@ -376,7 +376,7 @@ return {
         -- from; a value this level does not set itself shows dimmed, and Clear takes away one it
         -- does. Returns the height it took.
         local function row(parent, s, y)
-            -- Drawn by the grid of the setting it belongs to.
+            -- Drawn by the grid (or the position field) of the setting it belongs to.
             if s.inGrid then
                 return 0
             end
@@ -425,8 +425,8 @@ return {
                 button(parent, "Clear", 56, function()
                     settings.clear(s.key, where, owner)
 
-                    if s.grid then
-                        settings.clear(s.grid, where, owner)
+                    if s.grid or s.pad then
+                        settings.clear(s.grid or s.pad, where, owner)
                     end
 
                     M.refresh()
@@ -456,7 +456,7 @@ return {
                         choose(self, labels, function(picked)
                             local to = targets[picked]
 
-                            for _, key in ipairs({ s.key, s.grid }) do
+                            for _, key in ipairs({ s.key, s.grid or s.pad }) do
                                 local moving = settings.stored(key, where, owner)
 
                                 if moving ~= nil then
@@ -567,6 +567,134 @@ return {
                 light(value, other)
 
                 return rowsMax * STEP + 6
+            end
+
+            if s.pad then
+                -- The screen, small and to scale, under the setting's line, with the bars on it where
+                -- they are: drag them, or press anywhere to put their middle there; they move when the
+                -- button is let go, and never past the screen's edge. `s` is across, `s.pad` up, both
+                -- in the screen's units from where the bars start. (Asked for in a playtest: typing
+                -- offsets in pixels is no way to place something.)
+                local up = (settings.stored(s.pad, where, owner)) or settings.under(s.pad, where, owner)
+                local across = value
+                local halfW, halfH = UIParent:GetWidth() / 2, UIParent:GetHeight() / 2
+                local wide = math.min(parent:GetWidth() - x - 16, 240)
+                local k = wide / (2 * halfW)
+                local field = CreateFrame("Frame", nil, parent)
+
+                field:SetSize(wide, 2 * halfH * k)
+                field:SetPoint("TOPLEFT", parent, "TOPLEFT", x + 6, y - ROW - 4)
+                field:SetAlpha(alpha)
+                field:EnableMouse(true)
+
+                local ground = field:CreateTexture(nil, "BACKGROUND")
+
+                ground:SetAllPoints()
+                ground:SetColorTexture(0.25, 0.25, 0.25, 0.6)
+
+                -- The bars as the layout has them now, moved to this level's place; `bars` carries
+                -- them, so a drag moves one frame. Their edges count the swap offers' column too.
+                local f = require("combat-bar").frame()
+                local dx = (tonumber(across) or 0) - (tonumber((settings.get(s.key))) or 0)
+                local dy = (tonumber(up) or 0) - (tonumber((settings.get(s.pad))) or 0)
+                local bars = CreateFrame("Frame", nil, field)
+                local left, right, top, bottom = math.huge, -math.huge, -math.huge, math.huge
+                local shown = { f.trinkets }
+
+                if not f.combat.empty then
+                    shown[#shown + 1] = f.combat
+                end
+
+                bars:SetSize(1, 1)
+
+                for _, r in ipairs(shown) do
+                    local box = bars:CreateTexture(nil, "ARTWORK")
+
+                    box:SetColorTexture(1, 0.82, 0, 0.9)
+                    box:SetSize(math.max(r.w * k, 2), math.max(r.h * k, 2))
+                    box:SetPoint("CENTER", bars, "CENTER", (r.x + dx) * k, (r.y + dy) * k)
+                    left, right = math.min(left, r.x + dx - r.w / 2), math.max(right, r.x + dx + r.w / 2)
+                    top, bottom = math.max(top, r.y + dy + r.h / 2), math.min(bottom, r.y + dy - r.h / 2)
+                end
+
+                local sw = f.swaps
+                local mx = left <= right and (left + right) / 2 or across
+                local my = top >= bottom and (top + bottom) / 2 or up
+
+                left = math.min(left, sw.right + dx - sw.w)
+                top, bottom = math.max(top, sw.top + dy), math.min(bottom, sw.top + dy - sw.h)
+
+                local function place(a, u)
+                    bars:ClearAllPoints()
+                    bars:SetPoint("CENTER", field, "CENTER", (a - across) * k, (u - up) * k)
+                end
+
+                place(across, up)
+
+                -- Where the cursor is, in the screen's units from its middle.
+                local function cursor()
+                    local scale = field:GetEffectiveScale()
+                    local cx, cy = GetCursorPosition()
+                    local fx, fy = field:GetCenter()
+
+                    return (cx / scale - fx) / k, (cy / scale - fy) / k
+                end
+
+                -- A whole number between the places that keep every edge on the screen.
+                local function within(v, low, high)
+                    return math.max(math.ceil(low), math.min(math.floor(high), math.floor(v + 0.5)))
+                end
+
+                local gx, gy, wantA, wantU = 0, 0, across, up
+
+                -- The cursor moving has no event, so this looks every frame, only while pressed.
+                local function follow()
+                    local px, py = cursor()
+
+                    wantA = within(across + px + gx - mx, across - halfW - left, across + halfW - right)
+                    wantU = within(up + py + gy - my, up - halfH - bottom, up + halfH - top)
+                    place(wantA, wantU)
+                end
+
+                field:SetScript("OnMouseDown", function(self, mouse)
+                    --@debug@
+                    require("log").print("settings-window", "click", s.key, "press", tostring(mouse))
+                    --@end-debug@
+                    if mouse ~= "LeftButton" then
+                        return
+                    end
+
+                    -- Pressed on the bars: they keep where they were taken; elsewhere, their middle
+                    -- comes to the cursor.
+                    local px, py = cursor()
+
+                    if px >= left and px <= right and py >= bottom and py <= top then
+                        gx, gy = mx - px, my - py
+                    else
+                        gx, gy = 0, 0
+                    end
+
+                    follow()
+                    self:SetScript("OnUpdate", follow)
+                end)
+                field:SetScript("OnMouseUp", function(self)
+                    --@debug@
+                    require("log").print("settings-window", "click", s.key, wantA, wantU)
+                    --@end-debug@
+                    if not self:GetScript("OnUpdate") then
+                        return
+                    end
+
+                    self:SetScript("OnUpdate", nil)
+
+                    if wantA ~= across or wantU ~= up then
+                        settings.set(s.key, wantA, where, owner)
+                        settings.set(s.pad, wantU, where, owner)
+                        M.refresh()
+                    end
+                end)
+
+                return ROW + 4 + field:GetHeight() + 6
             end
 
             if s.type == "toggle" then

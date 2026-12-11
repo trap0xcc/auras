@@ -966,6 +966,20 @@ do
   S.set('show.combat', false, 'account')
   assert(select(2, at('General - Trinket Backdrop')) == 0 and select(2, at('General - Use Trinket 1')) == 0, 'Combat off: the Trinket Bar in the middle')
   S.clear('show.combat', 'account')
+  -- Position: across and up move both bars, their icons and the offers together
+  worn = {[13] = 1, [14] = 2}
+  local _, cx0, cy0 = at('General - Combat Backdrop')
+  local _, tx0, ty0 = at('General - Trinket Backdrop')
+  local _, px0, py0 = at('General - Use Mana Potion')
+  local _, sx0 = at('General - Swap Trinket 1')
+  S.set('combat.x', 100, 'account'); S.set('combat.y', 50, 'account')
+  local _, mx, my = at('General - Combat Backdrop')
+  local _, tx, ty = at('General - Trinket Backdrop')
+  local _, px, py = at('General - Use Mana Potion')
+  local _, sx = at('General - Swap Trinket 1')
+  assert(mx == cx0 + 100 and my == cy0 + 50 and tx == tx0 + 100 and ty == ty0 + 50, 'both bars moved: ' .. mx .. ',' .. my)
+  assert(px == px0 + 100 and py == py0 + 50 and sx == sx0 + 100, 'their icons and the offers with them')
+  S.clear('combat.x', 'account'); S.clear('combat.y', 'account')
   worn = {}
   -- three rows: Combat grows downward and the Trinket Bar sits centred beside it
   worn = {[13] = 1, [14] = 2}

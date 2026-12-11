@@ -917,6 +917,14 @@ Gotta scrollmax.]]
                   return rows, "fits the places in use"
               end,
               desc = "How many rows of places (1 to 3). More rows grow the bar downward; the Trinket Bar moves down with it." })
+        -- Across and up are one field in the window, a small screen to drag the bars on (`pad`: the
+        -- other setting it sets; that one is `inGrid` and has no line of its own).
+        add({ key = "combat.x", pad = "combat.y", section = "Combat Bar", group = "Position", name = "Position", type = "number", min = -2000, max = 2000,
+              default = const(0),
+              desc = "Where the Combat bar, the Trinket Bar and the swap offers are. The field is your screen, small: drag the bars on it, or click anywhere to put their middle there. They move when you let go, out of combat only, like any move." })
+        add({ key = "combat.y", inGrid = true, section = "Combat Bar", group = "Position", name = "Up", type = "number", min = -1200, max = 1200,
+              default = const(0),
+              desc = "Moves them up (or down, below 0), in pixels from where they start, just below your character." })
 
         for i = 1, 15 do
             add({ key = "combat.place" .. i, section = "Combat Bar", group = "Places", name = "Place " .. i, type = "choice",

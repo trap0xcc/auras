@@ -233,6 +233,10 @@ character's):
 - **The Combat bar's size is a grid** (decided 2026-12-10): columns and rows are
   one grid of the largest size, as a table picker; hover or drag to light a
   size, click or let go to take it. Clear and Move take both.
+- **The bars' position is a small screen** (decided 2026-12-11): Combat Bar >
+  Position is a field shaped like the screen, with the bars drawn on it to
+  scale; drag them, or press anywhere to put their middle there, and they move
+  on release. No number boxes: offsets are not typed. Clear and Move take both.
 - **Search** (decided 2026-12-10): a box with Clear in the title row lists every
   setting whose name, description, group or section contains its text, under
   "Section - Group" headings, in place of a section. Opening a section, or

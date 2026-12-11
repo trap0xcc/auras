@@ -254,15 +254,17 @@ return {
         -- backdrop hides) and the Trinket Bar is centred alone.
         --
         -- A bar turned off in the settings takes no room either, so the other is centred alone.
+        -- All of it moved by the settings combat.x and combat.y (Position: across and up).
         function M.frame()
             local columns, rows, places = M.layout()
+            local top = TOP + (tonumber((settings.get("combat.y"))) or 0)
             local empty = next(places) == nil or settings.get("show.combat") == false
             local trinkets = settings.get("show.trinkets") == false and 0 or #M.worn()
             local cw, ch = empty and 0 or columns * WIDE + 2 * MARGIN, rows * HIGH + 2 * MARGIN
             local tw = trinkets > 0 and WIDE + 2 * MARGIN or 0
             local gap = (trinkets > 0 and not empty) and BETWEEN or 0
-            local left = -(tw + gap + cw) / 2
-            local out = { combat = { x = left + tw + gap + cw / 2, y = TOP - ch / 2, w = cw, h = ch, empty = empty } }
+            local left = -(tw + gap + cw) / 2 + (tonumber((settings.get("combat.x"))) or 0)
+            local out = { top = top, combat = { x = left + tw + gap + cw / 2, y = top - ch / 2, w = cw, h = ch, empty = empty } }
 
             if trinkets > 0 then
                 local th = trinkets * HIGH + 2 * MARGIN
@@ -274,7 +276,9 @@ return {
             -- The column as tall as the offers there are now (trinket-swap), centred beside.
             local offers = math.max(1, math.min(4, #require("trinket-swap").current().offers))
 
-            out.swaps = { right = beside.x - beside.w / 2 - BETWEEN, top = beside.y + (offers * (SWAP_H + 2) - 2) / 2, offers = offers }
+            local high = offers * (SWAP_H + 2) - 2
+
+            out.swaps = { right = beside.x - beside.w / 2 - BETWEEN, top = beside.y + high / 2, w = SWAP_W, h = high, offers = offers }
 
             return out
         end
@@ -284,7 +288,7 @@ return {
             local f = M.frame()
             local column, row = (i - 1) % columns, math.floor((i - 1) / columns)
 
-            return f.combat.x + (column - (columns - 1) / 2) * WIDE, TOP - MARGIN - HIGH / 2 - row * HIGH
+            return f.combat.x + (column - (columns - 1) / 2) * WIDE, f.top - MARGIN - HIGH / 2 - row * HIGH
         end
 
         -- The Combat backdrop's size and centre (for its code), and the Trinket Bar's rows.
