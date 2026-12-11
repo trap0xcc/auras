@@ -102,6 +102,16 @@ return {
 
             b:SetSize(width, ROW)
             b:SetText(text)
+
+            -- The template places its text for a taller button: centred on ours, a pixel down
+            -- (seen in the client: it sat high).
+            local label = b:GetFontString()
+
+            if label then
+                label:ClearAllPoints()
+                label:SetPoint("CENTER", b, "CENTER", 0, -1)
+            end
+
             b:SetScript("OnClick", function(self)
                 --@debug@
                 require("log").print("settings-window", "click", self:GetText())
@@ -979,13 +989,28 @@ return {
             end)
 
             -- Back and forward through the sections opened, as in a browser.
-            window.back = button(window, "<", 36, function()
-                go(table.remove(window.history.back), nil, "back")
-            end)
-            window.back:SetPoint("TOPLEFT", window, "TOPLEFT", panel.pad, -40)
-            window.ahead = button(window, ">", 36, function()
-                go(table.remove(window.history.ahead), nil, "ahead")
-            end)
+            -- The game's own page arrows (the spellbook's), which grey out by themselves when off.
+            local function arrow(way, art, step)
+                local b = CreateFrame("Button", nil, window)
+
+                b:SetSize(28, 28)
+                b:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-" .. art .. "Page-Up")
+                b:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-" .. art .. "Page-Down")
+                b:SetDisabledTexture("Interface\\Buttons\\UI-SpellbookIcon-" .. art .. "Page-Disabled")
+                b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+                b:SetScript("OnClick", function()
+                    --@debug@
+                    require("log").print("settings-window", "click", way)
+                    --@end-debug@
+                    go(table.remove(window.history[step]), nil, way)
+                end)
+
+                return b
+            end
+
+            window.back = arrow("back", "Prev", "back")
+            window.back:SetPoint("TOPLEFT", window, "TOPLEFT", panel.pad, -36)
+            window.ahead = arrow("ahead", "Next", "ahead")
             window.ahead:SetPoint("LEFT", window.back, "RIGHT", 4, 0)
             window.history = { back = {}, ahead = {} }
 
