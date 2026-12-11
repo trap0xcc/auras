@@ -2970,6 +2970,48 @@ for _, e in ipairs(auras.entries) do
   end
 end
 
+-- A Combat aura's own icon (displayIcon) is the one /fa lists, its first trigger naming none: each
+-- action has its own, an item's from the repository's tables where they know it, and no two
+-- actions share one. PENDING still have Ice Block's (135841), copied from its aura: their spell's
+-- icon is not in the repository; fill it in from game data (make gamedata) and take it off here.
+do
+  local ICE_BLOCK = 135841
+  local PENDING = {}
+  for _, id in ipairs({
+    'Druid - Use Barkskin', 'Druid - Use Dash', 'Druid - Use Frenzied Regeneration', 'Druid - Use Innervate',
+    "Druid - Use Nature's Swiftness", 'Hunter - Use Deterrence', 'Hunter - Use Disengage',
+    'Hunter - Use Feign Death', 'Hunter - Use Rapid Fire', 'Paladin - Use Blessing of Protection',
+    'Paladin - Use Divine Protection', 'Paladin - Use Divine Shield', 'Paladin - Use Hammer of Justice',
+    'Paladin - Use Lay on Hands', 'Priest - Use Desperate Prayer', 'Priest - Use Fade',
+    'Priest - Use Inner Focus', 'Priest - Use Power Word: Shield', 'Priest - Use Psychic Scream',
+    'Rogue - Use Blind', 'Rogue - Use Evasion', 'Rogue - Use Gouge', 'Rogue - Use Sprint', 'Rogue - Use Vanish',
+    'Shaman - Use Grounding Totem', 'Shaman - Use Mana Tide Totem', "Shaman - Use Nature's Swiftness",
+    'Shaman - Use Stoneclaw Totem', 'Warlock - Use Death Coil', 'Warlock - Use Howl of Terror',
+    'Warlock - Use Life Tap', 'Warlock - Use Shadow Ward', 'Warrior - Use Berserker Rage',
+    'Warrior - Use Intimidating Shout', 'Warrior - Use Last Stand', 'Warrior - Use Retaliation',
+    'Warrior - Use Shield Wall',
+  }) do PENDING[id] = true end
+  local function icons(list) local s = {}; for _, t in ipairs(list) do s[t.icon] = true end; return s end
+  local KNOWN = {
+    ['General - Use Health Potion'] = icons(T.lines.healing), ['General - Use Mana Potion'] = icons(T.lines.mana),
+    ['Mage - Use Mana Gem'] = icons(load('mage-spells', env).gems),
+    ['General - Use Bandage'] = {[select(2, built('General - Bandages')).displayIcon] = true},
+    ['Mage - Use Ice Block'] = {[ICE_BLOCK] = true},
+  }
+  local owner = {}
+  for _, action in ipairs(load('setting-list').combat) do
+    local id = action[2]
+    local icon = select(2, built(id)).displayIcon
+    if PENDING[id] then
+      assert(icon == ICE_BLOCK, id .. ' has its own icon now: take it off PENDING')
+    else
+      assert(not KNOWN[id] or KNOWN[id][icon], id .. ': not its action\'s icon: ' .. tostring(icon))
+      assert(not owner[icon], id .. ' has the icon of ' .. tostring(owner[icon]))
+      owner[icon] = id
+    end
+  end
+end
+
 -- Campfire Kits: "Tier to stock", one tier lower by default; with only the first kit in reach that one
 -- is asked for (never nothing).
 do
