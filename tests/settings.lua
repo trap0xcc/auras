@@ -470,6 +470,16 @@ do
   scripts.OnMouseUp(region, 'RightButton')
   assert(shown[1] == 'Hide for a while' and shown[2] == 'Turn this cooldown off', 'hiding first, with the switch there')
   rawset(env, 'TrapAurasSwitch', nil)
+  -- a buff with a choice of which (the armor): the others first, and a pick keeps it
+  local armor = {EnableMouse = function() end, SetScript = function() end}
+  env.TrapAurasIcons['Mage - Armor'] = armor
+  menu.attach('Mage - Armor')
+  armor.trapRightClick(armor)
+  assert(shown[1] == 'Use Mage Armor instead' and shown[#shown] == 'Turn this buff off', 'the other armors, then off: ' .. table.concat(shown, ' | '))
+  picked('Use Mage Armor instead')
+  assert(S.get('armor.kind'):find('^Mage Armor') and select(2, S.get('armor.kind')) == 'character', 'kept for this character')
+  armor.trapRightClick(armor)
+  assert(shown[1]:find('^Use Frost/Ice Armor instead'), 'now Frost/Ice is offered: ' .. shown[1])
   scripts.OnMouseUp(region, 'RightButton')
   assert(S.shown('Mage - Blink'), 'shown until then')
   picked('Turn this cooldown off')

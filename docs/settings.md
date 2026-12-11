@@ -309,6 +309,9 @@ character's):
 - **Hiding from the menu and the tooltips** (decided 2026-12-10): every
   right-click menu has "Hide for a while", which does what Ctrl+Shift+click
   does, and every icon's tooltip names Ctrl+Shift+click.
+- **Switch a buff from its menu** (decided 2026-12-10): a Buffs icon whose aura
+  has a choice of which (the mage's armor) lists each other one first, "Use Mage
+  Armor instead", and picking one keeps it as a tier pick is kept.
 
 ## Steps
 

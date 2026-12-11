@@ -173,13 +173,35 @@ return {
 
         -- A menu at the mouse with "Turn this buff off" (or cooldown, by its `bar`) for icon `id`.
         local function iconMenu(id, bar)
-            local names = { "Turn this " .. WORD[bar] .. " off" }
+            local names, swap = {}, {}
 
-            if canHide() then
-                table.insert(names, 1, HIDE)
+            -- A buff with a choice of which (the mage's armor): each other one first, "Use Mage
+            -- Armor instead", by the part of its name before any ":" (the rest describes it).
+            local kind = bar == "Buffs" and kinds[id]
+
+            if kind then
+                local current = settings.get(kind.key)
+
+                for _, value in ipairs(kind.values) do
+                    if value ~= current then
+                        local line = "Use " .. (value:match("^(.-):") or value) .. " instead"
+
+                        names[#names + 1], swap[line] = line, value
+                    end
+                end
             end
 
+            if canHide() then
+                names[#names + 1] = HIDE
+            end
+
+            names[#names + 1] = "Turn this " .. WORD[bar] .. " off"
+
             require("settings-window").choose("cursor", names, function(name)
+                if swap[name] then
+                    return keep(kind, swap[name])
+                end
+
                 if name == HIDE then
                     return hideNow(id)
                 end
