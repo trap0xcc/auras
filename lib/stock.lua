@@ -97,10 +97,6 @@ return {
             return "(" .. low .. "-" .. th.max .. ")"
         end
 
-        -- What the reminders are short of, for the shopping list beside the auction window (General -
-        -- Shopping List, in TrapAurasShort), and what they have too many of (red, in town), for the
-        -- surplus mail (General - Surplus Mail, in TrapAurasSurplus): one entry per reminder, keyed
-        -- by its state table (a weak key, so a reminder that goes away takes its entry with it).
         -- Whether two entries (flat tables of numbers) differ.
         local function differ(a, b)
             if (a == nil) ~= (b == nil) then
@@ -122,6 +118,12 @@ return {
             return false
         end
 
+        -- Keep reminder `allstates`'s entry in the shared table `global`: what the reminders are short
+        -- of, for the shopping list beside the auction window (General - Shopping List, in
+        -- TrapAurasShort); what they have too many of (red, in town), for the surplus mail (General -
+        -- Surplus Mail, in TrapAurasSurplus); and each one's row of the stock overview
+        -- (TrapAurasStock). One entry per reminder, keyed by its state table (a weak key, so a
+        -- reminder that goes away takes its entry with it).
         local function list(global, allstates, entry)
             local entries = _G[global]
 
