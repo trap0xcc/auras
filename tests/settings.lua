@@ -872,6 +872,9 @@ do
   rawset(env, 'UnitRace', function() return 'Undead', 'Scourge' end)
   S.relearn()
   local B = env.TrapAurasLibrary.require('combat-bar')
+  -- every spell known unless listed here (by id)
+  local unknown = {}
+  rawset(env, 'IsSpellKnown', function(id) return not unknown[id] end)
   local offers = {{}, {}}                                     -- two trinkets on offer
   env.TrapAurasLibrary.require('trinket-swap').current = function() return {offers = offers} end
   local fight, worn = false, {[13] = 1, [14] = 2}
@@ -943,6 +946,29 @@ do
   assert(select(1, B.layout()) == 3, 'the last one with an action counts: five, 3 by 2')
   S.set('combat.columns', 1, 'account')
   assert(select(1, B.layout()) == 1, 'a size set wins')
+  -- all places at their defaults and a spell not trained (its aura not loaded): the rest pack up
+  for i = 1, 15 do S.clear('combat.place' .. i, 'account') end
+  S.clear('combat.columns', 'account'); S.clear('combat.rows', 'account')
+  unknown[12051] = true
+  local _, _, places = B.layout()
+  assert(places['General - Use Mana Potion'] == 1 and places['Undead - Use Cannibalize'] == 2 and places['Mage - Apply Evocate'] == nil,
+    'Evocation not known: Cannibalize moves up to place 2')
+  unknown[12051] = nil
+  -- the last place: Ice Barrier, else Mana Shield, else nothing
+  _, _, places = B.layout()
+  assert(places['Mage - Use Ice Barrier'] == 8 and places['Mage - Use Mana Shield'] == nil, 'Ice Barrier known: it, not Mana Shield')
+  unknown[11426] = true
+  _, _, places = B.layout()
+  assert(places['Mage - Use Mana Shield'] == 8, 'no Ice Barrier: Mana Shield in its place')
+  unknown[1463] = true
+  local columns = B.layout()
+  assert(columns == 4 and select(3, B.layout())['Mage - Use Mana Shield'] == nil, 'neither: nothing, and the bar fits seven')
+  unknown[11426], unknown[1463] = nil, nil
+  S.set('combat.place1', 'Mana Potion', 'account')
+  unknown[12051] = true
+  _, _, places = B.layout()
+  assert(places['General - Use Mana Potion'] == 1 and places['Undead - Use Cannibalize'] == 2, 'one place set by hand: the default ones still fill from what is known')
+  unknown[12051] = nil
   -- every place None: no Combat bar at all, the Trinket Bar alone in the middle
   S.clear('combat.columns', 'account')
   worn, fight = {[13] = 1, [14] = 2}, false

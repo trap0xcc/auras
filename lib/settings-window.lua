@@ -14,7 +14,7 @@
 -- window, its sections and the mount list.
 return {
     name = "settings-window",
-    dependencies = { "settings", "panel", "log", "rounded-panel", "stock-overview" },
+    dependencies = { "settings", "panel", "log", "rounded-panel", "stock-overview", "combat-bar" },
     init = function(require, trap)
         local settings, panel = require("settings"), require("panel")
         local M = {}
@@ -360,6 +360,16 @@ return {
 
             if not set then
                 value = under
+
+                -- A Combat place at its default shows what the bar uses now: the defaults are
+                -- packed by the spells known, which a default cannot ask (combat-bar).
+                local n = s.key:match("^combat%.place(%d+)$")
+
+                if n and from == "default" then
+                    local _, _, named = require("combat-bar").effective()
+
+                    value = named[tonumber(n)] or "None"
+                end
             end
 
             local status = set and ("Set for " .. level(where, owner) .. ".")
@@ -444,6 +454,11 @@ return {
                 -- A grid of the largest size, as a table picker: hover (or drag across from a press)
                 -- to see a size lit, click (or let go) to take it. `s` is the columns, `s.grid` the rows.
                 local other = (settings.stored(s.grid, where, owner)) or settings.under(s.grid, where, owner)
+
+                -- At its default, the size the bar has now (it fits what is known, see above).
+                if not set and from == "default" then
+                    value, other = require("combat-bar").effective()
+                end
                 local rowsMax = 3
 
                 for _, each in ipairs(settings.list) do

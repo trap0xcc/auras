@@ -769,32 +769,33 @@ Gotta scrollmax.]]
         -- The Combat bar: its size, and which action sits in each place (see combat-bar). The
         -- defaults follow the class and race: mana and what restores it across the top, health and
         -- the emergencies below; a place with nothing for the character is left empty.
-        -- Each action that can take a place: its name in the dropdown, and its aura (combat-bar).
+        -- Each action that can take a place: its name in the dropdown, its aura (combat-bar), and
+        -- for a spell its id, the one its aura loads on (a default place leaves it out until known).
         -- Spells of the same name in two classes say whose.
         local COMBAT = {
             { "Health Potion", "General - Use Health Potion" }, { "Mana Potion", "General - Use Mana Potion" },
-            { "Bandage", "General - Use Bandage" }, { "Cannibalize", "Undead - Use Cannibalize" },
-            { "Evocation", "Mage - Apply Evocate" }, { "Mana Gem", "Mage - Use Mana Gem" }, { "Ice Block", "Mage - Use Ice Block" },
-            { "Mana Shield", "Mage - Use Mana Shield" }, { "Ice Barrier", "Mage - Use Ice Barrier" },
-            { "Power Word: Shield", "Priest - Use Power Word: Shield" }, { "Desperate Prayer", "Priest - Use Desperate Prayer" },
-            { "Fade", "Priest - Use Fade" }, { "Psychic Scream", "Priest - Use Psychic Scream" }, { "Inner Focus", "Priest - Use Inner Focus" },
-            { "Evasion", "Rogue - Use Evasion" }, { "Vanish", "Rogue - Use Vanish" }, { "Sprint", "Rogue - Use Sprint" },
-            { "Blind", "Rogue - Use Blind" }, { "Gouge", "Rogue - Use Gouge" },
-            { "Shield Wall", "Warrior - Use Shield Wall" }, { "Last Stand", "Warrior - Use Last Stand" },
-            { "Intimidating Shout", "Warrior - Use Intimidating Shout" }, { "Retaliation", "Warrior - Use Retaliation" },
-            { "Berserker Rage", "Warrior - Use Berserker Rage" },
-            { "Death Coil", "Warlock - Use Death Coil" }, { "Howl of Terror", "Warlock - Use Howl of Terror" },
-            { "Shadow Ward", "Warlock - Use Shadow Ward" }, { "Life Tap", "Warlock - Use Life Tap" },
-            { "Feign Death", "Hunter - Use Feign Death" }, { "Deterrence", "Hunter - Use Deterrence" },
-            { "Disengage", "Hunter - Use Disengage" }, { "Rapid Fire", "Hunter - Use Rapid Fire" },
-            { "Barkskin", "Druid - Use Barkskin" }, { "Frenzied Regeneration", "Druid - Use Frenzied Regeneration" },
-            { "Innervate", "Druid - Use Innervate" }, { "Nature's Swiftness (Druid)", "Druid - Use Nature's Swiftness" },
-            { "Dash", "Druid - Use Dash" },
-            { "Divine Shield", "Paladin - Use Divine Shield" }, { "Lay on Hands", "Paladin - Use Lay on Hands" },
-            { "Divine Protection", "Paladin - Use Divine Protection" }, { "Hammer of Justice", "Paladin - Use Hammer of Justice" },
-            { "Blessing of Protection", "Paladin - Use Blessing of Protection" },
-            { "Mana Tide Totem", "Shaman - Use Mana Tide Totem" }, { "Nature's Swiftness (Shaman)", "Shaman - Use Nature's Swiftness" },
-            { "Stoneclaw Totem", "Shaman - Use Stoneclaw Totem" }, { "Grounding Totem", "Shaman - Use Grounding Totem" },
+            { "Bandage", "General - Use Bandage" }, { "Cannibalize", "Undead - Use Cannibalize", 20577 },
+            { "Evocation", "Mage - Apply Evocate", 12051 }, { "Mana Gem", "Mage - Use Mana Gem", 759 }, { "Ice Block", "Mage - Use Ice Block", 11958 },
+            { "Mana Shield", "Mage - Use Mana Shield", 1463 }, { "Ice Barrier", "Mage - Use Ice Barrier", 11426 },
+            { "Power Word: Shield", "Priest - Use Power Word: Shield", 17 }, { "Desperate Prayer", "Priest - Use Desperate Prayer", 13908 },
+            { "Fade", "Priest - Use Fade", 586 }, { "Psychic Scream", "Priest - Use Psychic Scream", 8122 }, { "Inner Focus", "Priest - Use Inner Focus", 14751 },
+            { "Evasion", "Rogue - Use Evasion", 5277 }, { "Vanish", "Rogue - Use Vanish", 1856 }, { "Sprint", "Rogue - Use Sprint", 2983 },
+            { "Blind", "Rogue - Use Blind", 2094 }, { "Gouge", "Rogue - Use Gouge", 1776 },
+            { "Shield Wall", "Warrior - Use Shield Wall", 871 }, { "Last Stand", "Warrior - Use Last Stand", 12975 },
+            { "Intimidating Shout", "Warrior - Use Intimidating Shout", 5246 }, { "Retaliation", "Warrior - Use Retaliation", 20230 },
+            { "Berserker Rage", "Warrior - Use Berserker Rage", 18499 },
+            { "Death Coil", "Warlock - Use Death Coil", 6789 }, { "Howl of Terror", "Warlock - Use Howl of Terror", 5484 },
+            { "Shadow Ward", "Warlock - Use Shadow Ward", 6229 }, { "Life Tap", "Warlock - Use Life Tap", 1454 },
+            { "Feign Death", "Hunter - Use Feign Death", 5384 }, { "Deterrence", "Hunter - Use Deterrence", 19263 },
+            { "Disengage", "Hunter - Use Disengage", 781 }, { "Rapid Fire", "Hunter - Use Rapid Fire", 3045 },
+            { "Barkskin", "Druid - Use Barkskin", 22812 }, { "Frenzied Regeneration", "Druid - Use Frenzied Regeneration", 22842 },
+            { "Innervate", "Druid - Use Innervate", 29166 }, { "Nature's Swiftness (Druid)", "Druid - Use Nature's Swiftness", 17116 },
+            { "Dash", "Druid - Use Dash", 1850 },
+            { "Divine Shield", "Paladin - Use Divine Shield", 642 }, { "Lay on Hands", "Paladin - Use Lay on Hands", 633 },
+            { "Divine Protection", "Paladin - Use Divine Protection", 498 }, { "Hammer of Justice", "Paladin - Use Hammer of Justice", 853 },
+            { "Blessing of Protection", "Paladin - Use Blessing of Protection", 1022 },
+            { "Mana Tide Totem", "Shaman - Use Mana Tide Totem", 16190 }, { "Nature's Swiftness (Shaman)", "Shaman - Use Nature's Swiftness", 16188 },
+            { "Stoneclaw Totem", "Shaman - Use Stoneclaw Totem", 5730 }, { "Grounding Totem", "Shaman - Use Grounding Totem", 8177 },
         }
         local ACTIONS = { "None" }
 
@@ -806,7 +807,7 @@ Gotta scrollmax.]]
         -- own quick answers, across the top; health and the emergencies below. An undead takes
         -- Cannibalize in a place marked "race".
         local PLACES = {
-            MAGE = { "Mana Potion", "Evocation", "race", "Mana Gem", "Health Potion", "Bandage", "Ice Block", "Mana Shield" },
+            MAGE = { "Mana Potion", "Evocation", "race", "Mana Gem", "Health Potion", "Bandage", "Ice Block", "Ice Barrier" },
             PRIEST = { "Mana Potion", "Inner Focus", "race", "Fade", "Health Potion", "Power Word: Shield", "Psychic Scream", "Desperate Prayer" },
             ROGUE = { "Health Potion", "Evasion", "Vanish", "Sprint", "Bandage", "Blind", "Gouge", "race" },
             WARRIOR = { "Health Potion", "Shield Wall", "Last Stand", "Retaliation", "Bandage", "Intimidating Shout", "Berserker Rage", "race" },
@@ -945,6 +946,9 @@ Gotta scrollmax.]]
 
         list.profiles = PROFILES
         list.combat = COMBAT
+        -- A default place's stand-in while its own action is not known (combat-bar): a mage
+        -- without the Ice Barrier talent gets Mana Shield there, and nothing without either.
+        list.combatFallback = { ["Ice Barrier"] = "Mana Shield" }
         list.areas = { ["Item Bar"] = "Bars", ["Buff Bar"] = "Bars", ["Combat Bar"] = "Bars", ["Trinket Bar"] = "Bars", ["Cooldown Bar"] = "Bars",
                        Camping = "Items", Regen = "Items", Potions = "Items", Flasks = "Items",
                        ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Stock = "Items", Reagents = "Items", Trinkets = "Equipment",

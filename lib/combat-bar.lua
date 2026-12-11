@@ -32,8 +32,21 @@ return {
         -- Each action that can take a place, and its aura (setting-list's `combat`).
         M.actions = {}
 
+        -- And the spell each needs, where it is one.
+        local spellOf = {}
+
         for _, action in ipairs(settings.list.combat) do
             M.actions[action[1]] = action[2]
+            spellOf[action[1]] = action[3]
+        end
+
+        -- Whether this character can use action `name`: an item always, a spell once known (asked
+        -- of the game; seen in the client: going by which icons had shown, every untrained spell
+        -- counted, the triggers having run once at login before the load conditions).
+        local function known(name)
+            local spell = spellOf[name]
+
+            return not spell or not IsSpellKnown or IsSpellKnown(spell)
         end
 
         local byAura = {}
@@ -63,15 +76,64 @@ return {
         --
         -- With neither size set anywhere, the bar fits the places in use: as many as the last one
         -- with an action (setting-list's combatSize), so filling or emptying a place resizes it.
+        --
+        -- A place set by the player holds its action. Each place left at its default takes the next
+        -- default action that is known (a spell not yet trained is left out) and not placed by
+        -- hand, so a new character's bar has no gaps and each spell takes the next place once
+        -- trained (seen in the client: a level 2 priest's bar was mostly holes).
         function M.layout()
+            local count = M.MAX_COLUMNS * M.MAX_ROWS
+            local named, set, defaults, placed = {}, {}, {}, {}
+
+            for i = 1, count do
+                local name, from = settings.get("combat.place" .. i)
+
+                name = M.actions[name] and name or nil
+
+                if from == "default" then
+                    defaults[#defaults + 1] = name
+                else
+                    set[i], named[i] = true, name
+
+                    if name then
+                        placed[name] = true
+                    end
+                end
+            end
+
+            -- The default actions known, in order, none placed by hand; an action not known gives
+            -- way to its stand-in (setting-list's combatFallback: Mana Shield for Ice
+            -- Barrier).
+            local queue = {}
+            local fallback = settings.list.combatFallback or {}
+
+            for _, name in ipairs(defaults) do
+                if not known(name) then
+                    name = fallback[name]
+                end
+
+                if name and known(name) and not placed[name] then
+                    placed[name] = true
+                    queue[#queue + 1] = name
+                end
+            end
+
+            -- Each place at its default takes the next of those (seen in the client: one place set
+            -- by hand brought back every untrained default).
+            for i = 1, count do
+                if not set[i] then
+                    named[i] = table.remove(queue, 1)
+                end
+            end
+
             local columns, fromC = settings.get("combat.columns")
             local rows, fromR = settings.get("combat.rows")
 
             if fromC == "default" and fromR == "default" then
                 local last = 0
 
-                for i = 1, M.MAX_COLUMNS * M.MAX_ROWS do
-                    if M.actions[settings.get("combat.place" .. i)] then
+                for i = 1, count do
+                    if named[i] then
                         last = i
                     end
                 end
@@ -85,14 +147,24 @@ return {
             local places = {}
 
             for i = 1, columns * rows do
-                local id = M.actions[settings.get("combat.place" .. i)]
+                local id = named[i] and M.actions[named[i]]
 
                 if id and not places[id] then
                     places[id] = i
                 end
             end
 
+            M.named = named
+
             return columns, rows, places
+        end
+
+        -- What the bar uses now, for the settings window to show in place of a default: the size,
+        -- and the action in each place (nil for none), after packing by what is known.
+        function M.effective()
+            local columns, rows = M.layout()
+
+            return columns, rows, M.named
         end
 
         -- The trinket slots that hold something, in order (13, then 14).
@@ -168,11 +240,25 @@ return {
 
         -- Whether aura `id` may show by the layout, and, out of combat, its region moved there.
         -- An aura of none of the three: true, untouched.
-        local laidFor = {}
+        local laidFor, seen, again = {}, {}, false
 
         function M.shown(id, region)
             if not BASE[id] then
                 return true
+            end
+
+            -- A Combat action seen for the first time (loaded at login, or a spell just trained)
+            -- may move the others when the places are packed: lay them out again, once a frame.
+            if byAura[id] and not seen[id] then
+                seen[id] = true
+
+                if not again and C_Timer then
+                    again = true
+                    C_Timer.After(0, function()
+                        again = false
+                        WeakAuras.ScanEvents("TRAP_CHILL")
+                    end)
+                end
             end
 
             local f = M.frame()
@@ -249,8 +335,10 @@ return {
             local watcher = CreateFrame("Frame")
 
             watcher:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
-            watcher:SetScript("OnEvent", function(_, _, slot)
-                if slot == 13 or slot == 14 then
+            -- A spell trained (or the spellbook loaded at login) changes what the default places hold.
+            watcher:RegisterEvent("SPELLS_CHANGED")
+            watcher:SetScript("OnEvent", function(_, event, slot)
+                if event == "SPELLS_CHANGED" or slot == 13 or slot == 14 then
                     WeakAuras.ScanEvents("TRAP_CHILL")
                 end
             end)

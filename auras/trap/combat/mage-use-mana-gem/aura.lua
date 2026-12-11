@@ -78,12 +78,14 @@ return {
     spec = {
       multi = {},
     },
+    spellknown = 759,
     talent = {
       multi = {},
     },
     use_alive = true,
     use_class = true,
     use_never = false,
+    use_spellknown = true,
     use_vehicle = false,
   },
   preferToUpdate = false,
