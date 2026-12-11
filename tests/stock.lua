@@ -1258,16 +1258,22 @@ do
       and not t[3].trigger.events:find('FA_REGEN_CHECK', 1, true), id .. ': the custom trigger declares `available` and never reads a cooldown')
     assert(t[#t].trigger.events == 'TRAP_CHILL TRAP_LIBRARY', id .. ': not chilling last')
     assert(def.alpha == 0.2 and def.desaturate == true, id .. ': grey and dim by default')
-    local c1, c2 = def.conditions[1], def.conditions[2]
-    local function ready(checks, from)
-      return checks[from].trigger == 3 and checks[from].variable == 'available' and checks[from].value == 1
-        and checks[from + 1].trigger == 2 and checks[from + 1].variable == busy and checks[from + 1].value == 0
+    -- Three conditions, the later winning: ready (in colour, dim); low (fully lit), a check of its
+    -- own, as the secret percent is compared only so (seen in the client: inside an AND it never
+    -- lit); not ready (grey and dim again), last so it wins over low.
+    local c1, c2, c3 = def.conditions[1], def.conditions[2], def.conditions[3]
+    local function ready(checks, want)
+      return checks[1].trigger == 3 and checks[1].variable == 'available' and checks[1].value == want
+        and checks[2].trigger == 2 and checks[2].variable == busy and checks[2].value == 1 - want
     end
+    assert(#def.conditions == 3, id)
     assert(c1.check.variable == 'AND' and ready(c1.check.checks, 1) and c1.changes[1].property == 'desaturate'
-      and c1.changes[1].value == false and c1.changes[2].property == 'alpha' and c1.changes[2].value == 0.3, id .. ': ready: in colour, dim')
-    local l = c2.check.checks[1]
-    assert(c2.check.variable == 'AND' and ready(c2.check.checks, 2) and c2.changes[1].value == 1
-      and l.trigger == 1 and l.variable == (low == 'Health' and 'percenthealth' or 'percentpower') and l.op == '<=', id .. ': ready and low: fully lit')
+      and c1.changes[1].value == false and c1.changes[2].property == 'alpha' and c1.changes[2].value == 0.5, id .. ': ready: in colour, half lit')
+    local l = c2.check
+    assert(not l.checks and c2.changes[1].property == 'alpha' and c2.changes[1].value == 1
+      and l.trigger == 1 and l.variable == (low == 'Health' and 'percenthealth' or 'percentpower') and l.op == '<=', id .. ': low: fully lit, a check of its own')
+    assert(c3.check.variable == 'OR' and ready(c3.check.checks, 0) and c3.changes[1].property == 'desaturate' and c3.changes[1].value == true
+      and c3.changes[2].property == 'alpha' and c3.changes[2].value == 0.2, id .. ': not ready: grey and dim, whatever the line')
     return def
   end
   for _, action in ipairs(load('setting-list', env).combat) do

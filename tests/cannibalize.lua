@@ -159,9 +159,8 @@ bags = {}
 do
   local dot = entry.data.triggers[4].trigger
   assert(dot.type == 'aura2' and dot.debuffType == 'HARMFUL' and dot.matchesShowOn == 'showAlways', 'the DoT list shows always')
-  for i, c in ipairs(entry.data.conditions) do
-    local last = c.check.checks[#c.check.checks]
-    assert(last.trigger == 4 and last.variable == 'buffed' and last.value == 0, 'condition ' .. i .. ': only with no DoT on you')
-  end
+  local ready, grey = entry.data.conditions[1].check.checks, entry.data.conditions[3].check.checks
+  assert(ready[#ready].trigger == 4 and ready[#ready].variable == 'buffed' and ready[#ready].value == 0, 'in colour only with no DoT on you')
+  assert(grey[#grey].trigger == 4 and grey[#grey].variable == 'buffed' and grey[#grey].value == 1, 'grey with one')
 end
 print('cannibalize aura tests passed')

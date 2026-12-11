@@ -43,7 +43,7 @@ return {
         },
         [2] = {
           property = "alpha",
-          value = 0.3,
+          value = 0.5,
         },
       },
       check = {
@@ -71,26 +71,38 @@ return {
         },
       },
       check = {
+        op = "<=",
+        trigger = 1,
+        value = "25",
+        variable = "percenthealth",
+      },
+    },
+    [3] = {
+      changes = {
+        [1] = {
+          property = "desaturate",
+          value = true,
+        },
+        [2] = {
+          property = "alpha",
+          value = 0.2,
+        },
+      },
+      check = {
         checks = {
           [1] = {
-            op = "<=",
-            trigger = 1,
-            value = "25",
-            variable = "percenthealth",
-          },
-          [2] = {
             trigger = 3,
-            value = 1,
+            value = 0,
             variable = "available",
           },
-          [3] = {
+          [2] = {
             trigger = 2,
-            value = 0,
+            value = 1,
             variable = "onCooldown",
           },
         },
         trigger = -2,
-        variable = "AND",
+        variable = "OR",
       },
     },
   },

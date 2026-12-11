@@ -444,13 +444,17 @@ two, therefore layer four things:
 4. The last trigger is "not chilling", as on every aura (Cannibalize has its
    debuff trigger before it).
 
-So these icons have three looks: grey (desaturated) at alpha 0.2 while not
-available or on cooldown, in colour at 0.3 while available and off cooldown (a
-condition on both, joined by AND), and at 1 when the percent is low too. The
-icon never hides for that, as its button cannot be switched off by health or
-mana; which icons are on the bar at all is the layout's business
-(`lib/combat-bar.lua`). Whether `onCooldown` holds in combat, where the numbers
-are secret, is up to ForeverAuras 1.4.0, whose source we have not seen.
+So these icons have three looks, from three conditions where the later wins: in
+colour at 0.5 while available and off cooldown (joined by AND); at 1 while the
+percent is low, a condition of its own; grey (desaturated) at 0.2 while not
+available or on cooldown (joined by OR), last so a low line cannot light an icon
+that cannot be used. The low check stays on its own because the percent is
+secret: inside an AND with the others it never lit in the client, alone it did
+(as before the icons always showed). The icon never hides for that, as its
+button cannot be switched off by health or mana; which icons are on the bar at
+all is the layout's business (`lib/combat-bar.lua`). Whether `onCooldown` holds
+in combat, where the numbers are secret, is up to ForeverAuras 1.4.0, whose
+source we have not seen.
 
 An icon's alpha cannot be read back either (it is set from a secret value), so a
 button cannot follow its icon's fade; the tooltip is suppressed only when an
