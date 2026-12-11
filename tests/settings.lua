@@ -386,6 +386,12 @@ do
   rawset(env, 'TrapAurasSwitch', {}); rawset(env, 'TrapAurasSendAway', function(id) sent = id end)
   scripts.OnMouseUp(region, 'RightButton')
   assert(table.concat(shown.names, ',') == 'Hide for a while,Turn this item reminder off', table.concat(shown.names, ','))
+  -- while a hiding counts down the line says what is left, as it is drawn (and drawn again)
+  rawset(env, 'TrapAurasHidden', {expirationTime = 270, stacks = 1})
+  assert(shown.show('Hide for a while') == 'Hide for 4 minutes 30 seconds', shown.show('Hide for a while'))
+  rawset(env, 'TrapAurasHidden', {expirationTime = -5, stacks = 1})
+  assert(shown.show('Hide for a while') == 'Hide for a while', 'run out: a while again')
+  rawset(env, 'TrapAurasHidden', nil)
   picked('Hide for a while')
   assert(sent == 'General - Camp Items', 'sent away: ' .. tostring(sent))
   rawset(env, 'TrapAurasSwitch', nil); rawset(env, 'TrapAurasSendAway', nil)
@@ -1002,6 +1008,16 @@ do
   _, _, places = B.layout()
   assert(places['General - Use Mana Potion'] == 1 and places['Undead - Use Cannibalize'] == 2, 'one place set by hand: the default ones still fill from what is known')
   unknown[12051] = nil
+  -- the default rows stay rows: Mana Potion at place 1 and Health Potion under it, however wide
+  for i = 1, 15 do S.clear('combat.place' .. i, 'account') end
+  S.clear('combat.columns', 'account'); S.clear('combat.rows', 'account')
+  for _, id in ipairs({20577, 759, 11958, 11426, 1463}) do unknown[id] = true end   -- Cannibalize, Mana Gem, Ice Block, the shields
+  local c4, r4, at4 = B.layout()
+  assert(c4 == 2 and r4 == 2 and at4['General - Use Mana Potion'] == 1 and at4['General - Use Health Potion'] == 3, 'four: 2 by 2, Health Potion at 3')
+  unknown[759], unknown[11958] = nil, nil                                                  -- Mana Gem and Ice Block known: six
+  local columns6, _, at6 = B.layout()
+  assert(columns6 == 3 and at6['General - Use Health Potion'] == 4 and at6['Mage - Use Mana Gem'] == 3, 'six: 3 by 2, Health Potion at 4')
+  for _, id in ipairs({20577, 11426, 1463}) do unknown[id] = nil end
   -- every place None: no Combat bar at all, the Trinket Bar alone in the middle
   S.clear('combat.columns', 'account')
   worn, fight = {[13] = 1, [14] = 2}, false
