@@ -61,13 +61,14 @@ To update later, import the latest [TrapAuras.txt] the same way.
 
 ## What to expect
 
-The pack stays out of the way: an icon shows only when there is something to
-tell you or something to click, so on a quiet moment in the open world you may
-see nothing at all. Low-item reminders sit to the left of your character,
-cooldowns to the right, missing buffs near the top and the combat icons just
-below your character. The defaults are worked out from your class, race, level
-and professions, so most characters need no setup. When something does not suit
-you, change it in the settings window rather than in `/fa`.
+The pack stays out of the way: apart from the combat icons, which keep their
+place, an icon shows only when there is something to tell you or something to
+click, so on a quiet moment in the open world you may see little else. Low-item
+reminders sit to the left of your character, cooldowns to the right, missing
+buffs near the top and the combat icons just below your character. The defaults
+are worked out from your class, race, level and professions, so most characters
+need no setup. When something does not suit you, change it in the settings
+window rather than in `/fa`.
 
 ## What is in it
 
@@ -86,10 +87,13 @@ Everything sits in one group, `Trap`, in four main parts:
   only.
 - **Combat**: a small fixed grid of icons you click during a fight to stay alive
   and keep going: potions, a bandage, and for mages and undead the mana gem,
-  Evocation, Ice Block and Cannibalize. Each is dim until it is needed and
-  always in the same spot. Your trinkets sit on a small bar of their own to its
-  left, one above the other.
-- **CDs**: an icon for each ability or item while it is on cooldown.
+  Evocation, Ice Block and Cannibalize. Each is always in the same spot: grey
+  while you cannot use it (none in your bags, or on cooldown, with the time
+  left), faint when you can, and lit when your health or mana says it is time.
+  Your trinkets sit on a small bar of their own to its left, one above the
+  other, and work the same way.
+- **CDs**: an icon for each ability or item while it is on cooldown, except
+  those already on the combat icons.
 
 Two smaller groups sit beside them. **Trinkets**, left of the trinket bar,
 offers a trinket from your bags when a worn one is on cooldown ("swap"), or when
