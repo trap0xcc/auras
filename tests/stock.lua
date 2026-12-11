@@ -813,6 +813,10 @@ do
   assert(macro == '/dismount\n/summonpet Mini Diablo' and icon == 'icon_diablo', 'resting: the default pet, not the scroll')
   petResting = false; scripts.OnEvent()
   assert(macro == '/dismount\n/use item:277483', 'out of town again: the scroll')
+  -- "Use familiar scrolls" off (the Farming profile): a plain pet, never the scroll's long cast.
+  S.set('pet.familiar', false, 'character'); scripts.OnEvent()
+  assert(macro == '/dismount\n/summonpet Mini Diablo' and icon == 'icon_diablo', 'familiar scrolls off: the default pet, not the scroll')
+  S.clear('pet.familiar', 'character'); scripts.OnEvent()
   counts[277483] = nil; scripts.OnEvent()
   counts[277483] = 1                            -- a Frog scroll
   scripts.OnEvent()

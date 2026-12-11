@@ -32,9 +32,10 @@ end
 local function pick()
     local scrolls = require("scroll-tiers")
     -- In town (resting) a familiar scroll is not spent: only a pet with no bonus is summoned there.
+    -- Nor with "Use familiar scrolls" off (the Farming profile: the Cat's cast is long).
     local tier, id
 
-    if not require("player-state").inTown() then
+    if not require("player-state").inTown() and require("settings").get("pet.familiar") ~= false then
         tier, id = scrolls.bestInBags(scrolls.familiar, UnitLevel("player"))
     end
 
