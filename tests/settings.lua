@@ -877,12 +877,12 @@ do
     local shown, x, y = at(id)
     assert(shown and x == xy[1] and y == xy[2], id .. ': ' .. tostring(x) .. ',' .. tostring(y))
   end
-  -- one trinket (in the second slot): one place, at the top, the bars centred again
+  -- one trinket (in the second slot): one place, centred on the Combat bar's height, the bars centred again
   worn = {[14] = 2}
   assert(at('General - Use Trinket 1') == false, 'nothing in slot 13: no place')
   local shown, x, y = at('General - Use Trinket 2')
-  assert(shown and x == -114 and y == -159, 'the lone trinket at the top: ' .. x .. ',' .. y)
-  assert(B.trinketRows() == 1 and select(3, at('General - Trinket Backdrop')) == -180 + 21, 'a one-place bar, top level with Combat')
+  assert(shown and x == -114 and y == -180, 'the lone trinket level with the middle of Combat: ' .. x .. ',' .. y)
+  assert(B.trinketRows() == 1 and select(3, at('General - Trinket Backdrop')) == -180, 'a one-place bar, centred beside Combat')
   -- no trinkets: no Trinket Bar, Combat alone in the middle, the offers left of it
   worn = {}
   assert(at('General - Trinket Backdrop') == false and select(2, at('General - Combat Backdrop')) == 0)

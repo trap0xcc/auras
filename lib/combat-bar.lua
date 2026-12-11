@@ -4,8 +4,8 @@
 -- setting names; an action with no place hides. Trinket Bar: one place per trinket worn, one above
 -- the other, to the left of Combat, and nothing with none. The two bars together are centred on
 -- the screen (Combat alone without trinkets). Combat's top edge stays put and more rows grow it
--- downward; the Trinket Bar's top is level with Combat's while Combat is two rows or fewer, and it
--- is centred beside a taller one. The Swap Trinket offers sit to the left of the Trinket Bar (of
+-- downward; the Trinket Bar is centred on Combat's height beside it (seen in the client: with one
+-- trinket, level with Combat's top, it looked out of place). The Swap Trinket offers sit to the left of the Trinket Bar (of
 -- Combat without it), the first nearest, centred on it.
 --
 -- Every aura here is moved from the position its definition carries (BASE: the layout of a 4 by 2
@@ -103,9 +103,7 @@ return {
 
             if trinkets > 0 then
                 local th = trinkets * HIGH + 2 * MARGIN
-                local y = rows <= 2 and TOP - th / 2 or out.combat.y
-
-                out.trinkets = { x = left + tw / 2, y = y, w = tw, h = th }
+                out.trinkets = { x = left + tw / 2, y = out.combat.y, w = tw, h = th }
             end
 
             local beside = out.trinkets or out.combat
