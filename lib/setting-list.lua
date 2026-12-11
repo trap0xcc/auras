@@ -851,18 +851,34 @@ Gotta scrollmax.]]
         -- the bar has no gap (seen in the client: an undead mage's place 7 stood empty).
         local RACIAL = { Scourge = { "Cannibalize" }, Troll = { "Berserking", "Rapid Regeneration" } }
 
-        local function places(who)
-            local mine, out = PLACES[who.class] or PLACES.MAGE, {}
+        -- The class's two rows of default actions, the race's in the place marked for it and
+        -- nothing for "None": the top row (mana and what restores it), the bottom (health and the
+        -- emergencies). combat-bar lays them out as rows, the bottom starting the bar's second row.
+        function list.combatRows(who)
+            local mine, top, bottom = PLACES[who.class] or PLACES.MAGE, {}, {}
 
             for i = 1, #mine do
+                local row = i <= 4 and top or bottom
+
                 for _, action in ipairs(mine[i] == "race" and (RACIAL[who.race] or {}) or { mine[i] }) do
                     if action ~= "None" then
-                        out[#out + 1] = action
+                        row[#row + 1] = action
                     end
                 end
             end
 
-            return out
+            return top, bottom
+        end
+
+        -- The two rows one after the other: what each place shows as its default.
+        local function places(who)
+            local top, bottom = list.combatRows(who)
+
+            for _, action in ipairs(bottom) do
+                top[#top + 1] = action
+            end
+
+            return top
         end
 
         -- The size that fits `n` places: as wide as needed up to 5 across, two rows from 2 places on

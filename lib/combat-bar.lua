@@ -83,66 +83,93 @@ return {
         -- trained (seen in the client: a level 2 priest's bar was mostly holes).
         function M.layout()
             local count = M.MAX_COLUMNS * M.MAX_ROWS
-            local named, set, defaults, placed = {}, {}, {}, {}
+            local named, set, placed, last = {}, {}, {}, 0
 
             for i = 1, count do
                 local name, from = settings.get("combat.place" .. i)
 
-                name = M.actions[name] and name or nil
-
-                if from == "default" then
-                    defaults[#defaults + 1] = name
-                else
+                if from ~= "default" then
+                    name = M.actions[name] and name or nil
                     set[i], named[i] = true, name
 
                     if name then
-                        placed[name] = true
+                        placed[name], last = true, i
                     end
                 end
             end
 
-            -- The default actions known, in order, none placed by hand; an action not known gives
-            -- way to its stand-in (setting-list's combatFallback: Mana Shield for Ice
-            -- Barrier).
-            local queue = {}
+            -- The class's two default rows (setting-list's combatRows), each its actions known and
+            -- not placed by hand; an action not known gives way to its stand-in (combatFallback:
+            -- Mana Shield for Ice Barrier).
             local fallback = settings.list.combatFallback or {}
 
-            for _, name in ipairs(defaults) do
-                if not known(name) then
-                    name = fallback[name]
+            local function knownOf(list)
+                local out = {}
+
+                for _, name in ipairs(list) do
+                    if not known(name) then
+                        name = fallback[name]
+                    end
+
+                    if name and M.actions[name] and known(name) and not placed[name] then
+                        placed[name] = true
+                        out[#out + 1] = name
+                    end
                 end
 
-                if name and known(name) and not placed[name] then
-                    placed[name] = true
-                    queue[#queue + 1] = name
-                end
+                return out
             end
 
-            -- Each place at its default takes the next of those (seen in the client: one place set
-            -- by hand brought back every untrained default).
-            for i = 1, count do
-                if not set[i] then
-                    named[i] = table.remove(queue, 1)
-                end
-            end
+            local top, bottom = settings.list.combatRows(settings.who())
 
+            top, bottom = knownOf(top), knownOf(bottom)
+
+            -- The size: set, or what fits everything (as many places as the defaults known and the
+            -- last place set by hand need).
             local columns, fromC = settings.get("combat.columns")
             local rows, fromR = settings.get("combat.rows")
 
             if fromC == "default" and fromR == "default" then
-                local last = 0
+                local filled, free = 0, 0
 
                 for i = 1, count do
-                    if named[i] then
-                        last = i
+                    if not set[i] then
+                        free = free + 1
+                    elseif named[i] then
+                        filled = filled + 1
                     end
                 end
 
-                columns, rows = settings.list.combatSize(last)
+                columns, rows = settings.list.combatSize(math.max(last, filled + math.min(free, #top + #bottom)))
             end
 
             columns = math.max(1, math.min(M.MAX_COLUMNS, tonumber(columns) or 4))
             rows = math.max(1, math.min(M.MAX_ROWS, tonumber(rows) or 2))
+
+            -- The places at their default: the top row's actions from the first place, the
+            -- bottom's from the second row's first (so Health Potion leads it however wide the bar
+            -- is), and whatever did not fit after (seen in the client: one place set by hand brought
+            -- back every untrained default; a four-place bar had Health Potion second).
+            local function fill(queue, from)
+                for i = from, count do
+                    if #queue == 0 then
+                        return
+                    end
+
+                    if not set[i] and not named[i] then
+                        named[i] = table.remove(queue, 1)
+                    end
+                end
+            end
+
+            for i = 1, math.min(columns, #top) do
+                if not set[i] and #top > 0 then
+                    named[i] = table.remove(top, 1)
+                end
+            end
+
+            fill(bottom, rows > 1 and columns + 1 or 1)
+            fill(top, 1)
 
             local places = {}
 

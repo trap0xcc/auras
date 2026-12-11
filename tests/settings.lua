@@ -918,11 +918,14 @@ do
   S.set('combat.columns', 3, 'account'); S.set('combat.rows', 3, 'account')
   local _, cx, cy = at('General - Combat Backdrop')
   assert(cy == -134 - 67 and select(3, at('General - Trinket Backdrop')) == cy, 'grown down, the trinkets centred beside: ' .. cy)
-  shown, x, y = at('Mage - Use Mana Gem')                       -- place 4: second row, left
+  shown, x, y = at('General - Use Health Potion')               -- place 4: second row, left, under Mana Potion
   assert(shown and x == cx - 52 and y == -201, x .. ',' .. y)
+  shown, x, y = at('Mage - Use Mana Gem')                       -- the top row's fourth, past three across: at the end
+  assert(shown and x == cx and y == -243, x .. ',' .. y)
   -- an action with no place hides; nothing moves in a fight
-  S.set('combat.place7', 'None', 'account')
-  assert(at('Mage - Use Ice Block') == false, 'no place: hidden')
+  S.set('combat.columns', 1, 'account'); S.set('combat.rows', 1, 'account')
+  assert(at('Mage - Use Ice Block') == false, 'no room on a 1 by 1 bar: hidden')
+  S.set('combat.columns', 3, 'account'); S.set('combat.rows', 3, 'account')
   fight = true
   assert(select(2, at('General - Use Health Potion')) == nil, 'in a fight: not moved')
   assert(B.shown('General - Pots', {}) == true, 'anything else is untouched')
