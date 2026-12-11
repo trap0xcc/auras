@@ -1295,6 +1295,20 @@ do
   assert(st and st.available, 'the cooldown is not this trigger\'s business')
   st, macro = run('General - Use Bandage', function() end)
   assert(st and not st.available and st.itemId and macro == nil, 'no bandage carried: greyed, never gone (Linen without First Aid)')
+  do -- the last potion used up: the button is cleared, so a click cannot try what is gone
+    local def = built('General - Use Health Potion')
+    local g = worldGame({}); g.aura_env.id = def.id
+    local set = 'never'
+    g.aura_env.button = {SetAttribute = function(_, k, v) if k == 'macrotext' then set = v end end}
+    local trigger = setfenv(data.compile('return ' .. def.triggers[3].trigger.custom, 'trigger'), g)()
+    counts, known, level, clock = {[3928] = 1}, {}, 43, 100
+    local states = {}
+    trigger(states)
+    assert(set == '/use [@player] item:3928', tostring(set))
+    counts[3928] = nil
+    trigger(states)
+    assert(set == nil and states[''].show and not states[''].available, 'none left: the macro cleared, the icon greyed')
+  end
   st = run('General - Use Mana Potion', function() counts[13444] = 1 end)
   assert(st and st.itemId == 13444)
   st = run('Mage - Use Mana Gem', function() known[3552] = true; counts[5513] = 1 end)

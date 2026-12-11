@@ -974,6 +974,9 @@ do
     'Evocation, the potions and the gem are on the Combat bar')
   assert(B.shown('General - Trinket 1') == false and B.shown('General - Trinket 2') == false, 'both trinkets are on the Trinket Bar')
   assert(B.shown('Mage - Blink') == true, 'no Combat action for Blink: its CDs icon stays')
+  S.set('combat.place9', "Nature's Swiftness (Druid)", 'account')
+  assert(B.shown("Druid - Nature's Swiftness") == false, "Nature's Swiftness (Druid) on the bar: the CDs aura has no class in its name")
+  S.clear('combat.place9', 'account')
   worn = {[14] = 2}
   assert(B.shown('General - Trinket 1') == true and B.shown('General - Trinket 2') == false, 'nothing worn in slot 13: its CDs icon is back')
   worn = {[13] = 1, [14] = 2}
