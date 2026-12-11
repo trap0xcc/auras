@@ -252,10 +252,12 @@ return {
         --
         -- With no place holding an action, the Combat bar is not there at all (`combat.empty`: its
         -- backdrop hides) and the Trinket Bar is centred alone.
+        --
+        -- A bar turned off in the settings takes no room either, so the other is centred alone.
         function M.frame()
             local columns, rows, places = M.layout()
-            local empty = next(places) == nil
-            local trinkets = #M.worn()
+            local empty = next(places) == nil or settings.get("show.combat") == false
+            local trinkets = settings.get("show.trinkets") == false and 0 or #M.worn()
             local cw, ch = empty and 0 or columns * WIDE + 2 * MARGIN, rows * HIGH + 2 * MARGIN
             local tw = trinkets > 0 and WIDE + 2 * MARGIN or 0
             local gap = (trinkets > 0 and not empty) and BETWEEN or 0

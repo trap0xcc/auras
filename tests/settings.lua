@@ -958,6 +958,15 @@ do
   worn = {}
   assert(at('General - Trinket Backdrop') == false and select(2, at('General - Combat Backdrop')) == 0)
   assert(select(2, at('General - Use Mana Potion')) == -78 and select(2, at('General - Swap Trinket 1')) == -108 - 12 - 20)
+  -- a bar turned off takes no room: the other is centred alone
+  worn = {[13] = 1, [14] = 2}
+  S.set('show.trinkets', false, 'account')
+  assert(select(2, at('General - Combat Backdrop')) == 0 and select(2, at('General - Use Mana Potion')) == -78, 'Trinket Bar off: Combat in the middle')
+  S.clear('show.trinkets', 'account')
+  S.set('show.combat', false, 'account')
+  assert(select(2, at('General - Trinket Backdrop')) == 0 and select(2, at('General - Use Trinket 1')) == 0, 'Combat off: the Trinket Bar in the middle')
+  S.clear('show.combat', 'account')
+  worn = {}
   -- three rows: Combat grows downward and the Trinket Bar sits centred beside it
   worn = {[13] = 1, [14] = 2}
   S.set('combat.columns', 3, 'account'); S.set('combat.rows', 3, 'account')
