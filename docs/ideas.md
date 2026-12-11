@@ -48,7 +48,7 @@ The ones most likely to bring players in, best value first.
 - **How faint a waiting icon is**, as a setting (today 0.2 grey and 0.3 in
   colour), for players who find the combat icons too faint or too loud. Not
   simple: the alpha is set by conditions, which cannot read settings, so it
-  would have to be set from code without fighting the conditions.)
+  would have to be set from code without fighting the conditions.
 - **Say who it is for.** Today Combat, most Buffs and the spell macros are for a
   mage. One honest line on the README and wago page ("best on a mage today; the
   item reminders, trinkets and panels work for anyone") keeps a warrior who
