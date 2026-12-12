@@ -38,7 +38,7 @@ return {
   borderSize = 2,
   conditions = {},
   config = {},
-  desc = "TrapAuras: reminders, buffs and a combat bar for every way to play. github.com/trap0xcc/auras",
+  desc = "TrapAuras: looks after the small things so you can enjoy the game.",
   frameStrata = 1,
   id = "Trap",
   information = {},
