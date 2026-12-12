@@ -26,6 +26,25 @@ What the user has in mind next (2026-12-09), roughly in order.
   window) and screenshots on the wago page. Today neither shows a picture, and a
   picture is what makes a visitor import.
 
+- **Edit the Combat bar's contents directly.** Today each place is a dropdown
+  ("Place 1" to "Place 15") of every action, counted across the rows; the player
+  has to picture the bar from the numbers. Ways to make it easy, simplest first:
+  - Click a place, then pick: the window shows the bar as it is (the same icons,
+    the same columns and rows, empty places as outlined squares). Clicking one
+    highlights it and opens a picker of actions with their icons, grouped by
+    class, race and general, those not yet known greyed. Reuses `choose()` and
+    the icons combat-bar already has. Shift-click a place to empty it.
+  - Drag to rearrange: the same preview, with a palette of actions beside it;
+    drag from the palette to a place, between places to swap, off the bar to
+    empty. Only the window takes the mouse, so nothing secure is involved.
+  - Edit on the bar itself: an Edit button (out of combat) outlines every place
+    on the real bar; dropping a spell from the spellbook or an item from the
+    bags onto one (`GetCursorInfo`) puts it there, the way the game's own action
+    bars work. Needs an action for any spell or item, not only the listed ones,
+    so it is the largest change.
+  - Start with the first; it fixes "which place is which" without new input
+    handling.
+
 ## For adoption
 
 The ones most likely to bring players in, best value first.
