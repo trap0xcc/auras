@@ -942,10 +942,10 @@ Gotta scrollmax.]]
               desc = "These Combat bar actions never show. A right-click on one turns it off; untick it here to have it back." })
 
         -- Trinkets
-        add({ key = "trinkets.preference", section = "Trinkets", group = "Trinkets", name = "Preferred trinkets", type = "list", size = 2,
+        add({ key = "trinkets.preference", section = "Trinket Bar", group = "Trinkets", name = "Preferred trinkets", type = "list", size = 2,
               choices = trinkets, default = none,
               desc = "Trinkets to wear whenever they are ready, the first before the second; the Swap Trinket row offers them first. Picked from what you wear and carry." })
-        add({ key = "trinkets.alwaysLit", section = "Trinkets", group = "Trinkets", name = "Always lit trinkets", type = "choices",
+        add({ key = "trinkets.alwaysLit", section = "Trinket Bar", group = "Trinkets", name = "Always lit trinkets", type = "choices",
               choices = trinkets, default = none,
               desc = "These trinkets light up on the Trinket Bar whenever they are ready, not only when your health is low: ones worth using on cooldown. Picked from what you wear and carry." })
 
@@ -996,7 +996,7 @@ Gotta scrollmax.]]
         list.combatFallback = { ["Ice Barrier"] = "Mana Shield" }
         list.areas = { ["Item Bar"] = "Bars", ["Buff Bar"] = "Bars", ["Combat Bar"] = "Bars", ["Trinket Bar"] = "Bars", ["Cooldown Bar"] = "Bars",
                        Camping = "Items", Regen = "Items", Potions = "Items", Flasks = "Items",
-                       ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Stock = "Items", Reagents = "Items", Trinkets = "Equipment",
+                       ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Stock = "Items", Reagents = "Items",
                        Mage = "Classes", Priest = "Classes", Rogue = "Classes", Warlock = "Classes", Druid = "Classes",
                        Paladin = "Classes", Shaman = "Classes", Hunter = "Classes", Warrior = "Classes",
                        Undead = "Races", Troll = "Races", Tauren = "Races", Orc = "Races", Dwarf = "Races", Gnome = "Races",

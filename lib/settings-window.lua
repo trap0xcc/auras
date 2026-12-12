@@ -37,7 +37,7 @@ return {
         -- The sections in the order the window lists them: those for every character first, in the
         -- order they first appear in setting-list; then those for a class, a race and a profession,
         -- each kind under its heading (`settings.list.areas`). Returns the list, and each one's kind.
-        local AREAS = { "Bars", "Items", "Equipment", "Classes", "Races", "Professions", "Odds & Ends" }
+        local AREAS = { "Bars", "Items", "Classes", "Races", "Professions", "Odds & Ends" }
 
         -- Only this character's own class and race have a section; every profession has one.
         local function mine(name, area)

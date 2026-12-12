@@ -10,8 +10,8 @@ not suit you.
 - **Opening it.** Click the Trap button on the minimap, or make a macro with
   `/click TrapAurasSettings`. Minimap button managers can collect the button.
 - **Finding a setting.** The sections are on the left: General, then Bars,
-  Items, Equipment, Classes, Races, Professions and Odds & Ends. Hover a label
-  to see what the setting does and where its value comes from.
+  Items, Classes, Races, Professions and Odds & Ends. Hover a label to see what
+  the setting does and where its value comes from.
 - **For one character or for all.** The tabs at the top choose where a change is
   kept: "Every character", "Character" (this one) or "Profile". A value set for
   this character wins over one set for every character, and one set in the
@@ -251,16 +251,16 @@ character's):
 - **Left:** the sections (decided 2026-12-08, after a look in the client).
   General (pet, mount) first; then, each kind under its heading (`areas` in
   `lib/setting-list.lua`): Bars (Item, Buff, Combat and Cooldown Bar: whether
-  each shows), Items (Camping, Regen, Potions, Flasks, Elixirs/Scrolls, Weapon
-  Oil, Reagents), Equipment (Trinkets), Classes (this character's own: Mage,
-  with conjured food and water), Races (this character's own: Undead),
-  Professions (Engineering, Mining), and last Odds & Ends (Shenanigans, the
-  quips; Fiddly Bits, how long hiding lasts). A section lists its settings under
-  a heading for each reminder or thing, one setting a line: its label, then its
-  control (a number with its range, a box, a dropdown); a list of names or of
-  lines goes under the label. Hovering a label tells what the setting does and
-  where its value comes from. Changing a setting keeps the page where it was.
-  Names are in Title Case.
+  each shows; the Trinket Bar also has the trinket choices), Items (Camping,
+  Regen, Potions, Flasks, Elixirs/Scrolls, Weapon Oil, Reagents), Classes (this
+  character's own: Mage, with conjured food and water), Races (this character's
+  own: Undead), Professions (Engineering, Mining), and last Odds & Ends
+  (Shenanigans, the quips; Fiddly Bits, how long hiding lasts). A section lists
+  its settings under a heading for each reminder or thing, one setting a line:
+  its label, then its control (a number with its range, a box, a dropdown); a
+  list of names or of lines goes under the label. Hovering a label tells what
+  the setting does and where its value comes from. Changing a setting keeps the
+  page where it was. Names are in Title Case.
 - The window can be dragged and resized (the grip in its corner), and keeps its
   place and size.
 - **Pickers** look like dropdowns (a dark box with an arrow) and list what the
