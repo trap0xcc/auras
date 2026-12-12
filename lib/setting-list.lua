@@ -405,6 +405,16 @@ Gotta scrollmax.]]
         end
 
         -- On by default only for a character that knows `skill` (a profession's reminders).
+        -- Water and mana potions only for a class with mana (seen in the client: a rogue was asked
+        -- to stock Refreshing Spring Water).
+        local function mana(who)
+            if casters[who.class] then
+                return true, "your class uses mana"
+            end
+
+            return false, "your class has no mana"
+        end
+
         local function knows(skill)
             return function(who)
                 local rank = who.professions[skill]
@@ -520,7 +530,7 @@ Gotta scrollmax.]]
 
         -- Regen: eating, drinking and bandages
         reminder("Regen", "Food", "stock.food", "General - Food", { profiles = LIFE, rate = 10, urgent = 1, supply = 4, grace = 6, tier = 1 })
-        reminder("Regen", "Water", "stock.water", "General - Water", { profiles = LIFE, rate = 10, urgent = 1, supply = 4, grace = 6, tier = 1 })
+        reminder("Regen", "Water", "stock.water", "General - Water", { enabled = mana, profiles = LIFE, rate = 10, urgent = 1, supply = 4, grace = 6, tier = 1 })
         -- Buff food: Stamina on Hardcore (the ruleset or the profile), where staying alive comes
         -- first, for every class; otherwise the class's own stat (spell damage for a caster).
         local function buffFood(who)
@@ -547,7 +557,7 @@ Gotta scrollmax.]]
 
         -- Potions
         reminder("Potions", "Healing", "stock.healingPotions", "General - Pots", { profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
-        reminder("Potions", "Mana", "stock.manaPotions", "General - Mana Pots", { profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
+        reminder("Potions", "Mana", "stock.manaPotions", "General - Mana Pots", { enabled = mana, profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
         reminder("Potions", "Free Action", "stock.freeAction", "General - Free Action Potions", { profiles = EMERGENCY, rate = 1, urgent = 1, supply = 4 })
         reminder("Potions", "Limited Invulnerability", "stock.invulnerability", "General - Limited Invulnerability Potions", { profiles = EMERGENCY, rate = 0.5, urgent = 1, supply = 4 })
         reminder("Potions", "Swiftness", "stock.swiftness", "General - Swiftness Pots", { profiles = LIFE, rate = 1, urgent = 1, supply = 4 })
