@@ -155,6 +155,23 @@ return {
             return C_Item.GetItemCount(item) or 0, ranks[best].name, icon, best, item
         end
 
+        -- Evocation gives +1,500% mana regeneration for 8 seconds: 15 times `regen` (a second's
+        -- regeneration, GetManaRegen) over 8 seconds, on top of what would have come anyway. This
+        -- is the mana percent at or below which `share` (0.85 if left out) of that would be used,
+        -- not lost off the top of the bar, rounded down to the 5% steps of a Power trigger and kept
+        -- between 20 and 65. 40, the line the action has had, when the maximum or the regeneration
+        -- is unreadable.
+        function M.evocationLine(maxMana, regen, share)
+            if not maxMana or maxMana <= 0 or not regen then
+                return 40
+            end
+
+            local gain = 15 * regen * 8 / maxMana * 100
+            local line = math.floor((100 - (share or 0.85) * gain) / 5) * 5
+
+            return math.max(20, math.min(65, line))
+        end
+
         return M
     end,
 }

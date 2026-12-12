@@ -15,7 +15,14 @@ What the user has in mind next (2026-12-09), roughly in order.
     value, so the comparison stays native: Power triggers at 20% to 65% in 5%
     steps, and custom trigger logic (`disjunctive = "custom"`) that requires the
     one for the character's line. Try custom trigger logic in ForeverAuras
-    first.
+    first. Spiked (2026-12-12):
+    `mage-spells.evocationLine(maxMana, regen, share)` works the line out and is
+    tested, but nothing uses it yet. Decided: a share of 0.85, and a gain of 15
+    times a second's regeneration (what Evocation adds to what would have come
+    anyway). Unchecked in the client: that `GetManaRegen()` and the maximum mana
+    read as numbers, and which regeneration it returns in combat. Left to do:
+    ten Power triggers (20% to 65%) on the Combat action, with custom trigger
+    logic that requires the one for the line.
   - A potion when its heal would not be wasted.
   - A trinket by what its use does (its spell: a heal, mana, a shield, a burst):
     low health, low mana, or in combat with a target. Today: below half health,

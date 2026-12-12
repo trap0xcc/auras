@@ -1174,6 +1174,16 @@ for _, e in ipairs(auras.entries) do
   end
 end
 
+-- Evocation's line: where about 85% of what it gives would be used, in Power trigger steps.
+do
+  local M = load('mage-spells', env)
+  assert(M.evocationLine(2000, 10) == 45, '1,200 mana is 60% of 2,000: light at 45')
+  assert(M.evocationLine(2000, 10, 0.95) == 40, 'a larger share lights it later')
+  assert(M.evocationLine(1000, 10) == 20, 'it gives more than the bar holds: the lowest line')
+  assert(M.evocationLine(6000, 10) == 65, 'it gives little of a big bar: the highest line')
+  assert(M.evocationLine(nil, 10) == 40 and M.evocationLine(2000, nil) == 40 and M.evocationLine(0, 10) == 40, 'unreadable: the old line')
+end
+
 -- Armor: the armor you chose, its best learned rank, only while its buff is missing.
 do
   local def, d = built('Mage - Armor')
