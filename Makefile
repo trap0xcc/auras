@@ -39,6 +39,7 @@ help:
 	  'make import [AURA=UID]          Discover and enroll persisted game auras' \
 	  'make pull                       Update enrolled source from persisted game auras' \
 	  'make install [DRY_RUN=1] [DEBUG=0] [RESET_CONFIG=1]  Stage complete source (debug logging on unless DEBUG=0)' \
+	  'make uninstall [DRY_RUN=1] [RESET_CONFIG=0]  Stage an empty set: AuraSync deletes every aura it manages (and resets settings)' \
 	  'make export [AURA=path] [PICK=1] [STDOUT=1]  Export everything (or AURA, or pick from a list) to build/exports' \
 	  'make validate                   Validate source definitions and dependencies' \
 	  'make size                       Show how much code each built aura carries, and the export size' \
@@ -109,6 +110,18 @@ install:
 	      mkdir -p -- "$$WOW_ADDONS/AuraSync" || exit $$?; \
 	    fi; \
 	    $(run) $(debugenv) $(rw) $(saved) $(fa) $(dest) $(IMAGE) tools/main.lua install; \
+	  fi
+
+# The same, with nothing in the set: the game deletes every aura AuraSync manages, and leaves the
+# rest. Only where AuraSync is installed (it is the one that applies it).
+uninstall:
+	@$(check_saved); $(check_fa); \
+	  test -d "$$WOW_ADDONS/AuraSync" -a ! -L "$$WOW_ADDONS/AuraSync" || { echo 'AuraSync is not installed: nothing manages auras there' >&2; exit 2; }; \
+	  if [ "$$DRY_RUN" = 1 ]; then \
+	    $(run) $(ro) $(saved) $(fa) $(IMAGE) tools/main.lua uninstall dry; \
+	  else \
+	    $(MAKE) --no-print-directory backup || { echo 'Backup failed; nothing was staged' >&2; exit 2; }; \
+	    $(run) $(rw) $(saved) $(fa) $(dest) $(IMAGE) tools/main.lua uninstall; \
 	  fi
 
 validate:

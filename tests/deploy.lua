@@ -308,6 +308,14 @@ temp(function(root)
   deploy.install(source, {}, savedPath, fa, dest)
   assert(loadfile(dest .. '/Deployment.lua'))('AuraSync', addon)
   assert(addon.deployment.id ~= before and addon.deployment.entries[1].data.uid == uid and data.read(savedPath) == original)
+  -- make uninstall: a complete deployment of nothing, the source and the saved state untouched
+  local sourceNow = data.read(path)
+  fs.atomic(root .. '/config.local.lua', 'return {}\n')
+  deploy.install(source, {}, savedPath, fa, dest, nil, true, true, true)
+  assert(loadfile(dest .. '/Deployment.lua'))('AuraSync', addon)
+  assert(addon.deployment.complete == true and #addon.deployment.entries == 0 and addon.deployment.settings == nil
+    and addon.deployment.resetConfig == true, 'nothing in it, no settings to hand over, and a reset')
+  assert(data.read(path) == sourceNow and data.read(savedPath) == original)
 end)
 print('deployment and mocked ForeverAuras lifecycle tests passed')
 

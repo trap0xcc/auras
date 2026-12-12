@@ -118,7 +118,10 @@ local function preview(plan)
   io.stderr:write((#lines > 0 and table.concat(lines, '\n') or 'No changes detected.') .. '\n')
 end
 
-function M.install(source, modules, savedPath, faPath, destination, mode, debug, reset)
+-- `empty`: `make uninstall`, an explicit complete deployment of nothing, which AuraSync applies by
+-- deleting every aura it manages (unmanaged ones stay; those in a deleted group move out of it).
+function M.install(source, modules, savedPath, faPath, destination, mode, debug, reset, empty)
+  if empty then source = {root = source.root, entries = {}} end
   local version, internal = M.target(faPath)
   local installed = {}
   if lfs.symlinkattributes(savedPath, 'mode') then
@@ -127,7 +130,10 @@ function M.install(source, modules, savedPath, faPath, destination, mode, debug,
       .. ' differs from installed addon ' .. internal .. '; log in once with this addon version, then /reload')
     installed = persisted.displays
   else io.stderr:write('No persisted ForeverAuras database; preflighting against an empty collection.\n') end
-  local deployment, ids, plan = M.build(source, modules, installed, version, internal, debug, reset)
+  -- Nothing to hand to the library: it is deleted too.
+  local settings
+  if empty then settings = false end
+  local deployment, ids, plan = M.build(source, modules, installed, version, internal, debug, reset, settings)
   local payload = 'local _, addon = ...\naddon.deployment = ' .. data.serialize(deployment) .. '\n'
   data.compile(payload, 'Deployment.lua')
   local addonFiles = {'AuraSync.toc', 'Model.lua', 'Reconcile.lua', 'AuraSync.lua'}

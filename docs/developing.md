@@ -79,6 +79,7 @@ Without direnv, export the variables however you like.
 | `make install DEBUG=0`        | Stage a release build: no debug code at all.                            |
 | `make install`                | Stage the complete desired set.                                         |
 | `make install RESET_CONFIG=1` | Also reset every setting (and what auras remember).                     |
+| `make uninstall`              | Stage an empty set: the game deletes every managed aura and setting.    |
 | `make config`                 | Write the settings the game saved to `build/config.lua`.                |
 | `make export`                 | Export the whole pack (`AURA=` one, `PICK=1` choose).                   |
 | `make test`                   | Run host and mocked addon tests with fixtures.                          |
@@ -154,9 +155,12 @@ The first install needs AuraSync enabled in the client's AddOns list, and a
 client restart if it is not listed yet.
 
 **An empty `auras/` is still a valid deployment: applying it deletes every aura
-AuraSync manages on that client.** Auras it does not manage are never deleted;
-those inside a deleted group move to the nearest surviving ancestor, or to the
-top level.
+AuraSync manages on that client.** `make uninstall` stages exactly that on
+purpose (`DRY_RUN=1` previews it), then `/reload` as after an install: useful
+before importing an exported string to check it on its own. It resets the
+settings too, as `RESET_CONFIG=1` does (`RESET_CONFIG=0` does not). Auras it
+does not manage are never deleted; those inside a deleted group move to the
+nearest surviving ancestor, or to the top level.
 
 ### From the game to files
 
