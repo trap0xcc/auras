@@ -1317,6 +1317,7 @@ do
     if spell then
       assert(t.spellName == spell and t.use_ignoreSpellKnown and def.iconSource == 2 and p.iconSource == 1, id .. ': its spell\'s cooldown, known or not, and its picture')
       assert(def.triggers[3].trigger.custom:find('action-icon', 1, true), id .. ': the shared spell trigger')
+      assert(def.triggers[3].trigger.events:find('UNIT_POWER_FREQUENT:player', 1, true), id .. ': re-checked when mana changes')
     else
       -- the cooldown trigger names one item of the kind (the mana potion's is a healing potion), so
       -- an item place's placeholder takes its picture from a trigger of its own
@@ -1423,6 +1424,22 @@ do
     assert(states[''].show and states[''].spellId == 11958, 'known: shown')
     unknown[11958] = true; run2(states)
     assert(not states[''].show, 'not trained: hidden')
+    -- Mana: C_Spell.IsSpellUsable's second answer (noMana) hides it; a secret or missing answer
+    -- counts as enough, and the trigger hears mana change.
+    unknown[11958] = nil
+    local usable, short, hidden = true, false, {}
+    g.C_Spell = {IsSpellUsable = function(spell) assert(spell == 11958); return usable, short end}
+    run2(states)
+    assert(states[''].show, 'known, with the mana: shown')
+    usable, short = false, true; run2(states)
+    assert(not states[''].show, 'too little mana: hidden (the placeholder shows)')
+    usable, short = hidden, hidden
+    g.issecretvalue = function(v) return v == hidden end
+    run2(states)
+    assert(states[''].show, 'a secret answer counts as usable, and is never compared')
+    usable, short = false, true; g.C_Spell = {}; run2(states)
+    assert(states[''].show, 'no IsSpellUsable: usable')
+    assert((' ' .. def.triggers[3].trigger.events .. ' '):find(' UNIT_POWER_FREQUENT:player ', 1, true), 'mana changes re-check')
   end
   assert(not pcall(built, 'Use Kiss of the Spider'), 'removed')
 end

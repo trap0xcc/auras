@@ -42,8 +42,21 @@ return {
         -- The spell each Combat aura casts (setting-list's combat list: name, aura, spell).
         local spells
 
-        -- Show Combat aura `id`'s icon while its spell is known; not known, it hides (its grey
-        -- placeholder shows). The button keeps the macro its init gave it.
+        -- Whether there is too little mana (rage, energy) to cast `spell`: C_Spell.IsSpellUsable's
+        -- second answer, which leaves the cooldown out. Missing, or an answer the game keeps secret
+        -- (in combat), counts as enough: the icon errs on the side of showing.
+        local function noMana(spell)
+            if not (C_Spell and C_Spell.IsSpellUsable) then
+                return false
+            end
+
+            local _, short = C_Spell.IsSpellUsable(spell)
+
+            return not (issecretvalue and issecretvalue(short)) and short == true
+        end
+
+        -- Show Combat aura `id`'s icon while its spell is known and there is the mana to cast it;
+        -- otherwise it hides (its grey placeholder shows). The button keeps the macro its init gave it.
         function M.spell(allstates, id)
             if not spells then
                 spells = {}
@@ -55,7 +68,7 @@ return {
 
             local spell = spells[id]
 
-            if not spell or (IsSpellKnown and not IsSpellKnown(spell)) then
+            if not spell or (IsSpellKnown and not IsSpellKnown(spell)) or noMana(spell) then
                 return state.hide(allstates)
             end
 

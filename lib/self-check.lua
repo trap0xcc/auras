@@ -15,7 +15,7 @@ return {
             "C_EventUtils.IsEventValid", "C_GameRules.IsHardcoreActive", "C_Item.GetItemCooldown", "C_Item.GetItemInfo",
             "C_Item.GetItemInfoInstant", "C_Item.GetItemSpell", "C_Item.RequestLoadItemDataByID", "C_MerchantFrame.GetItemInfo",
             "C_MountJournal.GetMountIDs", "C_PetJournal.GetSummonedPetGUID", "C_Spell.GetSpellLink", "C_Spell.GetSpellName",
-            "C_Spell.GetSpellTexture", "C_TradeSkillUI.CraftRecipe", "C_UnitAuras.GetAuraDataBySpellName",
+            "C_Spell.GetSpellTexture", "C_Spell.IsSpellUsable", "C_TradeSkillUI.CraftRecipe", "C_UnitAuras.GetAuraDataBySpellName",
             "C_UnitAuras.GetPlayerAuraBySpellID", "TooltipDataProcessor.AddTooltipPostCall", "issecretvalue",
         }
 

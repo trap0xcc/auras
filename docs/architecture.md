@@ -444,34 +444,42 @@ The icon layers four things:
 3. A custom trigger covers what the addon can know, and shows only while there
    is something to use: the item is carried, the spell is known (`IsSpellKnown`;
    a Combat aura loads on its class or race only, so an untrained spell loads
-   too). It is the active trigger, which is what the button's tooltip reads: an
-   item shows what you carry, picture and tooltip; a spell takes its picture
-   from trigger 2 (`iconSource = 2`). `lib/action-icon.lua` is the shared code
+   too) and there is the mana (rage, energy) to cast it. The mana check is
+   `C_Spell.IsSpellUsable`'s second answer (`noMana`), which leaves the cooldown
+   out, re-read on `UNIT_POWER_FREQUENT:player`; any other "not usable" (a form,
+   a target) is left to the cast. Whether this client has it, and whether its
+   answer is secret in combat, is unverified: a missing function or a secret
+   answer counts as enough mana, so the icon errs on showing and nothing is
+   compared (the self-check lists it when missing; the older global
+   `IsUsableSpell` is not used, as nothing here shows it exists on WoW Forever).
+   It is the active trigger, which is what the button's tooltip reads: an item
+   shows what you carry, picture and tooltip; a spell takes its picture from
+   trigger 2 (`iconSource = 2`). `lib/action-icon.lua` is the shared code
    (`item`, and `spell` through `shared:spell-action.lua`).
 4. The last trigger is "not chilling", as on every aura (Cannibalize has its DoT
    trigger before it, shown while missing).
 
 So the icon shows only while it can be used, and has two looks: in colour at
 0.5, and at 1 while the percent is low, a condition of its own. When it cannot
-be used (nothing carried, not known, cooling down, Recently Bandaged, a DoT on
-an undead) it hides and the placeholder behind it is seen: desaturated at 0.2,
-with the cooldown's swipe. The placeholder is the icon's cooldown trigger shown
-always (its `progressSource` gives the swipe) and "not chilling", with no
-conditions and no code of its own (but for the item places' picture, below); a
-spell's or a trinket's takes its picture from that trigger, an item's is the
-icon's fixed `displayIcon`. A potion's, the mana gem's and the bandage's cannot
-be (the cooldown trigger names one item of a kind: the mana potion's is a
-healing potion, and one fixed tier is wrong at most levels; a gem or bandage you
-carry is another tier than the fixed one), so each has a trigger of its own
-(`shared:item-placeholder.lua`) that only gives the picture (`iconSource = 2`):
-the tier the icon shows (the best you carry), else the one the low-stock
-reminder shows (for the gem, the best one you have learned). Its events include
-the bags, so the picture follows what you carry. A trigger's own showing and
-swipe are worked out inside ForeverAuras and work in combat, so the look is the
-same in and out of a fight, and no Lua of ours, nor any condition, reads a
-timer: the `onCooldown` condition compares the trigger's timer, a secret value
-in combat, and raised "Condition Custom Test" errors on every icon (seen in the
-client 2026-12-11). The low check stays on its own because the percent is
+be used (nothing carried, not known, too little mana, cooling down, Recently
+Bandaged, a DoT on an undead) it hides and the placeholder behind it is seen:
+desaturated at 0.2, with the cooldown's swipe. The placeholder is the icon's
+cooldown trigger shown always (its `progressSource` gives the swipe) and "not
+chilling", with no conditions and no code of its own (but for the item places'
+picture, below); a spell's or a trinket's takes its picture from that trigger,
+an item's is the icon's fixed `displayIcon`. A potion's, the mana gem's and the
+bandage's cannot be (the cooldown trigger names one item of a kind: the mana
+potion's is a healing potion, and one fixed tier is wrong at most levels; a gem
+or bandage you carry is another tier than the fixed one), so each has a trigger
+of its own (`shared:item-placeholder.lua`) that only gives the picture
+(`iconSource = 2`): the tier the icon shows (the best you carry), else the one
+the low-stock reminder shows (for the gem, the best one you have learned). Its
+events include the bags, so the picture follows what you carry. A trigger's own
+showing and swipe are worked out inside ForeverAuras and work in combat, so the
+look is the same in and out of a fight, and no Lua of ours, nor any condition,
+reads a timer: the `onCooldown` condition compares the trigger's timer, a secret
+value in combat, and raised "Condition Custom Test" errors on every icon (seen
+in the client 2026-12-11). The low check stays on its own because the percent is
 secret: inside an AND with the others it never lit in the client, alone it did.
 Under a lit icon the placeholder is covered; under one at 0.5 it shows through a
 little, at 0.2.
