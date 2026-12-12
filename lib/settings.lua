@@ -471,10 +471,12 @@ return {
 
         -- The names this character has been told are not yet played with (see untested).
         function M.told()
-            store.told = type(store.told) == "table" and store.told or {}
-            store.told[M.me()] = type(store.told[M.me()]) == "table" and store.told[M.me()] or {}
+            local me = M.me()
 
-            return store.told[M.me()]
+            store.told = type(store.told) == "table" and store.told or {}
+            store.told[me] = type(store.told[me]) == "table" and store.told[me] or {}
+
+            return store.told[me]
         end
 
         -- Where the minimap button keeps its place (LibDBIcon writes it).

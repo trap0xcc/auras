@@ -1,6 +1,7 @@
 -- A notice, once per character, naming its class, race and professions that the pack has not yet
 -- been played with in the client: their auras are in development, and may be wrong or missing. Each
--- name is told once; a profession learned later is told then.
+-- name is told once, when OK is clicked (seen in the client: a /reload before that, and it never
+-- came again); a profession learned later is told then.
 return {
     name = "untested",
     dependencies = { "settings", "settings-window" },
@@ -45,30 +46,43 @@ return {
             return out
         end
 
-        -- Shows the notice for what this character has not been told yet.
-        function M.check()
+        -- The names last shown, so a later look shows the notice again only when they changed.
+        local shown
+
+        -- Shows the notice for what this character has not been told yet (`again`: even when it is
+        -- what was shown last). OK tells them.
+        function M.check(again)
             local told, new = settings.told(), {}
 
             for _, name in ipairs(M.names(settings.who())) do
                 if not told[name] then
-                    told[name] = true
                     new[#new + 1] = name
                 end
             end
 
-            if #new > 0 then
-                require("settings-window").confirm("TrapAuras has not been played with as " .. table.concat(new, ", ")
-                    .. " yet. Those auras are in development: some may be wrong or missing.", "OK", function() end, true)
+            local list = table.concat(new, ", ")
+
+            if #new == 0 or (list == shown and not again) then
+                return
             end
+
+            shown = list
+            require("settings-window").confirm("TrapAuras has not been played with as " .. list
+                .. " yet. Those auras are in development: some may be wrong or missing.", "OK", function()
+                    for _, name in ipairs(new) do
+                        told[name] = true
+                    end
+                end, true)
         end
 
-        -- After the login has settled (the professions come a moment later), and from then on
-        -- whenever the settings hear the character changed (a profession learned).
+        -- On the frame after the library starts, and again whenever the settings hear the
+        -- character changed (the professions come a moment after the login, or one is learned):
+        -- no waiting on a timer (seen in the client: five seconds felt like forever).
         function M.install()
-            C_Timer.After(5, function()
-                M.check()
-                settings.watch("untested", M.check)
+            C_Timer.After(0, function()
+                M.check(true)
             end)
+            settings.watch("untested", M.check)
         end
 
         return M

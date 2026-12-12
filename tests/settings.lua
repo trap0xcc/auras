@@ -539,7 +539,7 @@ do
   local S, env = game()
   local U, window = env.TrapAurasLibrary.require('untested'), env.TrapAurasLibrary.require('settings-window')
   local said
-  window.confirm = function(text, yes, _, alone) said = {text = text, yes = yes, alone = alone} end
+  window.confirm = function(text, yes, ok, alone) said = {text = text, yes = yes, ok = ok, alone = alone} end
   assert(table.concat(U.names({class = 'MAGE', race = 'Scourge', professions = {Mining = 1}}), ',') == '', 'a tested mage')
   assert(table.concat(U.names({class = 'WARRIOR', race = 'NightElf', professions = {Tailoring = 1, Alchemy = 5, Mining = 1}}), ',')
     == 'Warrior,Night Elf,Alchemy,Tailoring', 'class, race, then professions by name')
@@ -547,8 +547,14 @@ do
   S.relearn()
   U.check()
   assert(said and said.text:find('as Warrior yet', 1, true) and said.yes == 'OK' and said.alone, tostring(said and said.text))
+  local ok = said.ok
   said = nil; U.check()
-  assert(said == nil, 'told once')
+  assert(said == nil, 'not shown again for the same names while it waits')
+  U.check(true)
+  assert(said and said.text:find('as Warrior yet', 1, true), 'not yet OK: told again at the next login (a /reload before OK)')
+  ok()
+  said = nil; U.check(true)
+  assert(said == nil, 'OK: told once, for good')
   -- the README's list is the module's
   local f = assert(io.open('README.md')); local readme = f:read('*a'); f:close()
   local part = readme:match('## Supported classes, races and professions\n(.-)\n## ')
