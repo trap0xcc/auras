@@ -252,15 +252,16 @@ character's):
   General (pet, mount) first; then, each kind under its heading (`areas` in
   `lib/setting-list.lua`): Bars (Item, Buff, Combat and Cooldown Bar: whether
   each shows; the Trinket Bar also has the trinket choices), Items (Camping,
-  Regen, Potions, Flasks, Elixirs/Scrolls, Weapon Oil, Reagents), Classes (this
-  character's own: Mage, with conjured food and water), Races (this character's
-  own: Undead), Professions (Engineering, Mining), and last Odds & Ends
-  (Shenanigans, the quips; Fiddly Bits, how long hiding lasts). A section lists
-  its settings under a heading for each reminder or thing, one setting a line:
-  its label, then its control (a number with its range, a box, a dropdown); a
-  list of names or of lines goes under the label. Hovering a label tells what
-  the setting does and where its value comes from. Changing a setting keeps the
-  page where it was. Names are in Title Case.
+  Regen, Potions, Flasks, Elixirs/Scrolls, Weapon Oil, Reagents), Classes (every
+  class, this character's own first, so a setting for every mage can be made
+  from any character; Mage has conjured food and water), Races (likewise),
+  Professions (Engineering, Mining), and last Odds & Ends (Shenanigans, the
+  quips; Fiddly Bits, how long hiding lasts). A section lists its settings under
+  a heading for each reminder or thing, one setting a line: its label, then its
+  control (a number with its range, a box, a dropdown); a list of names or of
+  lines goes under the label. Hovering a label tells what the setting does and
+  where its value comes from. Changing a setting keeps the page where it was.
+  Names are in Title Case.
 - The window can be dragged and resized (the grip in its corner), and keeps its
   place and size.
 - **Pickers** look like dropdowns (a dark box with an arrow) and list what the

@@ -39,7 +39,9 @@ return {
         -- each kind under its heading (`settings.list.areas`). Returns the list, and each one's kind.
         local AREAS = { "Bars", "Items", "Classes", "Races", "Professions", "Odds & Ends" }
 
-        -- Only this character's own class and race have a section; every profession has one.
+        -- This character's own class and race come first in their areas; the others follow, so a
+        -- setting for every mage can be made from any character (asked for in a playtest: on a
+        -- rogue the Mage and Undead sections were gone).
         local function mine(name, area)
             local who = settings.who()
 
@@ -58,11 +60,24 @@ return {
             for _, s in ipairs(settings.list) do
                 local area = settings.list.areas and settings.list.areas[s.section] or ""
 
-                if not seen[s.section] and mine(s.section, area) then
-
+                if not seen[s.section] then
                     seen[s.section], areaOf[s.section] = true, area
                     groups[area] = groups[area] or {}
-                    groups[area][#groups[area] + 1] = s.section
+
+                    -- Own first, in the list's order; the rest after.
+                    local into = groups[area]
+
+                    if mine(s.section, area) then
+                        local at = 1
+
+                        while into[at] and mine(into[at], area) do
+                            at = at + 1
+                        end
+
+                        table.insert(into, at, s.section)
+                    else
+                        into[#into + 1] = s.section
+                    end
                 end
             end
 
