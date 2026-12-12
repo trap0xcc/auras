@@ -147,6 +147,16 @@ do   -- the next session, with the same deployment: already applied and saved
   local fresh, f2 = boot(api, displays, same, s2)
   f2.scripts.OnUpdate(f2, 0.5)
   assert(fresh.status.text:find('up to date', 1, true), tostring(fresh.status.text) .. ' ' .. tostring(s2.lastError))
+  -- an uninstall says so, and no commit: once applied, and once saved
+  local gone = {}
+  for k, v in pairs(same) do gone[k] = v end
+  gone.id, gone.uninstall, gone.commit = 'Uninstall00Uninstall00', true, 'abc1234'
+  local s3 = {}
+  local un, f3 = boot(api, displays, gone, s3)
+  f3.scripts.OnUpdate(f3, 0.5)
+  assert(un.status.text == 'AuraSync: |cff40ff40uninstalled|r', tostring(un.status.text))
+  un = boot(api, displays, gone, s3)
+  assert(un.status.text == 'AuraSync: |cff40ff40uninstalled|r', 'saved: still just uninstalled: ' .. tostring(un.status.text))
 end
 assert(not displays.Old and not displays.Remove and not displays.Inner and not displays['Delete Me'])
 assert(table.concat(displays.Ext.controlledChildren, ',') == 'Later,First,Nested Survivor,Spare,Renamed')
@@ -314,7 +324,7 @@ temp(function(root)
   deploy.install(source, {}, savedPath, fa, dest, nil, true, true, true)
   assert(loadfile(dest .. '/Deployment.lua'))('AuraSync', addon)
   assert(addon.deployment.complete == true and #addon.deployment.entries == 0 and addon.deployment.settings == nil
-    and addon.deployment.resetConfig == true, 'nothing in it, no settings to hand over, and a reset')
+    and addon.deployment.resetConfig == true and addon.deployment.uninstall == true, 'nothing in it, no settings to hand over, and a reset')
   assert(data.read(path) == sourceNow and data.read(savedPath) == original)
 end)
 print('deployment and mocked ForeverAuras lifecycle tests passed')

@@ -158,9 +158,10 @@ client restart if it is not listed yet.
 AuraSync manages on that client.** `make uninstall` stages exactly that on
 purpose (`DRY_RUN=1` previews it), then `/reload` as after an install: useful
 before importing an exported string to check it on its own. It resets the
-settings too, as `RESET_CONFIG=1` does (`RESET_CONFIG=0` does not). Auras it
-does not manage are never deleted; those inside a deleted group move to the
-nearest surviving ancestor, or to the top level.
+settings too, as `RESET_CONFIG=1` does (`RESET_CONFIG=0` does not), and the
+corner line then says `uninstalled` instead of a commit. Auras it does not
+manage are never deleted; those inside a deleted group move to the nearest
+surviving ancestor, or to the top level.
 
 ### From the game to files
 

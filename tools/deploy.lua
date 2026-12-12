@@ -134,6 +134,8 @@ function M.install(source, modules, savedPath, faPath, destination, mode, debug,
   local settings
   if empty then settings = false end
   local deployment, ids, plan = M.build(source, modules, installed, version, internal, debug, reset, settings)
+  -- For AuraSync's corner line, which then says "uninstalled" instead of a commit.
+  deployment.uninstall = empty or nil
   local payload = 'local _, addon = ...\naddon.deployment = ' .. data.serialize(deployment) .. '\n'
   data.compile(payload, 'Deployment.lua')
   local addonFiles = {'AuraSync.toc', 'Model.lua', 'Reconcile.lua', 'AuraSync.lua'}

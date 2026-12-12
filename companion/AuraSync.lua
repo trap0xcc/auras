@@ -30,7 +30,15 @@ local function show(text)
     status = UIParent:CreateFontString(nil, 'OVERLAY', 'GameFontNormalSmall')
     status:SetPoint('TOPLEFT', UIParent, 'TOPLEFT', 4, -4)
   end
-  status:SetText('AuraSync ' .. tostring(deployment.commit or deployment.id) .. ': ' .. text)
+  -- An uninstall (make uninstall) installs no commit: it says so instead.
+  local what = deployment.uninstall and '' or ' ' .. tostring(deployment.commit or deployment.id)
+  status:SetText('AuraSync' .. what .. ': ' .. text)
+end
+
+-- What the corner says once the deployment is applied: an uninstall says that it uninstalled.
+local function done(text)
+  return type(addon.deployment) == 'table' and addon.deployment.uninstall and '|cff40ff40uninstalled|r'
+    .. (text:find('/reload', 1, true) and ', |cffffd000/reload to save|r' or '') or text
 end
 
 local function checkClient()
@@ -96,7 +104,7 @@ local function attempt()
   saved.lastResult, saved.lastError = 'Applied: ' .. table.concat(summary, ', '), nil
   say(saved.lastResult)
   -- Nothing changed: there is nothing for another /reload to save.
-  show(unchanged and '|cff40ff40up to date|r' or 'applied, |cffffd000/reload to save|r')
+  show(done(unchanged and '|cff40ff40up to date|r' or 'applied, |cffffd000/reload to save|r'))
   return saved.lastResult
 end
 
@@ -139,7 +147,7 @@ frame:SetScript('OnEvent', function(self)
   debugWindow()
   luaErrors()
   if type(addon.deployment) == 'table' and addon.deployment.id ~= nil and addon.deployment.id == state().lastAppliedDeployment then
-    show('|cff40ff40saved|r')
+    show(done('|cff40ff40saved|r'))
     return
   end
   show('applying...')

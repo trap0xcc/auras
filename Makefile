@@ -118,10 +118,10 @@ uninstall:
 	@$(check_saved); $(check_fa); \
 	  test -d "$$WOW_ADDONS/AuraSync" -a ! -L "$$WOW_ADDONS/AuraSync" || { echo 'AuraSync is not installed: nothing manages auras there' >&2; exit 2; }; \
 	  if [ "$$DRY_RUN" = 1 ]; then \
-	    $(run) $(ro) $(saved) $(fa) $(IMAGE) tools/main.lua uninstall dry; \
+	    $(run) $(debugenv) $(ro) $(saved) $(fa) $(IMAGE) tools/main.lua uninstall dry; \
 	  else \
 	    $(MAKE) --no-print-directory backup || { echo 'Backup failed; nothing was staged' >&2; exit 2; }; \
-	    $(run) $(rw) $(saved) $(fa) $(dest) $(IMAGE) tools/main.lua uninstall; \
+	    $(run) $(debugenv) $(rw) $(saved) $(fa) $(dest) $(IMAGE) tools/main.lua uninstall; \
 	  fi
 
 validate:
