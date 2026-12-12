@@ -627,6 +627,19 @@ do
   assert(P.buffStacks('Well-Rested') == nil)
   count = 0; assert(P.buffStacks('Well-Rested') == 1)
   count = 2; assert(P.buffStacks('Well-Rested') == 2)
+  -- C_UnitAuras by name when the client has it, and AuraUtil not at all (seen in the client: it
+  -- failed inside on a mount's event)
+  local aura
+  rawset(env, 'AuraUtil', {FindAuraByName = function() error('AuraUtil.lua:28: attempt to call a nil value') end})
+  rawset(env, 'C_UnitAuras', {GetAuraDataBySpellName = function(unit, name, filter)
+    if unit == 'player' and filter == 'HELPFUL' and name == 'Well-Rested' then return aura end
+  end})
+  assert(P.buffStacks('Well-Rested') == nil and P.hasBuff('Well-Rested') == false)
+  aura = {applications = 0}
+  assert(P.buffStacks('Well-Rested') == 1 and P.hasBuff('Well-Rested') == true)
+  aura = {applications = 3}; assert(P.buffStacks('Well-Rested') == 3)
+  rawset(env, 'issecretvalue', function(v) return v == 3 end)
+  assert(P.buffStacks('Well-Rested') == 1, 'a secret count is not read: one')
 end
 
 -- player-state: an item is ready with no cooldown at all or one not started (start 0, as the game

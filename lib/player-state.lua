@@ -1,9 +1,9 @@
 -- Two questions about the player that reminder auras ask: "do I have this buff?" and "is this
 -- item ready to use?".
 --
--- Buffs are found by name with AuraUtil.FindAuraByName and by spell id with
--- C_UnitAuras.GetPlayerAuraBySpellID (both seen working from aura code; UnitAura is not available
--- there). Item cooldowns use the first of C_Container.GetItemCooldown, C_Item.GetItemCooldown or
+-- Buffs are found by name with C_UnitAuras.GetAuraDataBySpellName (AuraUtil.FindAuraByName where
+-- that is missing) and by spell id with C_UnitAuras.GetPlayerAuraBySpellID (UnitAura is not
+-- available to aura code). Item cooldowns use the first of C_Container.GetItemCooldown, C_Item.GetItemCooldown or
 -- GetItemCooldown that exists. If none exists an item counts as ready, so an aura errs on the side
 -- of showing.
 return {
@@ -18,9 +18,26 @@ return {
             return issecretvalue ~= nil and issecretvalue(value)
         end
 
+        -- The player's helpful buff named `name`: the game's aura data, nil without it. C_UnitAuras
+        -- first: AuraUtil.FindAuraByName, the game's own Lua, can fail inside (seen in the client
+        -- 2026-12-11: "attempt to call a nil value" in AuraUtil.lua, on a mount's COMPANION_UPDATE).
+        -- Where only AuraUtil is there, its count comes back as `applications`.
+        local function named(name)
+            if C_UnitAuras and C_UnitAuras.GetAuraDataBySpellName then
+                return C_UnitAuras.GetAuraDataBySpellName("player", name, "HELPFUL")
+            end
+
+            if AuraUtil and AuraUtil.FindAuraByName then
+                local found, _, count = AuraUtil.FindAuraByName(name, "player", "HELPFUL")
+
+                if found then
+                    return { applications = count }
+                end
+            end
+        end
+
         -- Whether the player has a helpful buff of this name. Verified in the client: aura code has no
-        -- UnitAura (calling it is "attempt to call a nil value"), and AuraUtil.FindAuraByName works. UnitAura
-        -- is still used where it exists.
+        -- UnitAura (calling it is "attempt to call a nil value"). UnitAura is still used where it exists.
         function M.hasBuff(name)
             if UnitAura then
                 for i = 1, 40 do
@@ -39,11 +56,7 @@ return {
                 return false
             end
 
-            if AuraUtil and AuraUtil.FindAuraByName then
-                return AuraUtil.FindAuraByName(name, "player", "HELPFUL") ~= nil
-            end
-
-            return false
+            return named(name) ~= nil
         end
 
         -- Whether you are in town: resting in an inn or a city. The Cozy Sleeping Bag rests you too
@@ -81,18 +94,15 @@ return {
             return town
         end
 
-        -- How many stacks of buff `name` you have (1 for one that does not stack), nil without it.
-        -- AuraUtil.FindAuraByName answers the name, the icon and the count (seen in the client: aura code
-        -- has no UnitAura, and calling it here was "attempt to call a nil value").
+        -- How many stacks of buff `name` you have (1 for one that does not stack, or a count the game
+        -- keeps secret), nil without it.
         function M.buffStacks(name)
-            local found, _, count
-
-            if AuraUtil and AuraUtil.FindAuraByName then
-                found, _, count = AuraUtil.FindAuraByName(name, "player", "HELPFUL")
-            end
+            local found = named(name)
 
             if found then
-                return (tonumber(count) or 0) > 0 and count or 1
+                local count = found.applications
+
+                return not secret(count) and (tonumber(count) or 0) > 0 and count or 1
             end
         end
 
