@@ -213,19 +213,20 @@ preview again.
 ### Branches after a landing
 
 Work waits on branches off `rebase-target` (see [AGENTS.md]). When a push moves
-`rebase-target`, the hook `tools/hooks/post-receive` in the repository pushed to
-rebases every other branch onto it, deletes the branches it now contains, and
-leaves a branch whose rebase conflicts, or that is checked out, for a person. A
-branch checked out in a clean worktree under `.claude/worktrees` (where the VM
-works) is rebased there instead, and once landed the worktree goes with it. A
-detached, clean working copy is moved to `rebase-target`, so a landed change to
-the hooks runs from the next push. It prints what it did to the pusher and keeps
-`auto-rebase.log` in the git directory. It is plain git on the host, as the
-tooling container has no git, and it runs no tests. Turn it on in that
-repository with:
+`rebase-target`, the hook `hooks/post-receive` of the `dvm` repository (the tool
+that lands branches) rebases every other branch onto it, deletes the branches it
+now contains, and leaves a branch whose rebase conflicts, or that is checked
+out, for a person. A branch checked out in a clean worktree under
+`.claude/worktrees` (where the VM works) is rebased there instead, and once
+landed the worktree goes with it. A detached, clean working copy is moved to
+`rebase-target`. It prints what it did to the pusher and keeps `auto-rebase.log`
+in the git directory. It is plain git on the host, as the tooling container has
+no git, and it runs no tests. Turn it on in that repository with the absolute
+path of the hooks directory of the `dvm` checkout (a relative path resolves from
+`.git` when a push runs the hook):
 
 ```sh
-git config core.hooksPath tools/hooks
+git config core.hooksPath /path/to/dvm/hooks
 ```
 
 ## Disposable-client smoke test
