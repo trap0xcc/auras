@@ -848,8 +848,9 @@ and the Send button), and the mail is yours to look over.
 
 `General - Hiding`, in the group `Controls`, hides auras for a while. It shows
 nothing itself (since 2026-12-09); the Trap button on the minimap is its face.
-Two words used below: a **chill** hides the whole pack; an aura **sent away** is
-hidden on its own.
+It is an empty region, with no icon, so not even the preview /fa draws while it
+is open (an import, say) shows one. Two words used below: a **chill** hides the
+whole pack; an aura **sent away** is hidden on its own.
 
 **Starting it.** Ctrl+Shift+click on an icon sends that aura away;
 Ctrl+Shift+click on the minimap button starts a chill when nothing is hidden,
