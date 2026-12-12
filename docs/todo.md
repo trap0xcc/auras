@@ -7,6 +7,14 @@ client. Speculative ideas are in [docs/ideas.md].
 
 Changed or built without a look in the game. Each is one glance.
 
+- **The global cooldown and wanding** (2026-12-11): CDs spell icons show only
+  with more than 1.5 seconds of cooldown left, and Combat spell icons hide only
+  then (see "The global cooldown" in [docs/architecture.md]). Check, in and out
+  of combat: wanding shows no CDs icon and the Combat spell icons stay lit;
+  Blink shows in CDs and greys its Combat place until 1.5 seconds before it is
+  ready; Evocation in a fight the same. Look for Lua errors ("Remaining Time"
+  compares the cooldown, secret in combat). The Buffs icon `Mage - Use Blink`
+  (Blink ready while moving) still hides on a global cooldown.
 - **No Sleeping Bag** (2026-12-09): on a character that has carried the Cozy
   Sleeping Bag, put it in the bank: the reminder shows; take it out: it goes.
 - **Hardcore ruleset** (2026-12-09, once it is out): a new character on it
@@ -103,28 +111,6 @@ Changed or built without a look in the game. Each is one glance.
 - **Auras around decursing** (2026-12-07): today Decursive does it. Ideas: an
   icon when you or a party member has a curse you can remove, with a click that
   casts Remove Lesser Curse on them, and a mouseover-first macro for it.
-- **The global cooldown hides icons** (2026-12-07, seen in play): while the GCD
-  runs, many icons disappear when they should stay and show the GCD swipe.
-  Mostly seen while wanding, where the icons blink out with every shot. Likely
-  cause, from the pinned ForeverAuras source (2026-12-09): its TOC says
-  `X-Flavor: Mainline`, so it finds the GCD through spell 61304 (retail's GCD
-  marker spell) rather than 29515 (classic's), and only on classic does it
-  ignore the cooldown a wand `Shoot` puts on spells (`GenericTrigger.lua`,
-  `CheckGCD` and the spell cooldown filter). If WoW Forever has no spell 61304,
-  every GCD and every wand shot reads as a real cooldown, in the native Cooldown
-  Progress triggers (CDs, and the Buffs and Combat spell icons shown "on ready":
-  a Combat spell would then go grey on its placeholder with every GCD; items
-  leave anything up to 1.5 seconds out). One line in the client tells (cast a
-  spell, then run it within a second):
-
-  ```
-  /run for _,id in ipairs({61304,29515,5019}) do local c=C_Spell.GetSpellCooldown(id) print(id, c and c.duration) end
-  ```
-
-  If 61304 prints nil or 0 while 29515 prints 1.5: report it to ForeverAuras
-  (core is not ours to patch). Meanwhile the CDs triggers could require more
-  than a few seconds remaining, and the "on ready" Buffs icons could show always
-  and dim through a condition, as the Combat icons do.
 
 ## To decide
 

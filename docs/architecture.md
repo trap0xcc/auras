@@ -455,11 +455,12 @@ The icon layers four things:
    (`showOnReady`): `Cooldown Progress (Spell)` with the spell-known check off,
    `(Item)` on one item of a kind that shares its cooldown (as the CD icons), or
    `(Equipment Slot)`. For the bandage it is the Recently Bandaged debuff
-   instead (an aura trigger shown while missing). The global cooldown counts as
-   ready, provided ForeverAuras finds it in this client (see [docs/todo.md],
-   "The global cooldown hides icons"). Our own code read the cooldown before: in
-   combat it got no numbers, and the global cooldown after any cast (a mount
-   too) flickered the items.
+   instead (an aura trigger shown while missing). A spell's is the other way
+   round: shown on a cooldown of more than 1.5 seconds, and the icon shows while
+   it is not (custom trigger logic), so the global cooldown and a wand shot do
+   not hide it (see "The global cooldown"). Our own code read the cooldown
+   before: in combat it got no numbers, and the global cooldown after any cast
+   (a mount too) flickered the items.
 3. A custom trigger covers what the addon can know, and shows only while there
    is something to use: the item is carried, the spell is known (`IsSpellKnown`;
    a Combat aura loads on its class or race only, so an untrained spell loads
@@ -559,6 +560,44 @@ and name ("Mage - Evocation"), both potions sharing `General - Potion`, and
 "Nature's Swiftness" without the class in brackets. `General - Trinket N` goes
 with `General - Use Trinket N`. With its bar turned off, or no place on it, the
 CDs icon is back.
+
+## The global cooldown
+
+ForeverAuras declares itself retail (`X-Flavor: Mainline`), so it finds the
+global cooldown only through spell 61304, which WoW Forever does not have
+(`C_Spell.GetSpellCooldown(61304)` is nil in the client, 2026-12-11), and it
+ignores a wand's `Shoot` lockout only on classic. Spell 29515 (classic's marker)
+reads 0 there normally and 1.1 while wanding, as does 5019 (`Shoot`). So in
+`Cooldown Progress (Spell)` every global cooldown and every wand shot is a real
+cooldown: the CDs icons all showed while wanding, and the Combat spell icons
+blinked out with each shot. Core is not ours to patch, so the auras ask for more
+than the trigger's own on/off:
+
+- **CDs spell icons** keep `showOnCooldown` and turn on the trigger's Remaining
+  Time, `> 1.5`. The trigger itself works out the time left and schedules its
+  own rescan when it reaches 1.5 seconds, so a cooldown of 1.5 seconds or less
+  never shows. The cost: a real cooldown's icon leaves 1.5 seconds early.
+- **Combat spell icons** turn their cooldown trigger round the same way
+  (`showOnCooldown`, Remaining Time `> 1.5`) and combine the triggers with
+  custom logic (`disjunctive = "custom"`, supported in the pinned source): every
+  trigger active but that one (`shared:off-cooldown.lua`; Cannibalize's own,
+  with its fifth trigger). So the icon stays through a global cooldown or a shot
+  and hides for a real cooldown, 1.5 seconds less of it. The placeholder keeps
+  the plain trigger shown always, so its swipe draws the global cooldown too,
+  faintly under an icon at 0.5.
+- **Items** need nothing: the item and equipment slot cooldowns already ignore
+  anything of 1.5 seconds or less, or as long as the global cooldown
+  (`CheckItemCooldown`, `CheckItemSlotCooldown`).
+
+Remaining Time subtracts `GetTime()` from the trigger's end time and compares
+the result inside ForeverAuras. Whether that holds in combat, where cooldown
+numbers are secret, is for the client to tell: ForeverAuras' own `onCooldown`
+condition, which compares the same end time, errored there, while the trigger's
+show and hide did not. If it errors, the fallback is a custom check of the
+spell's cooldown category (`C_Spell.GetSpellCooldown`'s `activeCategory`, nil
+for a global cooldown or a shot, as other addons for this client report), which
+is unverified here too. A wand whose lockout lasts over 1.5 seconds would still
+show.
 
 ## Stock reminders
 
@@ -1105,7 +1144,6 @@ This project:
   **luacheck**, a Lua linter.
 
 [docs/settings.md]: settings.md#how-it-is-kept-and-read
-[docs/todo.md]: todo.md
 [disposable-client tests]: developing.md#disposable-client-smoke-test
 [Glossary]: #glossary
 [SavedVariables]: #glossary
