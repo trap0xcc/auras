@@ -181,6 +181,14 @@ return {
                 end
 
                 columns, rows = settings.list.combatSize(math.max(last, filled + math.min(free, #top + #bottom)))
+
+                -- Two rows as wide as the longer of the default rows, so the bottom one starts the
+                -- second row: Health Potion under Mana Potion (the player asked for it; seen in the
+                -- client: a level-1 warlock's Health Potion sat beside its Mana Potion).
+                -- Only with every place at its default: places set by hand are counted as they are.
+                if rows == 2 and #top > 0 and next(set) == nil then
+                    columns = math.max(columns, math.min(M.MAX_COLUMNS, math.max(#top, #bottom)))
+                end
             end
 
             columns = math.max(1, math.min(M.MAX_COLUMNS, tonumber(columns) or 4))
@@ -189,11 +197,12 @@ return {
             -- The places at their default: the top row's actions from the first place, the
             -- bottom's from the second row's first (so Health Potion leads it however wide the bar
             -- is), and whatever did not fit after (seen in the client: one place set by hand brought
-            -- back every untrained default; a four-place bar had Health Potion second). Only when the
-            -- top row is full: else the bottom's follow straight on, as the size counts them (seen in
-            -- the client: a level-1 troll rogue knows one of its top row, and its fourth action
+            -- back every untrained default; a four-place bar had Health Potion second). A short top
+            -- row leaves the rest of the first row empty, as long as the bottom row fits the second;
+            -- else (a size set by hand too narrow for it) the bottom's follow straight on, so none
+            -- goes past the end of the bar (seen in the client: a level-1 troll rogue's fourth action
             -- went past the end of a 2 by 2 bar, with an empty place before it).
-            local full = #top >= columns
+            local full = #top >= columns or #bottom <= columns
             local function fill(queue, from)
                 for i = from, count do
                     if #queue == 0 then

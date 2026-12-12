@@ -1118,13 +1118,25 @@ do
   local columns6, _, at6 = B.layout()
   assert(columns6 == 3 and at6['General - Use Health Potion'] == 4 and at6['Mage - Use Mana Gem'] == 3, 'six: 3 by 2, Health Potion at 4')
   for _, id in ipairs({20577, 11426, 1463}) do unknown[id] = nil end
-  -- a top row shorter than the bar is wide: the bottom row follows straight on, no gap, and
-  -- everything known has a place on the bar
+  -- a top row shorter than the bottom: the bar is as wide as the bottom row, Health Potion still
+  -- under Mana Potion, and everything known has a place on the bar
   for _, id in ipairs({12051, 20577, 759}) do unknown[id] = true end                      -- Evocation, Cannibalize, Mana Gem
   local c5, r5, at5 = B.layout()
-  assert(c5 == 3 and r5 == 2 and at5['General - Use Mana Potion'] == 1 and at5['General - Use Health Potion'] == 2
-    and at5['Mage - Use Ice Barrier'] == 5, 'five: 3 by 2, Health Potion right after Mana Potion, all on the bar')
+  assert(c5 == 4 and r5 == 2 and at5['General - Use Mana Potion'] == 1 and at5['General - Use Health Potion'] == 5
+    and at5['Mage - Use Ice Barrier'] == 8, 'five: 4 by 2, Health Potion under Mana Potion, all on the bar')
   for _, place in pairs(at5) do assert(place <= c5 * r5, 'nothing past the end of the bar') end
+  -- a size set by hand too narrow for the bottom row: it follows straight on, none past the end
+  S.set('combat.columns', 3, 'account'); S.set('combat.rows', 2, 'account')
+  c5, r5, at5 = B.layout()
+  assert(c5 == 3 and at5['General - Use Health Potion'] == 2, 'set to 3 by 2: Health Potion right after Mana Potion')
+  for _, place in pairs(at5) do assert(place <= c5 * r5, 'nothing past the end of the bar') end
+  S.clear('combat.columns', 'account'); S.clear('combat.rows', 'account')
+  -- a level-1 warlock-like bar: Mana Potion alone on top, Health Potion and Bandage below
+  for _, id in ipairs({12051, 20577, 759, 11958, 11426, 1463}) do unknown[id] = true end
+  local c3w, r3w, at3w = B.layout()
+  assert(c3w == 2 and r3w == 2 and at3w['General - Use Mana Potion'] == 1 and at3w['General - Use Health Potion'] == 3
+    and at3w['General - Use Bandage'] == 4, 'three: 2 by 2, Health Potion under Mana Potion')
+  for _, id in ipairs({11958, 11426, 1463}) do unknown[id] = nil end
   for _, id in ipairs({12051, 20577, 759}) do unknown[id] = nil end
   -- every place None: no Combat bar at all, the Trinket Bar alone in the middle
   S.clear('combat.columns', 'account')
