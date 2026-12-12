@@ -229,6 +229,9 @@ path of the hooks directory of the `dvm` checkout (a relative path resolves from
 git config core.hooksPath /path/to/dvm/hooks
 ```
 
+On the host, `dvm use` runs the command in `DEVVM_USE_CMD` once it has switched
+to a branch. The committed `.envrc` sets it to `make install RESET_CONFIG=1`.
+
 ## Disposable-client smoke test
 
 1. Use a separate compatible client and account. Create a static group with a
