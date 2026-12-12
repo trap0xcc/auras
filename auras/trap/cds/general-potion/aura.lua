@@ -134,7 +134,7 @@ return {
         custom_type = "stateupdate",
         debuffType = "HELPFUL",
         event = "Health",
-        events = "UNIT_SPELLCAST_SUCCEEDED:player PLAYER_ENTERING_WORLD GET_ITEM_INFO_RECEIVED TRAP_LIBRARY",
+        events = "UNIT_SPELLCAST_SUCCEEDED:player PLAYER_ENTERING_WORLD GET_ITEM_INFO_RECEIVED BAG_UPDATE_DELAYED TRAP_LIBRARY",
         names = {},
         spellIds = {},
         subeventPrefix = "SPELL",

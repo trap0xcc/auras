@@ -1544,6 +1544,75 @@ do
     run(st, 'UNIT_SPELLCAST_SUCCEEDED', 'player', nil, 2370)
     assert(st[''].itemId == 2456, 'a Minor Rejuvenation Potion: ' .. tostring(st[''].itemId))
   end
+  do -- a potion or explosive no list names is found in the bags by its spell, if of a listed kind
+    counts = {}
+    local potions = load('potion-tiers').all()
+    local crafts = load('craft-tiers').lines
+    local kinds = {[90001] = {0, 1}, [90002] = {7, 2}, [1251] = {0, 7}}   -- a potion, a dynamite, a bandage
+    for _, id in ipairs(potions) do kinds[id] = {0, 1} end
+    for _, id in ipairs(crafts.dynamite) do kinds[id] = {7, 2} end
+    for _, tier in ipairs(crafts.bombs.tiers) do kinds[tier.ids[1]] = {7, 2} end
+    local spells = {[90001] = 9001, [90002] = 9002, [1251] = 9003, [potions[1]] = 9100}
+    local function game(id, bags)
+      local def = built(id)
+      local g = worldGame({}); g.aura_env.id = def.id
+      g.NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
+      local scans = 0
+      g.C_Container = {
+        GetContainerNumSlots = function(bag) if bag == 0 then scans = scans + 1 end return bags[bag] and #bags[bag] or 0 end,
+        GetContainerItemInfo = function(bag, slot) local item = bags[bag] and bags[bag][slot] return item and {itemID = item} end,
+      }
+      g.C_Item.GetItemSpell = function(item) return 'x', spells[item] end
+      g.C_Item.GetItemInfoInstant = function(item) local k = kinds[item] or {} return item, 'T', 'S', '', 1, k[1], k[2] end
+      local run = setfenv(data.compile('return ' .. def.triggers[2].trigger.custom, 'trigger'), g)()
+      return run, g, function() return scans end
+    end
+    -- in the reagent bag (5) too
+    local run, g, scans = game('General - Potion', {[0] = {1251}, [5] = {90001}})
+    local st = {}
+    run(st, 'UNIT_SPELLCAST_SUCCEEDED', 'player', nil, 9001)
+    assert(st[''].itemId == 90001, 'an unlisted potion is named: ' .. tostring(st[''].itemId))
+    run(st, 'UNIT_SPELLCAST_SUCCEEDED', 'player', nil, 9003)
+    assert(st[''].itemId == 90001, 'a bandage is not a potion')
+    do -- kept over a /reload
+      local again = {}
+      local fresh = setfenv(data.compile('return ' .. built('General - Potion').triggers[2].trigger.custom, 'trigger'),
+        setmetatable({aura_env = {saved = g.aura_env.saved}}, {__index = g}))()
+      fresh(again, 'PLAYER_ENTERING_WORLD')
+      assert(again[''].itemId == 90001, 'the unlisted potion is remembered')
+    end
+    -- each spell is looked up once: a spell that is no item's (Frostbolt) scans the bags once
+    local before = scans()
+    for _ = 1, 3 do run(st, 'UNIT_SPELLCAST_SUCCEEDED', 'player', nil, 116) end
+    for _ = 1, 3 do run(st, 'UNIT_SPELLCAST_SUCCEEDED', 'player', nil, 9001) end
+    assert(scans() == before + 1, 'one scan for a new spell, none for a known one: ' .. scans() - before)
+    run(st, 'BAG_UPDATE_DELAYED')
+    run(st, 'UNIT_SPELLCAST_SUCCEEDED', 'player', nil, 116)
+    assert(scans() == before + 2, 'asked again once your bags change')
+    -- a listed potion needs no scan
+    run(st, 'UNIT_SPELLCAST_SUCCEEDED', 'player', nil, 9100)
+    assert(st[''].itemId == potions[1] and scans() == before + 2, 'a listed potion from the list alone')
+    -- a secret spell id is never looked at
+    g.issecretvalue = function(v) return v == 9001 end
+    run(st, 'UNIT_SPELLCAST_SUCCEEDED', 'player', nil, 9001)
+    assert(st[''].itemId == potions[1] and scans() == before + 2, 'a secret cast changes nothing')
+    g.issecretvalue = nil
+    -- the Bomb icon: an unlisted dynamite is named, a potion is not
+    local brun = game('Engineering - Bomb', {[1] = {90001, 90002}})
+    local bst = {}
+    brun(bst, 'PLAYER_ENTERING_WORLD')
+    local first = bst[''].itemId
+    assert(first == crafts.bombs.tiers[1].ids[1], 'nothing used, none carried: the first listed')
+    brun(bst, 'UNIT_SPELLCAST_SUCCEEDED', 'player', nil, 9001)
+    assert(bst[''].itemId == first, 'a potion is not a bomb')
+    brun(bst, 'UNIT_SPELLCAST_SUCCEEDED', 'player', nil, 9002)
+    assert(bst[''].itemId == 90002, 'an unlisted dynamite is named: ' .. tostring(bst[''].itemId))
+    -- the Mana Gem icon names only its gems
+    local grun = game('Mage - Mana Gem', {[0] = {90001}})
+    local gst = {}
+    grun(gst, 'UNIT_SPELLCAST_SUCCEEDED', 'player', nil, 9001)
+    assert(gst[''].itemId ~= 90001, 'the gem icon looks at no bag')
+  end
 end
 
 -- Every aura file is written the way a pull writes it (sorted keys, short lists inline), so a pull

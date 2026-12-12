@@ -536,6 +536,21 @@ the game trigger's timer (`progressSource`). What was used is kept in
 item icon shows the first candidate you carry (the gem list holds only the ranks
 you can conjure).
 
+An item is matched by its use spell (`C_Item.GetItemSpell`) on your
+`UNIT_SPELLCAST_SUCCEEDED`. The aura's own list is asked first. The Potion and
+Bomb icons then look in your bags, the reagent bag too, for an item whose use
+spell was the cast and whose kind is that of a listed item, so a potion or
+explosive missing from the lists is named all the same. The kind is the item
+class and subclass that `GetItemInfoInstant` gives for the listed items, so the
+code writes no class number. The game data notes give consumable subclass 1 for
+potions and 7 for bandages. The repository has no data on the class of bombs and
+dynamite, so the listed ones decide it. The Mana Gem icon names only its gems.
+
+Each spell is looked up once and the answer kept, an item or none, until any
+other event (bags changed, an item loaded): a spell that is no item's scans the
+bags once, a known one costs a table lookup. The bags are read when the cast is
+reported, so the last of a stack may already be gone and go unnamed.
+
 A cooldown shows once. A CDs icon hides while a Combat action or Trinket Bar
 icon with the same cooldown has a place on its bar, since that icon already
 shows it grey with its swipe, on its placeholder (`combat-bar.shown`, through

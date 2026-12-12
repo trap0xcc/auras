@@ -25,6 +25,24 @@ return {
             return C_Item.GetItemNameByID and C_Item.GetItemNameByID(id) or nil
         end
 
+        -- What kind of item it is, as the game's item class and subclass ids joined ("0:1"), or nil
+        -- when the game does not say. GetItemInfoInstant answers without the item being loaded.
+        function M.kind(id)
+            local instant = C_Item.GetItemInfoInstant or GetItemInfoInstant
+            local class, subclass
+
+            if instant then
+                class, subclass = select(6, instant(id))
+            end
+
+            if class == nil or subclass == nil
+                or (issecretvalue and (issecretvalue(class) or issecretvalue(subclass))) then
+                return nil
+            end
+
+            return class .. ":" .. subclass
+        end
+
         -- How many of the item fit in one bag slot, nil while the game has not loaded the item.
         function M.stack(id)
             local info = C_Item.GetItemInfo or GetItemInfo

@@ -6,7 +6,9 @@
 -- the swipe is the game trigger's timer (progressSource).
 --
 -- What you used is read from UNIT_SPELLCAST_SUCCEEDED (your own casts are readable in combat), and an
--- item is matched through the spell it casts (C_Item.GetItemSpell).
+-- item is matched through the spell it casts (C_Item.GetItemSpell): an item the aura lists, else
+-- (potions, bombs) one in your bags of the same kind as a listed one, so a potion or explosive
+-- missing from the lists is still named.
 return {
     name = "cooldown-cause",
     dependencies = { "item-info", "single-state" },
@@ -34,10 +36,13 @@ return {
             return nil
         end
 
+        local function secret(value)
+            return issecretvalue ~= nil and issecretvalue(value)
+        end
+
         -- The spell id of a successful cast of yours, or nil for any other event.
         local function cast(event, unit, spellId)
-            if event == "UNIT_SPELLCAST_SUCCEEDED" and unit == "player" and spellId
-                and not (issecretvalue and issecretvalue(spellId)) then
+            if event == "UNIT_SPELLCAST_SUCCEEDED" and unit == "player" and spellId and not secret(spellId) then
                 return spellId
             end
 
@@ -69,33 +74,76 @@ return {
             return state.show(allstates, { icon = C_Spell.GetSpellTexture(spell) or false, spellId = spell })
         end
 
-        -- An item cooldown aura. `candidates` are the item ids that start the cooldown, the first being
-        -- the one it tracks; the icon is that of the one whose spell you cast last.
-        function M.item(allstates, env, event, unit, spellId, candidates)
-            local id = cast(event, unit, spellId)
-            local info = C_Item.GetItemSpell or GetItemSpell
+        -- The spell an item casts when used, or false; asked once per item until the caches are
+        -- emptied (see M.item).
+        local function spellOf(env, item)
+            local known = env.spellOf[item]
 
-            -- Which spell each candidate casts, asked once and again after any other event (the game may
-            -- not have had an item loaded the first time), not on every cast.
+            if known == nil then
+                local info = C_Item.GetItemSpell or GetItemSpell
+                local _, spell = info(item)
+
+                known = spell and not secret(spell) and spell or false
+                env.spellOf[item] = known
+            end
+
+            return known
+        end
+
+        -- The item in your bags (the reagent bag too) whose use casts spell `id` and whose kind is one
+        -- of `kinds`, or nil. Read when the cast is reported; the last of a stack may already be gone.
+        local function inBags(env, id, kinds)
+            for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4 do
+                for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
+                    local info = C_Container.GetContainerItemInfo(bag, slot)
+                    local item = info and info.itemID
+
+                    if item and not secret(item) and spellOf(env, item) == id and kinds[items.kind(item)] then
+                        return item
+                    end
+                end
+            end
+
+            return nil
+        end
+
+        -- An item cooldown aura. `candidates` are item ids that start the cooldown, the first being
+        -- the one it tracks; the icon is that of the item whose spell you cast last. With `byKind`,
+        -- an item that is not listed counts too when it is of the same kind (item class and
+        -- subclass) as one listed: found in your bags by its spell.
+        function M.item(allstates, env, event, unit, spellId, candidates, byKind)
+            local id = cast(event, unit, spellId)
+
+            -- What each spell casts (an item, or false for none), asked again after any other event (the
+            -- game may not have had an item loaded the first time, or your bags changed), not on every
+            -- cast. The candidates are asked first, so a listed item wins and costs no bag scan.
             if not id then
-                env.itemSpells = nil
-            elseif info then
-                if not env.itemSpells then
-                    env.itemSpells = {}
+                env.causes = nil
+            elseif C_Item.GetItemSpell or GetItemSpell then
+                if not env.causes then
+                    env.causes, env.spellOf, env.kinds = {}, {}, {}
 
                     for _, item in ipairs(candidates) do
-                        local _, itemSpell = info(item)
+                        local spell = spellOf(env, item)
 
-                        if itemSpell then
-                            env.itemSpells[itemSpell] = env.itemSpells[itemSpell] or item
+                        if spell then
+                            env.causes[spell] = env.causes[spell] or item
+                        end
+
+                        local kind = byKind and items.kind(item)
+
+                        if kind then
+                            env.kinds[kind] = true
                         end
                     end
                 end
 
-                local item = env.itemSpells[id]
+                if env.causes[id] == nil then
+                    env.causes[id] = byKind and inBags(env, id, env.kinds) or false
+                end
 
-                if item then
-                    remembered(env).cause = item
+                if env.causes[id] then
+                    remembered(env).cause = env.causes[id]
                 end
             end
 

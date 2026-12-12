@@ -11,5 +11,5 @@ return function(allstates, event, unit, _, spellId)
         ids[#ids + 1] = id
     end
 
-    return require("cooldown-cause").item(allstates, aura_env, event, unit, spellId, ids)
+    return require("cooldown-cause").item(allstates, aura_env, event, unit, spellId, ids, true)
 end
