@@ -5,6 +5,10 @@ return function(allstates)
     local config = settings.config(aura_env.id)
     local th = stock.read(config)
 
+    if not poisons.suits() then
+        return stock.hide(allstates)
+    end
+
     if aura_env.id:find("Off Hand", 1, true) and config.poison == settings.config("Rogue - Main Hand Poisons").poison then
         return stock.hide(allstates)
     end

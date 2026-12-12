@@ -53,6 +53,14 @@ return {
         -- What the tooltip of a weapon says about a poison on it: "Instant Poison II (30 min)".
         M.tooltip = "Poison[ IVX]* %(%d"
 
+        -- Poisons are a rogue's: the icons also check the class themselves, so no other class is ever
+        -- reminded of one (a mage was, at level 45), whatever the load condition does.
+        function M.suits()
+            local _, class = UnitClass("player")
+
+            return class == "ROGUE"
+        end
+
         function M.line(choice)
             return M.lines[tonumber(choice) or 1] or M.lines[1]
         end

@@ -1859,6 +1859,11 @@ do
   assert(table.concat(listed('poison'), ',') == table.concat(P.focus, ','), 'the dropdown is the module\'s list')
   assert(('Instant Poison II (30 min)'):find(P.tooltip) and ('Crippling Poison (30 min)'):find(P.tooltip)
     and not ('Minor Wizard Oil (30 min)'):find(P.tooltip) and not ('Poison Spit'):find(P.tooltip), 'the tooltip line of a poison on a weapon')
+  -- a rogue is a class the pack has not been played as: that notice is told already
+  local function told(g)
+    local lib = g.TrapAurasLibrary.require
+    for _, name in ipairs(lib('untested').names(lib('settings').who())) do lib('settings').told()[name] = true end
+  end
   for _, hand in ipairs({'Main Hand', 'Off Hand'}) do
     local bdef = built('Rogue - ' .. hand .. ' Poison')
     local lines, worn = {}, {}
@@ -1870,6 +1875,7 @@ do
         SetInventoryItem = function(_, _, slot) reading = lines[slot] or {} end}
     end
     bg.UIParent = {}
+    bg.UnitClass = function() return 'Rogue', 'ROGUE' end
     setmetatable(bg, {__index = function(_, k)
       local n = k:match('^TrapAurasScanTipTextLeft(%d+)$')
       if n then return {GetText = function() return reading[tonumber(n)] end} end
@@ -1881,6 +1887,7 @@ do
     local slot = hand == 'Main Hand' and 16 or 17
     counts, level, worn = {[6949] = 5, [3775] = 5}, 30, {[16] = 1, [17] = 2}
     run(s)
+    told(bg)
     assert(s[''] and s[''].show and s[''].itemId == 6949 and macro['target-slot'] == slot and macro.item == 'item:6949', hand .. ': Instant Poison II onto its own hand')
     lines[slot] = {'Dagger', 'Crippling Poison (30 min)'}
     run(s)
@@ -1902,19 +1909,33 @@ do
     level = 19
     clock = clock + 10; run(s)
     assert(s[''].show == false, hand .. ': no poison before 20')
+    level = 45
+    bg.UnitClass = function() return 'Mage', 'MAGE' end
+    clock = clock + 10; run(s)
+    assert(s[''].show == false and macro.item == nil, hand .. ': no poison icon for a mage')
   end
   -- the reminders
   local mdef, md = built('Rogue - Main Hand Poisons')
   local odef, od = built('Rogue - Off Hand Poisons')
   local mg, og = worldGame(data.copy(md.config)), worldGame(data.copy(od.config))
   local mrun, orun, ms, os_ = trigger(mdef, mg), trigger(odef, og), {}, {}
+  mg.UnitClass = function() return 'Rogue', 'ROGUE' end
+  og.UnitClass = mg.UnitClass
   counts, level = {}, 30
   mrun(ms); orun(os_)
+  told(mg); told(og)
   assert(ms[''] and ms[''].show and ms[''].name == 'Instant Poison II', 'none carried: remind')
   assert(not (os_[''] and os_[''].show), 'the same poison in both hands: only the main hand reminds')
   og.TrapAurasLibrary.require('settings').set('poison.offHand', P.focus[2], 'account')
   clock = clock + 10; orun(os_)
   assert(os_[''] and os_[''].show and os_[''].name == 'Deadly Poison', 'Deadly Poison in the off hand: its own reminder')
+  -- a mage at 45 is reminded of no poison, and nothing of it reaches the shopping and leaving-town lists
+  mg.UnitClass = function() return 'Mage', 'MAGE' end
+  og.UnitClass = mg.UnitClass
+  level = 45
+  clock = clock + 10; mrun(ms); orun(os_)
+  assert(not (ms[''] and ms[''].show) and not (os_[''] and os_[''].show), 'no poison reminder for a mage')
+  assert(mg.TrapAurasShort[ms] == nil and og.TrapAurasShort[os_] == nil, 'a mage is not short of poisons')
 end
 -- A hunter's ammo: arrows for a bow or crossbow, bullets for a gun, nothing without either.
 do

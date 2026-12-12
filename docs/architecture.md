@@ -642,7 +642,9 @@ shield. A rogue's two poison icons work the same way, one per hand (the aura's
 name says which): `poison-tiers.pick` gives the chosen line, else the best
 poison of any line you carry, and a poison already on that weapon (its tooltip
 line, `poison-tiers.tooltip`) blocks another. Of the two poison reminders, the
-off hand's stays quiet when both hands use the same line.
+off hand's stays quiet when both hands use the same line. All four also check
+the class themselves (`poison-tiers.suits`): a level 45 mage was told to stock
+Instant Poison IV, so the class load condition alone is not relied on for them.
 
 The Oil icon's click goes to the copy of the oil in your bags with the fewest
 charges left (`player-state.fewestCharges`, read from each copy's tooltip line

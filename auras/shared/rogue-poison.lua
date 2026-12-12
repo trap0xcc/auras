@@ -8,7 +8,7 @@ return function(allstates)
     local config = require("settings").config(aura_env.id)
     local tier, id = poisons.pick(config.poison, UnitLevel("player"))
 
-    if not tier or not config.offer or not GetInventoryItemID("player", slot) or player.slotHasLine(slot, poisons.tooltip) then
+    if not poisons.suits() or not tier or not config.offer or not GetInventoryItemID("player", slot) or player.slotHasLine(slot, poisons.tooltip) then
         button.set(aura_env.button, "item", nil)
 
         return state.hide(allstates)
