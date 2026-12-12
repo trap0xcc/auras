@@ -926,6 +926,15 @@ do
   assert(default('stock.elixirs2.line', 'WARRIOR'):find('health regeneration') and default('stock.elixirs2.line', 'MAGE'):find('Mageblood') and default('stock.elixirs3.line', 'WARRIOR'):find('Fortitude'), 'mana regeneration only with mana; the rest suit anyone')
   assert(default('stock.elixirs5.line', 'WARRIOR'):find('Scroll of Strength') and default('stock.elixirs5.line', 'MAGE'):find('Scroll of Spirit'))
   assert(default('stock.oils.enabled', 'MAGE') == true and default('stock.oils.enabled', 'WARRIOR') == false and default('stock.oils.enabled', 'ROGUE') == false)
+  -- what is bought only from level 10; food, water and bandages from the start
+  local function at(key, class, level) return (setfenv(list[key].default, {})({class = class, race = 'Orc', level = level, faction = 'Horde', professions = {}})) end
+  for _, key in ipairs({'stock.healingPotions.enabled', 'stock.manaPotions.enabled', 'stock.buffFood.enabled', 'stock.elixirs1.enabled',
+      'stock.flasks.enabled', 'stock.swiftness.enabled', 'stock.oils.enabled'}) do
+    assert(at(key, 'MAGE', 9) == false and at(key, 'MAGE', 10) == true, key .. ': from level 10')
+  end
+  assert(at('stock.food.enabled', 'MAGE', 1) == true and at('stock.water.enabled', 'MAGE', 1) == true and at('stock.bandages.enabled', 'MAGE', 1) == true,
+    'food, water and bandages from the start')
+  assert(at('stock.manaPotions.enabled', 'WARRIOR', 20) == false and at('stock.oils.enabled', 'ROGUE', 20) == false, 'and still by class')
   for _, key in ipairs({'stock.water.enabled', 'stock.manaPotions.enabled'}) do
     assert(default(key, 'MAGE') == true and default(key, 'HUNTER') == true and default(key, 'DRUID') == true
       and default(key, 'WARRIOR') == false and default(key, 'ROGUE') == false, key .. ': only a class with mana')

@@ -413,6 +413,23 @@ Gotta scrollmax.]]
         end
 
         -- On by default only for a character that knows `skill` (a profession's reminders).
+        -- What is bought (potions, buff food, elixirs, scrolls, flasks, oil) only from level 10: before
+        -- that a character can neither afford it nor reach a town that sells it (seen in the client: a
+        -- level 1 was asked for buff food and potions). `fn`, if given, decides from then on.
+        local function bought(fn)
+            return function(who)
+                if (who.level or 60) < 10 then
+                    return false, "from level 10, when you can buy them"
+                end
+
+                if fn then
+                    return fn(who)
+                end
+
+                return true
+            end
+        end
+
         -- Water and mana potions only for a class with mana (seen in the client: a rogue was asked
         -- to stock Refreshing Spring Water).
         local function mana(who)
@@ -560,16 +577,16 @@ Gotta scrollmax.]]
               desc = "Which stat of buff food to keep stocked (Buff Food) and to eat (Stat Food)." })
         add({ key = "food.offer", section = "Regen", group = "Buff Food", name = "Offer buff food you carry", type = "toggle",
               default = by(const(true), FARM, "offer"), desc = "Off: the Stat Food icon never offers buff food to eat." })
-        reminder("Regen", "Buff Food", "stock.buffFood", "General - Buff Food", { profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
+        reminder("Regen", "Buff Food", "stock.buffFood", "General - Buff Food", { enabled = bought(), profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
         reminder("Regen", "Bandages", "stock.bandages", "General - Bandages", { profiles = LIFE, rate = 5, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 1 })
 
         -- Potions
-        reminder("Potions", "Healing", "stock.healingPotions", "General - Pots", { profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
-        reminder("Potions", "Mana", "stock.manaPotions", "General - Mana Pots", { enabled = mana, profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
-        reminder("Potions", "Free Action", "stock.freeAction", "General - Free Action Potions", { profiles = EMERGENCY, rate = 1, urgent = 1, supply = 4 })
-        reminder("Potions", "Limited Invulnerability", "stock.invulnerability", "General - Limited Invulnerability Potions", { profiles = EMERGENCY, rate = 0.5, urgent = 1, supply = 4 })
-        reminder("Potions", "Swiftness", "stock.swiftness", "General - Swiftness Pots", { profiles = LIFE, rate = 1, urgent = 1, supply = 4 })
-        reminder("Potions", "Swim Speed", "stock.swimSpeed", "General - Swim Speed Pots", { rate = 1, urgent = 1, supply = 4 })
+        reminder("Potions", "Healing", "stock.healingPotions", "General - Pots", { enabled = bought(), profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
+        reminder("Potions", "Mana", "stock.manaPotions", "General - Mana Pots", { enabled = bought(mana), profiles = DRINK, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
+        reminder("Potions", "Free Action", "stock.freeAction", "General - Free Action Potions", { enabled = bought(), profiles = EMERGENCY, rate = 1, urgent = 1, supply = 4 })
+        reminder("Potions", "Limited Invulnerability", "stock.invulnerability", "General - Limited Invulnerability Potions", { enabled = bought(), profiles = EMERGENCY, rate = 0.5, urgent = 1, supply = 4 })
+        reminder("Potions", "Swiftness", "stock.swiftness", "General - Swiftness Pots", { enabled = bought(), profiles = LIFE, rate = 1, urgent = 1, supply = 4 })
+        reminder("Potions", "Swim Speed", "stock.swimSpeed", "General - Swim Speed Pots", { enabled = bought(), rate = 1, urgent = 1, supply = 4 })
 
         -- Flasks
         add({ key = "flask.kind", leaf = "flask", auras = { "General - Flask", "General - Flasks" }, section = "Flasks", group = "Flask",
@@ -577,7 +594,7 @@ Gotta scrollmax.]]
               desc = "Which flask the reminder keeps in stock and the buff icon offers when its bonus is not on you. Only one flask can be on you at a time. None turns both off." })
         add({ key = "flask.offer", section = "Flasks", group = "Flask", name = "Offer the flask you carry", type = "toggle",
               default = by(const(true), FARM, "offer"), desc = "Off: the Flask icon never offers a flask to drink." })
-        reminder("Flasks", "Flask", "stock.flasks", "General - Flasks", { profiles = BUFF, rate = 0.5, urgent = -1, supply = 2, grace = 6 })
+        reminder("Flasks", "Flask", "stock.flasks", "General - Flasks", { enabled = bought(), profiles = BUFF, rate = 0.5, urgent = -1, supply = 2, grace = 6 })
 
         -- Elixirs and scrolls. The defaults are for a class that casts (`d[1]` below); where a line
         -- is no use to a class it gets its own stat instead: strength for a warrior, agility for a
@@ -610,7 +627,7 @@ Gotta scrollmax.]]
             add({ key = prefix .. ".line", leaf = "line", auras = { "General - Elixirs and Scrolls " .. i }, section = "Elixirs/Scrolls", group = group,
                   name = "Elixir or scroll", type = "choice", values = LINES, default = line(d[1]),
                   desc = "Which elixir or scroll this reminder keeps in stock; None turns it off. An elixir and a scroll of the same stat do not stack." })
-            reminder("Elixirs/Scrolls", group, prefix, "General - Elixirs and Scrolls " .. i, { profiles = BUFF, rate = d[2], urgent = -1, supply = 4, grace = 6, tier = d[3] })
+            reminder("Elixirs/Scrolls", group, prefix, "General - Elixirs and Scrolls " .. i, { enabled = bought(), profiles = BUFF, rate = d[2], urgent = -1, supply = 4, grace = 6, tier = d[3] })
         end
 
         -- Weapon oil: the choice, then the reminder
@@ -628,7 +645,7 @@ Gotta scrollmax.]]
             return true
         end
 
-        reminder("Weapon Oil", "Weapon Oil", "stock.oils", "General - Weapon Oils", { enabled = oils, profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
+        reminder("Weapon Oil", "Weapon Oil", "stock.oils", "General - Weapon Oils", { enabled = bought(oils), profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
 
         -- Rogue: a poison for each hand, the reminders that keep them stocked
         for _, hand in ipairs({ "Main Hand", "Off Hand" }) do
