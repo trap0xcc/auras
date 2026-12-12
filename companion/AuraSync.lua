@@ -126,11 +126,18 @@ local function debugWindow()
   end
 end
 
+-- Show every Lua error in the game's error window, so a playtest does not miss one. The game keeps
+-- this setting, so a player who turns it off again needs to turn it off after each login.
+local function luaErrors()
+  if type(SetCVar) == 'function' then SetCVar('scriptErrors', '1') end
+end
+
 local frame = CreateFrame('Frame')
 frame:RegisterEvent('PLAYER_LOGIN')
 frame:SetScript('OnEvent', function(self)
   self:UnregisterEvent('PLAYER_LOGIN')
   debugWindow()
+  luaErrors()
   if type(addon.deployment) == 'table' and addon.deployment.id ~= nil and addon.deployment.id == state().lastAppliedDeployment then
     show('|cff40ff40saved|r')
     return

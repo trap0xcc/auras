@@ -101,7 +101,7 @@ local function boot(api, displays, p, saved)
   function frame:RegisterEvent(event) self.events[event] = true end
   function frame:UnregisterEvent(event) self.events[event] = nil end
   function frame:SetScript(event, handler) self.scripts[event] = handler end
-  local log = {}
+  local log, cvars = {}, {}
   -- The status line in the corner (see `show` in AuraSync.lua): its text is kept in env.status.
   local status = {}
   function status:SetPoint() end
@@ -110,7 +110,8 @@ local function boot(api, displays, p, saved)
     AuraSyncSaved = saved, CreateFrame = function() return frame end, status = status,
     UIParent = {CreateFontString = function() return status end},
     SlashCmdList = {}, InCombatLockdown = function() return false end,
-    print = function(s) log[#log + 1] = s end}, {__index = _G})
+    print = function(s) log[#log + 1] = s end, cvars = cvars,
+    SetCVar = function(name, value) cvars[name] = value end}, {__index = _G})
   setfenv(assert(loadfile('companion/AuraSync.lua')), env)('AuraSync', addon)
   assert(frame.events.PLAYER_LOGIN)
   frame.scripts.OnEvent(frame, 'PLAYER_LOGIN')
@@ -124,6 +125,7 @@ local env, frame
 api.failAfter = 'Created'
 env, frame = boot(api, displays, p, saved)
 assert(type(env.TrapAurasLog) == 'table') -- the saved variable make logs reads
+assert(env.cvars.scriptErrors == '1', 'Lua errors are shown at login')
 frame.scripts.OnUpdate(frame, 0.5)
 assert(#calls == 0 and frame.scripts.OnUpdate ~= nil)
 api.ready = true

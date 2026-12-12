@@ -273,6 +273,9 @@ After a `/reload` or logout the game writes it to disk, and `make logs`
 lines, so nothing needs copying from chat. It reads the file and never writes
 it. Without AuraSync nothing is stored.
 
+AuraSync also turns on the game's Lua error window (`scriptErrors`) at every
+login, so a playtest does not miss an error. The game keeps the setting.
+
 `make pull` after a `DEBUG=0` install does not remove the debug blocks from your
 files.
 
