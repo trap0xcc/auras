@@ -262,6 +262,9 @@ do
   r.id = 'Away Aura'; env.TrapAurasChillUntil, env.TrapAurasAway = 900, {['Away Aura'] = true}
   local placed = shows(); onEvent(); assert(shows() == placed, 'an aura that was sent away does not get its button back')
   env.TrapAurasAway = nil
+  env.TrapAurasOffBar = {['Away Aura'] = true}
+  onEvent(); assert(shows() == placed, 'nor one the Combat bar keeps off: its old place may be another icon\'s')
+  env.TrapAurasOffBar = nil
   env.TrapAurasChillUntil = nil  env.TrapAurasChillUntil, env.TrapAurasChillEnded = nil, nil
   local hidden = M.attach(region(), nil, {macro = 'x', hideInCombat = true})
   assert(not script(hidden.trapWatcher) and #calls(hidden.trapWatcher, 'RegisterEvent') == 0)

@@ -370,6 +370,10 @@ button under it. So:
   button takes its place whether or not its icon is showing, and stays there for
   the fight. A click on an empty Combat spot in combat therefore runs that
   spot's action.
+- Not an aura sent away, nor one the Combat bar keeps off (`TrapAurasOffBar`,
+  kept by `combat-bar.shown`: no place, or a CDs icon the bar covers). An action
+  with no place stays where place 1 is, and its button took that place's clicks
+  for the whole fight (seen in the client).
 - Such an icon must sit at a fixed place. A dynamic group would slide it off its
   button in combat, so these auras live in the static group `Combat`
   (`tests/alerts.lua` enforces it).

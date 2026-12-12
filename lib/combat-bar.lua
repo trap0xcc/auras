@@ -316,7 +316,7 @@ return {
         -- swipe, not two). An aura of none of these: true, untouched.
         local laidFor, seen, again = {}, {}, false
 
-        function M.shown(id, region)
+        local function laid(id, region)
             if covers[id] then
                 for _, action in ipairs(covers[id]) do
                     if onBar(action) then
@@ -395,6 +395,21 @@ return {
                     region.trapRedraw()
                 end
             end
+
+            return show
+        end
+
+        -- Whether aura `id` may show by the layout (see `laid` above). The ones it keeps off are
+        -- also kept in the shared table TrapAurasOffBar, for secure-button: at the start of a fight
+        -- their buttons are not put over their old places (seen in the client: a Combat action with
+        -- no place sits where place 1 is, and its button took the clicks meant for the Mana Potion
+        -- there until the fight ended).
+        function M.shown(id, region)
+            local show = laid(id, region)
+            local off = _G.TrapAurasOffBar or {}
+
+            _G.TrapAurasOffBar = off
+            off[id] = not show or nil
 
             return show
         end

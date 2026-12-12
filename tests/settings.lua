@@ -957,6 +957,7 @@ do
     local shown, x, y = at(id)
     assert(shown and x == xy[1] and y == xy[2], id .. ': ' .. tostring(x) .. ',' .. tostring(y))
   end
+  assert(env.TrapAurasOffBar['General - Use Mana Potion'] == nil, 'a placed action is not kept off')
   -- the offers' column is centred beside: two straddle the middle, one sits on it
   offers = {{}}
   assert(select(3, at('General - Swap Trinket 1')) == -180, 'one offer, level with the middle')
@@ -1006,7 +1007,9 @@ do
   -- an action with no place hides; nothing moves in a fight
   S.set('combat.columns', 1, 'account'); S.set('combat.rows', 1, 'account')
   assert(at('Mage - Use Ice Block') == false, 'no room on a 1 by 1 bar: hidden')
+  assert(env.TrapAurasOffBar['Mage - Use Ice Block'] == true, 'kept off: no button at its old place in a fight')
   S.set('combat.columns', 3, 'account'); S.set('combat.rows', 3, 'account')
+  assert(at('Mage - Use Ice Block') ~= false and env.TrapAurasOffBar['Mage - Use Ice Block'] == nil, 'placed again: no longer kept off')
   fight = true
   assert(select(2, at('General - Use Health Potion')) == nil, 'in a fight: not moved')
   assert(B.shown('General - Pots', {}) == true, 'anything else is untouched')

@@ -196,11 +196,12 @@ return {
                     watcher:RegisterEvent("PLAYER_REGEN_DISABLED")
 
                     watcher:SetScript("OnEvent", function()
-                        local away = _G.TrapAurasAway
+                        local away, off = _G.TrapAurasAway, _G.TrapAurasOffBar
                         local owner = btn.trapRegion
 
-                        -- Not for an aura that was sent away: its icon is not coming back.
-                        if away and owner and away[owner.id] then
+                        -- Not for an aura that was sent away, nor one the Combat bar keeps off (no
+                        -- place, or covered by the bar): its icon is not coming back this fight.
+                        if owner and ((away and away[owner.id]) or (off and off[owner.id])) then
                             return
                         end
 
