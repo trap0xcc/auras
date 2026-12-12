@@ -413,6 +413,11 @@ do
   r.state, r.states = {name = 'Health'}, {[1] = {name = 'Health'}, [3] = {itemId = 3772}}
   handlers.OnEnter(btn)
   assert(shown[2] == 'item:3772:0:0:0:0:0:0:0', 'found in another trigger\'s state: ' .. table.concat(shown, ','))
+  -- but a state that says it has no item (false) is not given another trigger's
+  shown = {}
+  r.state, r.states = {itemId = false}, {[2] = {itemId = 3928}, [3] = {itemId = false}}
+  handlers.OnEnter(btn)
+  assert(shown[2] ~= 'item:3928:0:0:0:0:0:0:0', 'no item: not the cooldown trigger\'s: ' .. table.concat(shown, ','))
   r.state, r.states = {itemId = 8077}, nil
   shown = {}
   r.alpha = 0; handlers.OnEnter(btn)

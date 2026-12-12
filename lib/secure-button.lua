@@ -26,11 +26,13 @@ return {
         -- A field of the aura's state: the item or spell it is about. `icon.state` is the state of the
         -- first active trigger only, which on many auras is one of the game's own triggers and names
         -- nothing; `icon.states` has every trigger's, so look there too.
+        -- A state that says false has none: no looking further (seen in the client: a greyed potion
+        -- icon took the item its cooldown trigger tracks, another potion, for its tooltip).
         local function named(icon, field)
             local state = icon.state
 
-            if type(state) == "table" and state[field] then
-                return state[field]
+            if type(state) == "table" and state[field] ~= nil then
+                return state[field] or nil
             end
 
             for _, other in pairs(type(icon.states) == "table" and icon.states or {}) do
