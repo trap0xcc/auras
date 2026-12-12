@@ -985,7 +985,7 @@ Gotta scrollmax.
                   values = ACTIONS, order = combatOrder, default = function(who)
                       return places(who)[i] or "None", "your class and race"
                   end,
-                  desc = "What sits in this place, counting across each row from the top left. Places past the bar's size are not used." })
+                  desc = "What sits in this place, counting across each row from the top left. None leaves it empty; an action picked here leaves the place it had by default empty. The others keep their places. Places past the bar's size are not used." })
         end
 
         -- Combat actions turned off one by one, the same way, all in one list (the bar is small).

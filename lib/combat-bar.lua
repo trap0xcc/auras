@@ -128,34 +128,40 @@ return {
         -- Columns, rows, and the place of each aura that has one (its number, 1 at the top left,
         -- row by row). An action named twice keeps its first place.
         --
+        -- The defaults are laid out first, on their own: each place takes the next default action
+        -- that is known (a spell not yet trained is left out), so a new character's bar has no
+        -- gaps and each spell takes the next place once trained (seen in the client: a level 2
+        -- priest's bar was mostly holes). A place set by the player then holds its action, None
+        -- included, in place of its default, and an action it names leaves its default place
+        -- empty. So setting a place changes that place only: an action cleared stays off the bar
+        -- and the others keep their places (seen in the client: a mage's Mana Gem set to None came
+        -- back in another place, and an action set by hand pushed the defaults after it along).
+        --
         -- With neither size set anywhere, the bar fits the places in use: as many as the last one
         -- with an action (setting-list's combatSize), so filling or emptying a place resizes it.
-        --
-        -- A place set by the player holds its action. Each place left at its default takes the next
-        -- default action that is known (a spell not yet trained is left out) and not placed by
-        -- hand, so a new character's bar has no gaps and each spell takes the next place once
-        -- trained (seen in the client: a level 2 priest's bar was mostly holes).
+        -- The defaults are laid out on the size that fits them; should the places in use need
+        -- another, each place keeps its number.
         function M.layout()
             local count = M.MAX_COLUMNS * M.MAX_ROWS
-            local named, set, placed, last = {}, {}, {}, 0
+            local hand, placed = {}, {}
 
             for i = 1, count do
                 local name, from = settings.get("combat.place" .. i)
 
                 if from ~= "default" then
                     name = M.actions[name] and name or nil
-                    set[i], named[i] = true, name
+                    hand[i] = name or false
 
                     if name then
-                        placed[name], last = true, i
+                        placed[name] = true
                     end
                 end
             end
 
-            -- The class's two default rows (setting-list's combatRows), each its actions known and
-            -- not placed by hand; an action not known gives way to its stand-in (combatFallback:
-            -- Mana Shield for Ice Barrier).
-            local fallback = settings.list.combatFallback or {}
+            -- The class's two default rows (setting-list's combatRows), each its actions known;
+            -- an action not known gives way to its stand-in (combatFallback: Mana Shield for Ice
+            -- Barrier).
+            local fallback, taken = settings.list.combatFallback or {}, {}
 
             local function knownOf(list)
                 local out = {}
@@ -165,8 +171,8 @@ return {
                         name = fallback[name]
                     end
 
-                    if name and M.actions[name] and known(name) and not placed[name] then
-                        placed[name] = true
+                    if name and M.actions[name] and known(name) and not taken[name] then
+                        taken[name] = true
                         out[#out + 1] = name
                     end
                 end
@@ -178,29 +184,19 @@ return {
 
             top, bottom = knownOf(top), knownOf(bottom)
 
-            -- The size: set, or what fits everything (as many places as the defaults known and the
-            -- last place set by hand need).
+            -- The size: set, else what fits the defaults (to lay them out), then what fits the
+            -- places in use.
             local columns, fromC = settings.get("combat.columns")
             local rows, fromR = settings.get("combat.rows")
+            local fits = fromC == "default" and fromR == "default"
 
-            if fromC == "default" and fromR == "default" then
-                local filled, free = 0, 0
-
-                for i = 1, count do
-                    if not set[i] then
-                        free = free + 1
-                    elseif named[i] then
-                        filled = filled + 1
-                    end
-                end
-
-                columns, rows = settings.list.combatSize(math.max(last, filled + math.min(free, #top + #bottom)))
+            if fits then
+                columns, rows = settings.list.combatSize(#top + #bottom)
 
                 -- Two rows as wide as the longer of the default rows, so the bottom one starts the
                 -- second row: Health Potion under Mana Potion (the player asked for it; seen in the
                 -- client: a level-1 warlock's Health Potion sat beside its Mana Potion).
-                -- Only with every place at its default: places set by hand are counted as they are.
-                if rows == 2 and #top > 0 and next(set) == nil then
+                if rows == 2 and #top > 0 then
                     columns = math.max(columns, math.min(M.MAX_COLUMNS, math.max(#top, #bottom)))
                 end
             end
@@ -208,35 +204,54 @@ return {
             columns = math.max(1, math.min(M.MAX_COLUMNS, tonumber(columns) or 4))
             rows = math.max(1, math.min(M.MAX_ROWS, tonumber(rows) or 2))
 
-            -- The places at their default: the top row's actions from the first place, the
-            -- bottom's from the second row's first (so Health Potion leads it however wide the bar
-            -- is), and whatever did not fit after (seen in the client: one place set by hand brought
-            -- back every untrained default; a four-place bar had Health Potion second). A short top
-            -- row leaves the rest of the first row empty, as long as the bottom row fits the second;
-            -- else (a size set by hand too narrow for it) the bottom's follow straight on, so none
-            -- goes past the end of the bar (seen in the client: a level-1 troll rogue's fourth action
-            -- went past the end of a 2 by 2 bar, with an empty place before it).
-            local full = #top >= columns or #bottom <= columns
+            -- The defaults: the top row's actions from the first place, the bottom's from the
+            -- second row's first (so Health Potion leads it however wide the bar is), and whatever
+            -- did not fit after (seen in the client: a four-place bar had Health Potion second).
+            -- A short top row leaves the rest of the first row empty, as long as the bottom row
+            -- fits the second; else (a size set by hand too narrow for it) the bottom's follow
+            -- straight on, so none goes past the end of the bar (seen in the client: a level-1
+            -- troll rogue's fourth action went past the end of a 2 by 2 bar, with an empty place
+            -- before it).
+            local named, full = {}, #top >= columns or #bottom <= columns
+
             local function fill(queue, from)
                 for i = from, count do
                     if #queue == 0 then
                         return
                     end
 
-                    if not set[i] and not named[i] then
+                    if not named[i] then
                         named[i] = table.remove(queue, 1)
                     end
                 end
             end
 
             for i = 1, math.min(columns, #top) do
-                if not set[i] and #top > 0 then
-                    named[i] = table.remove(top, 1)
-                end
+                named[i] = table.remove(top, 1)
             end
 
             fill(bottom, rows > 1 and full and columns + 1 or 1)
             fill(top, 1)
+
+            -- Then the places set by hand, each action they name taken from its default place.
+            local last = 0
+
+            for i = 1, count do
+                if hand[i] ~= nil then
+                    named[i] = hand[i] or nil
+                elseif named[i] and placed[named[i]] then
+                    named[i] = nil
+                end
+
+                if named[i] then
+                    last = i
+                end
+            end
+
+            -- With places set by hand, what fits them; with none, the defaults' size stands.
+            if fits and next(hand) ~= nil then
+                columns, rows = settings.list.combatSize(last)
+            end
 
             local places = {}
 

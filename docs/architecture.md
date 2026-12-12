@@ -402,6 +402,22 @@ chilling" trigger (through `TrapAurasShown`) moves it to its place by a relative
 offset, out of combat only, since a click button follows its icon only then. The
 bar's top edge stays put; more rows grow it downward.
 
+**Defaults, then places set by hand.** The places left at their default are laid
+out first, on their own: the class's top row from place 1, its bottom row from
+the second row's first place, each packed with the actions that are known (a
+spell not yet trained leaves no gap; Mana Shield stands in for Ice Barrier). A
+place set by hand then replaces its default, None included, and an action it
+names leaves its default place empty. Setting one place therefore changes that
+place only: an action cleared stays off the bar and the others keep their
+places. (Before, the defaults were packed around the places set by hand, so a
+default action cleared to None came back in the next free place, and an action
+set by hand pushed the defaults after it along.) A place set to None is tied to
+its number, not to the action it showed: a spell trained later repacks the
+defaults, and the one that lands there is hidden instead. "Never show" (right
+click) turns off an action itself. With no size set, the bar fits the last place
+in use; should that differ from the size the defaults alone fit, each place
+keeps its number and the rows reflow.
+
 `General - Combat Backdrop` is a rounded, half-transparent dark panel behind the
 Combat places, with darker wells on them so they read as one set; it takes the
 bar's size from the settings and is drawn again when it changes. Your trinkets

@@ -239,6 +239,12 @@ character's):
   bars follow as you drag (the setting is written up to twenty times a second,
   and cleared again if you end where you began). No number boxes: offsets are
   not typed. Clear and Move take both.
+- **A Combat place set by hand changes that place only** (decided 2026-12-11,
+  after a mage's Mana Gem set to None came back in another place): None leaves
+  the place empty, and an action picked leaves the place it had by default
+  empty; no other place moves. A place at its default shows, dimmed, the action
+  the bar gives it now. To turn an action off wherever it would go, use "Never
+  show" (right-click it on the bar).
 - **Search** (decided 2026-12-10): a box with Clear in the title row lists every
   setting whose name, description, group or section contains its text, under
   "Section - Group" headings, in place of a section. Opening a section, or

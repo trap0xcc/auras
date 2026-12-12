@@ -1199,3 +1199,61 @@ do
     end
   end
 end
+
+-- A place set by hand changes that place only: an action cleared (None) stays off the bar and is
+-- not packed into another place, and an action put in one does not move the rest (seen in the
+-- client: an undead mage's Mana Gem set to None came back in another place).
+do
+  local S, env = game()
+  rawset(env, 'UnitRace', function() return 'Undead', 'Scourge' end)
+  S.relearn()
+  local B = env.TrapAurasLibrary.require('combat-bar')
+  local unknown = {}
+  rawset(env, 'IsSpellKnown', function(id) return not unknown[id] end)
+  local function where()
+    local columns, rows, places = B.layout()
+    local at = {}
+    for id, i in pairs(places) do at[i] = id end
+    return columns .. 'x' .. rows, at
+  end
+  local size, before = where()
+  assert(size == '4x2' and before[4] == 'Mage - Use Mana Gem' and before[7] == 'Mage - Use Ice Block', size)
+  S.set('combat.place4', 'None', 'account')
+  local size2, at = where()
+  for i = 1, 8 do
+    assert(at[i] == (i ~= 4 and before[i] or nil), 'Mana Gem cleared: place ' .. i .. ' holds ' .. tostring(at[i]))
+  end
+  assert(size2 == '4x2', 'the bar keeps its size: ' .. size2)
+  assert(select(3, B.effective())[4] == nil, 'the window shows place 4 empty')
+  S.clear('combat.place4', 'account')
+  -- likewise without the two talents (Ice Block, Ice Barrier): seven places, Mana Shield last,
+  -- and the gem cleared does not come back in the eighth
+  unknown[11958], unknown[11426] = true, true
+  size, before = where()
+  assert(size == '4x2' and before[7] == 'Mage - Use Mana Shield' and before[8] == nil, size)
+  S.set('combat.place4', 'None', 'account')
+  size2, at = where()
+  for i = 1, 8 do
+    assert(at[i] == (i ~= 4 and before[i] or nil), 'no talents, Mana Gem cleared: place ' .. i .. ' holds ' .. tostring(at[i]))
+  end
+  assert(size2 == size, size2)
+  S.clear('combat.place4', 'account')
+  unknown[11958], unknown[11426] = nil, nil
+  size, before = where()
+  assert(size == '4x2', size)
+  -- an action put in a place by hand: it replaces that place's default, leaves its own empty
+  S.set('combat.place2', 'Ice Block', 'account')
+  size2, at = where()
+  for i = 1, 8 do
+    local want = i == 2 and 'Mage - Use Ice Block' or i ~= 7 and before[i] or nil
+    assert(at[i] == want, 'Ice Block at 2: place ' .. i .. ' holds ' .. tostring(at[i]))
+  end
+  assert(size2 == '4x2', size2)
+  S.clear('combat.place2', 'account')
+  -- the value a place shows by default, picked by hand: nothing moves
+  S.set('combat.place3', 'Cannibalize', 'account')
+  size2, at = where()
+  for i = 1, 8 do assert(at[i] == before[i], 'Cannibalize kept at 3: place ' .. i) end
+  assert(size2 == size, size2)
+  S.clear('combat.place3', 'account')
+end
