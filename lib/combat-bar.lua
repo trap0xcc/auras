@@ -189,7 +189,11 @@ return {
             -- The places at their default: the top row's actions from the first place, the
             -- bottom's from the second row's first (so Health Potion leads it however wide the bar
             -- is), and whatever did not fit after (seen in the client: one place set by hand brought
-            -- back every untrained default; a four-place bar had Health Potion second).
+            -- back every untrained default; a four-place bar had Health Potion second). Only when the
+            -- top row is full: else the bottom's follow straight on, as the size counts them (seen in
+            -- the client: a level-1 troll rogue knows one of its top row, and its fourth action
+            -- went past the end of a 2 by 2 bar, with an empty place before it).
+            local full = #top >= columns
             local function fill(queue, from)
                 for i = from, count do
                     if #queue == 0 then
@@ -208,7 +212,7 @@ return {
                 end
             end
 
-            fill(bottom, rows > 1 and columns + 1 or 1)
+            fill(bottom, rows > 1 and full and columns + 1 or 1)
             fill(top, 1)
 
             local places = {}
