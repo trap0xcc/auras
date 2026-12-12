@@ -124,4 +124,10 @@ for b in $branches; do
 done
 
 git -C "$top" worktree remove --force "$tmp"
+
+# The working copy, when it sits detached and clean (as on the VM), follows the base: these hooks
+# run from it (core.hooksPath), so a landed change to them takes effect from the next push.
+if [ -z "$(git -C "$top" symbolic-ref -q HEAD)" ] && [ -z "$(git -C "$top" status --porcelain)" ]; then
+    git -C "$top" checkout -q --detach "$base" && say "working copy moved to $base"
+fi
 exit 0
