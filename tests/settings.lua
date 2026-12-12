@@ -929,7 +929,7 @@ do
   -- what is bought only from level 10; food, water and bandages from the start
   local function at(key, class, level) return (setfenv(list[key].default, {})({class = class, race = 'Orc', level = level, faction = 'Horde', professions = {}})) end
   for _, key in ipairs({'stock.healingPotions.enabled', 'stock.manaPotions.enabled', 'stock.buffFood.enabled', 'stock.elixirs1.enabled',
-      'stock.flasks.enabled', 'stock.swiftness.enabled', 'stock.oils.enabled'}) do
+      'stock.flasks.enabled', 'stock.swiftness.enabled', 'stock.oils.enabled', 'stock.evocationScrolls.enabled'}) do
     assert(at(key, 'MAGE', 9) == false and at(key, 'MAGE', 10) == true, key .. ': from level 10')
   end
   assert(at('stock.food.enabled', 'MAGE', 1) == true and at('stock.water.enabled', 'MAGE', 1) == true and at('stock.bandages.enabled', 'MAGE', 1) == true,

@@ -677,7 +677,7 @@ Gotta scrollmax.]]
         add({ key = "imbue.offer", section = "Mage", group = "Imbue", name = "Offer an imbue you carry", type = "toggle",
               default = by(const(true), FARM, "offer"), desc = "Off: the Imbue icon never offers an imbue scroll to use." })
         reminder("Mage", "Imbue", "stock.imbueScrolls", "Mage - Imbue Scrolls", { profiles = FARM, rate = 1, urgent = 1, supply = 4, grace = 6, tier = 1 })
-        reminder("Mage", "Evocation Scrolls", "stock.evocationScrolls", "Mage - Evocation Scrolls", { rate = 1, urgent = 1, supply = 4,
+        reminder("Mage", "Evocation Scrolls", "stock.evocationScrolls", "Mage - Evocation Scrolls", { enabled = bought(), rate = 1, urgent = 1, supply = 4,
                    note = "Only until Conjured Mineral Water (level 40), which restores mana faster: then this reminder stops." })
         reminder("Mage", "Familiar Scrolls", "stock.familiarScrolls", "Mage - Familiar Scrolls", { profiles = FARM, rate = 1, urgent = 1, supply = 4, grace = 6, tier = 1 })
         reminder("Mage", "Portal Runes", "stock.portalRunes", "Mage - Portal Runes", { rate = 1, urgent = 1, supply = 4 })
