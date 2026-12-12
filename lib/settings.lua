@@ -461,6 +461,21 @@ return {
             end
         end
 
+        -- Keeps several settings at once, `list` being { { key, value }, ... }: one change, so
+        -- everything that follows a change looks once, not once for each.
+        function M.setMany(list, where, owner)
+            local t = layer(where, true, owner)
+
+            if t then
+                for _, pair in ipairs(list) do
+                    assert(byKey[pair[1]], "no setting " .. tostring(pair[1]))
+                    put(t, pair[1], copy(pair[2]))
+                end
+
+                changed()
+            end
+        end
+
         -- Drops setting `key` from `where`, so the next layer down answers.
         function M.clear(key, where, owner)
             local t = layer(where, false, owner)

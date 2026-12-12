@@ -32,6 +32,10 @@ return {
         local GREY = "|cff9d9d9d"
 
         local window, popup, footer, go
+
+        -- Whether a position is being dragged: the settings change at each step, and a redraw then
+        -- would throw away the field under the cursor, so the window waits for the button.
+        local dragging = false
         local where, owners = "character", {}             -- the level shown, and whose (by level)
 
         -- The sections in the order the window lists them: those for every character first, in the
@@ -586,9 +590,9 @@ return {
 
             if s.pad then
                 -- The screen, small and to scale, under the setting's line, with the bars on it where
-                -- they are: drag them, or press anywhere to put their middle there; they move when the
-                -- button is let go, and never past the screen's edge. `s` is across, `s.pad` up, both
-                -- in the screen's units from where the bars start. (Asked for in a playtest: typing
+                -- they are: drag them, or press anywhere to put their middle there; the real bars
+                -- follow as you drag, and never past the screen's edge. `s` is across, `s.pad` up,
+                -- both in the screen's units from where the bars start. (Asked for in a playtest: typing
                 -- offsets in pixels is no way to place something.)
                 local up = (settings.stored(s.pad, where, owner)) or settings.under(s.pad, where, owner)
                 local across = value
@@ -662,13 +666,30 @@ return {
 
                 local gx, gy, wantA, wantU = 0, 0, across, up
 
+                -- What the settings hold before the drag, and what the drag has written: the real
+                -- bars follow the cursor, so a place is set as it changes, not when the button is let
+                -- go. (Seen in a playtest: the bars on the screen only moved on release.)
+                local firstA, firstU = settings.stored(s.key, where, owner), settings.stored(s.pad, where, owner)
+                local setA, setU = across, up
+
                 -- The cursor moving has no event, so this looks every frame, only while pressed.
-                local function follow()
+                local idle = 1
+
+                local function follow(_, elapsed)
                     local px, py = cursor()
 
                     wantA = within(across + px + gx - mx, across - halfW - left, across + halfW - right)
                     wantU = within(up + py + gy - my, up - halfH - bottom, up + halfH - top)
                     place(wantA, wantU)
+
+                    -- The real bars follow at most twenty times a second: every write makes each aura
+                    -- look again, and one for every frame made the bars choppy.
+                    idle = idle + (elapsed or 1)
+
+                    if (wantA ~= setA or wantU ~= setU) and idle >= 0.05 then
+                        idle, setA, setU = 0, wantA, wantU
+                        settings.setMany({ { s.key, wantA }, { s.pad, wantU } }, where, owner)
+                    end
                 end
 
                 field:SetScript("OnMouseDown", function(self, mouse)
@@ -689,8 +710,12 @@ return {
                         gx, gy = 0, 0
                     end
 
+                    dragging = true
                     follow()
                     self:SetScript("OnUpdate", follow)
+                end)
+                field:SetScript("OnHide", function()
+                    dragging = false
                 end)
                 field:SetScript("OnMouseUp", function(self)
                     --@debug@
@@ -701,12 +726,29 @@ return {
                     end
 
                     self:SetScript("OnUpdate", nil)
+                    dragging = false
 
-                    if wantA ~= across or wantU ~= up then
-                        settings.set(s.key, wantA, where, owner)
-                        settings.set(s.pad, wantU, where, owner)
-                        M.refresh()
+                    if wantA ~= setA or wantU ~= setU then
+                        setA, setU = wantA, wantU
+                        settings.setMany({ { s.key, wantA }, { s.pad, wantU } }, where, owner)
                     end
+
+                    -- Back where it started: put the settings as they were, not set to the same place.
+                    if wantA == across and wantU == up and (setA ~= across or setU ~= up) then
+                        if firstA == nil then
+                            settings.clear(s.key, where, owner)
+                        else
+                            settings.set(s.key, firstA, where, owner)
+                        end
+
+                        if firstU == nil then
+                            settings.clear(s.pad, where, owner)
+                        else
+                            settings.set(s.pad, firstU, where, owner)
+                        end
+                    end
+
+                    M.refresh()
                 end)
 
                 return ROW + 4 + field:GetHeight() + 6
@@ -1778,7 +1820,7 @@ return {
             -- The window follows every change of a setting or a profile, wherever it was made (a
             -- reminder's tier menu, another tab), not only its own edits. Closed, it does nothing.
             settings.watch("settings-window", function()
-                if not typing() then
+                if not (typing() or dragging) then
                     M.refresh()
                 end
             end)

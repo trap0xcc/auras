@@ -14,6 +14,15 @@ local function game(name, extra)
   return env.TrapAurasLibrary.require('settings'), env, sent
 end
 
+-- Several settings in one change: both places of a drag, looked at once.
+do
+  local S, _, sent = game()
+  local before = #sent
+  S.setMany({ { 'combat.x', 120 }, { 'combat.y', -80 } }, 'character')
+  assert(S.get('combat.x') == 120 and S.get('combat.y') == -80, 'both values are kept')
+  assert(#sent == before + 1, 'two values, one change')
+end
+
 -- The layers: profile over character over account over the default.
 do
   local S, env, sent = game()
