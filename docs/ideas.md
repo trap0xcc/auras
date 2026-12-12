@@ -44,6 +44,9 @@ What the user has in mind next (2026-12-09), roughly in order.
     so it is the largest change.
   - Start with the first; it fixes "which place is which" without new input
     handling.
+  - Tried and dropped (2026-12-12): the bar as numbered lines of text under
+    Place 1. It read as part of Place 1 and repeated the eight dropdowns below
+    it. Only a picture with the icons helps, so skip text stand-ins.
 
 ## For adoption
 
