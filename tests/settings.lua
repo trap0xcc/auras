@@ -485,6 +485,18 @@ do
   scripts.OnMouseUp(region, 'RightButton')
   assert(shown[1] == 'Hide for a while' and shown[2] == 'Turn this cooldown off', 'hiding first, with the switch there')
   rawset(env, 'TrapAurasSwitch', nil)
+  -- a bar's backdrop is drawn with its icons but is none: no tooltip, no menu, not offered to turn off
+  local backdrop = {EnableMouse = function() error('the backdrop takes no mouse') end, SetScript = function() error('nor scripts') end}
+  env.TrapAurasIcons['General - Combat Backdrop'] = backdrop
+  local getData = env.ForeverAuras.GetData
+  env.ForeverAuras.GetData = function(id)
+    if id == 'General - Combat Backdrop' then return {parent = 'Combat', regionType = 'texture'} end
+    return getData(id)
+  end
+  menu.attach('General - Combat Backdrop')
+  assert(not backdrop.trapRightClick and S.bar('General - Combat Backdrop') == 'Combat' and not S.isIcon('General - Combat Backdrop'),
+    'still in its bar (hidden with it), but not an icon')
+  for _, id in ipairs(S.list.offerIcons('Combat')) do assert(id ~= 'General - Combat Backdrop', 'not in Never show') end
   -- a buff with a choice of which (the armor): the others first, and a pick keeps it
   local armor = {EnableMouse = function() end, SetScript = function() end}
   env.TrapAurasIcons['Mage - Armor'] = armor

@@ -226,7 +226,7 @@ return {
         -- Gives aura `id`'s icon (TrapAurasIcons, listed by its own trigger) the menu, once.
         function M.attach(id)
             local s, off = byAura[id], offs[id]
-            local bar = not (s or off) and settings.bar(id)
+            local bar = not (s or off) and settings.isIcon(id) and settings.bar(id)
             local icon = WORD[bar] ~= nil
             local region = (s or off or icon) and _G.TrapAurasIcons and _G.TrapAurasIcons[id]
 

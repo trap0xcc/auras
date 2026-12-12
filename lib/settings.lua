@@ -283,7 +283,7 @@ return {
         -- The swap offers (Trinkets) go with the Trinket Bar.
         local bars = { Items = "show.items", Buffs = "show.buffs", Combat = "show.combat", ["Trinket Bar"] = "show.trinkets",
                        Trinkets = "show.trinkets", CDs = "show.cds" }
-        local parents = {}
+        local parents, plain = {}, {}
 
         -- The group (bar) an aura is in: Items, Buffs, Combat or CDs; nil while not known.
         function M.bar(id)
@@ -292,9 +292,18 @@ return {
                 local d = fa and fa.GetData and fa.GetData(id)
 
                 parents[id] = d and d.parent
+                plain[id] = d and d.regionType ~= nil and d.regionType ~= "icon" or nil
             end
 
             return parents[id]
+        end
+
+        -- Whether aura `id` is one of its bar's icons, not something drawn with them (a bar's
+        -- backdrop): only an icon has a tooltip, a right-click menu or a place in "Never show"
+        -- (seen in the client: the Combat backdrop said "General - Combat Backdrop" over an empty
+        -- place, and its right-click turned the backdrop off).
+        function M.isIcon(id)
+            return M.bar(id) ~= nil and not plain[id]
         end
 
         -- The setting of each bar's icons turned off one by one (see tier-menu).
@@ -341,7 +350,7 @@ return {
             end
 
             for id, parent in pairs(parents) do
-                if parent == bar and not gone[id] and M.offKey(id) == key then
+                if parent == bar and not gone[id] and not plain[id] and M.offKey(id) == key then
                     rest[#rest + 1] = id
                 end
             end
