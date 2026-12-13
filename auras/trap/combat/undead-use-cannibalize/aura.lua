@@ -197,7 +197,7 @@ return {
         custom_type = "stateupdate",
         debuffType = "HELPFUL",
         event = "Health",
-        events = "SPELLS_CHANGED UNIT_POWER_FREQUENT:player PLAYER_ENTERING_WORLD PLAYER_REGEN_ENABLED TRAP_LIBRARY",
+        events = "SPELLS_CHANGED UNIT_POWER_FREQUENT:player UNIT_HEALTH:player PLAYER_ENTERING_WORLD PLAYER_REGEN_ENABLED TRAP_LIBRARY",
         names = {},
         spellIds = {},
         subeventPrefix = "SPELL",

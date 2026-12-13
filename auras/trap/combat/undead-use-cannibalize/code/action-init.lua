@@ -90,6 +90,12 @@ if not InCombatLockdown() and env.region then
     )
 end
 
+-- Light the icon at half health too. A native condition can light by one hidden percent only (the
+-- mana one, trigger 1), so health lights a copy of the icon through a curve (see curve-glow); the trigger asks it to refresh too.
+local curveGlow = require("curve-glow")
+
+curveGlow.watch(env, { line = 0.5, picture = 132278, spell = 20577, zoom = 0.2 })
+
 -- Out of combat, keep the macro's food and water current. A secure button cannot change in combat, so
 -- a change is picked up when combat ends.
 if env.cannibalizeWatcher then

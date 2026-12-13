@@ -81,6 +81,11 @@ Changed or built without a look in the game. Each is one glance.
   /run local m="" for n in ("C_Spell.GetSpellName C_Item.GetItemSpell C_Item.GetItemInfoInstant C_UnitAuras.GetPlayerAuraBySpellID"):gmatch("%S+") do local v=_G for p in n:gmatch("[^.]+") do v=v and v[p] end if not v then m=m.." "..n end end print("missing:"..m)
   /run local m="" for n in ("C_Item.GetItemInfo C_PetJournal.GetPetInfoByIndex C_PetJournal.GetNumPets TooltipDataProcessor.AddTooltipPostCall"):gmatch("%S+") do local v=_G for p in n:gmatch("[^.]+") do v=v and v[p] end if not v then m=m.." "..n end end print("missing:"..m)
   ```
+- **Cannibalize at half health** (2026-12-12): the icon should light fully at
+  50% health or less and at 60% mana or less, in and out of combat, and be dim
+  when both are above. If health does not light it, read the `curve-glow` line
+  in the TrapAuras chat window (debug build) and see "Cannibalize" in
+  [docs/architecture.md].
 
 ## To build
 

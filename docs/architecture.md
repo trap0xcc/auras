@@ -847,6 +847,46 @@ bought one you are high enough level to use; "well fed" buff food only with
 **Include buff food**, and then only when you carry no other food. The macro is
 rebuilt out of combat when your bags or level change.
 
+The icon lights fully at 60% mana or less, or at 50% health or less. Mana is the
+native condition on trigger 1 (`percentpower <= 60`). Health cannot be a second
+native condition: in the client (2026-12-12) of two such conditions on different
+triggers, only the one on trigger 1 ever lit, whichever it was, so a native
+condition lights by one hidden percent only. Health is a curve instead
+(`lib/curve-glow.lua`). The percent is a secret value (see [secret values]) and
+cannot be compared, so, as ForeverAuras does for secret remaining times, a step
+curve maps it to an alpha and the answer goes straight to `SetAlpha`:
+
+```lua
+local curve = C_CurveUtil.CreateCurve()
+curve:SetType(Enum.LuaCurveType.Step)
+curve:AddPoint(0, 1)
+curve:AddPoint(0.5001, 0)
+glow:SetAlpha(UnitHealthPercent("player", false, curve))
+```
+
+`glow` is a texture made once on the icon's region (`aura_env.region`, looked up
+again on each refresh, as it was not there when the init ran, or not as assumed,
+in the first client try), covering all of it on the `OVERLAY` layer's highest
+sublevel. It draws the aura's own picture (`displayIcon` 132278, else the
+spell's texture from `C_Spell.GetSpellTexture`) at the aura's zoom (0.2 means
+texcoords 0.1 to 0.9), so a lit health line looks like the icon at full alpha.
+Nothing relies on `region.icon`. It is refreshed on `UNIT_HEALTH` and
+`UNIT_MAXHEALTH` of the player and `PLAYER_ENTERING_WORLD` (a frame kept in
+`aura_env`), on each run of the trigger (which lists `UNIT_HEALTH:player`; the
+shared `spell-action.lua` calls `aura_env.glowRefresh` when an aura has one) and
+when the region shows. Each function is looked for first: with `C_CurveUtil`,
+`Enum.LuaCurveType` or `UnitHealthPercent` missing the glow stays at alpha 0 and
+only mana lights the icon. A debug build says once per load, in the TrapAuras
+chat window, whether the region and its icon were there, what was made, and the
+type of the answer (never its value).
+
+Known from the client: `C_CurveUtil.CreateCurve`, `UnitHealthPercent`,
+`CurveConstants` and `issecretvalue` exist, and out of combat a Step curve with
+points (0, 1) and (0.5001, 0) answered 1 at under half health on a 0 to 1 scale
+(2026-12-12). The first try did not light the icon, so the drawing is the part
+in doubt, not the curve. Unverified: that the glow is drawn above the icon and
+that `SetAlpha` takes the secret answer in combat.
+
 ## Cannibalize's DoT list
 
 Any damage cancels Cannibalize, so trigger 4 of
@@ -1060,6 +1100,8 @@ The small libraries most auras use:
 
 - `bandage-timer`: the Recently Bandaged cooldown from our own casts and clock,
   for the Combat bar's bandage (see the Combat bar section above).
+- `curve-glow`: lights an icon from a hidden health percent through a step
+  curve, for a second line a native condition cannot hold (Cannibalize)
 - `single-state`: shows or hides a reminder's one state, and reports a change
   only when something did change.
 - `item-info`: an item's name, icon and stack size, asking the game to load

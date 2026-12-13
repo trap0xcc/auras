@@ -16,7 +16,7 @@ assert(entry, 'the Cannibalize aura is missing')
 local bags, level = {[8077] = 5}, 60
 local options = {quipGap = 3, cannibalizeLines = 'Om nom nom.\nDelicious flesh.\nMmm, still warm.'}   -- the aura's own config; tests below change it
 local quips = {lines = {'Om nom nom.', 'Delicious flesh.', 'Mmm, still warm.'}}
-local function game(debug, known)
+local function game(debug, known, extra)
   known = known or {}
   local def = bundle.build(entry, modules, debug)
   local printed, attrs, scripts, picks, said = {}, {}, {}, 0, {}
@@ -34,7 +34,7 @@ local function game(debug, known)
     named[name], env[name] = f, f
     return f
   end
-  env = sandbox(setmetatable({
+  local mocks = {
     print = function(...) printed[#printed + 1] = table.concat({...}, ' ') end,
     InCombatLockdown = function() return state.combat end,
     CreateFrame = frame,
@@ -45,10 +45,14 @@ local function game(debug, known)
     math = setmetatable({random = function(a, b) if b then return a end picks = picks % a + 1; return picks end}, {__index = math}),
     UIParent = {GetEffectiveScale = function() return 1 end}, RegisterStateDriver = function() end,
     aura_env = {id = def.id, config = options, region = {GetEffectiveAlpha = function() return 1 end, GetFrameLevel = function() return 1 end, IsVisible = function() return true end, GetCenter = function() return 500, 300 end, GetEffectiveScale = function() return 1 end, GetWidth = function() return 52 end, GetHeight = function() return 42 end, GetFrameStrata = function() return 'MEDIUM' end}},
-  }, {__index = _G}), debug)
+  }
+  for k, v in pairs(extra or {}) do mocks[k] = v end
+  if extra and extra.region == false then mocks.aura_env.region = nil end
+  if mocks.region then for k, v in pairs(mocks.region) do mocks.aura_env.region[k] = v end mocks.region = nil end
+  env = sandbox(setmetatable(mocks, {__index = _G}), debug)
   env._G = env
   setfenv(data.compile(def.actions.init.custom, 'init'), env)()
-  return {attrs = attrs, scripts = scripts, printed = printed, state = state, named = named, said = said, known = known}
+  return {aura = env.aura_env, attrs = attrs, scripts = scripts, printed = printed, state = state, named = named, said = said, known = known}
 end
 
 -- A whole click: the press (where the chat line goes out), then the release (where the macro runs).
@@ -160,5 +164,88 @@ do
   local dot = entry.data.triggers[4].trigger
   assert(dot.type == 'aura2' and dot.debuffType == 'HARMFUL' and dot.matchesShowOn == 'showOnMissing', 'the icon shows only with no DoT on you')
   assert(entry.data.triggers.disjunctive == 'all' and #entry.data.conditions == 1, 'and nothing else looks at it')
+  -- Lit by mana through its one native condition (trigger 1, a hidden percent); health is the curve glow below
+  local mana = entry.data.conditions[1].check
+  assert(mana.variable == 'percentpower' and mana.trigger == 1 and mana.value == '60' and mana.op == '<=', 'lit at 60% mana, natively')
+  assert(entry.data.triggers[1].trigger.event == 'Power', 'trigger 1 is the Power one')
+end
+
+-- Lit by health through a step curve on a copy of the icon (lib/curve-glow.lua). The percent is secret,
+-- so the test passes an opaque sentinel through and fails on any comparison, arithmetic or tostring.
+do
+  local secret = setmetatable({}, {__lt = error, __le = error, __eq = error, __add = error, __concat = error, __tostring = error})
+  local function mocks(extra)
+    local m = {made = 0, points = {}, alphas = {}, calls = {}, hooks = {}, glows = {}}
+    local region = {}
+    function region:CreateTexture(_, layer, _, sub)
+      m.made = m.made + 1
+      local glow = {layer = layer, sub = sub}
+      function glow:SetAllPoints(to) self.anchor = to end
+      function glow:SetAlpha(a) m.alphas[#m.alphas + 1] = a end
+      function glow:SetTexture(t) self.file = t end
+      function glow:SetTexCoord(...) self.coords = {...} end
+      m.glows[#m.glows + 1] = glow
+      return glow
+    end
+    function region:HookScript(name, fn) m.hooks[name] = fn end
+    m.region = region
+    m.api = {
+      C_CurveUtil = {CreateCurve = function()
+        local c = {}
+        function c:SetType(t) m.curveType = t end
+        function c:AddPoint(x, y) m.points[#m.points + 1] = {x, y} end
+        return c
+      end},
+      Enum = {LuaCurveType = {Step = 'step'}},
+      UnitHealthPercent = function(unit, predicted, curve) m.calls[#m.calls + 1] = {unit, predicted, curve}; return secret end,
+      issecretvalue = function(v) return rawequal(v, secret) end,
+      region = region,
+    }
+    for k, v in pairs(extra or {}) do m.api[k] = v end
+    return m
+  end
+
+  -- The picture is the aura's own (132278, zoom 0.2): nothing depends on a field of the region
+  local m = mocks()
+  local g = game(false, nil, m.api)
+  local glow = m.glows[1]
+  assert(m.made == 1 and glow.anchor == g.aura.region and glow.layer == 'OVERLAY' and glow.sub == 7, 'one glow copy, over the whole region')
+  assert(glow.file == 132278 and math.abs(glow.coords[1] - 0.1) < 1e-9 and math.abs(glow.coords[2] - 0.9) < 1e-9, 'the aura\'s picture and zoom')
+  assert(m.curveType == 'step' and m.points[1][1] == 0 and m.points[1][2] == 1 and m.points[2][1] > 0.5 and m.points[2][1] < 0.51 and m.points[2][2] == 0, 'a step: lit to half health, dark above')
+  assert(m.alphas[#m.alphas] == secret and #m.calls == 1 and m.calls[1][1] == 'player' and m.calls[1][2] == false and m.calls[1][3] ~= nil, 'its alpha is the curve answer, unread')
+  -- The trigger and the show refresh it, without making another texture or curve
+  assert(m.hooks.OnShow, 'refreshed when shown')
+  m.hooks.OnShow(g.aura.region)
+  g.aura.glowRefresh()
+  assert(m.made == 1 and #m.points == 2 and #m.calls == 3 and m.alphas[#m.alphas] == secret, 'a refresh makes nothing new')
+  assert(entry.data.triggers[3].trigger.events:find('UNIT_HEALTH:player', 1, true), 'and the trigger runs on health')
+
+  -- No region when the init runs: made when a refresh finds one
+  m = mocks({region = false})
+  g = game(false, nil, m.api)
+  assert(m.made == 0 and g.aura.glowRefresh, 'nothing to draw on yet, and no error')
+  g.aura.region = m.region
+  g.aura.glowRefresh()
+  assert(m.made == 1 and m.glows[1].file == 132278 and m.alphas[#m.alphas] == secret, 'made on the first refresh with a region')
+
+  -- A debug build says what it found, once, and never reads the secret answer
+  local shown = {}
+  m = mocks({print = function(...) shown[#shown + 1] = table.concat({...}, ' ') end})
+  game(true, nil, m.api)
+  local said = 0
+  for _, line in ipairs(shown) do if line:find('curve-glow', 1, true) then said = said + 1 end end
+  assert(said <= 1, 'one line per load')
+
+  -- With the game's functions missing nothing errors and the glow stays hidden
+  for _, missing in ipairs({'C_CurveUtil', 'Enum', 'UnitHealthPercent'}) do
+    m = mocks({[missing] = false})
+    game(false, nil, m.api)
+    assert(#m.alphas > 0 and m.alphas[#m.alphas] == 0, 'hidden without ' .. missing)
+  end
+  -- Without a texture function on the region nothing is made and nothing errors
+  m = mocks()
+  m.region.CreateTexture = nil
+  game(false, nil, m.api)
+  assert(m.made == 0)
 end
 print('cannibalize aura tests passed')

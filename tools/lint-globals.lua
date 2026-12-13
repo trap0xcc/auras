@@ -19,7 +19,7 @@ return {
     "TooltipDataProcessor", "UIErrorsFrame", "UIParent", "UISpecialFrames",
 
     -- The game's functions and API namespaces
-    "AuraUtil", "BuyMerchantItem", "C_AddOns", "C_ChatInfo", "C_Container", "C_EventUtils",
+    "AuraUtil", "BuyMerchantItem", "C_AddOns", "C_ChatInfo", "C_Container", "C_CurveUtil", "C_EventUtils",
     "C_Item", "C_MerchantFrame", "C_MountJournal", "C_PetJournal", "C_Spell", "C_Timer",
     "C_TradeSkillUI", "C_UnitAuras", "ChatEdit_GetActiveWindow", "ChatEdit_InsertLink",
     "ChatFrame_OpenChat", "ClearCursor", "ClickSendMailItemButton", "CreateFrame", "CursorHasItem",
@@ -35,5 +35,5 @@ return {
     "SetMacroSpell", "TakeInboxItem", "TakeInboxMoney", "time", "UnitAura", "UnitCanAssist",
     "UnitClass", "UnitCreatureType", "UnitExists", "UnitFactionGroup", "UnitIsDead",
     "UnitIsDeadOrGhost", "UnitIsFriend", "UnitIsPlayer", "UnitIsUnit", "UnitLevel", "UnitName",
-    "UnitOnTaxi", "UnitRace",
+    "UnitHealthPercent", "UnitOnTaxi", "UnitRace",
 }
