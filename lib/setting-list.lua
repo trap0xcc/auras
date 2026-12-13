@@ -339,7 +339,8 @@ Is %s on the exam? It's always on the exam.
 Chapter one of %s: abandon all hope of understanding.
 I can't decipher this, I'll just give it to Claude.
 This scrollslop was written by a clanker. I can tell.
-Gotta scrollmax.]]
+Gotta scrollmax.
+[Updog] %s? What's %s?]]
 
         -- The camp items a character is given by default: the best its professions can put down.
         -- Best by what they give, in this order: every stat; staying alive (stamina, armor); the
@@ -1011,7 +1012,7 @@ Gotta scrollmax.]]
               desc = "What Cannibalize may say, one quip per line (up to 110 characters). Change, delete or add lines; with none it stays quiet." })
         add({ key = "quips.comprehend", leaf = "comprehendLines", auras = { "Mage - Comprehend Scrolls" }, section = "Shenanigans", group = "Quips",
               name = "Comprehend quips", type = "text", lines = true, default = const(COMPREHEND_QUIPS),
-              desc = "What Comprehend Scroll may say, one quip per line (up to 110 characters). %s becomes the scroll's name. Change, delete or add lines; with none it stays quiet." })
+              desc = "What Comprehend Scroll may say, one quip per line (up to 110 characters). %s becomes the scroll's name. A line starting with [Name] is for a scroll with that name only, and is always the one said for it. Change, delete or add lines; with none it stays quiet." })
         add({ key = "quips.bombs", leaf = "bombLines", auras = { "Engineering - Bomb Macros" }, section = "Shenanigans", group = "Quips",
               name = "Bomb quips", type = "text", lines = true, default = const(BOMB_QUIPS),
               desc = "What the bomb macro may say, one quip per line (up to 110 characters). %s becomes the bomb's name. Change, delete or add lines; with none it stays quiet." })

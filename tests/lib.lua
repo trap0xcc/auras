@@ -612,6 +612,36 @@ do
   end
 end
 
+-- A quip tied to a scroll by name: `[Name] line`. Said every time for that scroll, never dealt for
+-- another, its prefix stripped and every %s replaced. Without `ties` (Cannibalize, bombs) it is a line.
+do
+  local R = load('quip-rhythm', false)
+  local text = 'one\n[Updog] %s? What\'s %s?\ntwo\nthree'
+  local index, said = R.tied(text, 'Updog')
+  assert(index == 2 and said == "Updog? What's Updog?", tostring(said))
+  index, said = R.tied(text, 'Scroll of UPDOG II')
+  assert(index == 2 and said == "Scroll of UPDOG II? What's Scroll of UPDOG II?", 'a name that contains it, in any case')
+  assert(R.tied(text, 'Detect Magic') == nil and R.tied(text, nil) == nil, 'never for another scroll')
+  assert(R.tied('one\ntwo', 'Updog') == nil and R.tied('', 'Updog') == nil, 'deleting the line brings back the ordinary quips')
+  assert(R.tied('[Updog]\n[] x\n[Up', 'Updog') == nil, 'a tie needs a name and a line')
+  local state, seen = {}, {}
+  for _ = 1, 60 do
+    R.roll(state, text, function(m, hi) return hi and m or 1 end, 1, true)
+    assert(state.say and state.index ~= 2, 'the deck never deals a tied line')
+    seen[state.index] = true
+  end
+  assert(seen[1] and seen[3] and seen[4], 'the others are all dealt, by their own index')
+  local plain = {}
+  for _ = 1, 60 do
+    R.roll(plain, text, function(m, hi) return hi and m or 1 end, 1)
+    seen[plain.index] = plain.say and (seen[plain.index] or plain.index == 2) or seen[plain.index]
+  end
+  assert(seen[2], 'without ties it is an ordinary line')
+  local only = {}
+  R.roll(only, '[Updog] %s', math.random, 1, true)
+  assert(not only.say, 'nothing but tied lines: nothing to deal')
+end
+
 -- secure-attribute: sets an attribute out of combat only, and tolerates a button that does not exist yet.
 do
   local A = load('secure-attribute', false)

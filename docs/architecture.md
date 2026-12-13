@@ -338,8 +338,11 @@ kept, how code reads them, and the window.
 
 The pack's quips are the default of the `quips.*` settings and are kept nowhere
 else, so a player can change or delete any of them; `lib/quip-rhythm.lua` only
-reads them and decides when to speak, and an empty list never speaks. Chat sent
-by code is refused in a fight, so none of them speaks there.
+reads them and decides when to speak, and an empty list never speaks. A
+Comprehend line may start with `[Name]`: it is then for a scroll whose name
+contains Name (any case) and is always the one said for it, and the deck never
+deals it for another scroll. Chat sent by code is refused in a fight, so none of
+them speaks there.
 
 ## Click buttons
 

@@ -74,10 +74,41 @@ return {
             return line
         end
 
+        -- A line may be tied to a scroll: `[Updog] %s? What's %s?` is for a scroll whose name contains
+        -- Updog (any case), and for nothing else. Only an aura that passes a name uses this.
+        local function tie(line)
+            return line:match("^%[([^%]]+)%]%s*(.+)$")
+        end
+
+        -- The first line tied to a scroll called `name`: its index, and its text with the prefix gone
+        -- and every %s replaced by the name. Nil when there is none.
+        function M.tied(text, name)
+            if type(name) ~= "string" then
+                return nil
+            end
+
+            for index, line in ipairs(M.lines(text)) do
+                local scroll, rest = tie(line)
+
+                if scroll and name:lower():find(scroll:lower(), 1, true) then
+                    return index, (rest:gsub("%%s", function() return name end))
+                end
+            end
+        end
+
         -- Prepare the next click: whether it speaks and which line of the setting's `text`. No lines,
-        -- or a gap of 0, never speaks.
-        function M.roll(state, text, random, gap)
-            local count = #M.lines(text)
+        -- or a gap of 0, never speaks. With `ties`, tied lines are never dealt (the aura says them
+        -- itself, see tied); without it every line is just a line.
+        function M.roll(state, text, random, gap, ties)
+            local pool = {}
+
+            for index, line in ipairs(M.lines(text)) do
+                if not (ties and tie(line)) then
+                    pool[#pool + 1] = index
+                end
+            end
+
+            local count = #pool
 
             random = random or math.random
             gap = gap or 3
@@ -92,7 +123,7 @@ return {
             state.wait = (state.wait or random(1, gap)) - 1
 
             if state.wait <= 0 then
-                state.say, state.index = true, draw(state, count, random)
+                state.say, state.index = true, pool[draw(state, count, random)]
                 -- A gap of 1 is every click, with no variation.
                 state.wait = gap == 1 and 1 or random(math.max(1, gap - 1), gap + 1)
             else

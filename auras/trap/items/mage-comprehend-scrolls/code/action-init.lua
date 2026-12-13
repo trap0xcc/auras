@@ -8,7 +8,16 @@ end
 
 -- Whether the next click speaks, and which line (see quip-rhythm).
 env.quipState = {}
-require("quip-rhythm").roll(env.quipState, settings().comprehendLines, nil, settings().quipGap)
+require("quip-rhythm").roll(env.quipState, settings().comprehendLines, nil, settings().quipGap, true)
+
+-- What to say for `scroll`: the line tied to it by name when there is one (always that one),
+-- otherwise the line the deck dealt. The spoken name drops the "Scroll:" prefix.
+env.quipFor = function(scroll)
+    local rhythm, name = require("quip-rhythm"), (scroll.name:gsub("^Scroll:%s*", ""))
+    local _, tied = rhythm.tied(settings().comprehendLines, name)
+
+    return tied or rhythm.line(settings().comprehendLines, env.quipState.index, name)
+end
 
 -- Build the button's macro for the scroll found by the trigger: comprehend it, and
 -- sometimes say something silly after. The /say goes last so it never delays the cast.
@@ -35,9 +44,8 @@ env.updateMacro = function()
     if scroll then
         local macro = "/cast Comprehend Scroll\n/use " .. scroll.name
 
-        -- The spoken name drops the "Scroll:" prefix; the /use line keeps the full name.
-        local line = env.quipState.say and require("quip-rhythm").line(
-            settings().comprehendLines, env.quipState.index, (scroll.name:gsub("^Scroll:%s*", "")))
+        -- The /use line keeps the full name; what is said does not (see quipFor).
+        local line = env.quipState.say and env.quipFor(scroll)
 
         if line then
             macro = macro .. "\n/say " .. line
@@ -69,7 +77,7 @@ if not InCombatLockdown() and env.region then
             -- Prepare the next click.
             postClick = function()
                 if not InCombatLockdown() then
-                    require("quip-rhythm").roll(env.quipState, settings().comprehendLines, nil, settings().quipGap)
+                    require("quip-rhythm").roll(env.quipState, settings().comprehendLines, nil, settings().quipGap, true)
                     env.updateMacro()
                 end
             end,
@@ -85,8 +93,7 @@ sayer:RegisterForClicks("AnyUp", "AnyDown")
 
 sayer:SetScript("OnClick", function()
     local scroll = env.scroll
-    local line = scroll and env.quipState.say and require("quip-rhythm").line(
-        settings().comprehendLines, env.quipState.index, (scroll.name:gsub("^Scroll:%s*", "")))
+    local line = scroll and env.quipState.say and env.quipFor(scroll)
 
     --@debug@
     require("log").print("comprehend", "macro click", line or "(quiet)")
@@ -97,7 +104,7 @@ sayer:SetScript("OnClick", function()
     end
 
     require("quip-rhythm").say(line, "SAY")
-    require("quip-rhythm").roll(env.quipState, settings().comprehendLines, nil, settings().quipGap)
+    require("quip-rhythm").roll(env.quipState, settings().comprehendLines, nil, settings().quipGap, true)
     env.updateMacro()
 end)
 
