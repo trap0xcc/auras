@@ -44,9 +44,9 @@ The pack ships four profiles, in this order:
 - **Hardcore** is the default on the Hardcore ruleset, where a death is for
   good, and is made for survival: what keeps you alive (food, water, bandages,
   healing, mana and swiftness potions, Free Action and Limited Invulnerability)
-  warns at 2 hours left instead of 1, buff food is stamina for every class, and
-  no reminder has grace, so the next tier is asked for as soon as you can use
-  it.
+  has an out-of-town minimum of 2 hours instead of 1, buff food is stamina for
+  every class, and no reminder has grace, so the next tier is asked for as soon
+  as you can use it.
 - **Roleplay** turns off everything that would get in the way of roleplay: none
   of the bars show (item reminders, buff icons, combat bar, cooldowns,
   trinkets), no chat line says what is short on leaving town or at a dungeon
@@ -101,7 +101,7 @@ that layer.
   back to its defaults.
 - **Profiles no longer shipped become Standard** (decided 2026-12-12). Questing
   was renamed Standard; Dungeoning and Raiding (healing and mana potions at 4 an
-  hour; in Raiding, flasks and elixirs warned when you had none anywhere and the
+  hour; in Raiding, flasks and elixirs showed when you had none anywhere and the
   camp reminders were off) were dropped, and Standard keeps Questing's values.
   When the library attaches its saved data, after taking `config.local.lua`, a
   character using Questing, Dungeoning or Raiding (picked, lent, or the one to

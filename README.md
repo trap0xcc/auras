@@ -183,8 +183,8 @@ you find helps (see "Something wrong, or an idea?" below).
   The icons you click mid-fight are built to keep working under those rules, and
   the pack works with the restrictions rather than around them.
 - **Before, not after.** The pack shows you before you run out, not when you
-  already have, and its default minimums are generous. The Hardcore profile goes
-  further, for a character where a death is for good.
+  already have, and the minimums it starts with are generous. The Hardcore
+  profile goes further, for a character where a death is for good.
 
 ## Something wrong, or an idea?
 

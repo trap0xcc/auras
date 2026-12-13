@@ -4674,3 +4674,64 @@ do
   end
   for id in pairs(ids) do assert(listed[id], id .. ' has no place on the Combat bar') end
 end
+
+-- The three numbers of a low-item reminder have one set of names (docs/architecture.md, "The three
+-- numbers"): out-of-town minimum, in-town minimum, maximum (short forms "Min out" and "Min town"). The
+-- words they used to go by must not come back in anything a player reads: the settings' names and
+-- descriptions, the auras' descriptions, the words and chat lines of the stock overview and of the
+-- controls, README.md and docs/settings.md.
+do
+  local function read(path)
+    local f = assert(io.open(path, 'rb'))
+    local text = f:read('*a')
+    f:close()
+    return text
+  end
+  -- Phrases that look retired and are not (a text about something else).
+  local ALLOWED = { 'a warning past a set size', 'stock up', 'tier to stock' }
+  local RETIRED = { 'warn', 'full stock', 'for town', 'to clear', 'nearly out', 'lower out%-of%-town line', 'too many', 'too much',
+    'town stock', 'stock in town', 'stock levels', 'fully stocked' }
+  local function check(where, text)
+    text = ' ' .. text:lower():gsub('%s+', ' ') .. ' '
+    for _, phrase in ipairs(ALLOWED) do text = text:gsub(phrase, '') end
+    for _, word in ipairs(RETIRED) do
+      assert(not text:find(word), where .. ': the retired word "' .. word .. '"')
+    end
+    -- "minimum" always has its place in front of it; "min" is only "Min out" and "Min town".
+    for at in text:gmatch('()minimum') do
+      local before = text:sub(1, at - 1)
+      local plural = text:sub(at, at + 7) == 'minimums'
+
+      assert(before:find('out%-of%-town $') or before:find('in%-town $') or (plural and before:find('the $')),
+        where .. ': a bare "minimum": ' .. text:sub(math.max(1, at - 40), at + 10))
+    end
+    for after in text:gmatch('%f[%a]min%f[%A](.?.?.?.?.?.?)') do
+      assert(after:find('^ out') or after:find('^ town'), where .. ': a bare "min"')
+    end
+  end
+  -- The strings in a piece of code: not its comments.
+  local function strings(path)
+    local out = {}
+    for line in read(path):gmatch('[^\n]+') do
+      if not line:find('^%s*%-%-') then
+        for text in line:gmatch('"([^"]*)"') do out[#out + 1] = text end
+      end
+    end
+    return table.concat(out, '\n')
+  end
+  for _, s in ipairs(load('setting-list')) do
+    check('setting ' .. tostring(s.key), table.concat({ s.name or '', s.desc or '', s.group or '', s.section or '', s.short or '' }, '\n'))
+  end
+  for _, e in ipairs(auras.entries) do
+    if not e.ref and type(e.data.desc) == 'string' then check('aura ' .. e.data.id, e.data.desc) end
+  end
+  for _, path in ipairs({
+    'lib/stock-overview.lua', 'lib/restock-tip.lua',
+    'auras/trap/controls/general-shopping-list/code/action-init.lua', 'auras/trap/controls/general-mail-list/code/action-init.lua',
+    'auras/trap/controls/general-bank-list/code/action-init.lua', 'auras/trap/controls/general-leaving-town/code/action-init.lua',
+    'auras/trap/controls/general-dungeon-readiness/code/action-init.lua', 'auras/trap/controls/general-surplus-mail/code/action-init.lua',
+  }) do
+    check(path, strings(path))
+  end
+  for _, path in ipairs({ 'README.md', 'docs/settings.md' }) do check(path, read(path)) end
+end
