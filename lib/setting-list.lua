@@ -556,7 +556,7 @@ Gotta scrollmax.
                   desc = "How many you use in an hour of play. The warnings are counted in hours of this." })
             add({ key = prefix .. ".urgent", leaf = "urgent", auras = auras, section = section, group = group,
                   name = "Warn at (hours left)", type = "number", min = -1, max = 24, default = by(const(d.urgent), d.profiles, "urgent"),
-                  desc = "Show the icon anywhere when you are down to this many hours of supply. 0 warns only when you have none; -1 turns this warning off." })
+                  desc = "Show the icon anywhere when you have less than this many hours of supply. 0 warns only when you have none; -1 turns this warning off." })
             add({ key = prefix .. ".supply", leaf = "supply", auras = auras, section = section, group = group,
                   name = "Stock in town (hours)", type = "number", min = -1, max = 100, default = by(const(d.supply), d.profiles, "supply"),
                   desc = "In town (resting), show the icon when you have under this many hours of supply. 0 warns only when you have none; -1 turns this warning off." })

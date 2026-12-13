@@ -122,20 +122,20 @@ end
 assert(S.read({rate = '3', urgent = 1}).critical == 3 and S.read(nil).max == 8, 'defaults: 2 an hour, 4 hours in town')
 assert(S.read(nil).critical == 2 and S.read(nil).grace == 6, 'defaults: an hour out of town, six levels of grace')
 local function ev(count, resting) local show, over = S.evaluate(th, count, resting); return show, over end
-assert(select(1, ev(2, false)) == true and select(1, ev(3, false)) == false)           -- out of town: only at or below critical
+assert(select(1, ev(1, false)) == true and select(1, ev(2, false)) == false)           -- out of town: only below critical
 assert(select(1, ev(4, true)) == true and select(1, ev(5, true)) == false)             -- in town: below the minimum
 assert(select(1, ev(21, true)) == true and select(2, ev(21, true)) == true)            -- in town: over the max, red
 assert(select(1, ev(21, false)) == false)                                              -- out of town, too many: quiet
 assert(select(1, ev(20, true)) == false and select(2, ev(20, true)) == false)          -- at the max: neither shown nor red
-assert(S.range(th, false) == '(3-20)' and S.range(th, true) == '(5-20)')               -- both ends are counts that need no reminder
+assert(S.range(th, false) == '(2-20)' and S.range(th, true) == '(5-20)')               -- both ends are counts that need no reminder
 assert(S.range({critical = 2, town = 10, max = 10}, true) == '(10)')                   -- same ends: one number
 do -- -1 hours turns a warning off, 0 warns only when you have none
   local none = S.read({rate = 2, urgent = 0, supply = 0})
-  assert(none.critical == 0 and none.town == 1)
+  assert(none.critical == 1 and none.town == 1)
   assert(select(1, S.evaluate(none, 0, false)) == true and select(1, S.evaluate(none, 1, false)) == false, 'out of town: only at none')
   assert(select(1, S.evaluate(none, 0, true)) == true and select(1, S.evaluate(none, 1, true)) == false, 'in town: only at none')
   local off = S.read({rate = 2, urgent = -1, supply = -1})
-  assert(off.critical == -1 and off.town == 0 and off.max == math.huge)
+  assert(off.critical == 0 and off.town == 0 and off.max == math.huge)
   assert(select(1, S.evaluate(off, 0, false)) == false and select(1, S.evaluate(off, 0, true)) == false, 'nothing is low when both warnings are off')
   assert(select(1, S.evaluate(off, 500, true)) == false, 'with the in-town warning off nothing is too many')
   assert(S.range(off, true) == '(0+)')
@@ -186,8 +186,8 @@ end
 -- update(): one state, changed only when something did.
 local all = {}
 assert(S.update(all, th, 3, false, 'x', 1) == false and all[''] == nil)                -- hidden: nothing to do
-assert(S.update(all, th, 2, false, 'x', 1, {itemId = 1}) == true and all[''].show and all[''].stacks == 2 and all[''].over == false)
-assert(S.update(all, th, 2, false, 'x', 1, {itemId = 1}) == false)                                   -- unchanged
+assert(S.update(all, th, 1, false, 'x', 1, {itemId = 1}) == true and all[''].show and all[''].stacks == 1 and all[''].over == false)
+assert(S.update(all, th, 1, false, 'x', 1, {itemId = 1}) == false)                                   -- unchanged
 assert(S.update(all, th, 2, true, 'x', 1, {itemId = 1}) == true and all[''].resting == true)         -- walking into town changes it
 assert(S.update(all, th, 30, true, 'x', 1, {itemId = 1}) == true and all[''].over == true)
 assert(S.update(all, th, 12, false, 'x', 1, {itemId = 1}) == true and all[''].show == false and all[''].changed)
@@ -221,7 +221,7 @@ local variables = setfenv(data.compile('return ' .. def.triggers[1].trigger.cust
 assert(variables.over == 'bool')
 owned[1710] = 3                                                                        -- level 30: Greater Healing is the best tier
 local states = {}
-assert(potions(states) == false and states[''] == nil)                                 -- 3 > critical, out of town
+assert(potions(states) == false and states[''] == nil)                                 -- 3 is not below critical, out of town
 game.TrapAurasShopping = {on = true}
 assert(potions(states) == true and states[''].show and states[''].resting, 'at a mailbox, vendor or auction house: the town stock, out of town too')
 game.TrapAurasShopping = nil; states = {}
@@ -272,7 +272,7 @@ for _, e in ipairs(auras.entries) do
     assert(cfg.rate and cfg.urgent and cfg.supply, d.id .. ': a reminder has its stock settings')
     assert(cfg.rate > 0 and cfg.urgent <= cfg.supply, d.id .. ': hours out of order')
     -- The counts follow from the hours; the stack size is not known in this mock (a stack of 1).
-    local c = {critical = cfg.urgent < 0 and -1 or math.ceil(cfg.rate * cfg.urgent),
+    local c = {critical = cfg.urgent < 0 and 0 or math.max(1, math.ceil(cfg.rate * cfg.urgent)),
       town = cfg.supply < 0 and 0 or math.max(1, math.ceil(cfg.rate * cfg.supply))}
     local unit = d.id == 'General - Weapon Oils' and 5 or 1          -- an oil is 5 charges
     c.max = math.ceil(c.town / unit) * unit
@@ -303,13 +303,13 @@ for _, e in ipairs(auras.entries) do
     -- The text under the count is in the state whenever the reminder shows.
     if not t.custom:find('aura_env.bandage', 1, true) and run(0, false) then
       ranges = ranges + 1
-      local want = c.critical + 1 >= c.max and '(' .. c.max .. ')' or '(' .. c.critical + 1 .. '-' .. c.max .. ')'
+      local want = c.critical >= c.max and '(' .. c.max .. ')' or '(' .. c.critical .. '-' .. c.max .. ')'
       assert(last.range == want, d.id .. ' ' .. tostring(last.range) .. ' ~= ' .. want)
       assert(run(0, true) and last.range == (c.town == c.max and '(' .. c.max .. ')' or '(' .. c.town .. '-' .. c.max .. ')'), d.id .. ' in town ' .. tostring(last.range))
     end
     if t.custom:find('stock.items', 1, true) and not t.custom:find('aura_env.bandage', 1, true) then
       ran = ran + 1
-      assert(run(c.critical, false) and not run(c.critical + 1, false), d.id .. ': out of town')
+      assert(c.critical == 0 or (run(c.critical - 1, false) and not run(c.critical, false)), d.id .. ': out of town')
       assert(run(c.town - 1, true) and not run(c.town, true) and run(c.max + 1, true) and not run(c.max, true), d.id .. ': in town')
     end
     checked = checked + 1
@@ -547,9 +547,9 @@ assert(st and st.stacks == 0, 'level 10 can use a Rat scroll; none in the bags i
 counts[275069] = 9
 local _, _, run, scrolls = shows('Mage - Familiar Scrolls', function() level = 18; counts[275069] = 9 end)
 assert(scrolls[''] == nil, 'at 18 the 9 Rat scrolls still count (grace): nothing to remind')
-level, counts[277483] = 20, 1
+level, counts[277483] = 20, 0
 run(scrolls)
-assert(scrolls[''].show and scrolls[''].stacks == 1, 'at 20 only Frog counts')
+assert(scrolls[''].show and scrolls[''].stacks == 0, 'at 20 only Frog counts (the 9 Rat scrolls do not)')
 -- imbue: the dropdown picks the line
 assert(not shows('Mage - Imbue Scrolls', function() level = 15 end), 'Imbue Frost opens at 16')
 assert(shows('Mage - Imbue Scrolls', function() level = 16 end))
@@ -1739,13 +1739,13 @@ do
   counts[20750] = 20
   run(states)
   assert(states[''].show == false, 'plenty of oil: nothing to remind')
-  -- charges, not items: an oil with 2 charges left counts as 2, and a stack is the 5 charges of one oil
+  -- charges, not items: an oil with 1 charge left counts as 1, and a stack is the 5 charges of one oil
   local usesArg
   g.C_Item.GetItemCount = function(id, bank, uses) usesArg = uses; return counts[id] or 0 end
-  counts[20750] = 2
+  counts[20750] = 1
   run(states)
   assert(usesArg == true, 'the count asks for charges')
-  assert(states[''].show and states[''].stacks == 2 and states[''].need == 8, 'town stock 8 charges, rounded to whole oils: 10, so 8 short: ' .. tostring(states[''].need))
+  assert(states[''].show and states[''].stacks == 1 and states[''].need == 9, 'town stock 8 charges, rounded to whole oils: 10, so 9 short: ' .. tostring(states[''].need))
   assert(O.unit(1) == 5 and O.unit(2) == 5 and O.unit(3) == nil)
   level = 4; counts = {}
   run(states)
@@ -2009,7 +2009,7 @@ do
     GetItemIconByID = function() return 1 end, GetItemCount = function() return 0 end}}, {__index = _G})
   e._G = e
   e.TrapAurasStock = {[{}] = {id = 118, count = 1, critical = 2, town = 8, max = 10},
-    [{}] = {id = 159, count = 30, critical = 4, town = 20, max = 25}, [{}] = {id = 858, count = 5, critical = -1, town = 0, max = math.huge},
+    [{}] = {id = 159, count = 30, critical = 4, town = 20, max = 25}, [{}] = {id = 858, count = 5, critical = 0, town = 0, max = math.huge},
     [{}] = {id = 999, count = 3, critical = 1, town = 6, max = 8}}
   local O = load('stock-overview', e)
   O.toggle()
@@ -2038,7 +2038,7 @@ do
   e.Auctionator = {API = {v1 = {GetAuctionPriceByItemID = function() return 100 end}}}   -- an auction price, to be totalled
   local first = panel.rows[1].cells
   first[2].scripts.OnEnter(first[2])
-  assert(tip[1]:find('item:118', 1, true) and tip[2] == '2 more to clear the warning' and totals == nil, 'Warn: 1 of 2, so 2 more; no prices without Shift: ' .. tostring(tip[2]))
+  assert(tip[1]:find('item:118', 1, true) and tip[2] == '1 more to clear the warning' and totals == nil, 'Warn: 1 of 2, so 1 more; no prices without Shift: ' .. tostring(tip[2]))
   shift = true; first[3].scripts.OnEnter(first[3])
   assert(tip[2] == '7 more for the town stock' and totals == 'Auctionx7', 'Town, with Shift: the price of 7: ' .. tostring(totals))
   first[4].scripts.OnEnter(first[4])
@@ -2493,11 +2493,11 @@ do
   local cfg = defaults(d.id)
   local town = math.ceil(cfg.rate * cfg.supply)
   local max = math.ceil(town / 20) * 20
-  counts, level = {[2581] = 5}, 60
+  counts, level = {[2581] = 4}, 60
   local states = {}
   run(states, 'PLAYER_ENTERING_WORLD')
   assert(g.aura_env.bandageID == 2581 and asked > 0, 'the best learned recipe: Heavy Linen')
-  assert(g.aura_env.bandageNeed == max - 5 and mouse == true, 'below the town stock: a click fills up to the maximum')
+  assert(g.aura_env.bandageNeed == max - 4 and mouse == true, 'below the town stock: a click fills up to the maximum')
   local before = asked
   for _ = 1, 10 do run(states, 'BAG_UPDATE_DELAYED') end
   assert(asked == before, 'bag changes do not ask about recipes again')
@@ -2508,7 +2508,7 @@ do
   scripts.OnClick(btn, 'RightButton')
   assert(menu == 1 and crafted == nil, 'a right-click opens the tier menu, and crafts nothing')
   scripts.OnClick(btn, 'LeftButton')
-  assert(crafted and crafted[1] == 3276 and crafted[2] == max - 5, 'the click crafts that many')
+  assert(crafted and crafted[1] == 3276 and crafted[2] == max - 4, 'the click crafts that many')
   counts[2581], crafted = town, nil
   run(states, 'BAG_UPDATE_DELAYED')
   scripts.OnClick(btn, 'LeftButton')
@@ -3397,7 +3397,7 @@ do
     end
   end
   S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 3, false, 'Pot', 1, {itemId = 929})
-  assert(_G.TrapAurasShort[a].least == 2, 'out of town it goes away once past the warning level of 4')
+  assert(_G.TrapAurasShort[a].least == 1, 'out of town it goes away once at the warning level of 4')
   S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 3, true, 'Pot', 1, {itemId = 929})
   S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 6, true, 'Oil', 1, {itemId = 20750})
   -- the panel

@@ -33,7 +33,7 @@ return function(allstates)
         end
 
         -- None wanted: any you carry is one too many (the town rule, applied outside town).
-        return stock.update(allstates, { off = enabled == false, critical = -1, town = 0, max = 0 }, count,
+        return stock.update(allstates, { off = enabled == false, critical = 0, town = 0, max = 0 }, count,
             true, name, icon, { itemId = id, note = "Only used in town: bank it or sell it." })
     end
 

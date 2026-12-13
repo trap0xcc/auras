@@ -723,15 +723,18 @@ secret numbers.
 The Items auras ("low on X") all work the same way, through `lib/stock.lua`.
 
 **Thresholds.** A reminder's settings hold hours, not item counts. From those
-the library derives three counts: `critical` (show anywhere at or below it),
-`town` (in town, show below it) and `max` (in town, show in red above it).
-Nothing else repeats a threshold, so nothing can drift.
+the library derives three counts: `critical` (show anywhere below it), `town`
+(in town, show below it) and `max` (in town, show in red above it). Nothing else
+repeats a threshold, so nothing can drift.
 
 **Hours, not counts.** The options are `rate` (uses per hour), `urgent` (hours
 left that warn anywhere; 0 warns only when you have none, -1 turns it off) and
-`supply` (hours to hold in town; same 0 and -1). Then critical = rate x urgent,
-town = rate x supply, and the red maximum is the town stock rounded up to whole
-stacks of the item. There is no red maximum while the in-town warning is off.
+`supply` (hours to hold in town; same 0 and -1). Then critical = rate x urgent
+and town = rate x supply, each rounded up and at least 1 (0 when turned off),
+and the red maximum is the town stock rounded up to whole stacks of the item.
+Both alerts are the same form: the icon shows below the count, so the count is
+also the number to reach to be quiet. There is no red maximum while the in-town
+warning is off.
 
 **The maximum** has a setting of its own, `maximum` (hours of play, like the
 others). The default is -1, which means "follow the in-town minimum": the
@@ -744,8 +747,8 @@ scale) dimmed, and the count is worked out in `stock.read`.
 **One trigger.** A single custom trigger counts the items and keeps one state
 with `stacks`, `over`, `icon`, `name` and `range`. A condition on `over` colours
 the icon red, and `%range` in the aura's text shows `(town-max)` in town or
-`(critical+1-max)` out of it. There is no custom text function, which would be
-one more code field carrying the libraries.
+`(critical-max)` out of it. There is no custom text function, which would be one
+more code field carrying the libraries.
 
 **When it stays hidden.** A reminder hides rather than nags when you cannot use
 the item: no tier of it is open at your level, you lack the profession (or

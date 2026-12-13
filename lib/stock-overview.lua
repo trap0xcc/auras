@@ -2,7 +2,7 @@
 -- so you can see where you stand in town and out of it without going there. Each row is an item
 -- (the best of its line) with how many you carry and the three lines its reminder compares that
 -- with (stock.read):
---   Warn   out of town the icon shows at or below this (red while it does)
+--   Warn   out of town the icon shows below this (red while it does)
 --   Town   in town the icon shows below this (yellow while it does)
 --   Max    the most to carry (light blue while you have less, red while you have more)
 -- Off where a line is turned off. A box beside the title filters the rows by item name (any part of
@@ -30,7 +30,7 @@ return {
         local panel
 
         local function warns(e)
-            return e.critical >= 0 and e.count <= e.critical
+            return e.critical > 0 and e.count < e.critical
         end
 
         local function short(e)
@@ -78,7 +78,7 @@ return {
         -- How many it takes to reach each line from what you carry (negative: that many over), and
         -- what the tooltip says about it.
         local REACH = {
-            function(e) return e.critical + 1 - e.count, "more to clear the warning" end,
+            function(e) return e.critical - e.count, "more to clear the warning" end,
             function(e) return e.town - e.count, "more for the town stock" end,
             function(e) return e.max - e.count, "to the max", "too many" end,
         }
@@ -166,7 +166,7 @@ return {
                 or tostring(e.max)
 
             set(c[1], e, e.count)
-            set(c[2], e, e.critical < 0 and "off" or warns(e) and (RED .. e.critical .. "|r") or tostring(e.critical))
+            set(c[2], e, e.critical <= 0 and "off" or warns(e) and (RED .. e.critical .. "|r") or tostring(e.critical))
             set(c[3], e, e.town <= 0 and "off" or short(e) and (YELLOW .. e.town .. "|r") or tostring(e.town))
             set(c[4], e, maxText)
         end

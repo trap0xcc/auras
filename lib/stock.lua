@@ -3,12 +3,12 @@
 -- hours of play, from how many you use in an hour, and in whole stacks:
 --
 --   rate      how many you use in an hour of play
---   urgent    out of town, show the icon when you have this many hours of supply or less (0: only when you have none, -1: never)
+--   urgent    out of town, show the icon when you have less than this many hours of supply (0: only when you have none, -1: never)
 --   supply    in town (resting), show it when you have less than this many hours of supply (0: only when you have none, -1: never)
 --   maximum   hours of supply above which the icon turns red in town (-1: follow the in-town stock, see below)
 --   grace     levels (or skill points) the previous tier still counts (see tiers); true with "Always count lower tiers"
 --
--- From these: `critical` (items, show at or below), `town` (items, show below) and `max`, the town
+-- From these: `critical` (items, show below), `town` (items, show below) and `max`, the town
 -- stock rounded up to whole stacks of the item shown, above which the icon turns red. A `maximum`
 -- the player set is rate x maximum hours instead (not scaled by "In-town minimum, times"), never
 -- below the town count, still rounded up to whole stacks. (There is no red maximum while the in-town
@@ -65,7 +65,7 @@ return {
             -- ever at or below -1, or below 0.
             -- "In-town minimum, times" scales the town stock of every reminder at once (1: as set), and
             -- so the maximum that follows it, but not a maximum the player set.
-            th.critical = th.urgent < 0 and -1 or math.ceil(th.rate * th.urgent)
+            th.critical = th.urgent < 0 and 0 or math.max(1, math.ceil(th.rate * th.urgent))
             th.town = th.supply < 0 and 0 or math.max(1, math.ceil(th.rate * th.supply * (tonumber(config.scale) or 1)))
             fit(th)
 
@@ -86,16 +86,16 @@ return {
 
         -- Whether to show the icon, and whether you have too many (it turns red).
         function M.evaluate(th, count, resting)
-            local show = count <= th.critical
+            local show = count < th.critical
                 or (resting and (count < th.town or count > th.max))
 
             return show and true or false, count > th.max
         end
 
         -- The counts that need no reminder, both ends included: "(5-20)" in town, "(3-20)" out of it
-        -- (at the critical count it shows); one number when both ends are the same.
+        -- (below the critical count it shows); one number when both ends are the same.
         function M.range(th, resting)
-            local low = resting and th.town or th.critical + 1
+            local low = resting and th.town or th.critical
 
             if th.max == math.huge then
                 return "(" .. low .. "+)"
@@ -291,7 +291,7 @@ return {
             -- in town, past the warning level elsewhere): nothing while it is not showing. `need` is a
             -- full stock, which the lists offer either way, so a vendor or the auction house tops up
             -- what is not yet low enough to remind about.
-            local least = show and math.max(1, (resting and th.town or th.critical + 1) - count) or 0
+            local least = show and math.max(1, (resting and th.town or th.critical) - count) or 0
 
             -- The shopping and mail lists count items. A reminder that counts charges (`extra.stack`
             -- says how many one item has: a weapon oil's five) is short of that many fewer items.
