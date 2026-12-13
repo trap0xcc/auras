@@ -1304,7 +1304,10 @@ do
       and pt[#pt].trigger.events == 'TRAP_CHILL TRAP_LIBRARY', id .. ' Placeholder: no code but not chilling')
     local cd = data.copy(t[2].trigger)
     if debuff then cd.matchesShowOn = 'showAlways' else cd.genericShowOn = 'showAlways' end
-    assert(data.serialize(pt[1].trigger) == data.serialize(cd) and p.progressSource[1] == 1 and p.progressSource[2] == 'expirationTime',
+    -- The bandage's debuff is secret in combat, so its swipe is our own timer (tests/bandage.lua).
+    local swipe = debuff and pt[1].trigger.custom:find('bandage-timer', 1, true) and t[4].trigger.custom:find('bandage-timer', 1, true)
+      or data.serialize(pt[1].trigger) == data.serialize(cd)
+    assert(swipe and p.progressSource[1] == 1 and p.progressSource[2] == 'expirationTime',
       id .. ' Placeholder: the icon\'s cooldown trigger, shown always, gives the swipe')
     return def, p
   end

@@ -455,11 +455,11 @@ The icon layers four things:
    (`showOnReady`): `Cooldown Progress (Spell)` with the spell-known check off,
    `(Item)` on one item of a kind that shares its cooldown (as the CD icons), or
    `(Equipment Slot)`. For the bandage it is the Recently Bandaged debuff
-   instead (an aura trigger shown while missing). A spell's global cooldown and
-   a wand shot count as a cooldown in this client (see "The global cooldown",
-   and [docs/todo.md]). Our own code read the cooldown before: in combat it got
-   no numbers, and the global cooldown after any cast (a mount too) flickered
-   the items.
+   instead (an aura trigger shown while missing, with a timer of ours beside it,
+   below). A spell's global cooldown and a wand shot count as a cooldown in this
+   client (see "The global cooldown", and [docs/todo.md]). Our own code read the
+   cooldown before: in combat it got no numbers, and the global cooldown after
+   any cast (a mount too) flickered the items.
 3. A custom trigger covers what the addon can know, and shows only while there
    is something to use: the item is carried, the spell is known (`IsSpellKnown`;
    a Combat aura loads on its class or race only, so an untrained spell loads
@@ -502,6 +502,31 @@ in the client 2026-12-11). The low check stays on its own because the percent is
 secret: inside an AND with the others it never lit in the client, alone it did.
 Under a lit icon the placeholder is covered; under one at 0.5 it shows through a
 little, at 0.2.
+
+**Player auras are secret in combat.** Reading the player's debuffs from addon
+code in combat throws:
+`GetAuraDataByIndex(): Auras cannot be accessed when secret while tainted by *** ForceTaint_Strong ***`
+(seen in the client 2026-12-12). ForeverAuras' aura trigger cannot see Recently
+Bandaged there, so the icon thought the bandage usable and the placeholder drew
+no swipe until the fight ended. What the addon can know is its own casts, which
+are readable in combat (as `lib/cooldown-cause` relies on).
+`lib/bandage-timer.lua` therefore keeps the end of the cooldown as numbers of
+its own (`GetTime`, not secret):
+
+- a cast of a bandage's spell (`UNIT_SPELLCAST_SUCCEEDED` or
+  `UNIT_SPELLCAST_CHANNEL_START` for `player`, matched through
+  `C_Item.GetItemSpell` of each bandage tier) starts 60 seconds;
+- out of combat the real debuff is read (`UNIT_AURA`, `PLAYER_REGEN_ENABLED`,
+  `PLAYER_ENTERING_WORLD`) and wins: its end replaces ours, and none clears the
+  timer (not within 3 seconds of a cast, before the debuff shows). No aura is
+  read in combat. `PLAYER_DEAD` clears it;
+- a game timer sends `TRAP_BANDAGE` when it ends, so the icon comes back.
+
+The icon has a trigger of ours, shown while no timer runs, beside the aura
+trigger (both must be true); its placeholder's trigger 1 is ours instead of the
+aura, always shown, `progressType = "timed"` with the timer's numbers while it
+runs, which is its swipe. A `/reload` in combat loses the timer. Other icons
+that read an aura in combat are not treated.
 
 The placeholder is drawn below its icon by strata, not by name: it is `LOW`
 (`frameStrata = 3`), the icons inherit the group's `MEDIUM`, and the backdrop is
@@ -1010,6 +1035,8 @@ running chill ends. A chill started inside stays.
 
 The small libraries most auras use:
 
+- `bandage-timer`: the Recently Bandaged cooldown from our own casts and clock,
+  for the Combat bar's bandage (see the Combat bar section above).
 - `single-state`: shows or hides a reminder's one state, and reports a change
   only when something did change.
 - `item-info`: an item's name, icon and stack size, asking the game to load

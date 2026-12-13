@@ -1,4 +1,5 @@
 return {
+    "bandage-timer",
     "bandages",
     "item-info",
     "mage-spells",

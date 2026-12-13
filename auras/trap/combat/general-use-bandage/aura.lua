@@ -183,6 +183,22 @@ return {
     },
     [4] = {
       trigger = {
+        custom = source("shared:bandage-timer.lua", "function+libs"),
+        custom_type = "stateupdate",
+        debuffType = "HELPFUL",
+        event = "Health",
+        events = "PLAYER_ENTERING_WORLD PLAYER_DEAD PLAYER_REGEN_ENABLED UNIT_AURA:player UNIT_SPELLCAST_SUCCEEDED:player UNIT_SPELLCAST_CHANNEL_START:player TRAP_BANDAGE TRAP_LIBRARY",
+        names = {},
+        spellIds = {},
+        subeventPrefix = "SPELL",
+        subeventSuffix = "_CAST_START",
+        type = "custom",
+        unit = "player",
+      },
+      untrigger = {},
+    },
+    [5] = {
+      trigger = {
         check = "event",
         custom = source("shared:not-chilling.lua", "function"),
         custom_hide = "timed",
