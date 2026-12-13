@@ -1228,8 +1228,7 @@ end
 -- Combat and Trinket Bar icons, each a pair at one place. The icon: trigger 1 is the game's own
 -- Health or Power trigger (secret amounts never reach our code), trigger 2 the game's own cooldown
 -- trigger, shown when ready (the game works it out, so it holds in combat, where the numbers are
--- secret to code; a spell's is shown on a cooldown of more than 1.5 seconds, and the icon while it
--- is not), trigger 3 shows while you have the item or know the spell and sets the click,
+-- secret to code), trigger 3 shows while you have the item or know the spell and sets the click,
 -- trigger 4 is "not chilling". Behind it, its placeholder: grey, the same cooldown trigger shown
 -- always, whose swipe it draws, and "not chilling"; it shows whenever the icon has a place.
 do
@@ -1264,32 +1263,10 @@ do
     assert(#t >= 4 and t[1].trigger.type == 'unit' and t[1].trigger.event == low, id .. ': the game\'s ' .. low .. ' trigger first')
     -- the bandage's cooldown is a debuff, Recently Bandaged: an aura trigger, shown while missing
     local debuff = t[2].trigger.type == 'aura2'
-    local spell = native == 'Cooldown Progress (Spell)'
     assert((debuff and t[2].trigger.matchesShowOn == 'showOnMissing' and t[2].trigger.auranames[1] == 'Recently Bandaged'
-        or not debuff and not spell and t[2].trigger.event == native and t[2].trigger.genericShowOn == 'showOnReady'
-        or spell and t[2].trigger.event == native and t[2].trigger.genericShowOn == 'showOnCooldown')
-      and t.disjunctive == (spell and 'custom' or 'all') and t.activeTriggerMode == 3,
+        or not debuff and t[2].trigger.event == native and t[2].trigger.genericShowOn == 'showOnReady')
+      and t.disjunctive == 'all' and t.activeTriggerMode == 3,
       id .. ': the game\'s cooldown trigger hides the icon while it cools down; ours is the active one (picture, tooltip)')
-    if spell then
-      -- A spell's: on cooldown only with more than 1.5 seconds left (the game's own Remaining
-      -- Time; it counts the global cooldown and a wand shot as cooldowns), and the icon shows
-      -- while every other trigger is active and that one is not.
-      local cd = t[2].trigger
-      assert(cd.use_remaining == true and cd.remaining_operator == '>' and tonumber(cd.remaining) == 1.5,
-        id .. ': no global cooldown or wand shot hides it')
-      local logic = setfenv(data.compile('return ' .. t.customTriggerLogic, 'logic'), {})()
-      local active = {}
-      for i = 1, #t do active[i] = i ~= 2 end
-      assert(logic(active), id .. ': shown with every trigger but the cooldown')
-      active[2] = true; assert(not logic(active), id .. ': hidden on cooldown')
-      active[2] = nil
-      for i = 1, #t do
-        if i ~= 2 then
-          local was = active[i]; active[i] = nil
-          assert(not logic(active), id .. ': hidden without trigger ' .. i); active[i] = was
-        end
-      end
-    end
     -- Cannibalize's DoT list: hidden while one is on you
     for i = 3, #t - 1 do
       assert(t[i].trigger.type ~= 'aura2' or t[i].trigger.matchesShowOn == 'showOnMissing', id .. ': trigger ' .. i .. ' hides it')
@@ -1327,8 +1304,6 @@ do
       and pt[#pt].trigger.events == 'TRAP_CHILL TRAP_LIBRARY', id .. ' Placeholder: no code but not chilling')
     local cd = data.copy(t[2].trigger)
     if debuff then cd.matchesShowOn = 'showAlways' else cd.genericShowOn = 'showAlways' end
-    -- (without Remaining Time, which would hide it, and so shows the global cooldown's swipe too)
-    if spell then cd.use_remaining, cd.remaining, cd.remaining_operator = nil, nil, nil end
     assert(data.serialize(pt[1].trigger) == data.serialize(cd) and p.progressSource[1] == 1 and p.progressSource[2] == 'expirationTime',
       id .. ' Placeholder: the icon\'s cooldown trigger, shown always, gives the swipe')
     return def, p
@@ -2470,15 +2445,7 @@ do
     if not e.ref and kind and e.data.id ~= 'General - Hiding' then
       local b = bundle.build(e, modules, false)
       local last = b.triggers[#b.triggers].trigger
-      -- (a Combat spell icon combines its own way: see shared:off-cooldown.lua; it too needs the last)
-      local needed = b.triggers.disjunctive == 'all'
-      if b.triggers.disjunctive == 'custom' then
-        local logic = setfenv(data.compile('return ' .. b.triggers.customTriggerLogic, 'logic'), {})()
-        local active = {}
-        for i = 1, #b.triggers - 1 do active[i] = i ~= 2 end
-        needed = not logic(active)
-      end
-      assert(last.events == 'TRAP_CHILL TRAP_LIBRARY' and last.custom_type == 'status' and needed, e.data.id .. ': the last trigger is "not chilling", and all triggers are needed')
+      assert(last.events == 'TRAP_CHILL TRAP_LIBRARY' and last.custom_type == 'status' and b.triggers.disjunctive == 'all', e.data.id .. ': the last trigger is "not chilling", and all triggers are needed')
       assert(#last.custom < 1500 and not last.custom:find('TrapAuras:bundle', 1, true), e.data.id .. ': the chill trigger carries no library code')
       n = n + 1
     end
@@ -2632,26 +2599,6 @@ for id, slot in pairs({['General - Trinket 1'] = 13, ['General - Trinket 2'] = 1
   local t = built(id).triggers
   assert(#t == 2 and t.disjunctive == 'all' and t[1].trigger.event == 'Cooldown Progress (Equipment Slot)' and t[1].trigger.itemSlot == slot and t[1].trigger.genericShowOn == 'showOnCooldown', id)
   assert(t[2].trigger.events == 'TRAP_CHILL TRAP_LIBRARY', id)
-end
-
--- Every CDs spell icon: the game's cooldown trigger, shown with more than 1.5 seconds left (its
--- Remaining Time), so the global cooldown and a wand shot, which ForeverAuras on WoW Forever counts
--- as cooldowns, do not show it. Items need nothing: the game ignores 1.5 seconds or less there.
-do
-  local n = 0
-  for _, e in ipairs(auras.entries) do
-    if not e.ref and e.dir:find('/cds/', 1, true) then
-      for i, t in ipairs(e.data.triggers) do
-        local cd = t.trigger
-        if cd.event == 'Cooldown Progress (Spell)' then
-          n = n + 1
-          assert(cd.genericShowOn == 'showOnCooldown' and cd.use_remaining == true and cd.remaining_operator == '>'
-            and tonumber(cd.remaining) == 1.5, e.data.id .. ': trigger ' .. i .. ' ignores the global cooldown')
-        end
-      end
-    end
-  end
-  assert(n > 100, 'the CDs spell icons were found')
 end
 
 -- Every native trigger names a trigger that this ForeverAuras has (a wrong name is not an error in the

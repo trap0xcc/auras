@@ -7,14 +7,6 @@ client. Speculative ideas are in [docs/ideas.md].
 
 Changed or built without a look in the game. Each is one glance.
 
-- **The global cooldown and wanding** (2026-12-11): CDs spell icons show only
-  with more than 1.5 seconds of cooldown left, and Combat spell icons hide only
-  then (see "The global cooldown" in [docs/architecture.md]). Check, in and out
-  of combat: wanding shows no CDs icon and the Combat spell icons stay lit;
-  Blink shows in CDs and greys its Combat place until 1.5 seconds before it is
-  ready; Evocation in a fight the same. Look for Lua errors ("Remaining Time"
-  compares the cooldown, secret in combat). The Buffs icon `Mage - Use Blink`
-  (Blink ready while moving) still hides on a global cooldown.
 - **No Sleeping Bag** (2026-12-09): on a character that has carried the Cozy
   Sleeping Bag, put it in the bank: the reminder shows; take it out: it goes.
 - **Hardcore ruleset** (2026-12-09, once it is out): a new character on it
@@ -111,6 +103,20 @@ Changed or built without a look in the game. Each is one glance.
 - **Auras around decursing** (2026-12-07): today Decursive does it. Ideas: an
   icon when you or a party member has a curse you can remove, with a click that
   casts Remove Lesser Curse on them, and a mouseover-first macro for it.
+- **The global cooldown and wand shots count as cooldowns** (2026-12-12, seen in
+  play): in the native Cooldown Progress (Spell) triggers ForeverAuras finds the
+  global cooldown through spell 61304, which WoW Forever lacks, and ignores a
+  wand's `Shoot` lockout only on classic. So while wanding every CDs icon shows
+  and the Combat spell icons blink out with each shot (see "The global cooldown"
+  in [docs/architecture.md]). Turning on Remaining Time on those triggers threw
+  in combat, so it is out. Ideas, none verified, none comparing secret numbers:
+  - A custom trigger that reads `C_Spell.GetSpellCooldown`'s `isOnGCD` or
+    `activeCategory` (nil for a global cooldown or a shot, as other addons for
+    this client report) out of combat only, and leaves the native trigger's
+    state alone in combat.
+  - ForeverAuras' own "ignore global cooldown" option, if the client finds spell
+    61304 (it reads nil there).
+  - Report it to ForeverAuras (core is not ours to patch).
 
 ## To decide
 

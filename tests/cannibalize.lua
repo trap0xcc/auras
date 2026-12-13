@@ -159,9 +159,6 @@ bags = {}
 do
   local dot = entry.data.triggers[4].trigger
   assert(dot.type == 'aura2' and dot.debuffType == 'HARMFUL' and dot.matchesShowOn == 'showOnMissing', 'the icon shows only with no DoT on you')
-  -- (combined as every Combat spell icon's, with this one too: code/trigger-logic.lua)
-  local logic = setfenv(data.compile('return ' .. entry.data.triggers.customTriggerLogic, 'logic'), {})()
-  assert(not logic({true, false, true, false, true}) and logic({true, false, true, true, true})
-    and #entry.data.conditions == 1, 'and nothing else looks at it')
+  assert(entry.data.triggers.disjunctive == 'all' and #entry.data.conditions == 1, 'and nothing else looks at it')
 end
 print('cannibalize aura tests passed')
