@@ -1298,8 +1298,8 @@ do
     end
     assert(p.alpha == 0.2 and p.desaturate == true and next(p.conditions) == nil and p.frameStrata == 3,
       id .. ' Placeholder: grey and dim, behind the icon, always')
-    -- A potion's placeholder also has a trigger for its picture (the tier the reminder shows).
-    local potion = id:find('Potion', 1, true) ~= nil
+    -- A potion's, the gem's and the bandage's placeholder also has a trigger for its picture.
+    local potion = id:find('Potion', 1, true) ~= nil or id:find('Mana Gem', 1, true) ~= nil or id:find('Bandage', 1, true) ~= nil
     assert(not p.actions.init.custom and #pt == (potion and 3 or 2) and pt.disjunctive == 'all'
       and pt[#pt].trigger.events == 'TRAP_CHILL TRAP_LIBRARY', id .. ' Placeholder: no code but not chilling')
     local cd = data.copy(t[2].trigger)
@@ -1319,8 +1319,8 @@ do
       assert(def.triggers[3].trigger.custom:find('action-icon', 1, true), id .. ': the shared spell trigger')
     else
       -- the cooldown trigger names one item of the kind (the mana potion's is a healing potion), so
-      -- a potion's placeholder takes its picture from a trigger of its own (the reminder's tier)
-      local potion = id:find('Potion', 1, true) ~= nil
+      -- an item place's placeholder takes its picture from a trigger of its own
+      local potion = id:find('Potion', 1, true) ~= nil or id == 'Mage - Use Mana Gem' or id == 'General - Use Bandage'
       assert((t.type == 'aura2' or t.itemName == items[id] and t.use_itemName) and def.iconSource == -1
         and p.iconSource == (potion and 2 or 0), id .. ': the shared cooldown of its kind; the picture of what you carry')
       assert(not potion or p.triggers[2].trigger.custom:find('require', 1, true), id .. ' Placeholder: its picture comes from the library')
@@ -1367,6 +1367,8 @@ do
     local g = worldGame({}); g.aura_env.id = def.id
     g.C_Item.GetItemIconByID = function(i) return 'i' .. i end
     counts, known, level = {}, {}, 45
+    g.GetProfessions = function() return nil, nil, nil, nil, 1 end
+    g.GetProfessionInfo = function() return 'First Aid', nil, 140, 300, nil, nil, 129 end
     setup()
     local states = {}
     setfenv(data.compile('return ' .. def.triggers[2].trigger.custom, 'trigger'), g)()(states)
@@ -1377,6 +1379,13 @@ do
   assert(behind('General - Use Health Potion', function() counts[858] = 10 end) == 'i858', 'the Lesser Healing Potion carried')
   assert(behind('General - Use Mana Potion', function() end) == 'i13443', 'none carried: the tier the reminder shows at 45')
   assert(behind('General - Use Health Potion', function() end) == 'i13446', 'none carried: the best healing tier at 45')
+  -- The gem's and the bandage's the same: the best carried, else what the live icon or reminder would show.
+  assert(behind('Mage - Use Mana Gem', function() known[759], known[3552] = true, true; counts[5513] = 1 end) == 'i5513', 'the Mana Jade carried')
+  assert(behind('Mage - Use Mana Gem', function() known[759], known[3552] = true, true; counts[5514] = 1 end) == 'i5514', 'only an Agate carried: the lower one')
+  assert(behind('Mage - Use Mana Gem', function() known[759], known[3552] = true, true end) == 'i5513', 'none carried: the best gem learned')
+  assert(behind('Mage - Use Mana Gem', function() end) == 'i5514', 'none learned: the first')
+  assert(behind('General - Use Bandage', function() counts[2581] = 3 end) == 'i2581', 'the Heavy Linen Bandage carried')
+  assert(behind('General - Use Bandage', function() end) == 'i6451', 'none carried: the tier the reminder shows at 140 (Heavy Silk)')
   st = run('Mage - Use Mana Gem', function() known[3552] = true; counts[5513] = 1 end)
   assert(st and st.itemId == 5513, 'the best learned gem, when carried')
   st, macro = run('Mage - Use Mana Gem', function() known[759], known[3552] = true, true end)

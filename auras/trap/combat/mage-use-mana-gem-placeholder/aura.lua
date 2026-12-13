@@ -43,7 +43,7 @@ return {
   frameStrata = 3,
   height = 42,
   icon = true,
-  iconSource = 0,
+  iconSource = 2,
   id = "Mage - Use Mana Gem Placeholder",
   information = {},
   internalVersion = 91,
@@ -111,6 +111,22 @@ return {
       untrigger = {},
     },
     [2] = {
+      trigger = {
+        custom = source("shared:item-placeholder.lua", "function+libs"),
+        custom_type = "stateupdate",
+        debuffType = "HELPFUL",
+        event = "Health",
+        events = "PLAYER_ENTERING_WORLD PLAYER_LEVEL_UP SPELLS_CHANGED SKILL_LINES_CHANGED BAG_UPDATE_DELAYED GET_ITEM_INFO_RECEIVED TRAP_LIBRARY",
+        names = {},
+        spellIds = {},
+        subeventPrefix = "SPELL",
+        subeventSuffix = "_CAST_START",
+        type = "custom",
+        unit = "player",
+      },
+      untrigger = {},
+    },
+    [3] = {
       trigger = {
         check = "event",
         custom = source("shared:not-chilling.lua", "function"),

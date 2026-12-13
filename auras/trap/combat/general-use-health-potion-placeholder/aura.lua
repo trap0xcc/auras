@@ -110,11 +110,11 @@ return {
     },
     [2] = {
       trigger = {
-        custom = source("shared:potion-placeholder.lua", "function+libs"),
+        custom = source("shared:item-placeholder.lua", "function+libs"),
         custom_type = "stateupdate",
         debuffType = "HELPFUL",
         event = "Health",
-        events = "PLAYER_ENTERING_WORLD PLAYER_LEVEL_UP GET_ITEM_INFO_RECEIVED TRAP_LIBRARY",
+        events = "PLAYER_ENTERING_WORLD PLAYER_LEVEL_UP BAG_UPDATE_DELAYED GET_ITEM_INFO_RECEIVED TRAP_LIBRARY",
         names = {},
         spellIds = {},
         subeventPrefix = "SPELL",
