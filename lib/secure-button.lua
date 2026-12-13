@@ -286,6 +286,8 @@ return {
                 -- A line of the aura's own under it, saying what the click does.
                 local note = opts.tooltipNote and opts.tooltipNote()
 
+                _G.TrapAurasHinted = nil
+
                 if id then
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                     GameTooltip:SetHyperlink("item:" .. id .. ":0:0:0:0:0:0:0")
@@ -304,15 +306,16 @@ return {
                     end
 
                     -- What the right-click menu turns off (see tier-menu).
+                    local hinted = _G.TrapAurasHinted
                     local what = self.trapMenuRight
                         and (({ Buffs = "buff", CDs = "cooldown", Combat = "combat action" })[icon.trapIconOff or ""]
                             or icon.trapTurnOff and "item reminder")
 
-                    if what then
+                    if what and not hinted then
                         GameTooltip:AddLine("Right-click: turn this " .. what .. " off", 0.3, 0.75, 1)
                     end
 
-                    if _G.TrapAurasSwitch then
+                    if _G.TrapAurasSwitch and not hinted then
                         GameTooltip:AddLine("Ctrl+Shift+click: hide for a while", 0.3, 0.75, 1)
                     end
 

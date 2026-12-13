@@ -254,6 +254,7 @@ return {
                 local spell, item = tracked(id)
 
                 region:SetScript("OnEnter", function(self)
+                    _G.TrapAurasHinted = nil
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 
                     -- What the icon shows now, when its active trigger names it (the cause of a
@@ -274,11 +275,14 @@ return {
                         GameTooltip:SetText(id)
                     end
 
-                    GameTooltip:AddLine("Right-click: turn this " .. WORD[bar] .. " off", 0.3, 0.75, 1)
+                    if not _G.TrapAurasHinted then
+                        GameTooltip:AddLine("Right-click: turn this " .. WORD[bar] .. " off", 0.3, 0.75, 1)
 
-                    if canHide() then
-                        GameTooltip:AddLine("Ctrl+Shift+click: hide for a while", 0.3, 0.75, 1)
+                        if canHide() then
+                            GameTooltip:AddLine("Ctrl+Shift+click: hide for a while", 0.3, 0.75, 1)
+                        end
                     end
+
                     GameTooltip:Show()
                 end)
                 region:SetScript("OnLeave", function()

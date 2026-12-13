@@ -343,6 +343,9 @@ return {
                     tooltip:AddLine("Shift+right-click: " .. region.trapKindName:lower(), 0.3, 0.75, 1)
                 end
 
+                -- secure-button and tier-menu skip their own hint lines then.
+                _G.TrapAurasHinted = true
+
                 tooltip:Show()
             end
 
