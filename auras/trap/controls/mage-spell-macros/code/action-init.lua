@@ -141,10 +141,13 @@ local function aim(force)
 
     -- Who has no mana is told by class (a warrior or rogue) or kind (a beast: hunter pets): another
     -- unit's mana is a secret value here, which code may not compare (seen in the client 2026-12-07:
-    -- "attempt to compare a secret number value", on changing target).
+    -- "attempt to compare a secret number value", on changing target). A creature type can be
+    -- secret too (2026-12-13: "attempt to compare a secret string value"): then not a beast.
     local _, class = UnitClass(unit)
+    local kind = UnitCreatureType(unit)
+    local beast = not (issecretvalue and issecretvalue(kind)) and kind == "Beast"
     local noMana = UnitIsPlayer(unit) and (class == "WARRIOR" or class == "ROGUE")
-        or not UnitIsPlayer(unit) and UnitCreatureType(unit) == "Beast"
+        or not UnitIsPlayer(unit) and beast
 
     local why = not force and ((unit ~= "player" and noMana and "has no mana for Arcane Intellect")
         or (buffed(unit) and "already has Arcane Intellect"))
