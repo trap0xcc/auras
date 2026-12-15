@@ -63,5 +63,5 @@ Markdown. All of it runs in a Podman container without network (`make image`
 builds it the first time). See `AGENTS.md` for how changes are made.
 
 [TrapAuras]: https://github.com/trap0xcc/auras
-[TrapPort]: https://github.com/trap0xcc/portals
+[TrapPort]: https://github.com/trap0xcc/port
 [docs/settings.md]: docs/settings.md
