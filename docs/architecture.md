@@ -80,8 +80,16 @@ declares its direct dependencies, and an aura lists the modules it may use in
 its `dependencies.lua`; nothing is inferred, and the build refuses an undeclared
 name. Its version is the pack's: the one the build was given, else `develop`. (A
 licensed third-party module would go in `vendor/runtime/` and state its own
-version; there is none today. The libraries in `vendor/` are host-only and are
-never embedded in auras.)
+version; there is none today. The other libraries in `vendor/` are host-only and
+are never embedded in auras.)
+
+**TrapKit.** Code TrapAuras shares with the other Trap projects (TrapPort) comes
+from TrapKit, copied into `vendor/trapkit` by `make kit` (from `$TRAPKIT` at
+`KIT_REV`, the commit in `vendor/trapkit/VERSION`) and never edited here: a
+change goes to TrapKit, then is copied in again. Its modules have the same form
+as `lib/`'s. The build takes those named in `tools/bundle.lua` (`M.kit`) as if
+they were in `lib/`; the kit has more than the pack carries, and a name is never
+in both.
 
 **The library aura.** Its init is written
 `source("code/action-init.lua", "library")`. The build puts every module there

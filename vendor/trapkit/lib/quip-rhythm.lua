@@ -15,7 +15,7 @@ return {
         -- again, and the first line of a new deck is never the one just said. So there are no
         -- repeats for a good while, which is how people expect "random" to look.
         --
-        -- state is a table the aura keeps in its own aura_env; this module keeps nothing.
+        -- state is a table the caller keeps (an aura in its own aura_env); this module keeps nothing.
         --   state.say    true if the next click should speak
         --   state.index  which line (1..count) when it should
         -- random is a function like math.random; tests pass their own.

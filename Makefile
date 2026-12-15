@@ -1,9 +1,9 @@
-.PHONY: help image backup recover logs config import pull install validate size export test clean docs gamedata consumable-lines uids release lint wago
+.PHONY: help kit image backup recover logs config import pull install validate size export test clean docs gamedata consumable-lines uids release lint wago
 .DEFAULT_GOAL := help
 IMAGE ?= localhost/aurasync:dev
 PODMAN ?= podman
 BACKUP_DIR ?= backups
-export AURA SELECT PICK STDOUT DRY_RUN DEBUG BACKUP LINES WOW_SAVEDVARIABLES WOW_ADDONS GAMEDATA Q VERSION
+export AURA SELECT PICK STDOUT DRY_RUN DEBUG BACKUP LINES WOW_SAVEDVARIABLES WOW_ADDONS GAMEDATA Q VERSION TRAPKIT
 
 # The rule for every target: anything that is not completely trivial runs in the tools container
 # (Lua, $(run)), with no network and only the mounts it needs (read-only where it only reads). The
@@ -32,6 +32,7 @@ pick_tty = tty=; if [ -z "$$AURA$$SELECT" ]; then [ -t 0 ] || { echo 'Interactiv
 help:
 	@printf '%s\n' \
 	  'make image                      Build the rootless Podman tools image (once)' \
+	  'make kit [KIT_REV=commit]       Copy TrapKit in from $$TRAPKIT (rebase-target unless given) into vendor/trapkit' \
 	  'make backup                     Copy game SavedVariables to backups/<timestamp>/ (install does this first)' \
 	  'make recover [BACKUP=<name>]    Print commands to point make pull at a backup (newest by default)' \
 	  'make logs [LINES=100]           Show AuraSync status and the debug log saved by the game' \
@@ -57,6 +58,18 @@ help:
 
 image:
 	$(PODMAN) build -t $(IMAGE) .
+
+# TrapKit, the code TrapAuras shares with the other Trap projects, copied from its repository
+# (TRAPKIT: a clone or the bare one) at KIT_REV into vendor/trapkit, with the commit in VERSION. A
+# plain file copy and git on the host, as git needs no container. Commit the result on its own.
+KIT_REV ?= rebase-target
+kit:
+	@[ -n "$$TRAPKIT" ] || { echo 'Set TRAPKIT to a TrapKit repository (a clone or the bare one)' >&2; exit 2; }
+	@git -C "$$TRAPKIT" rev-parse --verify --quiet "$(KIT_REV)^{commit}" >/dev/null || { echo "No $(KIT_REV) in $$TRAPKIT" >&2; exit 2; }
+	@rm -rf vendor/trapkit && mkdir -p vendor/trapkit
+	@git -C "$$TRAPKIT" archive "$(KIT_REV)" lib addon/shim.lua tests/mock.lua README.md docs/settings.md | tar -x -C vendor/trapkit
+	@git -C "$$TRAPKIT" rev-parse "$(KIT_REV)^{commit}" > vendor/trapkit/VERSION
+	@echo "TrapKit $$(cat vendor/trapkit/VERSION) in vendor/trapkit"
 
 # Plain host copy of the game-owned files; log out first so they are current.
 backup:

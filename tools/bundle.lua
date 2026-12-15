@@ -32,6 +32,10 @@ local function names(list, path)
   return list
 end
 
+-- The modules TrapAuras takes from TrapKit (vendor/trapkit/lib, copied in by make kit), by name:
+-- the kit has more than the pack carries, and a module of lib/ must not be found twice.
+M.kit = {'item-info', 'quip-rhythm', 'single-state'}
+
 function M.modules(root)
   local modules = {}
   local function load(path, file)
@@ -59,6 +63,12 @@ function M.modules(root)
       assert(mode == 'directory', 'expected module directory: ' .. dir)
       data.walk(dir, load)
     end
+  end
+  -- A root without the kit (a test's) has none of it; one needed is then a missing module below.
+  local kit = root .. '/vendor/trapkit/lib/'
+  for _, name in ipairs(lfs.attributes(kit, 'mode') and M.kit or {}) do
+    assert(lfs.attributes(kit .. name .. '.lua', 'mode') == 'file', 'no TrapKit module ' .. kit .. name .. '.lua (make kit)')
+    load(kit .. name .. '.lua', name .. '.lua')
   end
   local resolving = {}
   local function resolve(name, path)

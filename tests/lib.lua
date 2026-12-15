@@ -660,11 +660,13 @@ end
 -- happened to run it first). Nothing hides it from them, so this is the guard.
 do
   local lfs = require('lfs')
-  for name in lfs.dir('lib') do
-    if name:match('%.lua$') then
-      local f = assert(io.open('lib/' .. name)); local s = f:read('*a'); f:close()
-      local code = s:gsub('%-%-%[%[.-%]%]', ''):gsub('%-%-[^\n]*', '')
-      assert(not code:find('aura_env', 1, true), 'lib/' .. name .. ' uses aura_env: pass the aura\'s state in instead')
+  for _, dir in ipairs({'lib', 'vendor/trapkit/lib'}) do
+    for name in lfs.dir(dir) do
+      if name:match('%.lua$') then
+        local f = assert(io.open(dir .. '/' .. name)); local s = f:read('*a'); f:close()
+        local code = s:gsub('%-%-%[%[.-%]%]', ''):gsub('%-%-[^\n]*', '')
+        assert(not code:find('aura_env', 1, true), dir .. '/' .. name .. ' uses aura_env: pass the aura\'s state in instead')
+      end
     end
   end
 end
