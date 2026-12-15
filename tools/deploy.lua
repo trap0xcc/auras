@@ -82,7 +82,7 @@ function M.build(source, modules, installed, version, internal, debug, reset, se
   end
   local deployment = {id = nonce(22), complete = true, format = model.format, version = version,
     interface = model.interface, internal = internal, entries = {}, resetConfig = reset or nil,
-    -- For Trap - Library to take once, through AuraSync (see lib/settings.lua).
+    -- For Trap - Library to take once, through AuraSync (see TrapKit's settings.apply).
     settings = settings or nil,
     -- The git commit installed (Makefile), for AuraSync to show in the game.
     commit = os.getenv('COMMIT') ~= '' and os.getenv('COMMIT') or nil}

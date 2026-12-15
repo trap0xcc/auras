@@ -98,6 +98,9 @@ in both.
   the game functions `/click TrapAurasSelfCheck` looks for and ForeverAuras'
   version (`self-check`), and the reminders looking again on leaving a rested
   area (`player-state`).
+- The settings and their window are the kit's too; the pack's own side of them
+  is `lib/aura-settings.lua` and `lib/settings-hooks.lua` (see
+  [docs/settings.md]).
 - `lib/item-panel.lua` gives the kit's dark panels rows of items: the item's
   icon and name, sorted by name, and its tooltip on hover.
 - The kit writes TrapAuras' chat lines as `TrapAuras: ...`, the name coloured,
@@ -338,9 +341,9 @@ checks that its load conditions agree:
 Each aura's folder under `auras/trap` is its name in lower case with dashes
 (`General - Pet` is `buffs/general-pet`). Auras are found by name in a few
 places, which must follow a rename: the `auras` of each setting in
-`lib/setting-list.lua`, `settings.config("General - Buff Food")` and
-`settings.config("General - Camp Item")`,
-`settings.config("Engineering - Bombs")` (read by the bomb macros),
+`lib/setting-list.lua`, `aura-settings.config("General - Buff Food")` and
+`aura-settings.config("General - Camp Item")`,
+`aura-settings.config("Engineering - Bombs")` (read by the bomb macros),
 `conjured.wanted` (the Conjured Water and Food reminders), the Elixir and Scroll
 icons (their shared trigger reads the kind and number from the name), and the
 Buffs group's sort function. The installer orders a group's children
@@ -554,10 +557,10 @@ The placeholder is drawn below its icon by strata, not by name: it is `LOW`
 the installer makes alphabetical, so `... Placeholder` would otherwise sit on
 top. `lib/combat-bar.lua` lays each placeholder out with its icon (same place,
 same `BASE`), hides it where its icon is turned off, sent away
-(Ctrl+Shift+click) or has no place; `settings.bar` gives it no bar, so it has no
-right-click menu of its own and is not offered under "Never show". Combat-bar
-gives the icon's region `trapPlace()`, the placeholder's region: the click
-button (`lib/secure-button.lua`) sits over the placeholder, which is there
+(Ctrl+Shift+click) or has no place; `aura-settings.bar` gives it no bar, so it
+has no right-click menu of its own and is not offered under "Never show".
+Combat-bar gives the icon's region `trapPlace()`, the placeholder's region: the
+click button (`lib/secure-button.lua`) sits over the placeholder, which is there
 whenever the place is, so a hidden icon's place stays clickable, with the icon's
 tooltip and right-click menu, and the button goes only with the place. The
 button keeps the icon's strata, above both. As before it is never a child of
@@ -1068,8 +1071,9 @@ The small libraries most auras use:
   first empty bag slot (`emptySlot`).
 - `skills`: a profession's rank (0 without the profession; an unreadable rank
   hides the profession reminders).
-- `settings`, `setting-list`, `settings-window`: the settings, their list and
-  the window (see [docs/settings.md]).
+- `settings`, `setting-list`, `settings-window`: the settings (TrapKit's), their
+  list and the window (TrapKit's); `aura-settings` and `settings-hooks`, the
+  pack's own side of them (see [docs/settings.md]).
 - `panel`: the list panels' frame and text lines, and how their rows are sorted,
   shown and fitted (`sort`, `show`, `fit`).
 

@@ -1,5 +1,5 @@
 return {
+    "aura-settings",
     "mage-spells",
-    "settings",
     "stock",
 }

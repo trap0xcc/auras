@@ -28,7 +28,7 @@ return function(allstates, event)
     -- picks a cheaper one. The best is capped at the best recipe you have learned, so an untrained
     -- bandage is never asked for. The recipe list may say nothing until the First Aid window has been
     -- opened since login (seen 2026-12-10); till then the skill alone decides.
-    local th = stock.read(require("settings").config(aura_env.id))
+    local th = stock.read(require("aura-settings").config(aura_env.id))
     local learned = aura_env.bandageID and bandages.level(aura_env.bandageID)
     local count, name, icon, id, note
 

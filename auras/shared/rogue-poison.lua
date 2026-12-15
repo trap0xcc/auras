@@ -5,7 +5,7 @@ return function(allstates)
     local poisons, player = require("poison-tiers"), require("player-state")
     local items, state, button = require("item-info"), require("single-state"), require("secure-attribute")
     local slot = aura_env.id:find("Off Hand", 1, true) and 17 or 16
-    local config = require("settings").config(aura_env.id)
+    local config = require("aura-settings").config(aura_env.id)
     local tier, id = poisons.pick(config.poison, UnitLevel("player"))
 
     if not poisons.suits() or not tier or not config.offer or not GetInventoryItemID("player", slot) or player.slotHasLine(slot, poisons.tooltip) then

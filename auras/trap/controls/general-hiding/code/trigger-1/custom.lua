@@ -22,7 +22,7 @@
 return function(_, event, minutes)
     local now = GetTime()
     local env = aura_env
-    local default = env.minutes or tonumber(require("settings").config(env.id).minutes) or 5
+    local default = env.minutes or tonumber(require("aura-settings").config(env.id).minutes) or 5
 
     if default <= 0 then
         default = 5

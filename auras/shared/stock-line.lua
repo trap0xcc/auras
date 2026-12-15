@@ -1,6 +1,6 @@
 return function(allstates)
     local stock, lines = require("stock"), require("consumable-lines")
-    local options = require("settings").config(aura_env.id)
+    local options = require("aura-settings").config(aura_env.id)
     local th = stock.read(options)
     local line = lines.chosen(options)
     local count, name, icon, id, note

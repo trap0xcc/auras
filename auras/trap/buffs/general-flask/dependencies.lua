@@ -1,4 +1,5 @@
 return {
+    "aura-settings",
     "consumable-lines",
     "item-info",
     "player-state",

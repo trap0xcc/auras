@@ -1,5 +1,6 @@
 return {
     "action-icon",
+    "aura-settings",
     "bar-macro",
     "drinks",
     "foods",
@@ -7,5 +8,4 @@ return {
     "macro-item",
     "quip-rhythm",
     "secure-button",
-    "settings",
 }

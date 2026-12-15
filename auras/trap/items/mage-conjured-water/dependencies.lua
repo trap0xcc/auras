@@ -1,7 +1,7 @@
 return {
+    "aura-settings",
     "conjured",
     "secure-attribute",
     "secure-button",
-    "settings",
     "stock",
 }

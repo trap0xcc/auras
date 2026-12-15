@@ -1,0 +1,133 @@
+-- What TrapKit's settings and window leave to the pack (see docs/settings.md), set up once by
+-- Trap - Library: the minimap button's own clicks and tooltip lines, the Combat bar's settings shown
+-- as the bar is now, and the auras told of every change.
+return {
+    name = "settings-hooks",
+    dependencies = { "aura-settings", "combat-bar", "settings", "settings-window", "stock-overview" },
+    init = function(require)
+        local settings, window = require("settings"), require("settings-window")
+        local M = {}
+
+        -- The minimap button (settings-window.install's hooks). Ctrl+Shift+click: everything hidden
+        -- comes back; with nothing hidden, the whole pack hides for Fiddly Bits' Minutes, once the
+        -- slider has a time (seen in the client: hiding before it was settled read as a glitch).
+        -- General - Hiding does both, and keeps what is hidden in TrapAurasHidden. Shift+click: the
+        -- stock overview. The rest is the window's: a click opens the settings, a right-click the
+        -- profiles.
+        M.minimap = {
+            click = function(_, mouse)
+                if IsControlKeyDown() and IsShiftKeyDown() then
+                    if _G.TrapAurasHidden then
+                        WeakAuras.ScanEvents("DADDYCHILL", 0)
+                    else
+                        window.slider((settings.get("chill.minutes")), "Hide everything for", function(m)
+                            WeakAuras.ScanEvents("DADDYCHILL", m)
+                        end)
+                    end
+
+                    return true
+                elseif IsShiftKeyDown() and mouse ~= "RightButton" then
+                    require("stock-overview").toggle()
+
+                    return true
+                end
+            end,
+            -- What is hidden, and until when.
+            state = function(tip)
+                local hidden = _G.TrapAurasHidden
+
+                if hidden then
+                    local left = math.max(0, (hidden.expirationTime or 0) - GetTime())
+
+                    tip:AddLine((hidden.chilling and "Everything hidden"
+                        or (hidden.stacks .. (hidden.stacks == 1 and " aura hidden" or " auras hidden")))
+                        .. (left > 0 and (" for " .. settings.duration(left / 60)) or ""), 1, 0.82, 0)
+                end
+            end,
+            clicks = function(pair, tip)
+                pair("Left Click", "Settings")
+                pair("Right Click", "Pick a profile")
+                pair("Shift + Click", "Stock overview")
+                tip:AddLine(" ")
+                pair("Ctrl + Shift + Click", _G.TrapAurasHidden and "Show everything"
+                    or ("Hide everything for " .. settings.duration(settings.get("chill.minutes"))))
+                pair("Ctrl + Shift + Click a profile", "Use it for " .. settings.duration(settings.get("temporary.minutes")))
+            end,
+            ticking = function()
+                return _G.TrapAurasHidden ~= nil
+            end,
+            lendMinutes = function()
+                return settings.get("temporary.minutes")
+            end,
+        }
+
+        function M.install()
+            local bar = require("combat-bar")
+
+            -- The window's "Never show" lists are aura-settings' (setting-list's offerIcons).
+            require("aura-settings")
+
+            -- Triggers hear of a change through TRAP_LIBRARY (every trigger that uses the library
+            -- lists it); code that runs on game events through settings.watch.
+            settings.watch("TRAP_LIBRARY", function()
+                WeakAuras.ScanEvents("TRAP_LIBRARY")
+            end)
+
+            -- The Combat bar's places and size at their defaults show what the bar uses now (the
+            -- defaults are packed by the spells known, which a default cannot ask); its Position is
+            -- a small screen with the bars on it where they are, their edges counting the swap
+            -- offers' column beside them.
+            for _, s in ipairs(settings.list) do
+                local n = s.key:match("^combat%.place(%d+)$")
+
+                if n then
+                    s.effective = function()
+                        local _, _, named = bar.effective()
+
+                        return named[tonumber(n)] or "None"
+                    end
+                elseif s.key == "combat.columns" then
+                    s.effective = function()
+                        local columns, rows = bar.effective()
+
+                        return columns, rows
+                    end
+                elseif s.key == "combat.x" then
+                    s.preview = function()
+                        local f, boxes = bar.frame(), {}
+
+                        if f.trinkets then
+                            boxes[#boxes + 1] = f.trinkets
+                        end
+
+                        if not f.combat.empty then
+                            boxes[#boxes + 1] = f.combat
+                        end
+
+                        local sw = f.swaps
+
+                        boxes[#boxes + 1] = { x = sw.right - sw.w / 2, y = sw.top - sw.h / 2, w = sw.w, h = sw.h, bound = true }
+
+                        return boxes
+                    end
+                end
+            end
+
+            -- A right-click away from a pick list on another reminder with tiers opens its menu at
+            -- once (seen in the client: the click only closed the list, and took a second).
+            window.away = function(mouse)
+                if mouse == "RightButton" then
+                    for _, region in pairs(_G.TrapAurasIcons or {}) do
+                        if region.trapRightClick and region:IsVisible() and region:IsMouseOver() then
+                            return region.trapRightClick(region)
+                        end
+                    end
+                end
+            end
+
+            window.install(M.minimap)
+        end
+
+        return M
+    end,
+}

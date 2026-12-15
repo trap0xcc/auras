@@ -9,7 +9,7 @@ return function(allstates)
 
     -- One pick, wherever you are: none is a reminder, more than one shows red. So it counts as in
     -- town everywhere, with a stock of one; the only setting is whether it is on.
-    local th = stock.read({ enabled = require("settings").config(aura_env.id).enabled, rate = 1, urgent = 0, supply = 0 })
+    local th = stock.read({ enabled = require("aura-settings").config(aura_env.id).enabled, rate = 1, urgent = 0, supply = 0 })
     local count, name, icon, id = stock.items({ 2901 })
 
     local note = count == 0 and "Carry one out of town: you need it to mine." or "One is enough."

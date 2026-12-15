@@ -1,5 +1,5 @@
 return {
+    "aura-settings",
     "poison-tiers",
-    "settings",
     "stock",
 }

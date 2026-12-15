@@ -37,7 +37,7 @@ return function(allstates)
         end
 
         -- Not carried or not ready: keep the same random pick while it stays usable.
-        id = usableItem(crafts.bestInBags(crafts.campLine(require("settings").config(aura_env.id).camp)))
+        id = usableItem(crafts.bestInBags(crafts.campLine(require("aura-settings").config(aura_env.id).camp)))
             or usableItem(aura_env.campPick) or (#usable > 0 and usable[math.random(#usable)] or nil)
         aura_env.campPick = id
         --@debug@

@@ -144,9 +144,32 @@ compressed and encoded in the aura's `information.saved` (its
   characters = { ["First Last"] = { profile = "Raiding", mount = {...} } },
   profiles = { Raiding = {...} },
   minimap = {...},   -- where the minimap button sits (LibDBIcon)
+  window = {...},    -- the settings window's place, size and shut areas
+  told = {...},      -- per character, what it was told is not yet played with
   applied = "...",   -- the last install whose config.local.lua was taken
 }
 ```
+
+The store and the window are TrapKit's `settings` and `settings-window` (shared
+with TrapPort; see `vendor/trapkit/docs/settings.md`), the same code as before
+with the pack's own parts handed to them:
+
+- `lib/setting-list.lua` gives the kit what it asks a project for: the
+  character's professions and whether it is Hardcore (`who`), when a default may
+  have changed (`same`, `relearnOn`: a profession learned or ranked up), the
+  first profile (`firstProfile`: Hardcore on the Hardcore ruleset, else
+  Questing), this character's own class and race first (`mine`) and the areas in
+  order (`areaOrder`).
+- `lib/aura-settings.lua` is what only the pack has: each aura's bar and whether
+  it shows (`bar`, `isIcon`, `shown`), the icons turned off one by one
+  (`offKey`, and the "Never show" lists), each aura's settings as its code reads
+  them (`config`) and what each character was told (`told`).
+- `lib/settings-hooks.lua`, set up by `Trap - Library`, gives the window the
+  minimap button's own clicks and tooltip lines (below), the Combat bar's
+  places, size and position as the bar has them now (each entry's `effective`
+  and `preview`), the click away from a pick list that opens another icon's
+  menu, and sends `TRAP_LIBRARY` on every change.
+- `lib/brand.lua` names the pack, its first-run line and where its releases are.
 
 Auras read a setting with `require("settings").get("pet.name")`, which works
 anywhere: triggers, frame scripts, timers. A change sends `TRAP_LIBRARY`, which
@@ -154,14 +177,15 @@ every trigger that uses the library already listens for; code that runs on game
 events asks to hear of changes with `settings.watch(aura_env.id, fn)` (the Pet
 icon, the mount macro and the list panels do).
 
-Each aura reads its settings with `require("settings").config(aura_env.id)`, a
-flat table by the names its code knew them by as Custom Options (each setting's
-`leaf`): `rate`, `tier`, `stat`... A choice from a fixed list (a tier, a flask,
-an elixir line, a camp item) is stored by its name and reads as its number in
-the list, as the code expects. A setting several auras read lists them all in
-its `auras`: one flask, oil, imbue, camp item or quip gap serves both the
-reminder and the buff. An aura can read another's by its name
-(`settings.config("General - Buff Food").stat`).
+Each aura reads its settings with
+`require("aura-settings").config(aura_env.id)`, a flat table by the names its
+code knew them by as Custom Options (each setting's `leaf`): `rate`, `tier`,
+`stat`... A choice from a fixed list (a tier, a flask, an elixir line, a camp
+item) is stored by its name and reads as its number in the list, as the code
+expects. A setting several auras read lists them all in its `auras`: one flask,
+oil, imbue, camp item or quip gap serves both the reminder and the buff. An aura
+can read another's by its name
+(`aura-settings.config("General - Buff Food").stat`).
 
 ## The Custom Options tab
 
@@ -271,7 +295,9 @@ character's):
   where its value comes from. Changing a setting keeps the page where it was.
   Names are in Title Case.
 - The window can be dragged and resized (the grip in its corner), and keeps its
-  place and size.
+  place and size. Its close button keeps TrapKit's corner room (6 pixels), and a
+  box of lines (the quips) is as tall as its lines wrap to, measured, plus one
+  to type into.
 - **Pickers** look like dropdowns (a dark box with an arrow) and list what the
   game says you have.
 - Escape or the X closes it, and it closes when a fight starts: some settings
@@ -340,8 +366,9 @@ Each step is installed and played before the next:
    tab, and picked for this character from the minimap button's right-click
    menu.
 3. **Every setting** (built 2026-12-08). Every option moved to
-   `lib/setting-list.lua` with its default, the auras read `settings.config`,
-   `group-config` went, and the Custom Options tab keeps only the card.
+   `lib/setting-list.lua` with its default, the auras read `settings.config`
+   (now `aura-settings.config`), `group-config` went, and the Custom Options tab
+   keeps only the card.
 4. **New characters and automatic switching.** Optionally, a new character
    starts from a character you chose, and a profile per kind of place (dungeon,
    raid, battleground, the open world) switches by itself as you enter one.

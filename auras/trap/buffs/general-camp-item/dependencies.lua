@@ -1,4 +1,5 @@
 return {
+    "aura-settings",
     "craft-tiers",
     "item-info",
     "log",

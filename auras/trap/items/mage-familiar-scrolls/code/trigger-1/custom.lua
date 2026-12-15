@@ -1,6 +1,6 @@
 return function(allstates)
     local stock, scrolls = require("stock"), require("scroll-tiers")
-    local th = stock.read(require("settings").config(aura_env.id))
+    local th = stock.read(require("aura-settings").config(aura_env.id))
     local level = UnitLevel("player")
     local list = scrolls.familiar
 

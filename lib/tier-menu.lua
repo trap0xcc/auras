@@ -23,9 +23,9 @@
 -- until then, a handler of its own that does only that. Ctrl+Shift+click still hides it.
 return {
     name = "tier-menu",
-    dependencies = { "log", "settings", "settings-window", "tiers" },
+    dependencies = { "aura-settings", "log", "settings", "settings-window", "tiers" },
     init = function(require)
-        local settings = require("settings")
+        local settings, own = require("settings"), require("aura-settings")
         local M = {}
 
         local OFF, HIDE = "Turn this item reminder off", "Hide for a while"
@@ -206,7 +206,7 @@ return {
                     return hideNow(id)
                 end
 
-                local key = settings.offKey(id)
+                local key = own.offKey(id)
                 local list, from = settings.get(key)
                 local where = from == "default" and "character" or from
                 local copy = { id }
@@ -226,7 +226,7 @@ return {
         -- Gives aura `id`'s icon (TrapAurasIcons, listed by its own trigger) the menu, once.
         function M.attach(id)
             local s, off = byAura[id], offs[id]
-            local bar = not (s or off) and settings.isIcon(id) and settings.bar(id)
+            local bar = not (s or off) and own.isIcon(id) and own.bar(id)
             local icon = WORD[bar] ~= nil
             local region = (s or off or icon) and _G.TrapAurasIcons and _G.TrapAurasIcons[id]
 

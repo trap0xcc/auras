@@ -1,5 +1,5 @@
 return {
+    "aura-settings",
     "consumable-lines",
-    "settings",
     "stock",
 }

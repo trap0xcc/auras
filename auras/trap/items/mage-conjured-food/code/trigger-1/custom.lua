@@ -1,5 +1,5 @@
 return function(allstates)
-    local config = require("settings").config(aura_env.id)
+    local config = require("aura-settings").config(aura_env.id)
     local stock, conjured = require("stock"), require("conjured")
     local level = UnitLevel("player")
     local plan = conjured.plan("food", conjured.wanted("food"), level)

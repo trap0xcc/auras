@@ -4,7 +4,7 @@
 -- came again); a profession learned later is told then.
 return {
     name = "untested",
-    dependencies = { "settings", "settings-window" },
+    dependencies = { "aura-settings", "settings", "settings-window" },
     init = function(require)
         local settings = require("settings")
         local M = {}
@@ -52,7 +52,7 @@ return {
         -- Shows the notice for what this character has not been told yet (`again`: even when it is
         -- what was shown last). OK tells them.
         function M.check(again)
-            local told, new = settings.told(), {}
+            local told, new = require("aura-settings").told(), {}
 
             for _, name in ipairs(M.names(settings.who())) do
                 if not told[name] then

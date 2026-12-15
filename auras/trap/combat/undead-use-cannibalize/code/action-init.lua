@@ -3,7 +3,7 @@ local env = aura_env
 
 -- This aura's settings (see lib/setting-list.lua), read on each use so a change counts at once.
 local function settings()
-    return require("settings").config(env.id)
+    return require("aura-settings").config(env.id)
 end
 
 -- Whether the next click speaks, and which line (see quip-rhythm).

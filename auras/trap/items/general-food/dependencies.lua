@@ -1,6 +1,6 @@
 return {
+    "aura-settings",
     "foods",
-    "settings",
     "stock",
     "tiers",
 }

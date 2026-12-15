@@ -1,5 +1,5 @@
 return {
-    "settings",
+    "aura-settings",
     "skills",
     "stock",
 }

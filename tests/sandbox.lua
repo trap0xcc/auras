@@ -53,14 +53,14 @@ return function(env, debug, load)
     env.TrapAurasLibraryEnv = env.aura_env
     env.aura_env, env.CreateFrame = own, frames
     -- Many tests set an aura's values in aura_env.config, by the names its code reads (each
-    -- setting's `leaf`), as when they were Custom Options; settings.config gives those over the
+    -- setting's `leaf`), as when they were Custom Options; aura-settings.config gives those over the
     -- settings. Each must be a setting of that aura, and a choice a number within its list, so
     -- a test cannot set what the aura has no setting for. (tests/settings.lua checks the settings
     -- themselves, and the smoke test runs every aura without this.)
-    local S = env.TrapAurasLibrary.require('settings')
+    local S = env.TrapAurasLibrary.require('aura-settings')
     local real = S.config
     local byAura = {}
-    for _, entry in ipairs(S.list) do
+    for _, entry in ipairs(env.TrapAurasLibrary.require('settings').list) do
       for _, aura in ipairs(entry.auras or {}) do
         byAura[aura] = byAura[aura] or {}
         byAura[aura][entry.leaf] = entry

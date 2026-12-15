@@ -1,7 +1,7 @@
 -- A rogue's poison reminder for one hand: the vials of the line chosen for it. The off hand's says
 -- nothing when both hands use the same line (the main hand's counts them, at its own rate).
 return function(allstates)
-    local settings, stock, poisons = require("settings"), require("stock"), require("poison-tiers")
+    local settings, stock, poisons = require("aura-settings"), require("stock"), require("poison-tiers")
     local config = settings.config(aura_env.id)
     local th = stock.read(config)
 

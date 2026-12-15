@@ -1,5 +1,5 @@
 return {
     "ammo-tiers",
-    "settings",
+    "aura-settings",
     "stock",
 }

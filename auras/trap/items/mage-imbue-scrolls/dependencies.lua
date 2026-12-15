@@ -1,5 +1,5 @@
 return {
+    "aura-settings",
     "scroll-tiers",
-    "settings",
     "stock",
 }

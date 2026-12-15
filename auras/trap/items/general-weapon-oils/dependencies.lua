@@ -1,5 +1,5 @@
 return {
+    "aura-settings",
     "oil-tiers",
-    "settings",
     "stock",
 }

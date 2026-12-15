@@ -4,7 +4,7 @@ return function(allstates)
     -- The imbue you prefer comes first; any other scroll that suits the weapon in your hands is offered
     -- when you do not carry it.
     local kind = player.weaponKind(16)
-    local tier, id, line, preferred = scrolls.pick(require("settings").config(aura_env.id).imbue, UnitLevel("player"), kind)
+    local tier, id, line, preferred = scrolls.pick(require("aura-settings").config(aura_env.id).imbue, UnitLevel("player"), kind)
     local has, enchant = player.weaponEnchant()
 
     -- Wanted when a scroll that suits the weapon is carried and the weapon does not have it: the preferred

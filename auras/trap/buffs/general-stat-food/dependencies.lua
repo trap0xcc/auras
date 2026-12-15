@@ -1,4 +1,5 @@
 return {
+    "aura-settings",
     "food-tiers",
     "item-info",
     "player-state",

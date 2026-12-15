@@ -1,4 +1,5 @@
 return {
+    "aura-settings",
     "item-info",
     "player-state",
     "scroll-tiers",

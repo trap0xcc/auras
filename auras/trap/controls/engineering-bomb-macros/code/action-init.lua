@@ -9,7 +9,7 @@
 local env = aura_env
 
 local function settings()
-    return require("settings").config(env.id)
+    return require("aura-settings").config(env.id)
 end
 
 -- One sayer per macro: its own rhythm, its own lines, the item's name for %s, and its channel
@@ -56,7 +56,7 @@ local function refresh(_, event)
         macros.offer("Dummy-Trap", "#showtooltip\n/click TrapAurasDummySay\n/click TrapAurasDummy")
     end
 
-    local bomb = crafts.bestInBags(crafts.bombs(require("settings").config("Engineering - Bombs").focus))
+    local bomb = crafts.bestInBags(crafts.bombs(require("aura-settings").config("Engineering - Bombs").focus))
     local dummy = crafts.bestInBags(crafts.lines.dummies)
 
     item.set("TrapAurasBomb", bomb)

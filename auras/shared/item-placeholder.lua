@@ -32,7 +32,7 @@ return function(allstates)
         if id then
             icon = items.icon(id, tier.icon)
         else
-            local th = require("stock").read(require("settings").config("General - Bandages"))
+            local th = require("stock").read(require("aura-settings").config("General - Bandages"))
 
             icon = select(3, tiers.counted(bandages.tiers, bandages.skill(), th.grace, 300, th.tier))
                 or items.icon(bandages.tiers[1].ids[1], bandages.tiers[1].icon)
@@ -48,7 +48,7 @@ return function(allstates)
         if id then
             icon = items.icon(id, tier.icon)
         else
-            local th = require("stock").read(require("settings").config(mana and "General - Mana Pots" or "General - Pots"))
+            local th = require("stock").read(require("aura-settings").config(mana and "General - Mana Pots" or "General - Pots"))
 
             icon = select(3, potions.count(line, UnitLevel("player"), th.grace, th.tier))
                 or items.icon(potions.lines[line][1].ids[1], potions.lines[line][1].icon)

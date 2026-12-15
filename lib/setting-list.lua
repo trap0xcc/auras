@@ -13,12 +13,14 @@
 --   default  a function of the character (`who`: class, race, level, faction, professions, the last
 --            a table of profession name -> skill rank) that returns the value, and optionally why.
 --            It only reads `who`, so it answers the same in a test as in the game.
---   auras    the auras that read it with settings.config(aura_env.id), under `leaf`: the name their
+--   auras    the auras that read it with aura-settings.config(aura_env.id), under `leaf`: the name their
 --            code knows it by (a choice from `values` reads as its number in the list there).
 return {
     name = "setting-list",
-    dependencies = {},
-    init = function()
+    dependencies = { "skills" },
+    -- The list is plain values and functions (make install reads it on the host, with no require);
+    -- only `who` reads the game, through skills, when the settings ask.
+    init = function(require)
         local function none()
             return {}
         end
@@ -740,7 +742,7 @@ Gotta scrollmax.
         reminder("Engineering", "Arclight Spanner", "stock.arclightSpanner", "Engineering - Arclight Spanner", { only = true, enabled = knows("Engineering") })
         reminder("Engineering", "Gyromatic Micro-Adjustor", "stock.microAdjustor", "Engineering - Gyromatic Micro-Adjustor", { only = true, enabled = knows("Engineering") })
 
-        -- Bars: each of the pack's rows of icons, shown or not (see settings.shown)
+        -- Bars: each of the pack's rows of icons, shown or not (see aura-settings.shown)
         for _, bar in ipairs({ { "Item Bar", "items", "the item reminders (Items)" }, { "Buff Bar", "buffs", "the buff icons (Buffs)" },
                 { "Cooldown Bar", "cds", "the cooldown icons (CDs)" }, { "Combat Bar", "combat", "the combat bar (Combat)" },
                 { "Trinket Bar", "trinkets", "the trinkets to click (Trinket Bar) or the trinkets offered beside it" } }) do
@@ -1048,6 +1050,80 @@ Gotta scrollmax.
         -- A default place's stand-in while its own action is not known (combat-bar): a mage
         -- without the Ice Barrier talent gets Mana Shield there, and nothing without either.
         list.combatFallback = { ["Ice Barrier"] = "Mana Shield" }
+        -- The character as the defaults see it, beyond TrapKit's class, race, level and faction:
+        -- every profession, by its English name (from its skill line, as the entries name them,
+        -- whatever the client's language), with its rank; and whether this is the Hardcore
+        -- ruleset. GetProfessions answers up to six list positions, some of them nil; all are kept
+        -- (seen in the client: written `{ GetProfessions and GetProfessions() }`, only the first one
+        -- was, so a miner with Fishing and Engineering was given the Mining camp item). A client
+        -- without it has none. C_GameRules seen in the client 2026-12-09: there, and false on a PvE
+        -- character; not yet seen true, the ruleset is not out.
+        function list.who(w)
+            local skills = require("skills")
+            local professions, indexes = {}, {}
+
+            if GetProfessions then
+                indexes = { GetProfessions() }
+            end
+
+            for i = 1, 6 do
+                if indexes[i] then
+                    local name, _, rank, _, _, _, skill = GetProfessionInfo(indexes[i])
+
+                    name = skills.names[skill] or name
+
+                    if name then
+                        professions[name] = rank or 0
+                    end
+                end
+            end
+
+            local rules = _G.C_GameRules
+
+            w.professions = professions
+            w.hardcore = rules and rules.IsHardcoreActive and rules.IsHardcoreActive() == true
+        end
+
+        -- The defaults change with a profession learned or ranked up (and the level, which TrapKit
+        -- compares itself). SKILL_LINES_CHANGED also comes with every weapon skill point in a fight:
+        -- only the professions' ranks count.
+        list.relearnOn = { "SKILL_LINES_CHANGED" }
+
+        function list.same(before, after)
+            for name, rank in pairs(before.professions) do
+                if after.professions[name] ~= rank then
+                    return false
+                end
+            end
+
+            for name in pairs(after.professions) do
+                if before.professions[name] == nil then
+                    return false
+                end
+            end
+
+            return true
+        end
+
+        -- A character that has not picked a profile: Hardcore on the Hardcore ruleset, else Questing.
+        function list.firstProfile(who)
+            return who.hardcore and "Hardcore" or PROFILES[1]
+        end
+
+        -- This character's own class and race come first in their areas; the others follow, so a
+        -- setting for every mage can be made from any character (asked for in a playtest: on a
+        -- rogue the Mage and Undead sections were gone).
+        function list.mine(name, area, who)
+            if area == "Classes" then
+                return name:upper() == who.class
+            elseif area == "Races" then
+                return list.raceToken(name) == who.race
+            end
+
+            return true
+        end
+
+        list.areaOrder = { "Bars", "Items", "Classes", "Races", "Professions", "Odds & Ends" }
         list.areas = { ["Item Bar"] = "Bars", ["Buff Bar"] = "Bars", ["Combat Bar"] = "Bars", ["Trinket Bar"] = "Bars", ["Cooldown Bar"] = "Bars",
                        Camping = "Items", Regen = "Items", Potions = "Items", Flasks = "Items",
                        ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Stock = "Items", Reagents = "Items",

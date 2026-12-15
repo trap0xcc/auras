@@ -1,5 +1,5 @@
 return {
+    "aura-settings",
     "potion-tiers",
-    "settings",
     "stock",
 }

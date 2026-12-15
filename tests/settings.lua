@@ -1,4 +1,4 @@
--- The settings (lib/settings.lua, see docs/settings.md): the layers, what make install hands over, and every
+-- The settings (TrapKit's settings and lib/aura-settings.lua, see docs/settings.md): the layers, what make install hands over, and every
 -- default for a spread of characters.
 local sandbox = require('tests.sandbox')
 local tools = require('tools.settings')
@@ -12,6 +12,11 @@ local function game(name, extra)
   env.WeakAuras = {ScanEvents = function(event) sent[#sent + 1] = event end}
   sandbox(env)
   return env.TrapAurasLibrary.require('settings'), env, sent
+end
+
+-- The pack's own side of the settings (bars, icons turned off, each aura's config) in game `env`.
+local function own(env)
+  return env.TrapAurasLibrary.require('aura-settings')
 end
 
 -- Several settings in one change: both places of a drag, looked at once.
@@ -86,6 +91,55 @@ do
   assert(S.profile() == 'Questing' and S.get('pet.name') == 'Panda' and #S.profiles() == 6)
 end
 
+-- The pack's hooks into TrapKit's window (settings-hooks): the minimap button's own clicks and
+-- tooltip lines, the Combat bar's settings as the bar has them now, and a click away from a list.
+do
+  local S, env, sent = game()
+  local L = env.TrapAurasLibrary.require
+  local hooks, window = L('settings-hooks').minimap, L('settings-window')
+  local keys, slid, toggled = {}, nil, 0
+  rawset(env, 'IsControlKeyDown', function() return keys.ctrl end)
+  rawset(env, 'IsShiftKeyDown', function() return keys.shift end)
+  rawset(env, 'GetTime', function() return 100 end)
+  window.slider = function(m, text, fn) slid = {m, text, fn} end
+  L('stock-overview').toggle = function() toggled = toggled + 1 end
+  assert(not hooks.click(nil, 'LeftButton') and not hooks.click(nil, 'RightButton'), 'plain clicks are the window\'s')
+  keys.shift = true
+  assert(hooks.click(nil, 'LeftButton') and toggled == 1, 'Shift+click: the stock overview')
+  assert(not hooks.click(nil, 'RightButton'), 'Shift+right-click: the profiles')
+  keys.ctrl = true
+  assert(hooks.click(nil, 'LeftButton') and slid[1] == S.get('chill.minutes') and slid[2] == 'Hide everything for')
+  local n = #sent
+  slid[3](5)
+  assert(sent[n + 1] == 'DADDYCHILL', 'the slider\'s time hides everything')
+  env.TrapAurasHidden = {stacks = 2, expirationTime = 220}
+  slid = nil
+  assert(hooks.click(nil, 'LeftButton') and not slid and sent[n + 2] == 'DADDYCHILL', 'hidden: all back at once')
+  local lines, pairs_ = {}, {}
+  hooks.state({AddLine = function(_, text) lines[#lines + 1] = text end})
+  assert(lines[1] == '2 auras hidden for 2 minutes', tostring(lines[1]))
+  hooks.clicks(function(left, right) pairs_[#pairs_ + 1] = left .. ': ' .. right end, {AddLine = function() end})
+  assert(pairs_[3] == 'Shift + Click: Stock overview' and pairs_[4] == 'Ctrl + Shift + Click: Show everything', pairs_[4])
+  assert(hooks.ticking() and hooks.lendMinutes() == S.get('temporary.minutes'))
+  env.TrapAurasHidden = nil
+  assert(not hooks.ticking())
+  -- the Combat places and size at their defaults, and the position's boxes (the swap column bounds)
+  local by = {}
+  for _, s in ipairs(S.list) do by[s.key] = s end
+  assert(type(by['combat.place1'].effective()) == 'string' and type(by['combat.columns'].effective()) == 'number')
+  rawset(env, 'GetInventoryItemID', function() end)   -- no trinkets worn, no swap offers
+  L('trinket-swap').current = function() return {offers = {}} end
+  local boxes = by['combat.x'].preview()
+  assert(boxes[#boxes].bound and not boxes[1].bound, 'the bars drawn, the swap column only bounding')
+  -- a right-click away from a list opens the menu of the icon under the mouse
+  local opened
+  env.TrapAurasIcons = {['Mage - Armor'] = {trapRightClick = function() opened = true end,
+    IsVisible = function() return true end, IsMouseOver = function() return true end}}
+  window.away('LeftButton'); assert(not opened)
+  window.away('RightButton'); assert(opened)
+  env.TrapAurasIcons = nil
+end
+
 -- A character's whole name comes from the player frame (UnitName gives the first name only in WoW
 -- Forever); each character is noted when it enters the world, and one can be forgotten.
 do
@@ -122,7 +176,7 @@ do
   assert(S.get('pet.name') == '' and S.profile() == 'Questing' and next(saved.profiles) == nil, 'a reset: only the defaults')
   -- where the minimap button and the window sit come back from the installer too
   S.apply({id = 'four', reset = true, minimap = {minimapPos = 215}, window = {x = 10, y = 20, w = 700, h = 600}})
-  assert(S.minimap().minimapPos == 215 and S.window().w == 700, 'the button and the window where config.local.lua puts them')
+  assert(S.place('minimap').minimapPos == 215 and S.place('window').w == 700, 'the button and the window where config.local.lua puts them')
 end
 
 -- Every default, for a spread of characters: a value of the setting's kind, from the character alone.
@@ -268,22 +322,21 @@ do
   end
 end
 
--- settings.config is worked out once per aura, and again after any change.
+-- aura-settings.config is worked out once per aura, and again after any change.
 do
   local S, env = game()
-  local real = env.TrapAurasLibrary.require('settings')
-  local first = real.config('General - Pots')
+  local first = own(env).config('General - Pots')
   assert(first.rate == 2)
   S.set('stock.healingPotions.rate', 5, 'account')
-  assert(real.config('General - Pots').rate == 5, 'a change is seen at once')
+  assert(own(env).config('General - Pots').rate == 5, 'a change is seen at once')
   S.use('Raiding'); S.clear('stock.healingPotions.rate', 'account')
-  assert(real.config('General - Pots').rate == 4, 'and a profile\'s default')
+  assert(own(env).config('General - Pots').rate == 4, 'and a profile\'s default')
   env.PlayerName = {GetText = function() return 'Trap Other' end}
   S.set('stock.healingPotions.rate', 7, 'character')
-  assert(real.config('General - Pots').rate == 7)
+  assert(own(env).config('General - Pots').rate == 7)
   env.PlayerName = {GetText = function() return 'Trap' end}
   S.arrive()
-  assert(real.config('General - Pots').rate == 4, 'another name: worked out again')
+  assert(own(env).config('General - Pots').rate == 4, 'another name: worked out again')
 end
 
 -- A list set for the character stays when every character's is cleared (seen in play, not reproduced:
@@ -303,16 +356,16 @@ do
   local parents = {['Mage - Blink'] = 'CDs', ['General - Pots'] = 'Items', ['Trinket Swap'] = 'Trinkets', ['General - Mail List'] = 'Controls'}
   rawset(env, 'ForeverAuras', {GetData = function(id) return {parent = parents[id]} end})
   rawset(env, '_G', env)
-  assert(S.shown('Mage - Blink') and S.shown('General - Pots') and S.shown('Trinket Swap'))
+  assert(own(env).shown('Mage - Blink') and own(env).shown('General - Pots') and own(env).shown('Trinket Swap'))
   S.set('show.cds', false, 'account')
-  assert(not S.shown('Mage - Blink') and S.shown('General - Pots'))
+  assert(not own(env).shown('Mage - Blink') and own(env).shown('General - Pots'))
   S.clear('show.cds', 'account')
   S.set('show.trinkets', false, 'account')
-  assert(not S.shown('Trinket Swap'), 'the swap offers go with the Trinket Bar')
+  assert(not own(env).shown('Trinket Swap'), 'the swap offers go with the Trinket Bar')
   S.clear('show.trinkets', 'account'); S.use('Roleplay')
-  assert(not S.shown('Mage - Blink') and not S.shown('General - Pots') and not S.shown('Trinket Swap') and S.shown('General - Mail List'),
+  assert(not own(env).shown('Mage - Blink') and not own(env).shown('General - Pots') and not own(env).shown('Trinket Swap') and own(env).shown('General - Mail List'),
     'Roleplay: no bars, the rest as before')
-  assert(S.shown('Unknown Aura'), 'an aura of no known group shows')
+  assert(own(env).shown('Unknown Aura'), 'an aura of no known group shows')
 end
 
 -- Profiles for a while, as a stack: each one lent goes on top, those under it that would end sooner
@@ -503,7 +556,7 @@ do
     return getData(id)
   end
   menu.attach('General - Combat Backdrop')
-  assert(not backdrop.trapRightClick and S.bar('General - Combat Backdrop') == 'Combat' and not S.isIcon('General - Combat Backdrop'),
+  assert(not backdrop.trapRightClick and own(env).bar('General - Combat Backdrop') == 'Combat' and not own(env).isIcon('General - Combat Backdrop'),
     'still in its bar (hidden with it), but not an icon')
   for _, id in ipairs(S.list.offerIcons('Combat')) do assert(id ~= 'General - Combat Backdrop', 'not in Never show') end
   -- a buff with a choice of which (the armor): the others first, and a pick keeps it
@@ -517,22 +570,22 @@ do
   armor.trapRightClick(armor)
   assert(shown[1]:find('^Use Frost/Ice Armor instead'), 'now Frost/Ice is offered: ' .. shown[1])
   scripts.OnMouseUp(region, 'RightButton')
-  assert(S.shown('Mage - Blink'), 'shown until then')
+  assert(own(env).shown('Mage - Blink'), 'shown until then')
   picked('Turn this cooldown off')
-  assert(not S.shown('Mage - Blink') and select(2, S.get('cds.off.mage')) == 'character', 'turned off in the Mage list, for this character')
+  assert(not own(env).shown('Mage - Blink') and select(2, S.get('cds.off.mage')) == 'character', 'turned off in the Mage list, for this character')
   assert(#S.get('cds.off') == 0 and #S.get('buffs.off.mage') == 0, 'the bar\'s own list and the buffs\' are others')
   env.ForeverAuras.GetData = function(id) return {parent = id:find('Intellect') and 'Buffs' or 'CDs'} end
-  for _, id in ipairs({'Mage - Arcane Power', 'Mage - Ice Barrier', 'Mage - Arcane Intellect', 'General - Use Trinket', 'Troll - Berserking'}) do S.shown(id) end
+  for _, id in ipairs({'Mage - Arcane Power', 'Mage - Ice Barrier', 'Mage - Arcane Intellect', 'General - Use Trinket', 'Troll - Berserking'}) do own(env).shown(id) end
   local offered = S.list.offerIcons('CDs', 'Mage')
   assert(table.concat(offered, ', ') == 'Mage - Blink, Mage - Arcane Power, Mage - Ice Barrier', 'turned off first, then by name: ' .. table.concat(offered, ', '))
   assert(table.concat(S.list.offerIcons('CDs'), ', ') == 'General - Use Trinket', 'the bar\'s own list: the General ones')
-  assert(S.list.offerIcons('CDs', 'Troll')[1] == 'Troll - Berserking' and S.offKey('Troll - Berserking') == 'cds.off.troll', 'a race\'s in its own')
+  assert(S.list.offerIcons('CDs', 'Troll')[1] == 'Troll - Berserking' and own(env).offKey('Troll - Berserking') == 'cds.off.troll', 'a race\'s in its own')
   assert(S.list.offerIcons('Buffs', 'Mage')[1] == 'Mage - Arcane Intellect', 'the buffs in their own list')
   local s = S.list[1]
   for _, x in ipairs(S.list) do if x.key == 'cds.off.nightElf' then s = x end end
   assert(s.key == 'cds.off.nightElf' and s.section == 'Night Elf' and s.label('Night Elf - Shadowmeld') == 'Shadowmeld', 'shown without the owner')
   S.set('cds.off.mage', {}, 'character')
-  assert(S.shown('Mage - Blink'), 'unticked: back')
+  assert(own(env).shown('Mage - Blink'), 'unticked: back')
   -- the owners with a list are exactly those with icons on the bar, and the links name only those
   local have = {Buffs = {}, CDs = {}}
   for _, e in ipairs(require('tools.repo').scan('auras').entries) do
@@ -784,12 +837,11 @@ end
 -- unknown name reads as the default's.
 do
   local S, env = game()
-  local real = env.TrapAurasLibrary.require('settings')
-  assert(real.config('General - Campfire Kits').tier == 2, 'one tier lower by default')
+  assert(own(env).config('General - Campfire Kits').tier == 2, 'one tier lower by default')
   S.set('stock.campfireKits.tier', 'Best I can use', 'account')
-  assert(real.config('General - Campfire Kits').tier == 1, 'a choice before the default in the list')
+  assert(own(env).config('General - Campfire Kits').tier == 1, 'a choice before the default in the list')
   S.set('stock.campfireKits.tier', 'No Such Tier', 'account')
-  assert(real.config('General - Campfire Kits').tier == 2, 'an unknown name: the default')
+  assert(own(env).config('General - Campfire Kits').tier == 2, 'an unknown name: the default')
 end
 
 -- The character as the defaults see it: a profession with no rank is rank 0, no level is level 1.
@@ -870,7 +922,7 @@ do
       return cache[name]
     end
     local S = req('settings')
-    S.attach({saved = saved}); S.arrive()
+    S.attach(saved); S.arrive()
   end
   local function news() local n = 0; for _, text in ipairs(said) do if text:find('updated to', 1, true) then n = n + 1 end end; return n end
   boot('v1.2.0'); assert(news() == 0 and saved.version == 'v1.2.0', 'the first load only notes the version')
@@ -1088,8 +1140,8 @@ do
     assert(B.shown('Mage - Use Ice Block Placeholder') == false, 'the bar off: gone too')
     S.clear('show.combat', 'account')
     -- and the "Never show" list offers the icon, never its placeholder (both seen by the window)
-    assert(S.shown('Mage - Use Ice Block') and S.shown('Mage - Use Ice Block Placeholder'))
-    assert(S.bar('Mage - Use Ice Block') == 'Combat' and S.bar('Mage - Use Ice Block Placeholder') == nil, 'no bar: no menu (tier-menu)')
+    assert(own(env).shown('Mage - Use Ice Block') and own(env).shown('Mage - Use Ice Block Placeholder'))
+    assert(own(env).bar('Mage - Use Ice Block') == 'Combat' and own(env).bar('Mage - Use Ice Block Placeholder') == nil, 'no bar: no menu (tier-menu)')
     local offered = table.concat(S.list.offerIcons('Combat'), '|')
     assert(offered:find('Mage - Use Ice Block', 1, true) and not offered:find('Placeholder', 1, true), offered)
   end

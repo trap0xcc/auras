@@ -17,7 +17,7 @@ return function(allstates)
         return stock.hide(allstates)
     end
 
-    local th = stock.read({ enabled = settings.config(aura_env.id).enabled, rate = 1, urgent = 0, supply = 0 })
+    local th = stock.read({ enabled = require("aura-settings").config(aura_env.id).enabled, rate = 1, urgent = 0, supply = 0 })
 
     return stock.update(allstates, th, count, true, name, icon, { itemId = id, made = true })
 end

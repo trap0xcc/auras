@@ -3,7 +3,7 @@ return function(allstates)
     local items, state, button = require("item-info"), require("single-state"), require("secure-attribute")
     -- The stat is picked once, on the Buff Food aura.
     local id = require("settings").get("food.offer")
-        and foods.bestInBags(require("settings").config("General - Buff Food").stat, UnitLevel("player"))
+        and foods.bestInBags(require("aura-settings").config("General - Buff Food").stat, UnitLevel("player"))
 
     -- Nothing to eat: nothing to show, and no click to offer.
     if not id then

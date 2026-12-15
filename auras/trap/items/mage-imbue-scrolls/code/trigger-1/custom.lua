@@ -1,5 +1,5 @@
 return function(allstates)
-    local config = require("settings").config(aura_env.id)
+    local config = require("aura-settings").config(aura_env.id)
     local stock, scrolls = require("stock"), require("scroll-tiers")
     local th = stock.read(config)
     local level = UnitLevel("player")

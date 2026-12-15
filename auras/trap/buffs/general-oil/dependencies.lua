@@ -1,4 +1,5 @@
 return {
+    "aura-settings",
     "item-info",
     "oil-tiers",
     "player-state",

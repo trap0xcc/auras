@@ -34,7 +34,7 @@ end
 
 -- The modules TrapAuras takes from TrapKit (vendor/trapkit/lib, copied in by make kit), by name:
 -- the kit has more than the pack carries, and a module of lib/ must not be found twice.
-M.kit = {'chat', 'item-info', 'log', 'panel', 'player-state', 'quip-rhythm', 'rounded-panel', 'self-check', 'single-state'}
+M.kit = {'chat', 'item-info', 'log', 'panel', 'player-state', 'quip-rhythm', 'rounded-panel', 'self-check', 'settings', 'settings-window', 'single-state'}
 
 function M.modules(root)
   local modules = {}

@@ -242,9 +242,9 @@ assert(potions(states) == true and states[''].stacks == 4 and states[''].show)
 state.level = 25
 assert(potions(states) == true and states[''].show and states[''].stacks == 0)           -- the 4 Healing potions no longer count: restock
 
--- An aura's settings with nothing set, as its code reads them (settings.config).
+-- An aura's settings with nothing set, as its code reads them (aura-settings.config).
 local function defaults(id)
-  return sandbox(setmetatable({}, {__index = _G})).TrapAurasLibrary.require('settings').config(id)
+  return sandbox(setmetatable({}, {__index = _G})).TrapAurasLibrary.require('aura-settings').config(id)
 end
 
 -- Every aura that uses stock behaves the same from its own settings: the text, the colour and
@@ -2003,7 +2003,7 @@ do
   -- a rogue is a class the pack has not been played as: that notice is told already
   local function told(g)
     local lib = g.TrapAurasLibrary.require
-    for _, name in ipairs(lib('untested').names(lib('settings').who())) do lib('settings').told()[name] = true end
+    for _, name in ipairs(lib('untested').names(lib('settings').who())) do lib('aura-settings').told()[name] = true end
   end
   for _, hand in ipairs({'Main Hand', 'Off Hand'}) do
     local bdef = built('Rogue - ' .. hand .. ' Poison')
@@ -2204,7 +2204,7 @@ do
       local h = io.open(e.dir .. '/code/' .. f .. '.lua')
       if h then text = text .. h:read('*a'); h:close() end
     end
-    if not e.ref and (text:find('settings").config(aura_env.id)', 1, true) or text:find('settings").config(env.id)', 1, true)) then
+    if not e.ref and (text:find('aura-settings").config(aura_env.id)', 1, true) or text:find('aura-settings").config(env.id)', 1, true)) then
       assert(byAura[e.data.id], e.data.id .. ' reads settings it has none of')
     end
   end
@@ -3935,7 +3935,7 @@ do
   assert(water.attrs.spell == 'Conjure Water(Rank 4)', 'not changed in combat')
   target = nil; onEvent(nil, 'PLAYER_TARGET_CHANGED')
   -- "Switch rank at" is the water reminder's setting, and the macro follows it: 1 is always the newest
-  local S = env.TrapAurasLibrary.require('settings')
+  local S = env.TrapAurasLibrary.require('aura-settings')
   local real = S.config
   S.config = function(id) local c = real(id); return id == 'Mage - Conjured Water' and setmetatable({least = 1}, {__index = c}) or c end
   onEvent(nil, 'PLAYER_LEVEL_UP'); S.config = real
@@ -4128,7 +4128,7 @@ do
     env._G = env
     if setup.gap then env.aura_env.config.quipGap = setup.gap end
     if setup.focus then   -- Engineering - Bombs' "Best bomb is the one with"
-      local S = env.TrapAurasLibrary.require('settings')
+      local S = env.TrapAurasLibrary.require('aura-settings')
       local real = S.config
       S.config = function(i) local c = real(i); return i == 'Engineering - Bombs' and setmetatable({focus = setup.focus}, {__index = c}) or c end
     end

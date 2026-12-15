@@ -1,9 +1,9 @@
 return {
+    "aura-settings",
     "item-info",
-    "poison-tiers",
     "player-state",
+    "poison-tiers",
     "secure-attribute",
     "secure-button",
-    "settings",
     "single-state",
 }

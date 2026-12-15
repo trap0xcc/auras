@@ -1,7 +1,7 @@
 return {
+    "aura-settings",
     "bandages",
     "log",
-    "settings",
     "stock",
     "tiers",
 }

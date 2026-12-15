@@ -1,5 +1,5 @@
 return {
+    "aura-settings",
     "craft-tiers",
-    "settings",
     "stock",
 }

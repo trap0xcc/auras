@@ -23,7 +23,7 @@ return function(allstates)
         return stock.hide(allstates)
     end
 
-    local enabled = require("settings").config(aura_env.id).enabled
+    local enabled = require("aura-settings").config(aura_env.id).enabled
 
     if tool.town then
         local count, name, icon, id = stock.items(tool.ids)

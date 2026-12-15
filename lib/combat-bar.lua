@@ -17,9 +17,9 @@
 -- only then. A backdrop is resized by its own code (`trapRedraw`, see shared:bar-backdrop).
 return {
     name = "combat-bar",
-    dependencies = { "settings", "trinket-swap" },
+    dependencies = { "aura-settings", "settings", "trinket-swap" },
     init = function(require)
-        local settings = require("settings")
+        local settings, own = require("settings"), require("aura-settings")
         local M = {}
 
         -- BETWEEN is the space between the Trinket Bar and the Combat bar, and left of them to the
@@ -75,7 +75,7 @@ return {
 
         -- Whether Combat or Trinket Bar aura `id` has a place showing (its bar on, and a place on it).
         local function onBar(id)
-            if not settings.shown(id) then
+            if not own.shown(id) then
                 return false
             end
 
@@ -389,7 +389,7 @@ return {
             if live then
                 local away = _G.TrapAurasAway
 
-                if not settings.shown(live) or (away and away[live]) then
+                if not own.shown(live) or (away and away[live]) then
                     return false
                 end
 

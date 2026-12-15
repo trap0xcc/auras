@@ -3,7 +3,7 @@ return function(allstates)
     local items, state, button = require("item-info"), require("single-state"), require("secure-attribute")
     local slot = 16 -- a mage's off hand holds an orb or a shield, which take no oil
     -- The oil you prefer comes first; another oil you carry is offered when you do not carry it.
-    local tier, id = oils.pick(require("settings").config(aura_env.id).oil, UnitLevel("player"))
+    local tier, id = oils.pick(require("aura-settings").config(aura_env.id).oil, UnitLevel("player"))
 
     -- Wanted when you carry an oil you can use, hold a weapon, and no oil is on it yet (an imbue does not
     -- count: oils sit beside imbues, but not beside each other).

@@ -12,7 +12,7 @@
 -- you can eat or drink at your level (another mage's higher rank does not count until then).
 return {
     name = "conjured",
-    dependencies = { "item-info", "mage-spells", "settings", "tiers" },
+    dependencies = { "aura-settings", "item-info", "mage-spells", "tiers" },
     init = function(require)
         local items, spells, tiers = require("item-info"), require("mage-spells"), require("tiers")
         local M = {}
@@ -65,7 +65,7 @@ return {
         -- The "Switch rank at" setting for `kind`, which the conjure macro follows as its reminder does
         -- (the setting is the reminder's, Mage - Conjured Water or Food).
         function M.wanted(kind)
-            return require("settings").config(M.kinds[kind].reminder).least
+            return require("aura-settings").config(M.kinds[kind].reminder).least
         end
 
         -- What to conjure for `kind` ("water" or "food"): nil when you know no rank, else
