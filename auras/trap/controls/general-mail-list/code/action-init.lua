@@ -17,7 +17,7 @@
 --
 -- The list was seen working in the client (2026-12-05). Taking items and collecting gold are NOT
 -- VERIFIED IN THE CLIENT.
-local ui = require("panel")
+local ui = require("item-panel")
 local ROW, NAME, NUMBER = 18, 190, 70
 local PAD = ui.pad
 local WIDTH = 2 * PAD + ROW + NAME + 2 * NUMBER

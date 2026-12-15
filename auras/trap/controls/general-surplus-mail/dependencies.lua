@@ -1,6 +1,6 @@
 return {
+    "item-panel",
     "log",
-    "panel",
     "player-state",
     "settings",
 }

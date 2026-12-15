@@ -25,7 +25,7 @@
 -- At a vendor the same panel sits beside the merchant window, with only the lines that vendor sells
 -- (a reagent vendor: your runes, powder and feathers) at the vendor's price, and a click BUYS that
 -- amount instead of searching. A total buys the whole column. Seen in the client (2026-12-06).
-local tip, ui = require("restock-tip"), require("panel")
+local tip, ui = require("restock-tip"), require("item-panel")
 -- NAME is the least the name column takes; it grows to the longest name listed.
 local ROW, NAME, AMOUNT, PRICE = 18, 100, 125, 88   -- an amount is a count and, right of it, a price
 local PAD = ui.pad

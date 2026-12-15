@@ -13,8 +13,8 @@ local env = sandbox(setmetatable({
   date = function() return '2026-12-01 10:00:00' end,
   issecretvalue = function(v) return v == secret end,
   print = function(...) printed[#printed + 1] = table.concat({...}, ' ') end,
-  -- the TrapAuras chat window, where debug lines go (lib/log.lua)
-  GetChatWindowInfo = function(i) return i == 3 and 'TrapAuras' or 'General' end,
+  -- the TrapAuras chat window, shown, where debug lines go (TrapKit's log)
+  GetChatWindowInfo = function(i) return i == 3 and 'TrapAuras' or 'General', 14, 1, 1, 1, 1, true end,
   ChatFrame3 = {AddMessage = function(_, text) printed[#printed + 1] = text end},
   CreateFrame = function(kind, name, parent, template)
     local f = {name = name, calls = {}}
@@ -73,6 +73,7 @@ end
 
 -- log: tagged output, never errors. Only debug builds contain it (see tests/bundle.lua).
 local debug = load('log', true)
+debug.hint, debug.sink = true, 'TrapAurasLog' -- as the library aura sets them
 debug.print('tag', 'a', 1, nil, true)
 assert(#printed == 1 and printed[1]:find('[TrapAuras tag]', 1, true) and printed[1]:find('a 1 nil true', 1, true))
 debug.print('tag', secret)

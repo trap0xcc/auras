@@ -14,7 +14,7 @@ return {
     -- The game's frames, fonts and constants
     "ATTACHMENTS_MAX_RECEIVE", "ATTACHMENTS_MAX_SEND", "AuctionFrame", "AuctionFrameBrowse_Search",
     "AuctionHouseFrame", "BANK_CONTAINER", "BankFrame", "BrowseName", "Enum", "GameFontHighlightSmall", "GameTooltip", "InboxFrame",
-    "MAX_ACCOUNT_MACROS", "MerchantFrame", "NUM_BAG_SLOTS", "NUM_BANKBAGSLOTS",
+    "MAX_ACCOUNT_MACROS", "MerchantFrame", "NUM_BAG_SLOTS", "NUM_BANKBAGSLOTS", "NUM_CHAT_WINDOWS",
     "NUM_TOTAL_EQUIPPED_BAG_SLOTS", "PixelUtil", "PlayerName", "SendMailFrame",
     "TooltipDataProcessor", "UIErrorsFrame", "UIParent", "UISpecialFrames",
 
@@ -23,7 +23,7 @@ return {
     "C_Item", "C_MerchantFrame", "C_MountJournal", "C_PetJournal", "C_Spell", "C_Timer",
     "C_TradeSkillUI", "C_UnitAuras", "ChatEdit_GetActiveWindow", "ChatEdit_InsertLink",
     "ChatFrame_OpenChat", "ClearCursor", "ClickSendMailItemButton", "CreateFrame", "CursorHasItem",
-    "GetBuildInfo", "GetCurrentKeyBoardFocus", "GetCursorPosition", "GetInboxHeaderInfo",
+    "GetBuildInfo", "GetChatWindowInfo", "GetCurrentKeyBoardFocus", "GetCursorPosition", "GetInboxHeaderInfo",
     "GetInboxInvoiceInfo", "GetInboxItem", "GetInboxNumItems", "GetInventoryItemCooldown",
     "GetInventoryItemID", "GetItemCooldown", "GetItemInfo", "GetItemInfoInstant", "GetItemSpell",
     "GetMacroIndexByName", "GetMacroInfo", "GetMerchantItemID", "GetMerchantItemInfo",

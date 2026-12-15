@@ -276,15 +276,15 @@ require("log").print("tag", "message", value)
   `log` module is left out of `Trap - Library`. Release builds also drop
   comments and needless spaces from library code (an export, from all code).
 
-In a debug build each logged line goes to a chat window named `TrapAuras`, so
-General stays clear. AuraSync makes that window at login when there is none,
-sets its text to size 10, and lets it hold 5,000 lines. Without the window (no
-AuraSync), one line in chat says so and the lines are only kept. Each is also
-kept in `TrapAurasLog`, a saved variable AuraSync declares (the last 500 lines).
-After a `/reload` or logout the game writes it to disk, and `make logs`
-(`LINES=n`, default 100) prints AuraSync's last result and error plus the newest
-lines, so nothing needs copying from chat. It reads the file and never writes
-it. Without AuraSync nothing is stored.
+In a debug build each logged line goes to a chat window named `TrapAuras` (shown
+or docked), in grey, so General stays clear. AuraSync makes that window at login
+when there is none, sets its text to size 10, and lets it hold 5,000 lines.
+Without the window (no AuraSync), one line in chat says so and the lines are
+only kept. Each is also kept in `TrapAurasLog`, a saved variable AuraSync
+declares (the last 500 lines). After a `/reload` or logout the game writes it to
+disk, and `make logs` (`LINES=n`, default 100) prints AuraSync's last result and
+error plus the newest lines, so nothing needs copying from chat. It reads the
+file and never writes it. Without AuraSync nothing is stored.
 
 AuraSync also turns on the game's Lua error window (`scriptErrors`) at every
 login, so a playtest does not miss an error. The game keeps the setting.

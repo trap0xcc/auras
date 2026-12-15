@@ -1,6 +1,6 @@
 return {
+    "item-panel",
     "log",
-    "panel",
     "restock-tip",
     "settings",
 }

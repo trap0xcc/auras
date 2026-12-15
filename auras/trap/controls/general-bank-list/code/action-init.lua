@@ -18,7 +18,7 @@
 --
 -- Seen in the client (2026-12-08): taking items out of the bank from aura code, both buttons. Which bags
 -- are the bank: see bankBags (2026-12-10).
-local ui = require("panel")
+local ui = require("item-panel")
 local PAD = ui.pad
 local ROW, NAME, AMOUNT = 18, 100, 70
 local panel = TrapAurasBankList or CreateFrame("Frame", "TrapAurasBankList", UIParent)

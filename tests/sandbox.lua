@@ -35,10 +35,10 @@ return function(env, debug, load)
     UnitLevel = function() return 45 end, UnitFactionGroup = function() return 'Horde' end,
   }
   for name, fn in pairs(character) do if env[name] == nil then env[name] = fn end end
-  -- The TrapAuras chat window, where a debug build's lines go (lib/log.lua): it hands them to the
-  -- test's print, as chat did, unless a test brings its own windows.
+  -- The TrapAuras chat window, shown, where a debug build's lines go (TrapKit's log): it hands them
+  -- to the test's print, as chat did, unless a test brings its own windows.
   if rawget(env, 'GetChatWindowInfo') == nil then
-    env.GetChatWindowInfo = function(i) return i == 1 and 'TrapAuras' or nil end
+    env.GetChatWindowInfo = function(i) if i == 1 then return 'TrapAuras', 14, 1, 1, 1, 1, true end end
     env.ChatFrame1 = {AddMessage = function(_, text) env.print(text) end}
   end
   if load ~= false then

@@ -1751,9 +1751,10 @@ do
     C_Spell = {GetSpellName = function() end}, C_Item = {}, AuraUtil = {FindAuraByName = function() end},
     CreateFrame = function(_, name) local f = {scripts = {}}; function f:SetScript(n, fn) self.scripts[n] = fn end; frames[name] = f; return f end,
     UIParent = {}, print = function(text) printed[#printed + 1] = text end,
-  }, {__index = _G}), false)
+  }, {__index = _G}))
   e._G = e
-  local S = load('self-check', e)
+  -- As the library aura sets it up (the kit's module, with the pack's list of functions).
+  local S = e.TrapAurasLibrary.require('self-check')
   local missing = table.concat(S.missing(), ',')
   assert(not missing:find('C_Spell.GetSpellName', 1, true) and not missing:find('AuraUtil', 1, true), 'what is there is not missing: ' .. missing)
   assert(missing:find('C_Item.GetItemSpell', 1, true) and missing:find('TooltipDataProcessor.AddTooltipPostCall', 1, true), 'a missing function, and a missing namespace')
@@ -1763,7 +1764,7 @@ do
   S.install()
   frames.TrapAurasSelfCheck.scripts.OnClick()
   local ours = {}
-  for _, text in ipairs(printed) do if text:find('^|cff69ccf0TrapAuras|r: ') then ours[#ours + 1] = text end end
+  for _, text in ipairs(printed) do if text:find('^|cff69ccf0TrapAuras:|r ') then ours[#ours + 1] = text end end
   assert(#ours == 2 and ours[1]:find('ForeverAuras 1.4.0', 1, true) and ours[2]:find('Missing: ', 1, true), 'a click prints both lines')
 end
 

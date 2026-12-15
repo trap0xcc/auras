@@ -13,9 +13,9 @@
 -- (TrapAurasStock, see stock.update); a reminder that is off or has no item yet has no row.
 return {
     name = "stock-overview",
-    dependencies = { "item-info", "log", "panel", "restock-tip", "settings" },
+    dependencies = { "item-info", "item-panel", "log", "restock-tip", "settings" },
     init = function(require)
-        local ui, items = require("panel"), require("item-info")
+        local ui, items = require("item-panel"), require("item-info")
         local M = {}
 
         -- The panel's width, a row's height, each number column's width, and the gap under the

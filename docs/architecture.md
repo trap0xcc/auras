@@ -91,6 +91,18 @@ as `lib/`'s. The build takes those named in `tools/bundle.lua` (`M.kit`) as if
 they were in `lib/`; the kit has more than the pack carries, and a name is never
 in both.
 
+- `lib/brand.lua` tells the kit TrapAuras' name, colour and version (frames are
+  named from it: `TrapAurasSelfCheck`, `TrapAurasScanTip`).
+- The library aura's init sets what the kit's modules leave to a project: the
+  debug lines go only to the `TrapAuras` chat window and `TrapAurasLog` (`log`),
+  the game functions `/click TrapAurasSelfCheck` looks for and ForeverAuras'
+  version (`self-check`), and the reminders looking again on leaving a rested
+  area (`player-state`).
+- `lib/item-panel.lua` gives the kit's dark panels rows of items: the item's
+  icon and name, sorted by name, and its tooltip on hover.
+- The kit writes TrapAuras' chat lines as `TrapAuras: ...`, the name coloured,
+  and finds the chat window only while it is shown or docked.
+
 **The library aura.** Its init is written
 `source("code/action-init.lua", "library")`. The build puts every module there
 (whole, minified in a release build), then code that publishes them as
@@ -159,10 +171,10 @@ line and a `--@end-debug@` line. A release build deletes those blocks from
 library code and authored fields before wrapping them, and minifies library code
 (an export, the authored code too): it reads the Lua token by token, drops the
 comments and the space tokens do not need, keeps a newline where there was one
-(so the lines stay as written), and keeps strings exactly. `lib/log.lua` has no
-off switch: every call to it is inside such a block, and it is marked
-`debugOnly`, so a release library leaves it out. The initializer's optional
-second argument is `build`, currently
+(so the lines stay as written), and keeps strings exactly. The `log` module
+(TrapKit's) is never switched off here: every call to it is inside such a block,
+and it is marked `debugOnly`, so a release library leaves it out. The
+initializer's optional second argument is `build`, currently
 `{debug = boolean, version = "v1.2.3" or "develop"}`. `make install` builds
 debug unless `DEBUG=0`; `make export` always builds release.
 
@@ -345,8 +357,8 @@ with a default worked out for the character. An aura's code reads its own with
 kept, how code reads them, and the window.
 
 The pack's quips are the default of the `quips.*` settings and are kept nowhere
-else, so a player can change or delete any of them; `lib/quip-rhythm.lua` only
-reads them and decides when to speak, and an empty list never speaks. A
+else, so a player can change or delete any of them; `quip-rhythm` (TrapKit's)
+only reads them and decides when to speak, and an empty list never speaks. A
 Comprehend line may start with `[Name]`: it is then for a scroll whose name
 contains Name (any case) and is always the one said for it, and the deck never
 deals it for another scroll. Chat sent by code is refused in a fight, so none of
@@ -439,9 +451,9 @@ Position) move both bars and the offers from there, in pixels. The Swap Trinket
 offers sit left of the Trinket Bar (left of Combat without it), as far from it
 as the bars are apart, one under another, the column centred on its height, in a
 static group of fixed places that `lib/combat-bar.lua` moves like the rest. Both
-backdrops run `shared:bar-backdrop.lua`. The panel is drawn by
-`lib/rounded-panel.lua` from seven textures: four corners cut from the round
-mask the game ships for portraits, and plain bands between them.
+backdrops run `shared:bar-backdrop.lua`. The panel is drawn by TrapKit's
+`rounded-panel` from seven textures: four corners cut from the round mask the
+game ships for portraits, and plain bands between them.
 
 Items, Buffs and CDs have no panel. Behind a dynamic group a panel is the box of
 its whole grid, leaving an empty strip beside a short row, whether ForeverAuras'
