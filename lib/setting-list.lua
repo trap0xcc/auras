@@ -1028,7 +1028,7 @@ Gotta scrollmax.
 
         -- At the dungeon door
         add({ key = "readiness.summary", section = "Fiddly Bits", group = "Dungeon Door", name = "Say what is short", type = "toggle",
-              default = const(true), desc = "On: entering a dungeon or raid, one chat line says what you are short of a full stock, and whether your Hearthstone is ready." })
+              default = const(true), desc = "On: entering a dungeon or raid, one chat line says what is below its out-of-town warning level, and whether your Hearthstone is ready." })
 
         -- Fiddly bits
         add({ key = "temporary.minutes", section = "Fiddly Bits", group = "Profile for a While", name = "Minutes", type = "number",

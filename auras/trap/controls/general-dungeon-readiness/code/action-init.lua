@@ -1,7 +1,7 @@
--- At the dungeon door: on entering a dungeon or raid, one chat line with what the reminders are short
--- of a full stock (TrapAurasShort, see stock.update) and whether the Hearthstone is still cooling
--- down, or that all is ready. Inside, a reminder only warns when nearly out, so this is the last
--- word on a full stock. A moment after the loading screen, so the reminders have counted.
+-- At the dungeon door: on entering a dungeon or raid, one chat line with what the reminders
+-- ask for at their out-of-town warning level (`least` in TrapAurasShort, see stock.update; not the
+-- town stock, which you are no longer in) and whether the Hearthstone is still cooling down, or that
+-- all is ready. A moment after the loading screen, so the reminders have counted.
 local settings, player = require("settings"), require("player-state")
 local HEARTHSTONE = 6948
 
@@ -15,8 +15,8 @@ local function check()
     local short = {}
 
     for _, entry in pairs(TrapAurasShort or {}) do
-        if entry.id and (entry.need or 0) > 0 then
-            short[#short + 1] = (C_Item.GetItemNameByID(entry.id) or ("item " .. entry.id)) .. " (" .. entry.need .. ")"
+        if entry.id and (entry.least or 0) > 0 then
+            short[#short + 1] = (C_Item.GetItemNameByID(entry.id) or ("item " .. entry.id)) .. " (" .. entry.least .. ")"
         end
     end
 
@@ -26,7 +26,7 @@ local function check()
         short[#short + 1] = "Hearthstone on cooldown"
     end
 
-    print("|cff69ccf0TrapAuras|r: " .. (#short > 0 and ("short of " .. table.concat(short, ", ")) or "ready, fully stocked"))
+    print("|cff69ccf0TrapAuras|r: " .. (#short > 0 and ("short of " .. table.concat(short, ", ")) or "ready, nothing below its warning level"))
 end
 
 local watcher = TrapAurasReadinessWatcher or CreateFrame("Frame", "TrapAurasReadinessWatcher")

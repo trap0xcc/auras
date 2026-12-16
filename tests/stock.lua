@@ -1814,7 +1814,7 @@ do
   resting = false; onEvent(nil, 'PLAYER_UPDATE_RESTING')
   assert(#said == 1, 'turned off: nothing said')
 end
--- Dungeon readiness: entering a dungeon or raid, one line with what is short of a full stock and the Hearthstone.
+-- Dungeon readiness: entering a dungeon or raid, one line with what is below its out-of-town warning level and the Hearthstone.
 do
   local def = built('General - Dungeon Readiness')
   local said, later, inside, kind, hearth, cooling = {}, {}, false, 'none', 1, false
@@ -1837,7 +1837,7 @@ do
     aura_env = {id = 'General - Dungeon Readiness'},
   }, {__index = _G}))
   env._G = env
-  env.TrapAurasShort = {[{}] = {id = 118, need = 6, least = 0}, [{}] = {id = 858, need = 0, least = 0}}
+  env.TrapAurasShort = {[{}] = {id = 118, need = 6, least = 2}, [{}] = {id = 858, need = 3, least = 0}}
   setfenv(data.compile(def.actions.init.custom, 'init'), env)()
   local onEvent = env.TrapAurasReadinessWatcher.scripts.OnEvent
   local function zone(i, k) inside, kind = i, k; onEvent(nil, 'PLAYER_ENTERING_WORLD'); local run = later; later = {}; for _, fn in ipairs(run) do fn() end end
@@ -1846,11 +1846,11 @@ do
   zone(true, 'pvp')
   assert(#said == 0, 'a battleground is not a dungeon')
   zone(true, 'party')
-  assert(said[1] and said[1]:find('short of Item 118 %(6%)$'), 'a dungeon: what is short of a full stock: ' .. tostring(said[1]))
+  assert(said[1] and said[1]:find('short of Item 118 %(2%)$'), 'a dungeon: what is below its warning level, not the full stock: ' .. tostring(said[1]))
   cooling = true; zone(true, 'raid')
-  assert(said[2]:find('short of Item 118 %(6%), Hearthstone on cooldown$'), 'a raid, and the Hearthstone: ' .. tostring(said[2]))
+  assert(said[2]:find('short of Item 118 %(2%), Hearthstone on cooldown$'), 'a raid, and the Hearthstone: ' .. tostring(said[2]))
   env.TrapAurasShort, cooling = {}, false; zone(true, 'party')
-  assert(said[3]:find('ready, fully stocked$'), 'all ready: ' .. tostring(said[3]))
+  assert(said[3]:find('ready, nothing below its warning level$'), 'all ready: ' .. tostring(said[3]))
   env.TrapAurasLibrary.require('settings').set('readiness.summary', false, 'account')
   zone(true, 'party')
   assert(#said == 3, 'turned off: nothing said')
