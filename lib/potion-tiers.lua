@@ -37,6 +37,13 @@ return {
             tiers.named(line, { "name", "level", "ids", "icon" })
         end
 
+        -- The potions that come in one tier, by name: their item ids, the level their reminder
+        -- starts at, and their picture. Their reminders read them here.
+        M.fixed = {
+            ["Free Action Potion"] = { ids = { 5634, 287976 }, level = 20, icon = 134715 },
+            ["Limited Invulnerability Potion"] = { ids = { 3387 }, level = 45, icon = 134842 },
+        }
+
         -- Every potion the other reminders know, which all start the one potion cooldown: the healing
         -- and mana lines first (the best of each), then the fixed ones (Swiftness, Swim Speed, Free
         -- Action, Limited Invulnerability).
@@ -51,9 +58,19 @@ return {
                 end
             end
 
+            for _, id in ipairs({ 2459, 6372 }) do
+                ids[#ids + 1] = id
+            end
+
+            for _, name in ipairs({ "Free Action Potion", "Limited Invulnerability Potion" }) do
+                for _, id in ipairs(M.fixed[name].ids) do
+                    ids[#ids + 1] = id
+                end
+            end
+
             -- Minor and Major Rejuvenation Potion (2456, 18253): classic's ids, not yet checked against
             -- WoW Forever's game data (seen in the client: a Minor Rejuvenation Potion went unnamed).
-            for _, id in ipairs({ 2459, 6372, 5634, 287976, 3387, 2456, 18253 }) do
+            for _, id in ipairs({ 2456, 18253 }) do
                 ids[#ids + 1] = id
             end
 
