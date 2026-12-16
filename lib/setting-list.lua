@@ -803,6 +803,7 @@ Gotta scrollmax.
         reminder("Rogue", "Flash Powder", "stock.flashPowder", "Rogue - Flash Powder", { rate = 2, urgent = 1, supply = 4 })
         reminder("Rogue", "Blinding Powder", "stock.blindingPowder", "Rogue - Blinding Powder", { rate = 2, urgent = 1, supply = 4 })
         reminder("Rogue", "Thistle Tea", "stock.thistleTea", "Rogue - Thistle Teas", { rate = 1, urgent = 1, supply = 4 })
+        reminder("Rogue", "Thieves' Tools", "stock.thievesTools", "Rogue - Thieves' Tools", { only = true })
         reminder("Warlock", "Soul Shards", "stock.soulShards", "Warlock - Soul Shards", { rate = 6, urgent = 1, supply = 4 })
         reminder("Warlock", "Healthstones", "stock.healthstones", "Warlock - Healthstones", { only = true })
         reminder("Druid", "Rebirth Seeds", "stock.rebirthSeeds", "Druid - Rebirth Seeds", { rate = 1, urgent = 1, supply = 4 })

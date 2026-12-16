@@ -2597,6 +2597,19 @@ do
   counts, known, level, clock = {[5956] = 1}, {}, 60, clock + 10
   trig(states)
   assert(states[''] and states[''].show, 'an engineer uses the hammer too')
+  -- Thieves' Tools: Lockpicking is no profession, so the load (a rogue who knows Pick Lock) decides.
+  def, d = built("Rogue - Thieves' Tools")
+  assert(d.load.use_class and d.load.class.single == 'ROGUE' and d.load.use_spellknown and d.load.spellknown == 1804, 'a rogue with Pick Lock')
+  skillList = {}
+  g = worldGame({enabled = true})
+  g.GetProfessions, g.GetProfessionInfo = sk.GetProfessions, sk.GetProfessionInfo
+  trig, states = trigger(def, g), {}
+  counts, known, level, clock = {}, {}, 60, clock + 10
+  trig(states)
+  assert(states[''] and states[''].show and states[''].note:find('pick locks', 1, true), 'none carried: a reminder, without any profession')
+  counts[5060], clock, states = 1, clock + 10, {}
+  trig(states)
+  assert(not (states[''] and states[''].show), 'one is enough')
 end
 -- Fishing lures: tiers by the Fishing skill, only while you have a pole with you.
 do

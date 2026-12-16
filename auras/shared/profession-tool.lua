@@ -7,6 +7,9 @@
 -- town it shows while you carry it, red as over the maximum, since there it only takes a bag slot; in town,
 -- where you craft with it, it never shows. `also`: a second profession that uses it (engineers use
 -- the blacksmith hammer too, seen in the client).
+--
+-- A tool with no `skill` is for a class skill the profession list does not hold (Lockpicking): the
+-- aura's load alone decides who sees it (a rogue who knows Pick Lock).
 return function(allstates)
     local TOOLS = {
         ["Skinning - Skinning Knife"] = { skill = 393, ids = { 7005, 12709 }, use = "skin" },
@@ -14,12 +17,13 @@ return function(allstates)
         ["Fishing - Fishing Pole"] = { skill = 356, ids = { 6256, 6365, 6366, 6367, 12225, 19022, 19970 }, use = "fish" },
         ["Engineering - Arclight Spanner"] = { skill = 202, ids = { 6219 }, town = true },
         ["Engineering - Gyromatic Micro-Adjustor"] = { skill = 202, ids = { 10498 }, town = true },
+        ["Rogue - Thieves' Tools"] = { ids = { 5060 }, use = "pick locks" },
     }
     local stock, tool = require("stock"), TOOLS[aura_env.id]
     local skills = require("skills")
-    local rank = math.max(skills.rank(tool.skill) or 0, tool.also and skills.rank(tool.also) or 0)
+    local rank = tool.skill and math.max(skills.rank(tool.skill) or 0, tool.also and skills.rank(tool.also) or 0)
 
-    if rank <= 0 then
+    if rank and rank <= 0 then
         return stock.hide(allstates)
     end
 
