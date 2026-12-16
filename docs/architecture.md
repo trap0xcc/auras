@@ -373,11 +373,12 @@ them speaks there.
 Items, Buffs and Cooldown bars, the Combat and Trinket bars, the Trap button),
 each beside its part with a gold outline round it, with Back, Next (Done on the
 last) and Skip. It opens six seconds after the library loads when the settings'
-`welcomed` flag is not set, and sets it once it has opened, so it shows once per
-account; an install from before the tour set the same flag with a chat line, and
-does not see it. In a fight at that moment it waits for the next login. A fight
-closes it for good, Escape closes it, and the Tour button in the settings window
-opens it again.
+`welcomed` flag is not set, once per session, and sets the flag only when it is
+finished: Done on the last step, or Skip. Escape, a fight or any other close
+leaves it unset, so it opens again at the next login; an install from before the
+tour set the same flag with a chat line, and does not see it. In a fight at that
+moment it waits for the next login, and a fight closes it. The Tour button in
+the settings window opens it any time, and finishing it there sets the flag too.
 
 Where each part is:
 

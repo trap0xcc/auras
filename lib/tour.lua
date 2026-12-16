@@ -1,8 +1,9 @@
 -- The first-run tour: five small panels, one after another, each beside a part of the pack with
--- an outline round it, saying what it is for. Shown once per account, the first time the pack loads
--- (the settings' `welcomed`); the Tour button in the settings window shows it again. Back, Next
--- (Done on the last) and Skip step through it; Escape closes it, and so does a fight (it does not
--- come back after).
+-- an outline round it, saying what it is for. Shown the first time the pack loads on an account, and
+-- at each login after that until it is finished: Done on the last step or Skip sets the settings'
+-- `welcomed`, nothing else does. The Tour button in the settings window shows it again, and
+-- finishing it there sets the flag too. Back, Next (Done on the last) and Skip step through it;
+-- Escape closes it, and so does a fight, leaving it for the next login.
 --
 -- Where each part is (see docs/architecture.md, "First-run tour"): a bar is the box round its icons
 -- that show now (TrapAurasIcons, by their group); with none showing, where its group's definition
@@ -120,9 +121,13 @@ return {
             frame.text:SetWidth(WIDTH - 2 * panel.pad)
             frame.text:SetJustifyH("LEFT")
 
-            frame.skip = button("Skip", M.close)
+            frame.skip = button("Skip", M.finish)
             frame.skip:SetPoint("BOTTOMLEFT", panel.pad, panel.pad)
             frame.next = button("Next", function()
+                if frame.step == #M.steps then
+                    return M.finish()
+                end
+
                 M.show(frame.step + 1)
             end)
             frame.next:SetPoint("BOTTOMRIGHT", -panel.pad, panel.pad)
@@ -217,16 +222,22 @@ return {
             end
         end
 
+        -- Done or Skip: closed, and this account has been shown round.
+        function M.finish()
+            settings.welcomed(true)
+            M.close()
+        end
+
         function M.shown()
             return frame ~= nil and frame:IsShown()
         end
 
-        -- The first time the pack loads on this account, a moment after the login has settled; in a
-        -- fight then, at the next login.
+        -- At each login until the tour is finished, a moment after the login has settled, once per
+        -- session; in a fight then, at the next login.
         function M.install()
             C_Timer.After(6, function()
-                if not settings.welcomed() and M.open() then
-                    settings.welcomed(true)
+                if not settings.welcomed() then
+                    M.open()
                 end
             end)
         end

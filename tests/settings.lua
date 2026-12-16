@@ -1654,12 +1654,26 @@ do
   -- a new account: shown a moment after the load, once
   assert(not S.welcomed())
   T.install(); timers[#timers]()
-  assert(T.shown() and S.welcomed(), 'a new account sees the tour')
+  assert(T.shown() and not S.welcomed(), 'a new account sees the tour, which is not yet finished')
   local frame = made[1]
   assert(frame.name == 'TrapAurasTour' and env.UISpecialFrames[1] == 'TrapAurasTour', 'Escape closes it')
   assert(frame.step == 1 and frame.title.text:find('^Items bar') and frame.back.enabled == false and frame.skip.shown)
   T.close(); T.install(); timers[#timers]()
-  assert(not T.shown(), 'once per account')
+  assert(T.shown() and not S.welcomed(), 'closed unfinished: it comes again at the next login')
+  frame.scripts.OnEvent(frame, 'PLAYER_REGEN_DISABLED')
+  assert(not T.shown() and not S.welcomed(), 'a fight closing it leaves it unset')
+  T.open(); T.close()
+  assert(not S.welcomed(), 'Escape (a plain close) leaves it unset')
+  T.open(); frame.skip.scripts.OnClick(frame.skip)
+  assert(not T.shown() and S.welcomed(), 'Skip sets it')
+  T.install(); timers[#timers]()
+  assert(not T.shown(), 'once finished, not again')
+  env.TrapAurasLibraryEnv.saved.welcomed = nil
+  T.open()
+  for _ = 1, 4 do frame.next.scripts.OnClick(frame.next) end
+  assert(T.shown() and not S.welcomed(), 'the last step is not Done yet')
+  frame.next.scripts.OnClick(frame.next)
+  assert(not T.shown() and S.welcomed(), 'Done sets it')
   -- an account welcomed before the tour (the chat line) does not see it
   local S2, env2 = game('Trap')
   env2.TrapAurasLibraryEnv.saved.welcomed = true
