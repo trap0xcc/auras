@@ -35,7 +35,7 @@ auras.
    to your bars.
 
 ```
-/run local i="INV_MISC_QUESTIONMARK" for n,b,x in TrapAurasMacros.changes() do if x<1 then CreateMacro(n,i,b) else EditMacro(x,n,i,b) end print("TrapAuras: "..(x<1 and "created" or "updated").." macro "..n) end
+/run local i="INV_MISC_QUESTIONMARK" for n,b,x,d in TrapAurasMacros.sync() do if not b then DeleteMacro(x) elseif x<1 then CreateMacro(n,i,b) else EditMacro(x,n,i,b) end print("TrapAuras: "..d.." macro "..n) end
 ```
 
 5. A Trap button appears on the minimap. Click it (or type
@@ -148,6 +148,10 @@ bags, so a bar is never left on an outgrown rank.
   current.
 - **Updating.** When a macro is missing or out of date, an icon appears among
   the buffs; click it to update your macros.
+- **Turning one off.** Each macro has a toggle in the settings (General,
+  Macros). Off, the update icon removes the macro: only one the pack made, by
+  its name, never one of your own. A `Macros-Trap` made before these toggles can
+  make macros but not remove them: copy the line above into it again.
 
 ## Supported classes, races and professions
 

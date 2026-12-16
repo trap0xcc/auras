@@ -121,4 +121,4 @@ watcher:SetScript("OnEvent", refresh)
 
 refresh()
 
-require("bar-macro").offer("Conjure-Trap", "#showtooltip\n/click [btn:2][mod:shift] TrapAurasConjureFood; TrapAurasConjureWater")
+require("bar-macro").offer("Conjure-Trap", "#showtooltip\n/click [btn:2][mod:shift] TrapAurasConjureFood; TrapAurasConjureWater", "macros.conjure")

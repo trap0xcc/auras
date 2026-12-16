@@ -4,8 +4,9 @@
 -- so it can have any name and sit in either tab. NOT YET SEEN IN THE CLIENT.
 return {
     name = "bar-macro",
-    dependencies = {},
-    init = function()
+    dependencies = { "settings" },
+    init = function(require)
+        local settings = require("settings")
         local M = {}
 
         local shown = {}
@@ -26,19 +27,27 @@ return {
         -- carries such a name. The player may keep it as a macro named `Macros-Trap`; then
         -- General - Update Macros, which shows when a macro is missing or stale, runs it on a click.
         -- With no name, `offer` only makes the list ready.
+        --
+        -- Every macro names the toggle in setting-list that turns it off (`setting`, under
+        -- "macros."). While it is off the macro is not made, and the line removes the one the pack
+        -- made before: only a macro of that name that this session offered, never another.
         M.updater = "Macros-Trap"
 
-        function M.offer(name, body)
+        function M.offer(name, body, setting)
             local holder = _G.TrapAurasMacros or CreateFrame("Frame", "TrapAurasMacros")
 
             if type(holder.list) ~= "table" then
                 holder.list = {}
             end
 
-            holder.changes = M.changes
+            if type(holder.settings) ~= "table" then
+                holder.settings = {}
+            end
+
+            holder.changes, holder.sync = M.changes, M.sync
 
             if name then
-                holder.list[name] = body
+                holder.list[name], holder.settings[name] = body, setting
             end
 
             -- Tell the update icon to look again, once, after the auras have all loaded.
@@ -52,9 +61,35 @@ return {
             end
         end
 
-        -- Whether a macro on the list is missing or has another text, for a player who has made
-        -- them before (`Macros-Trap` exists). Someone who never ran the line is not asked to.
-        -- Also returns which ones, as a list of "Name (missing)" and "Name (out of date)".
+        -- Whether a macro of the list is turned off in the settings.
+        local function off(name)
+            local holder = _G.TrapAurasMacros
+            local key = holder and holder.settings and holder.settings[name]
+
+            return key ~= nil and settings.get(key) == false
+        end
+
+        -- The macros the settings turned off that are still there, by name (the line removes them).
+        local function removals()
+            local holder, out = _G.TrapAurasMacros, {}
+
+            for name in pairs(holder and holder.list or {}) do
+                if name ~= M.updater and off(name) and GetMacroIndexByName(name) ~= 0 then
+                    out[#out + 1] = name
+                end
+            end
+
+            table.sort(out)
+
+            return out
+        end
+
+        -- Whether a macro on the list is missing, has another text or is turned off and still there,
+        -- for a player who has made them before (`Macros-Trap` exists). Someone who never ran the
+        -- line is not asked to. Also returns which ones, as a list of "Name (missing)",
+        -- "Name (out of date)" and "Name (turned off)". A Macros-Trap with the older line (it has
+        -- no `sync()`) cannot remove a macro: then it also says to copy the new line, and the icon
+        -- stays until that is done.
         function M.stale()
             local holder = _G.TrapAurasMacros
 
@@ -77,6 +112,16 @@ return {
                 names[#names + 1] = name .. (index == 0 and " (missing)" or " (out of date)")
             end
 
+            local gone = removals()
+
+            if #gone > 0 and not updater:find("sync()", 1, true) then
+                names[#names + 1] = "Copy the new Macros-Trap line from the README to remove:"
+            end
+
+            for _, name in ipairs(gone) do
+                names[#names + 1] = name .. " (turned off)"
+            end
+
             return #names > 0, names
         end
 
@@ -96,7 +141,7 @@ return {
                 local index = GetMacroIndexByName(name)
                 local _, _, has = GetMacroInfo(index)
 
-                if index == 0 or (has or ""):gsub("%s+$", "") ~= body then
+                if not off(name) and (index == 0 or (has or ""):gsub("%s+$", "") ~= body) then
                     out[#out + 1] = { name, body }
                 end
             end
@@ -110,6 +155,29 @@ return {
 
                 if out[n] then
                     return out[n][1], out[n][2], GetMacroIndexByName(out[n][1])
+                end
+            end
+        end
+
+        -- What the README's line works from: `changes` (name, text, index), then the macros turned
+        -- off that are still there (name, no text, index: the line removes them); each with what is
+        -- done to it, for the line's chat message ("created", "updated" or "removed"). Each index is
+        -- looked up as it is handed out, as in `changes`: removing a macro moves those after it.
+        -- `changes` stays for the older line, which only makes and edits.
+        function M.sync()
+            local change, gone, n = M.changes(), removals(), 0
+
+            return function()
+                local name, body, index = change()
+
+                if name then
+                    return name, body, index, index == 0 and "created" or "updated"
+                end
+
+                n = n + 1
+
+                if gone[n] then
+                    return gone[n], nil, GetMacroIndexByName(gone[n]), "removed"
                 end
             end
         end

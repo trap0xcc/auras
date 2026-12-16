@@ -139,6 +139,6 @@ end)
 
 -- The other undead racial, for the same bars: it ends fear, charm and sleep, so it must work
 -- even mid-cast or mounted.
-require("bar-macro").offer("WotF-Trap", "#showtooltip\n/dismount\n/stopcasting\n/cast Will of the Forsaken")
+require("bar-macro").offer("WotF-Trap", "#showtooltip\n/dismount\n/stopcasting\n/cast Will of the Forsaken", "macros.willOfTheForsaken")
 
-require("bar-macro").offer("Cannibal-Trap", "#showtooltip Cannibalize\n/click TrapAurasCannibalizeSay\n/cast Cannibalize\n/click TrapAurasCannibalizeFirst\n/click TrapAurasCannibalizeSecond")
+require("bar-macro").offer("Cannibal-Trap", "#showtooltip Cannibalize\n/click TrapAurasCannibalizeSay\n/cast Cannibalize\n/click TrapAurasCannibalizeFirst\n/click TrapAurasCannibalizeSecond", "macros.cannibalize")

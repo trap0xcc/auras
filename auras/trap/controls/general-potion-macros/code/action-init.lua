@@ -52,10 +52,10 @@ watcher:SetScript("OnEvent", refresh)
 
 refresh()
 
-require("bar-macro").offer("HealthPot-Trap", "#showtooltip\n/click TrapAurasHealthPotion")
+require("bar-macro").offer("HealthPot-Trap", "#showtooltip\n/click TrapAurasHealthPotion", "macros.healthPotion")
 -- Only a class with mana is offered the mana potion macro.
 local _, class = UnitClass("player")
 
 if class ~= "WARRIOR" and class ~= "ROGUE" then
-    require("bar-macro").offer("ManaPot-Trap", "#showtooltip\n/click TrapAurasManaPotion")
+    require("bar-macro").offer("ManaPot-Trap", "#showtooltip\n/click TrapAurasManaPotion", "macros.manaPotion")
 end

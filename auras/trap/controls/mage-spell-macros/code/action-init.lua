@@ -59,10 +59,10 @@ local function offer()
     local macros = require("bar-macro")
 
     for _, macro in ipairs(list) do
-        macros.offer(macro[1], "#showtooltip\n" .. macro[2])
+        macros.offer(macro[1], "#showtooltip\n" .. macro[2], "macros.mageSpells")
     end
 
-    macros.offer("FrostArmor-Trap", "#showtooltip\n/click TrapAurasFrostArmor")
+    macros.offer("FrostArmor-Trap", "#showtooltip\n/click TrapAurasFrostArmor", "macros.mageSpells")
 
     -- The armor this character knows (a button cannot change in a fight: after it, again).
     if not InCombatLockdown() then
@@ -211,4 +211,4 @@ intellect:SetScript("PreClick", function()
     end
 end)
 
-require("bar-macro").offer("ArcaneInt-Trap", "#showtooltip Arcane Intellect\n/click TrapAurasArcaneInt")
+require("bar-macro").offer("ArcaneInt-Trap", "#showtooltip Arcane Intellect\n/click TrapAurasArcaneInt", "macros.mageSpells")

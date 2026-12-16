@@ -108,4 +108,4 @@ sayer:SetScript("OnClick", function()
     env.updateMacro()
 end)
 
-require("bar-macro").offer("Comprehend-Trap", "#showtooltip Comprehend Scroll\n/click TrapAurasComprehendSay\n/cast Comprehend Scroll\n/click TrapAurasComprehendScroll")
+require("bar-macro").offer("Comprehend-Trap", "#showtooltip Comprehend Scroll\n/click TrapAurasComprehendSay\n/cast Comprehend Scroll\n/click TrapAurasComprehendScroll", "macros.comprehend")

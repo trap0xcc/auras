@@ -630,6 +630,26 @@ Gotta scrollmax.
               desc = "A mount to use whenever it can be used, instead of drawing a random one. None: random." })
         add({ key = "mount.skip", section = "General", group = "Mount", name = "Leave out of the random mount", type = "choices",
               choices = mounts, default = none, desc = "Mounts the random mount never draws." })
+        -- The bar macros (bar-macro): one toggle each; off, the update icon removes the macro the pack
+        -- made. See "Bar macros" in docs/architecture.md for the rules they follow.
+        for _, m in ipairs({
+            { "regen", "Regen-Trap", "eats and drinks" },
+            { "healthPotion", "HealthPot-Trap", "drinks the best healing potion" },
+            { "manaPotion", "ManaPot-Trap", "drinks the best mana potion" },
+            { "bandage", "Bandage-Trap", "uses the best bandage" },
+            { "mount", "Mount-Trap", "mounts and dismounts" },
+            { "wand", "Wand-Trap", "keeps the wand shooting" },
+            { "conjure", "Conjure-Trap", "conjures water or food (mage)" },
+            { "comprehend", "Comprehend-Trap", "reads a comprehend scroll (mage)" },
+            { "mageSpells", "Spell macros", "casts the best rank of each mage spell (25 macros)" },
+            { "cannibalize", "Cannibal-Trap", "casts Cannibalize and eats and drinks (undead)" },
+            { "willOfTheForsaken", "WotF-Trap", "casts Will of the Forsaken, even mid-cast (undead)" },
+            { "bomb", "Bomb-Trap", "throws the best bomb (engineering)" },
+            { "targetDummy", "Dummy-Trap", "puts down the best target dummy (engineering)" },
+        }) do
+            add({ key = "macros." .. m[1], section = "General", group = "Macros", name = m[2], type = "toggle", default = const(true),
+                  desc = "The bar macro that " .. m[3] .. ". Off: the update icon removes it (only the one the pack made)." })
+        end
 
         -- Camping
         add({ key = "camp.item", leaf = "camp", auras = { "General - Camp Item" }, section = "Camping", group = "Camp Item",

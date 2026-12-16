@@ -4874,6 +4874,55 @@ do
   setfenv(assert(loadstring(LINE:sub(6))), env)()
   assert(#said == 0, 'a second run changes nothing')
 end
+-- A macro turned off in the settings: the line no longer makes it and removes the one there, never a
+-- macro the pack did not offer (the player's own, Macros-Trap); the update icon says so, and with a
+-- Macros-Trap from before (no sync, it cannot remove) also says to copy the new line.
+do
+  local macros = {}
+  local function sort() table.sort(macros, function(a, b) return a.name < b.name end) end
+  local function index(name) for i, m in ipairs(macros) do if m.name == name then return i end end return 0 end
+  local said = {}
+  local env = setmetatable({
+    GetMacroIndexByName = index,
+    GetMacroInfo = function(i) local m = macros[i]; if m then return m.name, 1, m.body .. '\n' end end,
+    CreateMacro = function(n, _, b) macros[#macros + 1] = {name = n, body = b}; sort(); return index(n) end,
+    EditMacro = function(x, n, _, b) macros[x].name, macros[x].body = n, b; sort() end,
+    DeleteMacro = function(x) assert(macros[x], 'no macro at ' .. tostring(x)); table.remove(macros, x) end,
+    print = function(text) said[#said + 1] = text end,
+  }, {__index = _G})
+  env._G = env
+  sandbox(env)
+  local M, S = env.TrapAurasLibrary.require('bar-macro'), env.TrapAurasLibrary.require('settings')
+  env.TrapAurasMacros = {}
+  M.offer('Bandage-Trap', 'bandage', 'macros.bandage')
+  M.offer('Wand-Trap', 'wand', 'macros.wand')
+  M.offer('Regen-Trap', 'regen', 'macros.regen')
+  macros = {{name = 'Bandage-Trap', body = 'bandage'}, {name = 'Bomb-Trap', body = 'not offered here'}, {name = 'Macros-Trap', body = LINE},
+    {name = 'Mine', body = 'my own'}, {name = 'Regen-Trap', body = 'regen'}, {name = 'Wand-Trap', body = 'old wand'}}
+  assert(M.stale() == true and select(2, M.stale())[1] == 'Wand-Trap (out of date)')
+  S.set('macros.bandage', false, 'character')
+  S.set('macros.wand', false, 'character')
+  local _, names = M.stale()
+  assert(table.concat(names, ';') == 'Bandage-Trap (turned off);Wand-Trap (turned off)', table.concat(names, ';'))
+  for name in M.changes() do assert(name ~= 'Wand-Trap', 'the older line never makes or edits a macro that is off') end
+  setfenv(assert(loadstring(LINE:sub(6))), env)()
+  local left = {}
+  for _, m in ipairs(macros) do left[#left + 1] = m.name end
+  assert(table.concat(left, ' ') == 'Bomb-Trap Macros-Trap Mine Regen-Trap', 'removed the two turned off, nothing else: ' .. table.concat(left, ' '))
+  assert(table.concat(said, ';') == 'TrapAuras: removed macro Bandage-Trap;TrapAuras: removed macro Wand-Trap', table.concat(said, ';'))
+  assert(M.stale() == false, 'nothing left to do')
+  -- on again: made again
+  said = {}
+  S.clear('macros.wand', 'character')
+  assert(M.stale() == true and select(2, M.stale())[1] == 'Wand-Trap (missing)')
+  setfenv(assert(loadstring(LINE:sub(6))), env)()
+  assert(table.concat(said, ';') == 'TrapAuras: created macro Wand-Trap', table.concat(said, ';'))
+  -- a Macros-Trap with the older line cannot remove: the icon says to copy the new one
+  S.set('macros.regen', false, 'character')
+  macros[index('Macros-Trap')].body = '/run for n,b,x in TrapAurasMacros.changes() do end'
+  _, names = M.stale()
+  assert(names[1]:find('README', 1, true) and names[2] == 'Regen-Trap (turned off)', table.concat(names, ';'))
+end
 -- The mount macro: a random mount you can use here, unless the settings name one, and never one they
 -- leave out; drawn again when you get off, never while mounted or in combat.
 do

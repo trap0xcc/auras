@@ -77,4 +77,4 @@ watcher:SetScript("OnEvent", refresh)
 
 refresh()
 
-require("bar-macro").offer("Regen-Trap", "#showtooltip\n/click [btn:2][mod:shift] TrapAurasRegenShift\n/click TrapAurasRegen")
+require("bar-macro").offer("Regen-Trap", "#showtooltip\n/click [btn:2][mod:shift] TrapAurasRegenShift\n/click TrapAurasRegen", "macros.regen")

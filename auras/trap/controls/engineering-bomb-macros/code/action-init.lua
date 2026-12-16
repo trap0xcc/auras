@@ -52,8 +52,8 @@ local function refresh(_, event)
     local crafts, item, macros = require("craft-tiers"), require("macro-item"), require("bar-macro")
 
     if (require("skills").rank(202) or 0) > 0 then
-        macros.offer("Bomb-Trap", "#showtooltip\n/click TrapAurasBombSay\n/click TrapAurasBomb")
-        macros.offer("Dummy-Trap", "#showtooltip\n/click TrapAurasDummySay\n/click TrapAurasDummy")
+        macros.offer("Bomb-Trap", "#showtooltip\n/click TrapAurasBombSay\n/click TrapAurasBomb", "macros.bomb")
+        macros.offer("Dummy-Trap", "#showtooltip\n/click TrapAurasDummySay\n/click TrapAurasDummy", "macros.targetDummy")
     end
 
     local bomb = crafts.bestInBags(crafts.bombs(require("aura-settings").config("Engineering - Bombs").focus))

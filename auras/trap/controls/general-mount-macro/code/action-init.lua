@@ -119,7 +119,7 @@ button:SetScript("PreClick", function(self)
     draw()
 end)
 
-require("bar-macro").offer("Mount-Trap", "#showtooltip\n/dismount [mounted]\n/click [nomounted] TrapAurasMount")
+require("bar-macro").offer("Mount-Trap", "#showtooltip\n/dismount [mounted]\n/click [nomounted] TrapAurasMount", "macros.mount")
 
 local watcher = _G.TrapAurasMountWatcher or CreateFrame("Frame", "TrapAurasMountWatcher")
 

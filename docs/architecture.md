@@ -471,6 +471,34 @@ button under it. So:
 never `type1`). Ctrl+Shift+click is reserved: it hides the aura (see [Hiding]).
 The button covers the icon, so it shows the item's or spell's tooltip itself.
 
+## Bar macros
+
+Aura code may not create, edit or delete a macro (ForeverAuras blocks the macro
+functions), so the pack's bar macros are made by a line the player keeps as the
+`Macros-Trap` macro (it is in the README); `General - Update Macros` shows when
+there is something to do and runs it on a click. Each aura offers its macros
+with `bar-macro.offer(name, text, setting)`.
+
+- Every macro names a toggle under `macros.` in `lib/setting-list.lua` (General,
+  Macros). One toggle may cover a set (`macros.mageSpells`: the 25 mage spell
+  macros).
+- Off, the macro is not made, and the line removes the one that is there. Only a
+  name this session offered and the settings turned off is removed: never a
+  macro the pack does not know, never `Macros-Trap`, never one of an aura that
+  did not load. Macros are account-wide while the toggles may differ per
+  character, so two characters that disagree undo each other's macro on each
+  update; the toggles are best set for every character.
+- The line calls `TrapAurasMacros.sync()`: the changes (name, text, index), then
+  the removals (name, no text, index), each with the word for the chat line.
+  Indexes are looked up as each is handed out, since the game keeps macros
+  sorted and a create or delete moves those after it.
+- The older line (`changes()`, before the toggles) still makes and edits macros,
+  but cannot remove: then the update icon also asks to copy the new line, and
+  stays until that is done.
+
+Not seen in the client: `DeleteMacro` run from the line, and the icon's tooltip
+for a macro turned off.
+
 ## Combat
 
 **The places.** The Combat bar is a grid of places, 1 to 5 across and 1 to 3
@@ -898,8 +926,9 @@ all from WoW Forever 1.60.1.71139 item data:
   learned; until the game lists your recipes (after the First Aid window has
   opened since login), the skill alone decides.
 - `bar-macro`: gives a macro the user made the icon and tooltip of an item;
-  keeps the list of the pack's macros (`TrapAurasMacros.list`) that the line in
-  the README, the `Macros-Trap` macro and `General - Update Macros` work from.
+  keeps the list of the pack's macros (`TrapAurasMacros.list`, and the toggle of
+  each in `.settings`) that the line in the README, the `Macros-Trap` macro and
+  `General - Update Macros` work from (see [Bar macros]).
 - `healthstones`: the Create Healthstone ranks and their stones (the Improved
   Healthstone talent's too). The Healthstones reminder shows while you carry no
   stone of the best rank you know or better, and its click creates one.
@@ -1568,3 +1597,4 @@ This project:
 [Tulkas22/ForeverAuras `83ab0205cc8725fc5f635f97e04d06dbc80ea181`]: https://github.com/Tulkas22/ForeverAuras/tree/83ab0205cc8725fc5f635f97e04d06dbc80ea181
 [LibSerialize v1.0.0]: https://github.com/rossnichols/LibSerialize/tree/31948db085e95807abf4dde4725b14e971df1dcb
 [LibDeflate 1.0.2]: https://github.com/SafeteeWoW/LibDeflate/tree/6831edcaa915154e7769d622e0de72ee5d25a882
+[Bar macros]: #bar-macros

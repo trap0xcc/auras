@@ -41,4 +41,4 @@ watcher:SetScript("OnEvent", refresh)
 
 refresh()
 
-require("bar-macro").offer("Bandage-Trap", "#showtooltip\n/click [@mouseover,help,nodead] TrapAurasBandageMouseover; TrapAurasBandage")
+require("bar-macro").offer("Bandage-Trap", "#showtooltip\n/click [@mouseover,help,nodead] TrapAurasBandageMouseover; TrapAurasBandage", "macros.bandage")
