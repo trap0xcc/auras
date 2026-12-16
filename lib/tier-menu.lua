@@ -42,7 +42,7 @@ return {
         local settings, own = require("settings"), require("aura-settings")
         local M = {}
 
-        local OFF, HIDE, UNTIL = "Turn this item reminder off", "Hide for a while", "Hide until level..."
+        local OFF, HIDE, UNTIL = "Turn this item reminder off", "Hide for a while...", "Hide until level..."
         local TOP = 60
 
         -- The levels "Hide until level..." offers: the next, two and five on, ten on, and the next
@@ -92,7 +92,7 @@ return {
                 return "Hide for " .. settings.duration(left / 60)
             end
 
-            return "Hide for a while"
+            return "Hide for a while..."
         end
 
         -- Hides aura `id` for a while, as Ctrl+Shift+click does (General - Hiding asks how long). Only

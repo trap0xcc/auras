@@ -464,19 +464,19 @@ do
   region.state = {tierLine = line, tierValue = 20, tierTop = 300}
   scripts.OnMouseUp(region, 'RightButton')
   assert(table.concat(shown.names, ',') == 'Hide until level...,-,Turn this item reminder off', 'one tier open: nothing to choose, and no divider for it')
-  -- with the hiding switch there, "Hide for a while" before turning it off, which hides it as
+  -- with the hiding switch there, "Hide for a while..." before turning it off, which hides it as
   -- Ctrl+Shift+click does
   local sent
   rawset(env, 'TrapAurasSwitch', {}); rawset(env, 'TrapAurasSendAway', function(id) sent = id end)
   scripts.OnMouseUp(region, 'RightButton')
-  assert(table.concat(shown.names, ',') == 'Hide for a while,Hide until level...,-,Turn this item reminder off', table.concat(shown.names, ','))
+  assert(table.concat(shown.names, ',') == 'Hide for a while...,Hide until level...,-,Turn this item reminder off', table.concat(shown.names, ','))
   -- while a hiding counts down the line says what is left, as it is drawn (and drawn again)
   rawset(env, 'TrapAurasHidden', {expirationTime = 270, stacks = 1})
-  assert(shown.show('Hide for a while') == 'Hide for 4 minutes 30 seconds', shown.show('Hide for a while'))
+  assert(shown.show('Hide for a while...') == 'Hide for 4 minutes 30 seconds', shown.show('Hide for a while...'))
   rawset(env, 'TrapAurasHidden', {expirationTime = -5, stacks = 1})
-  assert(shown.show('Hide for a while') == 'Hide for a while', 'run out: a while again')
+  assert(shown.show('Hide for a while...') == 'Hide for a while...', 'run out: a while again')
   rawset(env, 'TrapAurasHidden', nil)
-  picked('Hide for a while')
+  picked('Hide for a while...')
   assert(sent == 'General - Camp Items', 'sent away: ' .. tostring(sent))
   rawset(env, 'TrapAurasSwitch', nil); rawset(env, 'TrapAurasSendAway', nil)
   region.state = {tierLine = line, tierValue = 225, tierTop = 300}
@@ -594,7 +594,7 @@ do
   assert(table.concat(shown, ',') == 'Hide until level...,-,Turn this cooldown off', 'hiding, then off: ' .. table.concat(shown, ','))
   rawset(env, 'TrapAurasSwitch', {})
   scripts.OnMouseUp(region, 'RightButton')
-  assert(table.concat(shown, ',') == 'Hide for a while,Hide until level...,-,Turn this cooldown off', 'hiding first, with the switch there')
+  assert(table.concat(shown, ',') == 'Hide for a while...,Hide until level...,-,Turn this cooldown off', 'hiding first, with the switch there')
   rawset(env, 'TrapAurasSwitch', nil)
   -- a bar's backdrop is drawn with its icons but is none: no tooltip, no menu, not offered to turn off
   local backdrop = {EnableMouse = function() error('the backdrop takes no mouse') end, SetScript = function() error('nor scripts') end}

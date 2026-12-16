@@ -406,7 +406,7 @@ character's):
   no longer reaches the world. In a fight it opens nothing. The window's Show is
   where a bar is turned on again.
 - **Hiding from the menu and the tooltips** (decided 2026-12-10): every
-  right-click menu has "Hide for a while", which does what Ctrl+Shift+click
+  right-click menu has "Hide for a while...", which does what Ctrl+Shift+click
   does, and every icon's tooltip names Ctrl+Shift+click.
 - **Hide until a level** (decided 2026-12-12): every right-click menu has "Hide
   until level..." (below level 60), which opens a second menu of levels: the
