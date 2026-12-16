@@ -389,6 +389,13 @@ character's):
   this character's, which scrolls to it. Names are shown without the owner they
   start with. Every icon's tooltip says which click it takes; a CDs icon has a
   tooltip of its own, its spell's or item's.
+- **The combat bar can be turned off whole** (decided 2026-12-16): Combat Bar >
+  Use the combat bar (`combat.enabled`, on unless turned off). Off, the actions,
+  the Trinket Bar, the swap offers and both backdrops show nothing and leave no
+  button over their old places (`aura-settings.shown`, which every one of them
+  asks; the CDs icons come back, as with the bar's Show). "Show" turns off the
+  Combat bar alone. It takes effect and is undone at once, without a reload, as
+  any setting does (`TRAP_LIBRARY`). The window is where it is turned on again.
 - **Hiding from the menu and the tooltips** (decided 2026-12-10): every
   right-click menu has "Hide for a while", which does what Ctrl+Shift+click
   does, and every icon's tooltip names Ctrl+Shift+click.

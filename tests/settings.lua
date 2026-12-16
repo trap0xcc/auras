@@ -1382,6 +1382,27 @@ do
   S.set('show.trinkets', false, 'account')
   assert(B.shown('General - Trinket 1') == true, 'the Trinket Bar off: likewise')
   S.clear('show.trinkets', 'account')
+  -- the whole combat bar off (combat.enabled, on unless turned off): actions, trinkets, swap offers
+  -- and both backdrops show nothing, a placeholder goes with its icon, the CDs icons are back, and
+  -- no button is left at their old places in a fight (TrapAurasOffBar); on again, all as before
+  do
+    local groups = {['Mage - Use Ice Block'] = 'Combat', ['General - Combat Backdrop'] = 'Combat', ['General - Trinket Backdrop'] = 'Trinket Bar',
+      ['General - Use Trinket 1'] = 'Trinket Bar', ['General - Swap Trinket 1'] = 'Trinkets', ['Mage - Arcane Intellect'] = 'Buffs'}
+    local was = env.ForeverAuras
+    rawset(env, 'ForeverAuras', {GetData = function(id) return {parent = groups[id] or 'CDs'} end})
+    assert(S.get('combat.enabled') == true and select(2, S.get('combat.enabled')) == 'default', 'on unless turned off')
+    for id in pairs(groups) do assert(B.shown(id, {}) == true, id .. ': shown while on') end
+    S.set('combat.enabled', false, 'account')
+    for id, group in pairs(groups) do
+      assert(B.shown(id, {}) == (group == 'Buffs'), id .. ': the combat bar off hides it (and only it)')
+      assert(env.TrapAurasOffBar[id] == (group ~= 'Buffs' or nil), id .. ': no button kept for it')
+    end
+    assert(B.shown('Mage - Use Ice Block Placeholder') == false, 'its placeholder goes with it')
+    assert(B.shown('Mage - Evocation') == true and B.shown('General - Potion') == true, 'the CDs icons are back')
+    S.clear('combat.enabled', 'account')
+    for id in pairs(groups) do assert(B.shown(id, {}) == true, id .. ': back without a reload') end
+    rawset(env, 'ForeverAuras', was)
+  end
   -- the defaults follow the class: a warrior has no mana places, its top row the rage and the
   -- offensive cooldowns (a human's Perception takes the race's)
   local list = tools.list(modules)
