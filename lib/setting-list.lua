@@ -985,6 +985,7 @@ Gotta scrollmax.
             { "Innervate", "Druid - Use Innervate", 29166 }, { "Nature's Swiftness (Druid)", "Druid - Use Nature's Swiftness", 17116 },
             { "Dash", "Druid - Use Dash", 1850 },
             { "Bash", "Druid - Use Bash", 5211 }, { "Challenging Roar", "Druid - Use Challenging Roar", 5209 }, { "Rebirth", "Druid - Use Rebirth", 20484 },
+            { "Nature's Grasp", "Druid - Use Nature's Grasp", 16689 },
             { "Divine Shield", "Paladin - Use Divine Shield", 642 }, { "Lay on Hands", "Paladin - Use Lay on Hands", 633 },
             { "Divine Protection", "Paladin - Use Divine Protection", 498 }, { "Hammer of Justice", "Paladin - Use Hammer of Justice", 853 },
             { "Blessing of Protection", "Paladin - Use Blessing of Protection", 1022 },

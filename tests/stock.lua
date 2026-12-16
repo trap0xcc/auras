@@ -3475,6 +3475,7 @@ do
     'Shaman - Use Earth Shock',
     'Warrior - Use Shield Bash', 'Warrior - Use Challenging Shout',
     'Hunter - Use Freezing Trap',
+    "Druid - Use Nature's Grasp",
   }) do PENDING[id] = true end
   local function icons(list) local s = {}; for _, t in ipairs(list) do s[t.icon] = true end; return s end
   local KNOWN = {
