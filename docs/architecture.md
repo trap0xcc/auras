@@ -546,7 +546,12 @@ one is carried. `Rogue - Use Thistle Tea` drinks a Thistle Tea (kept in
 `potion-tiers.fixed` with the potions, and read there by its reminder
 `Rogue - Thistle Teas`, from level 25). It is lit fully at 30% energy or less,
 and has its own cooldown, not the potion one: the CDs icon it hides is
-`Rogue - Thistle Tea`.
+`Rogue - Thistle Tea`. `Warrior - Use Rage Potion` drinks the best rage potion
+you carry and can use, a line of tiers like the healing potions
+(`potion-tiers.lines.rage`, whose reminder is `Warrior - Rage Potions`; the
+place's name is in `potion-tiers.classLines`). It is lit fully at 20% rage or
+less, which out of combat, rage gone, is always, and shares the potion cooldown
+(`General - Potion`).
 
 **Racials.** Each class's row marks one place for its race; the race's combat
 actions fill it, the more useful in a fight first (`RACIAL` in

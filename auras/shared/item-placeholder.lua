@@ -45,8 +45,8 @@ return function(allstates)
 
         icon = items.icon(potions.carried(potion) or potions.fixed[potion].ids[1], potions.fixed[potion].icon)
     else
-        local mana = aura_env.id:find("Mana") ~= nil
-        local line = mana and "mana" or "healing"
+        local line = potions.classLines[fixed] or aura_env.id:find("Mana") and "mana" or "healing"
+        local reminder = ({ healing = "General - Pots", mana = "General - Mana Pots", rage = "Warrior - Rage Potions" })[line]
         local tier
 
         tier, id = tiers.bestCarried(potions.lines[line], UnitLevel("player"))
@@ -54,7 +54,7 @@ return function(allstates)
         if id then
             icon = items.icon(id, tier.icon)
         else
-            local th = require("stock").read(require("aura-settings").config(mana and "General - Mana Pots" or "General - Pots"))
+            local th = require("stock").read(require("aura-settings").config(reminder))
 
             icon = select(3, potions.count(line, UnitLevel("player"), th.grace, th.tier))
                 or items.icon(potions.lines[line][1].ids[1], potions.lines[line][1].icon)

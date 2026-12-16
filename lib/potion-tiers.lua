@@ -30,6 +30,13 @@ return {
                 { "Superior Mana Potion", 41, { 13443, 288897 }, 134854 },
                 { "Major Mana Potion", 49, { 13444 }, 134856 },
             },
+            -- A warrior's: classic's ids, levels and pictures, not yet checked against WoW Forever's
+            -- game data.
+            rage = {
+                { "Rage Potion", 4, { 5631 }, 134735 },
+                { "Great Rage Potion", 25, { 5633 }, 134732 },
+                { "Mighty Rage Potion", 46, { 13442 }, 134752 },
+            },
         }
 
         -- A potion is written { name, level, ids, icon } above (see tiers.named).
@@ -50,8 +57,17 @@ return {
             ["Thistle Tea"] = { ids = { 7676 }, level = 25, icon = 132802 },
         }
 
-        -- The first of fixed potion `name`'s items you carry, or nil.
+        -- A class's own line (a warrior's rage potions) by the name of its Combat place, which like
+        -- a fixed potion's is there only while one is carried.
+        M.classLines = { ["Rage Potion"] = "rage" }
+
+        -- The first of fixed potion `name`'s items you carry, or nil; for a class line's place, the
+        -- best of the line you carry and can use.
         function M.carried(name)
+            if M.classLines[name] then
+                return select(2, tiers.bestCarried(M.lines[M.classLines[name]], UnitLevel("player")))
+            end
+
             for _, id in ipairs(M.fixed[name].ids) do
                 if (C_Item.GetItemCount(id) or 0) > 0 then
                     return id
@@ -73,13 +89,13 @@ return {
             return water and env.inWater and water or name
         end
 
-        -- Every potion the other reminders know, which all start the one potion cooldown: the healing
-        -- and mana lines first (the best of each), then the fixed ones (Swiftness, Swim Speed, Free
-        -- Action, Limited Invulnerability).
+        -- Every potion the other reminders know, which all start the one potion cooldown: the healing,
+        -- mana and rage lines first (the best of each), then the fixed ones (Swiftness, Swim Speed,
+        -- Free Action, Limited Invulnerability).
         function M.all()
             local ids = {}
 
-            for _, line in ipairs({ M.lines.healing, M.lines.mana }) do
+            for _, line in ipairs({ M.lines.healing, M.lines.mana, M.lines.rage }) do
                 for i = #line, 1, -1 do
                     for _, id in ipairs(line[i].ids) do
                         ids[#ids + 1] = id

@@ -1392,6 +1392,7 @@ do
     ['General - Use Free Action Potion'] = 3928, ['General - Use Limited Invulnerability Potion'] = 3928,
     ['General - Use Swiftness Potion'] = 3928,
     ['Rogue - Use Thistle Tea'] = 7676,
+    ['Warrior - Use Rage Potion'] = 3928,
     ['General - Use Bandage'] = true, ['Mage - Use Mana Gem'] = 5514, ['Mage - Use Evocation Scroll'] = 213564,
     ['General - Use Healthstone'] = 5512}
   -- No condition reads a cooldown (onCooldown compares the timer, a secret value in combat:
@@ -1533,6 +1534,11 @@ do
   assert(st and st.itemId == 7676 and macro == '/use [@player] item:7676', 'the Thistle Tea carried')
   st = run('Rogue - Use Thistle Tea', function() end)
   assert(not st, 'no Thistle Tea: hidden')
+  -- A warrior's rage potions: the best of the line carried that the level allows, on the potion cooldown
+  st, macro = run('Warrior - Use Rage Potion', function() counts[5631], counts[5633], counts[13442] = 1, 2, 3; level = 40 end)
+  assert(st and st.itemId == 5633 and macro == '/use [@player] item:5633', 'the Great Rage Potion (Mighty needs 46)')
+  st = run('Warrior - Use Rage Potion', function() counts[13442] = 3; level = 40 end)
+  assert(not st, 'only a Mighty Rage Potion below 46: hidden')
   -- In water the Swiftness place drinks the Swim Speed Potion (IsSwimming, which its init watches),
   -- decided out of combat only: the button cannot change in a fight, so the icon keeps what the
   -- button does.
@@ -1638,6 +1644,8 @@ do
   assert(behind('General - Use Swiftness Potion', function() end) == 'i2459')
   assert(behind('General - Use Swiftness Potion', function(g) g.IsSwimming = function() return 1 end end) == 'i6372', 'swimming: the Swim Speed Potion')
   assert(behind('Rogue - Use Thistle Tea', function() end) == 'i7676', 'none carried: the Thistle Tea')
+  assert(behind('Warrior - Use Rage Potion', function() counts[5631] = 1 end) == 'i5631', 'the Rage Potion carried')
+  assert(behind('Warrior - Use Rage Potion', function() end) == 'i5633', 'none carried: the best rage tier at 45')
   -- The gem's and the bandage's the same: the best carried, else what the live icon or reminder would show.
   assert(behind('Mage - Use Mana Gem', function() known[759], known[3552] = true, true; counts[5513] = 1 end) == 'i5513', 'the Mana Jade carried')
   assert(behind('Mage - Use Mana Gem', function() known[759], known[3552] = true, true; counts[5514] = 1 end) == 'i5514', 'only an Agate carried: the lower one')

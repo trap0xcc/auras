@@ -42,14 +42,14 @@ return {
         end
 
         -- Whether you carry fixed potion `name` (potion-tiers: Free Action, Limited Invulnerability,
-        -- Swiftness), asked of the bags out of combat only: no place comes or goes in a fight, when
-        -- nothing on the bar can move (the last one drunk, its icon hides and its grey placeholder
-        -- stays).
+        -- Swiftness) or a potion of its class line (Rage Potion), asked of the bags out of combat
+        -- only: no place comes or goes in a fight, when nothing on the bar can move (the last one
+        -- drunk, its icon hides and its grey placeholder stays).
         local held = {}
 
         local function carried(name)
             if not (InCombatLockdown and InCombatLockdown()) then
-                local water = potions.fixed[name].water
+                local water = potions.fixed[name] and potions.fixed[name].water
 
                 held[name] = (potions.carried(name) or water and potions.carried(water)) ~= nil
             end
@@ -57,12 +57,12 @@ return {
             return held[name]
         end
 
-        -- Whether this character can use action `name`: a fixed potion while carried, any other
-        -- item always, a spell once known (asked of the game; seen in the client: going by which
-        -- icons had shown, every untrained spell counted, the triggers having run once at login
-        -- before the load conditions).
+        -- Whether this character can use action `name`: a fixed or class line potion while carried,
+        -- any other item always, a spell once known (asked of the game; seen in the client: going by
+        -- which icons had shown, every untrained spell counted, the triggers having run once at
+        -- login before the load conditions).
         local function known(name)
-            if potions.fixed[name] then
+            if potions.fixed[name] or potions.classLines[name] then
                 return carried(name)
             end
 
@@ -585,11 +585,13 @@ return {
 
                     local changed = false
 
-                    for name in pairs(potions.fixed) do
-                        local now = potions.carried(name) ~= nil
+                    for _, names in ipairs({ potions.fixed, potions.classLines }) do
+                        for name in pairs(names) do
+                            local now = potions.carried(name) ~= nil
 
-                        changed = changed or bags[name] ~= now
-                        bags[name] = now
+                            changed = changed or bags[name] ~= now
+                            bags[name] = now
+                        end
                     end
 
                     if changed then

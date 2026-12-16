@@ -768,6 +768,9 @@ Gotta scrollmax.
               group = "Main Hand Poison", name = "Offer a poison you carry", type = "toggle", default = by(const(true), FARM, "offer"),
               desc = "Off: the poison icons never offer a poison to put on." })
 
+        -- Warrior: rage potions, the warrior's own line (they share the potion cooldown)
+        reminder("Warrior", "Rage Potions", "stock.ragePotions", "Warrior - Rage Potions", { enabled = bought(), rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
+
         -- Hunter: arrows or bullets, whichever the ranged weapon shoots
         reminder("Hunter", "Ammo", "stock.ammo", "Hunter - Ammo", { rate = 400, urgent = 0.5, supply = 3, grace = 6, tier = 1 })
 
@@ -998,6 +1001,7 @@ Gotta scrollmax.
             { "Bloodrage", "Warrior - Use Bloodrage", 2687 }, { "Death Wish", "Warrior - Use Death Wish", 12292 },
             { "Recklessness", "Warrior - Use Recklessness", 1719 }, { "Pummel", "Warrior - Use Pummel", 6552 },
             { "Shield Bash", "Warrior - Use Shield Bash", 72 }, { "Challenging Shout", "Warrior - Use Challenging Shout", 1161 },
+            { "Rage Potion", "Warrior - Use Rage Potion" },
             { "Death Coil", "Warlock - Use Death Coil", 6789 }, { "Howl of Terror", "Warlock - Use Howl of Terror", 5484 },
             { "Shadow Ward", "Warlock - Use Shadow Ward", 6229 }, { "Life Tap", "Warlock - Use Life Tap", 1454 },
             { "Fel Domination", "Warlock - Use Fel Domination", 18708 }, { "Amplify Curse", "Warlock - Use Amplify Curse", 18288 },
@@ -1081,7 +1085,7 @@ Gotta scrollmax.
         -- (a mage reads it from level 1); after, until it is trained (combatFallback).
         -- Every class's bottom row ends with its own drink (CARRIED) and the potions for an
         -- emergency, which combat-bar leaves out while none is carried.
-        local CARRIED = { ROGUE = "Thistle Tea" }
+        local CARRIED = { ROGUE = "Thistle Tea", WARRIOR = "Rage Potion" }
 
         function list.combatRows(who)
             local mine, top, bottom = PLACES[who.class] or PLACES.MAGE, {}, {}
