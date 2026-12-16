@@ -713,24 +713,17 @@ do
   assert(S.get('armor.kind'):find('^Mage Armor') and select(2, S.get('armor.kind')) == 'character', 'kept for this character')
   armor.trapRightClick(armor)
   assert(shown[1]:find('^Use Frost/Ice Armor instead'), 'now Frost/Ice is offered: ' .. shown[1])
-  -- the update icon's Manage macros...: each macro this character is offered, green when on; a
-  -- pick turns it off (or on) and the list opens again
-  rawset(env, 'TrapAurasMacros', {settings = {['Regen-Trap'] = 'macros.regen', ['Dummy-Trap'] = 'macros.targetDummy'}})
+  -- the update icon's Manage macros...: the settings window at General, Macros
   local update = {EnableMouse = function() end, SetScript = function() end}
   env.TrapAurasIcons['General - Update Macros'] = update
   menu.attach('General - Update Macros')
   update.trapRightClick(update)
   assert(shown[1] == 'Manage macros...', 'first: ' .. table.concat(shown, '|'))
-  local choose, show = window.choose, nil
-  window.choose = function(_, names, pick, _, how) shown, picked, show = names, pick, how end
+  local open, at = window.open, nil
+  window.open = function(section, group) at = section .. '/' .. group end
   picked('Manage macros...')
-  assert(table.concat(shown, '|') == 'Regen-Trap|Dummy-Trap', 'the offered ones, in the window\'s order: ' .. table.concat(shown, '|'))
-  assert(show('Regen-Trap'):find('40ff40') and show('Dummy-Trap'):find('off'), 'on green, off says so')
-  picked('Regen-Trap')
-  assert(S.get('macros.regen') == false and select(2, S.get('macros.regen')) == 'character' and shown[1] == 'Regen-Trap', 'off, and open again')
-  picked('Regen-Trap')
-  assert(S.get('macros.regen') == true, 'and on again')
-  S.clear('macros.regen', 'character'); window.choose = choose; rawset(env, 'TrapAurasMacros', nil)
+  assert(at == 'General/Macros', tostring(at))
+  window.open = open
   scripts.OnMouseUp(region, 'RightButton')
   assert(own(env).shown('Mage - Blink'), 'shown until then')
   picked('Turn this cooldown off')

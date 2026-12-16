@@ -502,8 +502,7 @@ with `bar-macro.offer(name, text, setting)`.
   but cannot remove: then the update icon also asks to copy the new line, and
   stays until that is done.
 - The update icon (a note, labelled Update Macros) has "Manage macros..." first
-  in its right-click menu: the toggles of the macros this character is offered,
-  green when on; a pick turns one on or off and the list opens again.
+  in its right-click menu: it opens the settings window at General, Macros.
 
 The rules for a pack macro (from the gap audit of 2026-12-16):
 

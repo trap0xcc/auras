@@ -264,31 +264,11 @@ return {
             end, false)
         end
 
-        -- The bar macros' toggles, at the mouse: each macro this character is offered (bar-macro's
-        -- list), green when on; a pick turns it on or off and opens the menu again.
+        -- The update icon's link to the bar macros' toggles: the settings window at General, Macros.
         local MACROS = "Manage macros..."
 
         local function macroMenu()
-            local holder, wanted, names, of = _G.TrapAurasMacros, {}, {}, {}
-
-            for _, key in pairs(holder and holder.settings or {}) do
-                wanted[key] = true
-            end
-
-            for _, s in ipairs(settings.list) do
-                if wanted[s.key] then
-                    names[#names + 1], of[s.name] = s.name, s
-                end
-            end
-
-            require("settings-window").choose("cursor", names, function(name)
-                keep(of[name], not settings.get(of[name].key))
-                macroMenu()
-            end, false, function(name)
-                return settings.get(of[name].key) and ("|cff40ff40" .. name .. "|r") or (name .. "  |cff9d9d9doff|r")
-            end, function(name)
-                return of[name].desc
-            end)
+            require("settings-window").open("General", "Macros")
         end
 
         -- A menu at the mouse with "Turn this buff off" (or cooldown, by its `bar`) for icon `id`.
