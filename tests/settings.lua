@@ -1729,6 +1729,26 @@ do
   assert(A.bar('Other', true) == nil, 'outside an aura run only what is known')
   box = T.where(T.steps[5])
   assert(box[3] == 1400 and box[4] == 970, 'no minimap button: a fixed place at the top right')
+  local _, seen = T.where(T.steps[5])
+  assert(not seen)
+  T.show(5)
+  assert(frame.text.text == T.steps[5].text .. ' ' .. T.steps[5].missing and T.steps[5].missing:find('another addon', 1, true), 'no button: the note')
+  assert(frame.title.text:find('^TrapAuras Minimap Button'))
+  -- a button another addon moved is outlined where it is; one hidden away falls back, with the note
+  local shown, at = true, {500, 300}
+  rawset(env, 'LibStub', function() return {GetMinimapButton = function()
+    return {IsVisible = function() return shown end, GetRect = function() return at[1], at[2], 32, 32 end,
+      GetEffectiveScale = function() return 1 end} end} end)
+  box, seen = T.where(T.steps[5])
+  assert(seen and box[1] == 500 and box[2] == 300 and box[3] == 532 and box[4] == 332, 'a moved button: where it is')
+  T.show(5)
+  assert(frame.text.text == T.steps[5].text, 'seen: no note')
+  shown = false
+  box, seen = T.where(T.steps[5])
+  assert(not seen and box[3] == 1400 and box[4] == 970, 'a hidden button: the default place')
+  T.show(5)
+  assert(frame.text.text == T.steps[5].text .. ' ' .. T.steps[5].missing, 'hidden: the note')
+  rawset(env, 'LibStub', nil)
   -- the settings window's Tour button opens it again, the window put away
   T.close(); made = {}
   rawset(env, 'GameFontNormalLarge', {})

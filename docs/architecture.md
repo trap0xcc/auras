@@ -370,15 +370,16 @@ them speaks there.
 ## First-run tour
 
 `lib/tour.lua` shows a new player round the pack: five small panels in turn (the
-Items, Buffs and Cooldown bars, the Combat and Trinket bars, the Trap button),
-each beside its part with a gold outline round it, with Back, Next (Done on the
-last) and Skip. It opens six seconds after the library loads when the settings'
-`welcomed` flag is not set, once per session, and sets the flag only when it is
-finished: Done on the last step, or Skip. Escape, a fight or any other close
-leaves it unset, so it opens again at the next login; an install from before the
-tour set the same flag with a chat line, and does not see it. In a fight at that
-moment it waits for the next login, and a fight closes it. The Tour button in
-the settings window opens it any time, and finishing it there sets the flag too.
+Items, Buffs and Cooldown bars, the Combat and Trinket bars, the minimap
+button), each beside its part with a gold outline round it, with Back, Next
+(Done on the last) and Skip. It opens six seconds after the library loads when
+the settings' `welcomed` flag is not set, once per session, and sets the flag
+only when it is finished: Done on the last step, or Skip. Escape, a fight or any
+other close leaves it unset, so it opens again at the next login; an install
+from before the tour set the same flag with a chat line, and does not see it. In
+a fight at that moment it waits for the next login, and a fight closes it. The
+Tour button in the settings window opens it any time, and finishing it there
+sets the flag too.
 
 Where each part is:
 
@@ -393,8 +394,11 @@ Where each part is:
 - **Combat and Trinket bars.** Where `combat-bar`'s `frame()` puts them, from
   the screen's centre, taken to be in `UIParent`'s units (the Combat group sits
   at the centre with no offset); with neither shown, under the centre.
-- **Trap button.** LibDBIcon's button (`GetMinimapButton`); without one, a fixed
-  spot near the top right of the screen.
+- **Minimap button.** LibDBIcon's button (`GetMinimapButton`), where it really
+  is: its own rectangle whenever it is visible (`IsVisible`), so another addon
+  that moved it is followed. Hidden (a collector's closed popup hides it with
+  its parent) or missing, a fixed spot near the top right of the screen, and the
+  panel adds a line that another addon may have tucked it away.
 
 ## Click buttons
 

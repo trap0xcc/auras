@@ -7,7 +7,7 @@
 --
 -- Where each part is (see docs/architecture.md, "First-run tour"): a bar is the box round its icons
 -- that show now (TrapAurasIcons, by their group); with none showing, where its group's definition
--- puts it. The Combat and Trinket bars are where combat-bar places them, and the Trap button is
+-- puts it. The Combat and Trinket bars are where combat-bar places them, and the minimap button is
 -- LibDBIcon's.
 return {
     name = "tour",
@@ -22,7 +22,7 @@ return {
         local EMPTY = "Nothing is showing here right now: it fills as you need it."
 
         -- Each step: its title and text; where the panel goes (below, above or beside); what it
-        -- outlines (a group's icons, the Combat and Trinket bars, or the Trap button); and where
+        -- outlines (a group's icons, the Combat and Trinket bars, or the minimap button); and where
         -- that is when it cannot be found (`at`, from the screen's centre, or from its top right
         -- corner with `corner`: the groups' xOffset, yOffset and selfPoint, about a row of icons). When it cannot
         -- be found, `missing` goes after the text.
@@ -36,9 +36,9 @@ return {
               text = "Your abilities and items while they cool down, with the time left." },
             { title = "Combat bar", side = "above", bar = "combat", at = { -100, -224, 100, -134 },
               text = "What you reach for in a fight, in one place. Trinkets appear beside it. Right-click for options." },
-            { title = "Trap button (minimap)", side = "beside", bar = "minimap", at = { -230, -60, -200, -30 }, corner = true,
-              text = "Click it for the settings, right-click to pick a profile (how you"
-                  .. " play). Ctrl+Shift+click any icon to hide it for a while." },
+            { title = "TrapAuras Minimap Button", side = "beside", bar = "minimap", at = { -230, -60, -200, -30 }, corner = true,
+              missing = "If you cannot see it, another addon may have tucked it away.",
+              text = "Click it for settings. Right-click to pick a profile (how you play)." },
         }
 
         local frame
