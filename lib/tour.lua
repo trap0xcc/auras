@@ -7,8 +7,8 @@
 -- Escape closes it, and so does a fight, leaving it for the next login.
 --
 -- Where each part is (see docs/architecture.md, "First-run tour"): a bar is the box round its icons
--- that show now (TrapAurasIcons, by their group); with none showing, where its group's definition
--- puts it. The Combat and Trinket bars are where combat-bar places them, and the minimap button is
+-- that show now (TrapAurasIcons, by their group); with none showing, one icon where its group's
+-- definition puts the first. The Combat and Trinket bars are where combat-bar places them, and the minimap button is
 -- LibDBIcon's.
 return {
     name = "tour",
@@ -20,20 +20,30 @@ return {
 
         local WIDTH, ROW, GAP = 280, 22, 12
 
+        -- The size of one icon of the Items, Buffs and Cooldown bars (every aura of those groups).
+        local ICON_W, ICON_H = 52, 42
+
+        -- How much of its box a group's selfPoint is in from the left and from the bottom.
+        local FRACTION = { RIGHT = { 1, 0.5 }, LEFT = { 0, 0.5 }, BOTTOM = { 0.5, 0 } }
+
         local EMPTY = "Nothing is showing here right now: it fills as you need it."
 
         -- Each step: its title and text; where the panel goes (below, above or beside); what it
         -- outlines (a group's icons, the Combat and Trinket bars, or the minimap button); and where
-        -- that is when it cannot be found (`at`, from the screen's centre, or from its top right
-        -- corner with `corner`: the groups' xOffset, yOffset and selfPoint, about a row of icons). When it cannot
-        -- be found, `missing` goes after the text.
+        -- that is when it cannot be found: for a bar, `group` (its group's xOffset, yOffset and selfPoint,
+        -- which a test keeps equal to the definition), where its one first icon goes; else `at`, from
+        -- the screen's centre, or from its top right corner with `corner`. When it cannot be found,
+        -- `missing` goes after the text.
+        -- A dynamic group centres its icons across the way it grows (gridType "VL", "VR", "HU") and
+        -- puts its selfPoint at the offset from UIParent's centre (anchorPoint CENTER): with one
+        -- icon, its box is that icon, with that point at the offset.
         M.steps = {
-            { title = "Items bar", side = "below", bar = "Items", missing = EMPTY, at = { -550, 140, -350, 180 },
+            { title = "Items bar", side = "below", bar = "Items", missing = EMPTY, group = { x = -350, y = 160, point = "RIGHT" },
               text = "What items you are running low on. This displays differently if you are in town resting or out in"
                   .. " the world. Right-click an icon for its options." },
-            { title = "Buffs bar", side = "below", bar = "Buffs", missing = EMPTY, at = { -150, 380, 150, 420 },
+            { title = "Buffs bar", side = "below", bar = "Buffs", missing = EMPTY, group = { x = 0, y = 380, point = "BOTTOM" },
               text = "Buffs you could have up but don't. Click an icon to cast. Right-click an icon for its options." },
-            { title = "Cooldown bar", side = "below", bar = "CDs", missing = EMPTY, at = { 350, 140, 550, 180 },
+            { title = "Cooldown bar", side = "below", bar = "CDs", missing = EMPTY, group = { x = 350, y = 160, point = "LEFT" },
               text = "Your abilities and items while they cool down, with the time left." },
             { title = "Combat bar", side = "above", bar = "combat", at = { -100, -224, 100, -134 },
               text = "What you reach for in a fight, in one place. Trinkets appear beside it. Right-click for options." },
@@ -93,6 +103,15 @@ return {
 
             if out then
                 return out, true
+            end
+
+            local group = step.group
+
+            if group then
+                local f = FRACTION[group.point]
+                local l, b = cx + group.x - f[1] * ICON_W, cy + group.y - f[2] * ICON_H
+
+                return { l, b, l + ICON_W, b + ICON_H }, false
             end
 
             local x, y, at = step.corner and 2 * cx or cx, step.corner and 2 * cy or cy, step.at

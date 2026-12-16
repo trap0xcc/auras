@@ -390,10 +390,18 @@ Where each part is:
   now: every icon lists its region in `TrapAurasIcons`, and `aura-settings.bar`
   has its group from when its own trigger asked (the tour only reads what is
   known, as `GetData` does not answer outside an aura's run). With none showing,
-  the group's place in its definition (`xOffset`, `yOffset`, `selfPoint`, about
-  a row of icons wide), which a group moved in `/fa` does not follow. The step's
-  panel then adds a line saying nothing is showing right now (`missing`), so the
-  outline is not read as the bar.
+  one icon (52 x 42, the size of every aura in those groups) where the group
+  puts its first: a dynamic group centres its icons across the way it grows
+  (Items `VL` and Cooldowns `VR` are columns, Buffs `HU` a row), so with one
+  icon the group's box is that icon, with the group's `selfPoint` at its
+  `xOffset`, `yOffset` from the screen's centre (`anchorPoint` is `CENTER`): the
+  Items icon is left of its point (`RIGHT`), the Cooldown icon right of it
+  (`LEFT`) and the Buffs icon above it (`BOTTOM`). No runtime source gives the
+  group's place (`GetData` does not answer there), so the tour keeps the three
+  places in a small table, and a test reads the groups' definitions and fails if
+  the table or the icon size drifts. A group moved in `/fa` is not followed. The
+  step's panel then adds a line saying nothing is showing right now (`missing`),
+  so the outline is not read as the bar.
 - **Combat and Trinket bars.** Where `combat-bar`'s `frame()` puts them, from
   the screen's centre, taken to be in `UIParent`'s units (the Combat group sits
   at the centre with no offset); with neither shown, under the centre.

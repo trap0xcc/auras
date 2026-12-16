@@ -1820,7 +1820,33 @@ do
   T.show(4)
   assert(frame.text.text == T.steps[4].text, 'the Combat bar has no such note')
   box = T.where(T.steps[2])
-  assert(box[1] == 650 and box[2] == 880, 'no Buffs icon shows: the default place, ' .. table.concat(box, ','))
+  assert(box[1] == 774 and box[2] == 880 and box[3] == 826 and box[4] == 922, 'no Buffs icon shows: one icon at its anchor, ' .. table.concat(box, ','))
+  -- an empty bar is one icon, where its group puts the first: read from each group's definition
+  -- (centred along the way it grows, so only selfPoint says which side of the offset the icon is on)
+  do
+    local scanned, fraction = require('tools.repo').scan('auras'), {RIGHT = {1, 0.5}, LEFT = {0, 0.5}, BOTTOM = {0.5, 0}}
+    local expect = {Items = 'VL', Buffs = 'HU', CDs = 'VR'}
+    for i, bar in ipairs({'Items', 'Buffs', 'CDs'}) do
+      local group, w, h
+      for _, e in ipairs(scanned.entries) do
+        if not e.ref and e.data.id == bar then group = e.data end
+        if not e.ref and e.parent and e.parent.data.id == bar and not e.data.controlledChildren then
+          assert(w == nil or (w == e.data.width and h == e.data.height), bar .. ': icons differ in size')
+          w, h = e.data.width, e.data.height
+        end
+      end
+      assert(group.gridType == expect[bar] and group.anchorPoint == 'CENTER', bar .. ': grows another way now')
+      local f = fraction[group.selfPoint]
+      assert(f, bar .. ': a selfPoint the tour does not know')
+      local l, b = 800 + group.xOffset - f[1] * w, 500 + group.yOffset - f[2] * h
+      local shownIcons = env.TrapAurasIcons
+      env.TrapAurasIcons = {}
+      local got, seen = T.where(T.steps[i])
+      env.TrapAurasIcons = shownIcons
+      assert(not seen)
+      assert(got[1] == l and got[2] == b and got[3] == l + w and got[4] == b + h, bar .. ': ' .. table.concat(got, ','))
+    end
+  end
   assert(A.bar('Other', true) == nil, 'outside an aura run only what is known')
   box = T.where(T.steps[5])
   assert(box[3] == 1400 and box[4] == 970, 'no minimap button: a fixed place at the top right')
