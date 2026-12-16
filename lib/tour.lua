@@ -179,6 +179,21 @@ return {
                 end
             end
 
+            -- The area inside the outline, shaded behind the icons (the lowest layer), so a part
+            -- with no icon yet, or a column that is not full, still shows its shape. Not a child of
+            -- the panel, which is above the icons: it hides with it.
+            frame.fill = CreateFrame("Frame", nil, UIParent)
+            frame.fill:SetFrameStrata("BACKGROUND")
+            frame.fill:SetAllPoints(frame.outline)
+
+            local shade = frame.fill:CreateTexture(nil, "BACKGROUND")
+
+            shade:SetAllPoints()
+            shade:SetColorTexture(0, 0, 0, 0.5)
+            frame:SetScript("OnHide", function()
+                frame.fill:Hide()
+            end)
+
             -- Not in a fight: a fight closes it, for good.
             frame:RegisterEvent("PLAYER_REGEN_DISABLED")
             frame:SetScript("OnEvent", M.close)
@@ -224,6 +239,7 @@ return {
             end
 
             frame:Show()
+            frame.fill:Show()
         end
 
         -- From the first step; not in a fight. True when it opened.

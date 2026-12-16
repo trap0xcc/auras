@@ -1728,7 +1728,9 @@ do
   -- frames that keep what the tour sets on them, and take any other call
   local widget
   local methods = setmetatable({
-    Show = function(self) self.shown = true end, Hide = function(self) self.shown = false end,
+    Show = function(self) self.shown = true end,
+    Hide = function(self) self.shown = false; if self.scripts.OnHide then self.scripts.OnHide(self) end end,
+    SetFrameStrata = function(self, strata) self.strata = strata end,
     IsShown = function(self) return self.shown end, SetShown = function(self, on) self.shown = on end,
     SetScript = function(self, name, fn) self.scripts[name] = fn end,
     SetText = function(self, text) self.text = text end, GetText = function(self) return self.text end,
@@ -1758,10 +1760,12 @@ do
   local frame = made[1]
   assert(frame.name == 'TrapAurasTour' and env.UISpecialFrames[1] == 'TrapAurasTour', 'Escape closes it')
   assert(frame.step == 1 and frame.title.text:find('^Items bar') and frame.back.enabled == false and frame.skip.shown)
+  assert(frame.fill.shown and frame.fill.strata == 'BACKGROUND', 'the outlined area is shaded, behind the icons ')
   T.close(); T.install(); timers[#timers]()
   assert(T.shown() and not S.welcomed(), 'closed unfinished: it comes again at the next login')
   frame.scripts.OnEvent(frame, 'PLAYER_REGEN_DISABLED')
   assert(not T.shown() and not S.welcomed(), 'a fight closing it leaves it unset')
+  assert(not frame.fill.shown, 'the shade goes with it')
   T.open(); T.close()
   assert(not S.welcomed(), 'Escape (a plain close) leaves it unset')
   T.open(); frame.skip.scripts.OnClick(frame.skip)
