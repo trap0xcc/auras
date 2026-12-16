@@ -701,6 +701,7 @@ do
   g.aura_env.button = {SetAttribute = function(_, k, v) macros[#macros + 1] = tostring(k) .. '=' .. tostring(v) end}
   g.AuraUtil = {FindAuraByName = function(name) if name == 'Well-Rested' and stacks then return name, 1, stacks end end}
   g.C_Container = {GetItemCooldown = function() return ready and 0 or 100, ready and 0 or 15 end}
+  g.IsInInstance = function() return false, 'none' end
   local run = setfenv(data.compile('return ' .. def.triggers[2].trigger.custom, 'trigger'), g)()
   local function go() local st = {}; run(st); return st[''] and st[''].show end
   -- only by a campfire, when asked
@@ -715,6 +716,10 @@ do
   stacks = 2; assert(go(), 'two stacks: still')
   stacks = 3; assert(not go() and macros[#macros] == 'macrotext=nil', 'three: done')
   stacks, ready = nil, false; assert(not go(), 'on cooldown')
+  stacks, ready = nil, true; g.IsInInstance = function() return true, 'party' end
+  assert(not go() and macros[#macros] == 'macrotext=nil', 'inside a dungeon: hidden')
+  g.IsInInstance = function() return true, 'pvp' end; assert(go(), 'a battleground is not a dungeon')
+  g.IsInInstance = function() return false, 'none' end
 end
 
 -- No Sleeping Bag: only for a character that has carried it, then whenever it is not in the bags.
