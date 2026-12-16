@@ -1,0 +1,4 @@
+return {
+    "aura-settings",
+    "stock",
+}

@@ -806,6 +806,7 @@ Gotta scrollmax.
         reminder("Rogue", "Thieves' Tools", "stock.thievesTools", "Rogue - Thieves' Tools", { only = true })
         reminder("Warlock", "Soul Shards", "stock.soulShards", "Warlock - Soul Shards", { rate = 6, urgent = 1, supply = 4 })
         reminder("Warlock", "Healthstones", "stock.healthstones", "Warlock - Healthstones", { only = true })
+        reminder("Warlock", "Infernal Stones", "stock.infernalStones", "Warlock - Infernal Stones", { rate = 1, urgent = 1, supply = 4 })
         reminder("Druid", "Rebirth Seeds", "stock.rebirthSeeds", "Druid - Rebirth Seeds", { rate = 1, urgent = 1, supply = 4 })
         reminder("Druid", "Gift of the Wild Herbs", "stock.giftOfTheWildHerbs", "Druid - Gift of the Wild Herbs", { rate = 2, urgent = 1, supply = 4 })
         reminder("Paladin", "Symbols of Divinity", "stock.symbolsOfDivinity", "Paladin - Symbols of Divinity", { rate = 1, urgent = 1, supply = 4 })

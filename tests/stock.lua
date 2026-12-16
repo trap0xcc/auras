@@ -648,6 +648,15 @@ do
   local st = priest(function() known[1706] = true; level = 34 end)
   assert(st and st.itemId == 17056, 'a priest with Levitate is reminded')
 end
+-- Infernal Stones: a warlock who knows Inferno (the load), one an hour.
+do
+  local _, d = built('Warlock - Infernal Stones')
+  assert(d.load.use_spellknown and d.load.spellknown == 1122 and d.load.class.single == 'WARLOCK', 'once Inferno is known')
+  local st = shows('Warlock - Infernal Stones')
+  assert(st and st.itemId == 5565 and st.stacks == 0, 'none carried: a reminder')
+  assert(not shows('Warlock - Infernal Stones', function() counts[5565] = 2 end), 'two hours of stones is enough out of town')
+  assert(defaults('Warlock - Infernal Stones').rate == 1)
+end
 -- The food stat is one setting (food.stat), read by Buff Food and by the Stat Food buff.
 do
   assert(defaults('General - Buff Food').stat == 4, 'Spell Damage by default')
