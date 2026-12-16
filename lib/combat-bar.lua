@@ -227,10 +227,20 @@ return {
                     end
 
                     -- A bottom row too long for one row (the potions carried) goes on to a third,
-                    -- as wide as the top row and no wider than the two need.
+                    -- the bar as narrow as holds them all: the bottom row from the second row's
+                    -- first place, and what of the top row does not fit the first after it (seen
+                    -- in the client: an undead mage's top row of five made 12 places 5 by 3).
                     if #top > 0 and #bottom > columns then
                         columns = math.min(M.MAX_COLUMNS, math.max(#top, math.ceil(#bottom / (M.MAX_ROWS - 1))))
                         rows = math.min(M.MAX_ROWS, 1 + math.ceil(#bottom / columns))
+
+                        for width = M.MAX_COLUMNS, 1, -1 do
+                            local need = math.ceil((math.max(width, #top) + #bottom) / width)
+
+                            if need <= M.MAX_ROWS and (#top >= width or #bottom <= width) then
+                                columns, rows = width, need
+                            end
+                        end
                     end
                 end
 

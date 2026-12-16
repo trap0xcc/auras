@@ -1612,6 +1612,16 @@ do
     bags[2459] = 1
     c, r, p = B.layout()
     assert(c == 4 and r == 3 and p['General - Use Swiftness Potion'] == 11, 'Swiftness too: after them, still 4 by 3')
+    -- an undead mage with Will of the Forsaken: a top row of five, and eleven or twelve in all
+    -- fit 4 by 3 (seen in the client: 5 by 3 at level 47), Mana Gem after the potions
+    unknown[7744] = nil
+    for n, last in pairs({[11] = 'General - Use Limited Invulnerability Potion', [12] = 'General - Use Swiftness Potion'}) do
+      bags[2459] = n == 12 and 1 or nil
+      c, r, p = B.layout()
+      assert(c == 4 and r == 3 and p['General - Use Health Potion'] == 5 and p[last] == n - 1 and p['Mage - Use Mana Gem'] == n,
+        n .. ' with Will of the Forsaken: 4 by 3, Health Potion under Mana Potion: ' .. c .. 'x' .. r)
+    end
+    unknown[7744] = true
     bags[2459], bags[6372] = nil, 3
     p = select(3, B.layout())
     assert(p['General - Use Swiftness Potion'] == 11, 'only Swim Speed Potions: the Swiftness place, for the water')

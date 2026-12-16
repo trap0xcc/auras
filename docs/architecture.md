@@ -524,8 +524,9 @@ but count as known only while one is in the bags, so a character without them
 has no place for them; the bags are asked out of combat only, so a place never
 comes or goes in a fight (the last one drunk leaves its grey placeholder until
 the fight ends). A bottom row too long for one row goes on to a third, the bar
-as wide as the top row. In a set of the player's their place stays, grey with
-none carried, like the other potions.
+as narrow as holds all the actions, with what of the top row does not fit after
+the potions. In a set of the player's their place stays, grey with none carried,
+like the other potions.
 
 The Swiftness place drinks the Swim Speed Potion while you swim (`IsSwimming`,
 asked twice a second by a ticker in the action's own init, which sends
