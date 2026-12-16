@@ -70,6 +70,9 @@ Changed or built without a look in the game. Each is one glance.
 - **Walking into a dungeon or raid** ends a chill.
 - **Find Minerals** shows by "spell known": for a miner without the tracking
   buff, and for nobody else.
+- **Find Herbs** likewise for a herbalist (not played): with Find Minerals on it
+  stays hidden, and both show while neither tracking is on. Its icon (file id
+  133939) is the one Find Herbs shows.
 - **Surplus mail and the mail list:** the panels return when you switch between
   the Inbox and Send Mail tabs; taking items and collecting auction sales work.
 - **Another screen:** Combat, Trinkets and the click buttons sit at fixed

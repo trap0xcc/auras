@@ -122,7 +122,7 @@ return {
     [1] = {
       trigger = {
         auraTracking = "readable",
-        auranames = {"Find Minerals"},
+        auranames = {"Find Minerals", "Find Herbs"},
         debuffType = "HELPFUL",
         event = "Health",
         matchesShowOn = "showOnMissing",

@@ -870,7 +870,7 @@ Gotta scrollmax.
         -- Every owner with icons on the bar, by the names the icons start with (a test holds it to
         -- the auras in auras/trap/buffs and auras/trap/cds).
         local OWNERS = {
-            Buffs = { "Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Mining", "Fishing" },
+            Buffs = { "Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Mining", "Fishing", "Herbalism" },
             CDs = { "Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior", "Dwarf", "Gnome",
                     "Human", "Night Elf", "Orc", "Tauren", "Troll", "Undead", "Engineering" },
         }
@@ -1383,7 +1383,7 @@ Gotta scrollmax.
                        Mage = "Classes", Priest = "Classes", Rogue = "Classes", Warlock = "Classes", Druid = "Classes",
                        Paladin = "Classes", Shaman = "Classes", Hunter = "Classes", Warrior = "Classes",
                        Undead = "Races", Troll = "Races", Tauren = "Races", Orc = "Races", Dwarf = "Races", Gnome = "Races",
-                       Human = "Races", ["Night Elf"] = "Races", Skinning = "Professions", Blacksmithing = "Professions", Fishing = "Professions", Engineering = "Professions", Mining = "Professions",
+                       Human = "Races", ["Night Elf"] = "Races", Skinning = "Professions", Blacksmithing = "Professions", Fishing = "Professions", Engineering = "Professions", Mining = "Professions", Herbalism = "Professions",
                        Shenanigans = "Odds & Ends", ["Fiddly Bits"] = "Odds & Ends" }
 
         return list

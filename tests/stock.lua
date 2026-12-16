@@ -792,6 +792,13 @@ do
   do
     local _, d = built('Mining - Find Minerals')
     assert(d.load.use_spellknown and d.load.spellknown == 2580 and #d.triggers == 2 and d.triggers[1].trigger.type == 'aura2' and d.triggers[2].trigger.events == 'TRAP_CHILL TRAP_LIBRARY')
+    -- Find Herbs is its twin for herbalists; one tracking at a time, so either one on hides both.
+    local _, h = built('Herbalism - Find Herbs')
+    assert(h.load.use_spellknown and h.load.spellknown == 2383 and #h.triggers == 2 and h.triggers[1].trigger.type == 'aura2')
+    for _, t in ipairs({d.triggers[1].trigger, h.triggers[1].trigger}) do
+      local names = table.concat(t.auranames, ',')
+      assert(t.matchesShowOn == 'showOnMissing' and names:find('Find Minerals', 1, true) and names:find('Find Herbs', 1, true), names)
+    end
   end
 
   local pet = built('General - Pet')
@@ -2715,7 +2722,7 @@ do
         -- Trap, or a profession's.
         local CLASS = {Mage = 'MAGE', Priest = 'PRIEST', Rogue = 'ROGUE', Warrior = 'WARRIOR', Warlock = 'WARLOCK', Hunter = 'HUNTER', Druid = 'DRUID', Paladin = 'PALADIN', Shaman = 'SHAMAN'}
         local RACE = {Undead = 'Scourge', Troll = 'Troll', Tauren = 'Tauren', Dwarf = 'Dwarf', Gnome = 'Gnome', ['Night Elf'] = 'NightElf', Human = 'Human', Orc = 'Orc'}
-        local PROFESSION = {Engineering = true, Mining = true, Skinning = true, Blacksmithing = true, Fishing = true}
+        local PROFESSION = {Engineering = true, Mining = true, Herbalism = true, Skinning = true, Blacksmithing = true, Fishing = true}
         local kind = d.id:match('^(.-) %- %S')
         assert(kind == 'General' or kind == 'Trap' or PROFESSION[kind] or CLASS[kind] or RACE[kind],
           d.id .. ': name must start with a class, a race, "General - ", a profession, or "Trap - "')

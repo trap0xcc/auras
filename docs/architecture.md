@@ -344,9 +344,9 @@ checks that its load conditions agree:
   classes that have mana.
 - `Mage - ` loads for the mage class (and so for each class), `Undead - ` for
   the undead race (and so `Troll - `, `Orc - `, `Night Elf - ` and each race).
-- `Engineering - ` and `Mining - ` are for anyone with that profession.
-  ForeverAuras has no load condition for a profession, so their own triggers
-  hide them without it (and again if you drop the profession).
+- `Engineering - `, `Mining - ` and `Herbalism - ` are for anyone with that
+  profession. ForeverAuras has no load condition for a profession, so their own
+  triggers hide them without it (and again if you drop the profession).
 - `Trap - ` is the pack's own machinery, not something for a kind of player:
   `Trap - Library`. No class or race condition.
 
@@ -982,9 +982,15 @@ What reminds early:
   reminder.
 
 Left as they were: the pet, the sleeping bag, the camp item (Camp Benefits: its
-timing is not known), Find Minerals (a tracking spell that does not end), Blink,
-the macro update, the party buffs and resurrections, and the weapon imbues, oils
-and poisons (an enchant on the weapon, not a buff), the shaman's included.
+timing is not known), Find Minerals and Find Herbs (tracking spells that do not
+end), Blink, the macro update, the party buffs and resurrections, and the weapon
+imbues, oils and poisons (an enchant on the weapon, not a buff), the shaman's
+included.
+
+**Find Minerals and Find Herbs** load by "spell known" (2580, 2383), so only a
+miner or herbalist has them. Only one tracking is on at a time, so each is shown
+while neither tracking buff is on: a miner who is also a herbalist sees both
+until one is cast, and neither nags while the other is on.
 
 **Deviation.** A native aura trigger shown while missing cannot express a share
 of the duration, so the class buffs and stat food that used one now have a

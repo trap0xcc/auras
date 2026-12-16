@@ -330,13 +330,13 @@ character's):
   Regen, Potions, Flasks, Elixirs/Scrolls, Weapon Oil, Reagents), Classes (every
   class, this character's own first, so a setting for every mage can be made
   from any character; Mage has conjured food and water), Races (likewise),
-  Professions (Engineering, Mining), and last Odds & Ends (Shenanigans, the
-  quips; Fiddly Bits, how long hiding lasts). A section lists its settings under
-  a heading for each reminder or thing, one setting a line: its label, then its
-  control (a number with its range, a box, a dropdown); a list of names or of
-  lines goes under the label. Hovering a label tells what the setting does and
-  where its value comes from. Changing a setting keeps the page where it was.
-  Names are in Title Case.
+  Professions (Engineering, Mining, Herbalism), and last Odds & Ends
+  (Shenanigans, the quips; Fiddly Bits, how long hiding lasts). A section lists
+  its settings under a heading for each reminder or thing, one setting a line:
+  its label, then its control (a number with its range, a box, a dropdown); a
+  list of names or of lines goes under the label. Hovering a label tells what
+  the setting does and where its value comes from. Changing a setting keeps the
+  page where it was. Names are in Title Case.
 - The window can be dragged and resized (the grip in its corner), and keeps its
   place and size. Its close button keeps TrapKit's corner room (6 pixels), and a
   box of lines (the quips) is as tall as its lines wrap to, measured, plus one
