@@ -264,9 +264,40 @@ return {
             end, false)
         end
 
+        -- The bar macros' toggles, at the mouse: each macro this character is offered (bar-macro's
+        -- list), green when on; a pick turns it on or off and opens the menu again.
+        local MACROS = "Manage macros..."
+
+        local function macroMenu()
+            local holder, wanted, names, of = _G.TrapAurasMacros, {}, {}, {}
+
+            for _, key in pairs(holder and holder.settings or {}) do
+                wanted[key] = true
+            end
+
+            for _, s in ipairs(settings.list) do
+                if wanted[s.key] then
+                    names[#names + 1], of[s.name] = s.name, s
+                end
+            end
+
+            require("settings-window").choose("cursor", names, function(name)
+                keep(of[name], not settings.get(of[name].key))
+                macroMenu()
+            end, false, function(name)
+                return settings.get(of[name].key) and ("|cff40ff40" .. name .. "|r") or (name .. "  |cff9d9d9doff|r")
+            end, function(name)
+                return of[name].desc
+            end)
+        end
+
         -- A menu at the mouse with "Turn this buff off" (or cooldown, by its `bar`) for icon `id`.
         local function iconMenu(id, bar)
             local names, swap, off = {}, {}, {}
+
+            if id == "General - Update Macros" then
+                names[1] = MACROS
+            end
 
             -- A buff with a choice of which (the mage's armor): each other one first, "Use Mage
             -- Armor instead", by the part of its name before any ":" (the rest describes it).
@@ -300,6 +331,10 @@ return {
 
                 if swap[name] then
                     return keep(kind, swap[name])
+                end
+
+                if name == MACROS then
+                    return macroMenu()
                 end
 
                 if name == HIDE then
