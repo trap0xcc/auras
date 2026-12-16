@@ -1684,6 +1684,32 @@ do
   env3.TrapAurasLibraryEnv.saved.welcomed = nil
   env3.TrapAurasLibrary.require('tour').install(); timers[#timers]()
   assert(not S3.welcomed(), 'a fight at the load leaves it for the next')
+  -- the "not played with" notice up: the tour waits for its OK; with none, it opens at once
+  do
+    local waits, said = {}, nil
+    local S4, env4 = game('Trap', {C_Timer = {After = function(delay, fn) assert(delay == 0, 'no wait'); waits[#waits + 1] = fn end},
+      InCombatLockdown = function() return false end, UISpecialFrames = {},
+      UIParent = {GetWidth = function() return 1600 end, GetHeight = function() return 1000 end, GetEffectiveScale = function() return 1 end}})
+    rawset(env4, 'CreateFrame', function(_, name) return widget({name = name}) end)
+    env4.TrapAurasLibraryEnv.saved.welcomed = nil
+    local T4, U4 = env4.TrapAurasLibrary.require('tour'), env4.TrapAurasLibrary.require('untested')
+    env4.TrapAurasLibrary.require('settings-window').confirm = function(_, _, ok) said = ok end
+    rawset(env4, 'UnitClass', function() return 'Warrior', 'WARRIOR' end)
+    S4.relearn()
+    T4.install(); U4.install()
+    for _, fn in ipairs(waits) do fn() end
+    assert(said and not T4.shown(), 'the notice is up: the tour waits')
+    said()
+    assert(T4.shown() and not S4.welcomed(), 'after its OK the tour opens')
+    T4.close()
+    -- no notice: it opens on the first frame
+    waits = {}
+    rawset(env4, 'UnitClass', function() return 'Mage', 'MAGE' end)
+    S4.relearn()
+    T4.install()
+    waits[1]()
+    assert(T4.shown(), 'no notice: it opens on the first frame')
+  end
   -- Next, Back, Skip, Done
   T.open()
   local function click(b) b.scripts.OnClick(b) end

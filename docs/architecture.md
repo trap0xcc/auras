@@ -372,14 +372,17 @@ them speaks there.
 `lib/tour.lua` shows a new player round the pack: five small panels in turn (the
 Items, Buffs and Cooldown bars, the Combat and Trinket bars, the minimap
 button), each beside its part with a gold outline round it, with Back, Next
-(Done on the last) and Skip. It opens six seconds after the library loads when
-the settings' `welcomed` flag is not set, once per session, and sets the flag
-only when it is finished: Done on the last step, or Skip. Escape, a fight or any
-other close leaves it unset, so it opens again at the next login; an install
-from before the tour set the same flag with a chat line, and does not see it. In
-a fight at that moment it waits for the next login, and a fight closes it. The
-Tour button in the settings window opens it any time, and finishing it there
-sets the flag too.
+(Done on the last) and Skip. It opens on the frame after the library starts (no
+timer: it felt like forever) when the settings' `welcomed` flag is not set, once
+per session, and sets the flag only when it is finished: Done on the last step,
+or Skip. Escape, a fight or any other close leaves it unset, so it opens again
+at the next login; an install from before the tour set the same flag with a chat
+line, and does not see it. In a fight at that moment it waits for the next
+login, and a fight closes it. The "not played with" notice (`untested`) appears
+at the same moment: while it is up the tour waits (`untested.whenTold`) and
+opens right after its OK. A notice closed by a click elsewhere, which the window
+does not report, keeps the tour waiting until the next login. The Tour button in
+the settings window opens it any time, and finishing it there sets the flag too.
 
 Where each part is:
 

@@ -1,6 +1,7 @@
 -- The first-run tour: five small panels, one after another, each beside a part of the pack with
--- an outline round it, saying what it is for. Shown the first time the pack loads on an account, and
--- at each login after that until it is finished: Done on the last step or Skip sets the settings'
+-- an outline round it, saying what it is for. Shown on the frame after the pack loads (after the OK
+-- of the "not played with" notice, when that is up) on an account, and at each login after that
+-- until it is finished: Done on the last step or Skip sets the settings'
 -- `welcomed`, nothing else does. The Tour button in the settings window shows it again, and
 -- finishing it there sets the flag too. Back, Next (Done on the last) and Skip step through it;
 -- Escape closes it, and so does a fight, leaving it for the next login.
@@ -11,7 +12,7 @@
 -- LibDBIcon's.
 return {
     name = "tour",
-    dependencies = { "settings", "aura-settings", "panel", "combat-bar", "log" },
+    dependencies = { "settings", "aura-settings", "panel", "combat-bar", "untested", "log" },
     init = function(require)
         local settings, panel = require("settings"), require("panel")
         local auras = require("aura-settings")
@@ -237,11 +238,18 @@ return {
             return frame ~= nil and frame:IsShown()
         end
 
-        -- At each login until the tour is finished, a moment after the login has settled, once per
-        -- session; in a fight then, at the next login.
+        -- At each login until the tour is finished, on the frame after the library starts (a timer
+        -- felt like forever); once per session, and not in a fight, where it waits for the next
+        -- login. The "not played with" notice appears at the same moment: the tour waits for its OK.
         function M.install()
-            C_Timer.After(6, function()
-                if not settings.welcomed() then
+            C_Timer.After(0, function()
+                if settings.welcomed() then
+                    return
+                end
+
+                if require("untested").pending() then
+                    require("untested").whenTold(M.open)
+                else
                     M.open()
                 end
             end)

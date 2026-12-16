@@ -46,12 +46,8 @@ return {
             return out
         end
 
-        -- The names last shown, so a later look shows the notice again only when they changed.
-        local shown
-
-        -- Shows the notice for what this character has not been told yet (`again`: even when it is
-        -- what was shown last). OK tells them.
-        function M.check(again)
+        -- The names this character has not been told, so the notice is due.
+        local function due()
             local told, new = require("aura-settings").told(), {}
 
             for _, name in ipairs(M.names(settings.who())) do
@@ -60,6 +56,28 @@ return {
                 end
             end
 
+            return new
+        end
+
+        -- Whether the notice is up or about to be, until OK is clicked.
+        function M.pending()
+            return #due() > 0
+        end
+
+        -- `fn`, once OK has been clicked (the first-run tour waits so as not to open beside it).
+        local after = {}
+
+        function M.whenTold(fn)
+            after[#after + 1] = fn
+        end
+
+        -- The names last shown, so a later look shows the notice again only when they changed.
+        local shown
+
+        -- Shows the notice for what this character has not been told yet (`again`: even when it is
+        -- what was shown last). OK tells them.
+        function M.check(again)
+            local told, new = require("aura-settings").told(), due()
             local list = table.concat(new, ", ")
 
             if #new == 0 or (list == shown and not again) then
@@ -71,6 +89,14 @@ return {
                 .. " yet. Those auras are in development: some may be wrong or missing.", "OK", function()
                     for _, name in ipairs(new) do
                         told[name] = true
+                    end
+
+                    local waiting = after
+
+                    after = {}
+
+                    for _, fn in ipairs(waiting) do
+                        fn()
                     end
                 end, true)
         end
