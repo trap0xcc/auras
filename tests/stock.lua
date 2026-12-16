@@ -3189,6 +3189,15 @@ do
     'Warlock - Use Life Tap', 'Warlock - Use Shadow Ward', 'Warrior - Use Berserker Rage',
     'Warrior - Use Intimidating Shout', 'Warrior - Use Last Stand', 'Warrior - Use Retaliation',
     'Warrior - Use Shield Wall',
+    'Mage - Use Combat Blink', 'Mage - Use Frost Nova', 'Mage - Use Counterspell', 'Mage - Use Cold Snap',
+    'Mage - Use Arcane Power', 'Mage - Use Combustion', 'Priest - Use Power Infusion', 'Priest - Use Silence',
+    'Rogue - Use Kick', 'Rogue - Use Kidney Shot', 'Rogue - Use Adrenaline Rush', 'Rogue - Use Blade Flurry',
+    'Rogue - Use Cold Blood', 'Warrior - Use Bloodrage', 'Warrior - Use Death Wish', 'Warrior - Use Recklessness',
+    'Warrior - Use Pummel', 'Warlock - Use Fel Domination', 'Warlock - Use Amplify Curse',
+    'Hunter - Use Bestial Wrath', 'Hunter - Use Scatter Shot', 'Hunter - Use Intimidation', 'Druid - Use Bash',
+    'Druid - Use Challenging Roar', 'Druid - Use Rebirth', 'Paladin - Use Divine Favor',
+    'Paladin - Use Blessing of Freedom', 'Paladin - Use Repentance', 'Shaman - Use Elemental Mastery',
+    'Shaman - Use Earth Shock',
   }) do PENDING[id] = true end
   local function icons(list) local s = {}; for _, t in ipairs(list) do s[t.icon] = true end; return s end
   local KNOWN = {

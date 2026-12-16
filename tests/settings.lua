@@ -1210,10 +1210,12 @@ do
   S.set('show.trinkets', false, 'account')
   assert(B.shown('General - Trinket 1') == true, 'the Trinket Bar off: likewise')
   S.clear('show.trinkets', 'account')
-  -- the defaults follow the class: a warrior has no mana places (a human's Perception takes the race's)
+  -- the defaults follow the class: a warrior has no mana places, its top row the rage and the
+  -- offensive cooldowns (a human's Perception takes the race's)
   local list = tools.list(modules)
   local function default(i, class) return (setfenv(list['combat.place' .. i].default, {})({class = class, race = 'Human', professions = {}})) end
-  assert(default(1, 'WARRIOR') == 'Health Potion' and default(2, 'WARRIOR') == 'Shield Wall' and default(2, 'MAGE') == 'Evocation' and default(3, 'MAGE') == 'Perception' and default(4, 'MAGE') == 'Mana Gem'
+  assert(default(1, 'WARRIOR') == 'Bloodrage' and default(4, 'WARRIOR') == 'Perception' and default(5, 'WARRIOR') == 'Health Potion'
+    and default(6, 'WARRIOR') == 'Shield Wall' and default(1, 'ROGUE') == 'Adrenaline Rush' and default(2, 'MAGE') == 'Evocation' and default(3, 'MAGE') == 'Perception' and default(4, 'MAGE') == 'Mana Gem'
     and default(6, 'PRIEST') == 'Power Word: Shield' and default(3, 'DRUID') == "Nature's Swiftness (Druid)" and default(9, 'MAGE') == 'None', 'by class')
   -- unset, the size fits the places in use
   local want = {[1] = '1x1', [2] = '1x2', [3] = '2x2', [4] = '2x2', [5] = '3x2', [6] = '3x2', [7] = '4x2', [8] = '4x2',
@@ -1306,7 +1308,7 @@ do
     end
     assert(at3('PRIEST', race, 3 + #actions) == 'Fade', race .. ': then the class\'s own')
   end
-  assert(at3('ROGUE', 'Orc', 8) == 'Blood Fury', 'a rogue\'s race place is last')
+  assert(at3('SHAMAN', 'Orc', 8) == 'Blood Fury' and at3('ROGUE', 'Orc', 4) == 'Blood Fury', 'a shaman\'s race place is last, a rogue\'s ends the top row')
   -- every race's action is that race's: loaded for it alone
   local combat = {}
   for _, action in ipairs(S.list.combat) do combat[action[1]] = action[2] end
@@ -1323,6 +1325,10 @@ do
       for i = 1, 15 do
         local action = (setfenv(list['combat.place' .. i].default, {})({class = class, race = race, professions = {}}))
         assert(not (seenEmpty and action ~= 'None'), class .. ' ' .. race .. ': a gap before place ' .. i)
+        -- and each default is the character's own: General, its class's or its race's
+        local owner = action ~= 'None' and assert(combat[action], action):match('^(.-) %- ')
+        assert(not owner or owner == 'General' or owner:upper() == class or S.list.raceToken(owner) == race,
+          class .. ' ' .. race .. ': ' .. action .. ' at ' .. i .. ' is not theirs')
         seenEmpty = seenEmpty or action == 'None'
       end
     end

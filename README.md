@@ -75,7 +75,8 @@ Everything sits in one group, `Trap`, in four main parts:
   only.
 - **Combat**: a small fixed grid of icons you click during a fight to stay alive
   and keep going: potions, a bandage, your race's own (Cannibalize, Blood Fury,
-  Stoneform...), and for mages the mana gem, Evocation and Ice Block. Each is
+  Stoneform...), and your class's fight spells (Ice Block, Evasion, Shield Wall,
+  Divine Shield, Innervate...), more of them to pick in the settings. Each is
   always in the same spot: grey while you cannot use it (none in your bags, not
   learned yet, or cooling down, with a sweep for the time left), faint when you
   can, and lit when your health or mana says it is time. Your trinkets sit on a

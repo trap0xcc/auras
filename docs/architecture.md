@@ -477,6 +477,19 @@ Forever spell id; the others use the classic ids (as their CDs icons do) and
 icons. Will of the Forsaken and every race but Undead and Troll are unverified
 in the client: their ids, icons and macros.
 
+**Class actions.** Each class has its fight spells (`COMBAT`): defensives,
+escapes, interrupts and stuns, mana restores and the major offensive cooldowns,
+each built as Ice Block is and named as its CDs icon is (so that icon hides
+while the action has a place). Those not among the class's 8 default places
+(`PLACES`) are offered first in its Place lists. Offensive cooldowns and
+interrupts are lit whenever ready (like Rapid Fire); the rest below a health or
+mana line of their own. Their spell ids are the classic ones, as the CDs icons
+use, unverified on WoW Forever; their `/fa` list icon is still Ice Block's
+(`PENDING` in `tests/stock.lua`). The mage's in-fight Blink is
+`Mage - Use Combat Blink`, since `Mage - Use Blink` is the Buffs bar's, shown
+out of combat. Only the mage's are played; every other class is unverified in
+the client.
+
 `General - Combat Backdrop` is a rounded, half-transparent dark panel behind the
 Combat places, with darker wells on them so they read as one set; it takes the
 bar's size from the settings and is drawn again when it changes. Your trinkets
