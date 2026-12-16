@@ -632,6 +632,15 @@ do
       S.clear(key, 'character')
       assert(own(env).shown(id) == true, id .. ': and back when the window turns it on')
     end
+    -- "Turn this combat action off": the same list the window's Never show has, and the action goes at once
+    local id = 'Mage - Use Ice Block'
+    env.TrapAurasIcons[id].trapRightClick(env.TrapAurasIcons[id])
+    picked('Turn this combat action off')
+    assert(table.concat(S.get('combat.off'), '|') == id and select(2, S.get('combat.off')) == 'character', 'kept in combat.off')
+    local bar = env.TrapAurasLibrary.require('combat-bar')
+    assert(env.TrapAurasShown(id) == false and own(env).shown(id) == false and bar.shown(id, {}) == false and bar.shown(id .. ' Placeholder', {}) == false, 'gone with its placeholder')
+    assert(S.list.offerIcons('Combat')[1] == id, 'the window lists it as turned off')
+    S.clear('combat.off', 'character')
   end
   -- a buff with a choice of which (the armor): the others first, and a pick keeps it
   local armor = {EnableMouse = function() end, SetScript = function() end}
