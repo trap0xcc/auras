@@ -554,16 +554,34 @@ Gotta scrollmax.
             add({ key = prefix .. ".rate", leaf = "rate", auras = auras, section = section, group = group,
                   name = "Uses per hour", type = "number", min = 0.5, max = 1000, default = by(const(d.rate), d.profiles, "rate"),
                   desc = "How many you use in an hour of play. The minimums and the maximum are counted in hours of this." })
+            -- Each threshold has its hours and, beside it, a number of items (`Quantity`). Unset (-1) the
+            -- quantity is computed from the hours; set, it is used and the hours are not (see
+            -- stock.read). The window shows the computed one and keeps the pair either/or.
             add({ key = prefix .. ".urgent", leaf = "urgent", auras = auras, section = section, group = group,
                   name = "Out-of-town minimum (hours)", type = "number", min = -1, max = 24, default = by(const(d.urgent), d.profiles, "urgent"),
-                  desc = "Out of town, show the icon when you have less than this many hours of supply. 0: only when you have none; -1: never." })
+                  pair = prefix .. ".urgentQuantity",
+                  desc = "Out of town, show the icon when you have less than this many hours of supply. 0: only when you have none; -1: never. Setting the number of items below instead leaves these hours unused." })
+            add({ key = prefix .. ".urgentQuantity", leaf = "urgentQuantity", auras = auras, section = section, group = group,
+                  name = "Out-of-town minimum (items)", type = "number", min = -1, max = 100000, default = const(-1),
+                  pair = prefix .. ".urgent", hours = prefix .. ".urgent",
+                  desc = "Out of town, show the icon when you have fewer than this many. 0: never. Unset (-1) it is worked out from the hours above (shown dimmed); set, the hours are not used, and setting the hours unsets this." })
             add({ key = prefix .. ".supply", leaf = "supply", auras = auras, section = section, group = group,
                   name = "In-town minimum (hours)", type = "number", min = -1, max = 100, default = by(const(d.supply), d.profiles, "supply"),
-                  desc = "In town (resting, or at a mailbox, vendor, auction house or bank), show the icon when you have less than this many hours of supply. 0: only when you have none; -1: never." })
+                  pair = prefix .. ".supplyQuantity",
+                  desc = "In town (resting, or at a mailbox, vendor, auction house or bank), show the icon when you have less than this many hours of supply. 0: only when you have none; -1: never. Setting the number of items below instead leaves these hours unused." })
+            add({ key = prefix .. ".supplyQuantity", leaf = "supplyQuantity", auras = auras, section = section, group = group,
+                  name = "In-town minimum (items)", type = "number", min = -1, max = 100000, default = const(-1),
+                  pair = prefix .. ".supply", hours = prefix .. ".supply",
+                  desc = "In town, show the icon when you have fewer than this many. 0: never. Unset (-1) it is worked out from the hours above, times \"In-town minimum, times\" (shown dimmed); set, the hours are not used and nothing scales it, and setting the hours unsets this." })
             -- Unset (-1) it follows the in-town minimum: the window shows that, dimmed (`follows`).
             add({ key = prefix .. ".maximum", leaf = "maximum", auras = auras, section = section, group = group,
                   name = "Maximum (hours)", type = "number", min = -1, max = 100, default = const(-1), follows = prefix .. ".supply",
-                  desc = "Above this many hours of supply, rounded up to whole stacks, the icon turns red in town and the extra goes to the surplus mail. Unset (-1) it follows the in-town minimum, which \"In-town minimum, times\" scales; one set here is not scaled, and never below the in-town minimum." })
+                  pair = prefix .. ".maximumQuantity",
+                  desc = "Above this many hours of supply, rounded up to whole stacks, the icon turns red in town and the extra goes to the surplus mail. Unset (-1) it follows the in-town minimum, which \"In-town minimum, times\" scales; one set here is not scaled, and never below the in-town minimum. Setting the number of items below instead leaves these hours unused." })
+            add({ key = prefix .. ".maximumQuantity", leaf = "maximumQuantity", auras = auras, section = section, group = group,
+                  name = "Maximum (items)", type = "number", min = -1, max = 100000, default = const(-1),
+                  pair = prefix .. ".maximum", hours = prefix .. ".maximum",
+                  desc = "Above this many the icon turns red in town and the extra goes to the surplus mail, not rounded to stacks and never below the in-town minimum. Unset (-1) it is worked out from the hours above (shown dimmed, before rounding to stacks); set, the hours are not used, and setting the hours unsets this." })
 
             if d.tier then
                 add({ key = prefix .. ".tier", leaf = "tier", auras = auras, section = section, group = group,
@@ -1171,6 +1189,28 @@ Gotta scrollmax.
         add({ key = "stock.scale", leaf = "scale", auras = stocked, section = "Stock", group = "Every Reminder",
               name = "In-town minimum, times", type = "number", min = 0.25, max = 4, default = const(1),
               desc = "Scales every reminder's in-town minimum at once, and so a maximum that follows it: 2 keeps twice as much, 0.5 half. Each reminder's own hours stay as set; the out-of-town minimum and a maximum you set do not change." })
+
+        -- A threshold's hours and its number of items are one number said two ways, of which one counts:
+        -- setting the hours keeps the items at -1 (unset) in the same layer, so no number of items from
+        -- a layer below counts; setting the items (0 or more) drops the hours from the layer (TrapKit's
+        -- `with`).
+        for _, s in ipairs(list) do
+            if s.pair then
+                local other = s.pair
+
+                if s.hours then
+                    s.with = function(value)
+                        if tonumber(value) and tonumber(value) >= 0 then
+                            return { { other } }
+                        end
+                    end
+                else
+                    s.with = function()
+                        return { { other, -1 } }
+                    end
+                end
+            end
+        end
 
         list.profiles = PROFILES
         list.renamed = RENAMED

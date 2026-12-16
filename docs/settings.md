@@ -85,6 +85,14 @@ that layer.
   beats that character's own settings. Which profile is active is kept per
   character; a character that has not picked one uses Standard, or Hardcore on
   the Hardcore ruleset.
+- **A stock threshold is hours or items, one of them** (decided 2026-12-12):
+  each reminder's out-of-town minimum, in-town minimum and maximum can be given
+  in hours of play (worked out with "Uses per hour") or as a number of items
+  (`...Quantity`, per reminder). Items unset (-1) means the hours count; items
+  set means the hours are not used, and setting the hours unsets the items. The
+  window shows the items worked out from the hours, dimmed. 0 items turns the
+  out-of-town or in-town minimum off; "In-town minimum, times" does not scale
+  items.
 - **The pack ships four profiles** (decided 2026-12-12, from six): Standard,
   Hardcore, Roleplay and Farming, as [Profiles] describes them. They set
   nothing; a setting's default is given the active profile (`who.profile`) and

@@ -1968,6 +1968,46 @@ do
   assert(defaults('General - Pots').maximum == -1 and defaults('Mining - Mining Picks').maximum == nil, 'unset by default')
 end
 
+-- A number of items typed in for a threshold stands in for its hours: used as typed, not scaled, 0 turns a
+-- minimum off, and unset (-1, the default) the hours count.
+do
+  local S = load('stock')
+  local base = {rate = 3, urgent = 1, supply = 4, scale = 2}
+  local function read(extra)
+    local c = {}
+    for k, v in pairs(base) do c[k] = v end
+    for k, v in pairs(extra) do c[k] = v end
+    return S.read(c)
+  end
+  local th = read({})
+  assert(th.critical == 3 and th.town == 24 and th.max == 24, 'unset: the hours')
+  th = read({urgentQuantity = -1, supplyQuantity = -1, maximumQuantity = -1})
+  assert(th.critical == 3 and th.town == 24 and th.max == 24, 'unset as -1: the same')
+  th = read({urgentQuantity = 5})
+  assert(th.critical == 5 and th.town == 24, 'the out-of-town minimum in items')
+  th = read({supplyQuantity = 7})
+  assert(th.town == 7 and th.max == 7, 'the in-town minimum in items, not scaled, and the maximum follows it')
+  th = read({supplyQuantity = 7, urgent = 99})
+  assert(th.critical == 297 and th.town == 7, 'the other threshold keeps its hours')
+  th = read({urgentQuantity = 0, supplyQuantity = 0})
+  assert(th.critical == 0 and th.town == 0 and th.max == math.huge, '0 turns both minimums off')
+  th = read({maximumQuantity = 50})
+  assert(th.max == 50 and th.town == 24, 'the maximum in items')
+  th = read({maximumQuantity = 10})
+  assert(th.max == 24, 'never below the in-town minimum')
+  th = read({maximumQuantity = 50, maximum = 3})
+  assert(th.max == 50, 'items win over hours')
+  th = read({maximumQuantity = 0})
+  assert(th.max == 24, '0 is not a maximum: not set')
+  th = read({maximumQuantity = 33})
+  th.stack = 20
+  S.update({}, th, 0, true, 'Pot', 1, {itemId = 929, stack = 20})
+  assert(th.max == 33, 'not rounded to stacks')
+  local defaults_ = defaults('General - Pots')
+  assert(defaults_.urgentQuantity == -1 and defaults_.supplyQuantity == -1 and defaults_.maximumQuantity == -1, 'unset by default')
+  assert(defaults('Mining - Mining Picks').supplyQuantity == nil, 'not on a reminder with fixed numbers')
+end
+
 -- The stock overview: every stock reminder's count and lines, recorded at its update and shown as a
 -- table with the crossed lines marked; a reminder with nothing to count has no row.
 do

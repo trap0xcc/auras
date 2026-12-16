@@ -749,6 +749,18 @@ off. A default cannot ask the game for the count, so the settings window shows
 the hours it follows (`supply` x scale) dimmed, and the count is worked out in
 `stock.read`.
 
+**Hours or items.** Each of the three also has a setting in items, per reminder
+(the item it counts): `urgentQuantity`, `supplyQuantity` and `maximumQuantity`.
+Unset (-1, the default) the hours count. Set (0 or more), it replaces its hours:
+critical or town is that many, as typed, not scaled by `stock.scale`; 0 turns a
+minimum off, as -1 hours does. A maximum in items is used as typed too (not
+rounded to stacks), never below `town`, and 0 counts as not set. A settings key
+per reminder (not one number for all items) because the hours already are per
+reminder, through `rate`. Which of a pair counts is kept by `settings.set`:
+setting the hours stores -1 for the items in that layer (so items from a layer
+below do not count), and setting the items drops the hours from the layer. A
+layer above (a profile over a character) still wins, as for every setting.
+
 **One trigger.** A single custom trigger counts the items and keeps one state
 with `stacks`, `over`, `icon`, `name` and `range`. A condition on `over` colours
 the icon red, and `%range` in the aura's text shows `(low-max)`: low is the

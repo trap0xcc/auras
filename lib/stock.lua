@@ -14,6 +14,11 @@
 -- player set is rate x maximum hours instead (not scaled by "In-town minimum, times"), never below
 -- the in-town minimum, still rounded up to whole stacks. (There is no red maximum while the in-town
 -- minimum is off, unless a maximum is set.)
+--
+-- Each of the three can be given as a number of items instead (`urgentQuantity`, `supplyQuantity`,
+-- `maximumQuantity`; below 0, the default, is not set). One that is set is used as typed, in place of
+-- its hours: not scaled, and the maximum not rounded to stacks (still never below the in-town minimum).
+-- 0 turns a minimum off, as -1 hours does.
 return {
     name = "stock",
     dependencies = { "item-info", "player-state", "restock-tip", "single-state", "tiers" },
@@ -33,8 +38,11 @@ return {
 
             local stack = th.stack and th.stack > 1 and th.stack or 1
 
-            if th.maximum < 0 then
-                th.max = th.supply < 0 and math.huge or math.ceil(th.town / stack) * stack
+            if th.maximumQuantity >= 0 then
+                -- A number of items typed in: used as typed, not rounded to stacks.
+                th.max = math.max(th.town, th.maximumQuantity)
+            elseif th.maximum < 0 then
+                th.max = th.town == 0 and math.huge or math.ceil(th.town / stack) * stack
             else
                 th.max = math.ceil(math.max(th.town, math.ceil(th.rate * th.maximum)) / stack) * stack
             end
@@ -68,6 +76,17 @@ return {
             -- set), and so the maximum that follows it, but not a maximum the player set.
             th.critical = th.urgent < 0 and 0 or math.max(1, math.ceil(th.rate * th.urgent))
             th.town = th.supply < 0 and 0 or math.max(1, math.ceil(th.rate * th.supply * (tonumber(config.scale) or 1)))
+
+            -- A number of items typed in for a threshold stands in for its hours (below 0, the
+            -- default: not set, the hours count). 0 is off, as -1 hours is; "In-town minimum,
+            -- times" does not scale a quantity.
+            local out, town = tonumber(config.urgentQuantity) or -1, tonumber(config.supplyQuantity) or -1
+
+            -- (For the maximum, 0 is not a number of items to keep: it counts as not set.)
+            th.maximumQuantity = tonumber(config.maximumQuantity) or -1
+            th.maximumQuantity = th.maximumQuantity >= 1 and math.floor(th.maximumQuantity) or -1
+            th.critical = out >= 0 and math.floor(out) or th.critical
+            th.town = town >= 0 and math.floor(town) or th.town
             fit(th)
 
             return th

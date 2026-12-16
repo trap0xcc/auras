@@ -966,6 +966,37 @@ do
   assert(P.inTown() == false)
 end
 
+-- A stock threshold in hours or in items, one of them counting: each has a `pair` that names the other.
+do
+  local S = game()
+  for _, s in ipairs(S.list) do
+    if s.pair then
+      local other
+      for _, o in ipairs(S.list) do if o.key == s.pair then other = o end end
+      assert(other and other.pair == s.key, s.key .. ': its pair names it back')
+      assert((s.hours == nil) ~= (other.hours == nil), s.key .. ': one is the hours, the other the items')
+      assert(not s.hours or S.under(s.key, 'profile', 'Standard') == -1, s.key .. ': items are unset by default')
+    end
+  end
+  local h, q = 'stock.food.supply', 'stock.food.supplyQuantity'
+  assert(S.get(q) == -1 and S.get(h) == 4, 'both at their defaults: the hours count')
+  S.set(q, 12, 'character')
+  S.set(h, 6, 'character')
+  assert(S.get(h) == 6 and S.get(q) == -1 and S.stored(q, 'character') == -1, 'setting the hours unsets the items, in the layer')
+  S.set(q, 12, 'character')
+  assert(S.get(q) == 12 and S.stored(h, 'character') == nil and S.get(h) == 4, 'setting the items drops the hours: the default is back')
+  S.clear(q, 'character')
+  S.clear(h, 'character')
+  S.set(q, 12, 'account')
+  S.set(h, 3, 'character')
+  assert(S.get(q) == -1, 'hours set above a layer with items: the items from below do not count')
+  S.set(q, -1, 'character')
+  assert(S.stored(h, 'character') == 3, 'unsetting the items (-1) leaves the hours')
+  S.clear(q, 'account')
+  S.clear(q, 'character')
+  S.clear(h, 'character')
+end
+
 -- What each shipped profile changes, as docs/settings.md lists it (each against Standard's plain default).
 do
   local S = game()
