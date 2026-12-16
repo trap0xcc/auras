@@ -501,9 +501,9 @@ with `bar-macro.offer(name, text, setting)`.
 - The older line (`changes()`, before the toggles) still makes and edits macros,
   but cannot remove: then the update icon also asks to copy the new line, and
   stays until that is done.
-- The update icon (a note, labelled Macros) has "Manage macros..." first in its
-  right-click menu: the toggles of the macros this character is offered, green
-  when on; a pick turns one on or off and the list opens again.
+- The update icon (a note, labelled Update Macros) has "Manage macros..." first
+  in its right-click menu: the toggles of the macros this character is offered,
+  green when on; a pick turns one on or off and the list opens again.
 
 The rules for a pack macro (from the gap audit of 2026-12-16):
 

@@ -95,7 +95,7 @@ return {
       text_shadowColor = {0, 0, 0, 1},
       text_shadowXOffset = 0,
       text_shadowYOffset = 0,
-      text_text = "Macros",
+      text_text = "Update\nMacros",
       text_visible = true,
       text_wordWrap = "WordWrap",
       type = "subtext",
