@@ -5,11 +5,14 @@
 --   rate      how many you use in an hour of play
 --   urgent    out of town, show the icon when you have this many hours of supply or less (0: only when you have none, -1: never)
 --   supply    in town (resting), show it when you have less than this many hours of supply (0: only when you have none, -1: never)
+--   maximum   hours of supply above which the icon turns red in town (-1: follow the in-town stock, see below)
 --   grace     levels (or skill points) the previous tier still counts (see tiers); true with "Always count lower tiers"
 --
 -- From these: `critical` (items, show at or below), `town` (items, show below) and `max`, the town
--- stock rounded up to whole stacks of the item shown, above which the icon turns red (there is no
--- red maximum while the in-town warning is off).
+-- stock rounded up to whole stacks of the item shown, above which the icon turns red. A `maximum`
+-- the player set is rate x maximum hours instead (not scaled by "In-town minimum, times"), never
+-- below the town count, still rounded up to whole stacks. (There is no red maximum while the in-town
+-- warning is off, unless a maximum is set.)
 return {
     name = "stock",
     dependencies = { "item-info", "player-state", "restock-tip", "single-state", "tiers" },
@@ -19,8 +22,9 @@ return {
         local tip = require("restock-tip")
         local M = {}
 
-        -- `max`: the town stock in whole stacks of the item (a stack of 1 until the game has told us the
-        -- size). Off with the in-town warning.
+        -- `max`: the town stock, or the maximum the player set (never below the town stock), in
+        -- whole stacks of the item (a stack of 1 until the game has told us the size). Off with the
+        -- in-town warning, unless a maximum is set.
         local function fit(th)
             if not th.rate then
                 return
@@ -28,7 +32,11 @@ return {
 
             local stack = th.stack and th.stack > 1 and th.stack or 1
 
-            th.max = th.supply < 0 and math.huge or math.ceil(th.town / stack) * stack
+            if th.maximum < 0 then
+                th.max = th.supply < 0 and math.huge or math.ceil(th.town / stack) * stack
+            else
+                th.max = math.ceil(math.max(th.town, math.ceil(th.rate * th.maximum)) / stack) * stack
+            end
         end
 
         -- The thresholds from an aura's config, with defaults for anything missing. `id`: the item that
@@ -42,6 +50,8 @@ return {
             th.rate = tonumber(config.rate) or 2
             th.urgent = tonumber(config.urgent) or 1
             th.supply = tonumber(config.supply) or 4
+            -- Below 0 (the default, -1): the maximum follows the town stock.
+            th.maximum = tonumber(config.maximum) or -1
             th.grace = tonumber(config.grace) or 6
             -- "Tier to stock", on the reminders that have it (see tiers.stocked); nil elsewhere.
             th.tier = tonumber(config.tier)
@@ -53,7 +63,8 @@ return {
 
             -- 0 hours warns only when you have none; below 0 (-1) turns that warning off. Nothing is
             -- ever at or below -1, or below 0.
-            -- "Stock in town, times" scales the town stock of every reminder at once (1: as set).
+            -- "In-town minimum, times" scales the town stock of every reminder at once (1: as set), and
+            -- so the maximum that follows it, but not a maximum the player set.
             th.critical = th.urgent < 0 and -1 or math.ceil(th.rate * th.urgent)
             th.town = th.supply < 0 and 0 or math.max(1, math.ceil(th.rate * th.supply * (tonumber(config.scale) or 1)))
             fit(th)

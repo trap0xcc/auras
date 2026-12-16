@@ -95,6 +95,16 @@ return {
                         return out
                     end
                     s.put = bar.put
+                elseif s.follows then
+                    -- A maximum left at its default follows the in-town minimum, scaled by the
+                    -- global multiplier (the default is a plain -1: it cannot ask).
+                    s.derive = function(value, set)
+                        if not set and (tonumber(value) or -1) < 0 then
+                            local town = settings.get(s.follows)
+
+                            return town < 0 and town or town * settings.get("stock.scale")
+                        end
+                    end
                 elseif s.key == "combat.columns" then
                     s.effective = function()
                         local columns, rows = bar.effective()

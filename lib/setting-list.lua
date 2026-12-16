@@ -529,7 +529,7 @@ Gotta scrollmax.
         -- anywhere and when in town, and where the reminder has them, the grace of lower tiers, counting
         -- every lower tier, which tier to stock, and when a conjured rank is worth casting. `d` holds the
         -- defaults (`graceMax`, the largest grace).
-        -- The reminders that keep a stock, for "Stock in town, times" (added after them all).
+        -- The reminders that keep a stock, for "In-town minimum, times" (added after them all).
         local stocked = {}
 
         local function reminder(section, group, prefix, aura, d)
@@ -560,6 +560,10 @@ Gotta scrollmax.
             add({ key = prefix .. ".supply", leaf = "supply", auras = auras, section = section, group = group,
                   name = "Stock in town (hours)", type = "number", min = -1, max = 100, default = by(const(d.supply), d.profiles, "supply"),
                   desc = "In town (resting), show the icon when you have under this many hours of supply. 0 warns only when you have none; -1 turns this warning off." })
+            -- Unset (-1) it follows the in-town minimum: the window shows that, dimmed (`follows`).
+            add({ key = prefix .. ".maximum", leaf = "maximum", auras = auras, section = section, group = group,
+                  name = "Maximum (hours)", type = "number", min = -1, max = 100, default = const(-1), follows = prefix .. ".supply",
+                  desc = "Above this many hours of supply, rounded up to whole stacks, the icon turns red in town and the extra goes to the surplus mail. Unset (-1) it follows the in-town minimum, which \"In-town minimum, times\" scales; one set here is not scaled, and never below the in-town minimum." })
 
             if d.tier then
                 add({ key = prefix .. ".tier", leaf = "tier", auras = auras, section = section, group = group,
@@ -1165,7 +1169,7 @@ Gotta scrollmax.
         -- for one class, race or profession, and last the least important.
         -- Every reminder's town stock at once, read by each as `scale` (see stock.read).
         add({ key = "stock.scale", leaf = "scale", auras = stocked, section = "Stock", group = "Every Reminder",
-              name = "Stock in town, times", type = "number", min = 0.25, max = 4, default = const(1),
+              name = "In-town minimum, times", type = "number", min = 0.25, max = 4, default = const(1),
               desc = "Scales every reminder's stock in town at once: 2 keeps twice as much, 0.5 half. Each reminder's own hours stay as set, and the warning when nearly out does not change." })
 
         list.profiles = PROFILES

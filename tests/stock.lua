@@ -1930,7 +1930,7 @@ do
   zone(true, 'party')
   assert(#said == 3, 'turned off: nothing said')
 end
--- "Stock in town, times": one factor on every reminder's town stock; the warning is left alone.
+-- "In-town minimum, times": one factor on every reminder's town stock; the warning is left alone.
 do
   local S = load('stock')
   local one, two = S.read({rate = 3, urgent = 1, supply = 4}), S.read({rate = 3, urgent = 1, supply = 4, scale = 2})
@@ -1939,6 +1939,33 @@ do
   assert(S.read({rate = 3, supply = 4, scale = 0.25}).town == 3 and S.read({rate = 3, supply = -1, scale = 2}).town == 0, 'a quarter; and off stays off')
   assert(defaults('General - Pots').scale == 1 and defaults('General - Weapon Oils').scale == 1, 'every reminder with stock numbers reads it')
   assert(defaults('Mining - Mining Picks').scale == nil, 'not one whose numbers are fixed (a single pick)')
+end
+
+-- The maximum: unset it follows the in-town minimum (scaled, in whole stacks); set, it is hours x rate
+-- in whole stacks, not scaled, and never below the in-town minimum.
+do
+  local S = load('stock')
+  local base = {rate = 3, urgent = 1, supply = 4}
+  local function read(extra, stack)
+    local c = {}
+    for k, v in pairs(base) do c[k] = v end
+    for k, v in pairs(extra) do c[k] = v end
+    local th = S.read(c)
+    th.stack = stack
+    S.update({}, th, 0, true, 'Pot', 1, {itemId = 929, stack = stack})
+    return th
+  end
+  assert(S.read(base).maximum == -1 and S.read(base).max == 12, 'unset: follows the in-town minimum')
+  assert(S.read({rate = 3, urgent = 1, supply = 4, scale = 2}).max == 24, 'and its scale')
+  assert(S.read({rate = 3, supply = 4, maximum = 10}).max == 30, 'set: hours x rate')
+  assert(S.read({rate = 3, supply = 4, maximum = 10, scale = 2}).max == 30, 'the scale does not touch a maximum that is set')
+  assert(S.read({rate = 3, supply = 4, maximum = 1}).max == 12, 'never below the in-town minimum')
+  assert(S.read({rate = 3, supply = 4, maximum = 1, scale = 2}).max == 24, '... which is the scaled one')
+  assert(S.read({rate = 3, supply = -1, maximum = 10}).max == 30 and S.read({rate = 3, supply = -1}).max == math.huge,
+    'set with the in-town minimum off: still a maximum')
+  assert(read({maximum = 10}, 20).max == 40, 'rounded up to whole stacks of the item shown')
+  assert(read({}, 20).max == 20, 'the same unset')
+  assert(defaults('General - Pots').maximum == -1 and defaults('Mining - Mining Picks').maximum == nil, 'unset by default')
 end
 
 -- The stock overview: every stock reminder's count and lines, recorded at its update and shown as a

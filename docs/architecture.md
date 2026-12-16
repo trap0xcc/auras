@@ -733,6 +733,14 @@ left that warn anywhere; 0 warns only when you have none, -1 turns it off) and
 town = rate x supply, and the red maximum is the town stock rounded up to whole
 stacks of the item. There is no red maximum while the in-town warning is off.
 
+**The maximum** has a setting of its own, `maximum` (hours of play, like the
+others). The default is -1, which means "follow the in-town minimum": the
+behaviour above, scaled by `stock.scale`. Set, the maximum is rate x maximum
+rounded up to whole stacks, never below `town`, and `stock.scale` does not touch
+it; it also stands with the in-town warning off. A default cannot ask the game
+for the count, so the settings window shows the hours it follows (`supply` x
+scale) dimmed, and the count is worked out in `stock.read`.
+
 **One trigger.** A single custom trigger counts the items and keeps one state
 with `stacks`, `over`, `icon`, `name` and `range`. A condition on `over` colours
 the icon red, and `%range` in the aura's text shows `(town-max)` in town or

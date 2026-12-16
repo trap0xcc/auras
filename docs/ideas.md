@@ -130,7 +130,7 @@ The ones most likely to bring players in, best value first.
   small bags. Three ways, simplest first:
   - Show the cost: a footer on the stock overview such as "Full town stock: 14
     of 64 bag slots, about 23g", from each maximum, stack sizes, the bags and
-    auction prices; the player tunes with "Stock in town, times".
+    auction prices; the player tunes with "In-town minimum, times".
   - A bag budget: "stock at most 25% of my bag slots", every town stock and
     maximum shrinking in proportion when the whole would not fit.
   - Gold-aware stocking: less of expensive items. Auction prices come and go
