@@ -39,9 +39,9 @@ do
 end
 
 -- The test files, each run in a Lua process of its own, all at once (in the order given here, the
--- slowest first). The smoke test is cut into one share for each character, run as TEST_SHARD=i/n.
+-- slowest first). The smoke test is cut into eight shares of the auras, run as TEST_SHARD=i/n.
 local parts = {}
-for i = 1, 6 do parts[#parts + 1] = {name = 'smoke', shard = i .. '/6'} end
+for i = 1, 8 do parts[#parts + 1] = {name = 'smoke', shard = i .. '/8'} end
 for _, name in ipairs({'bundle', 'stock', 'size', 'settings', 'deploy', 'buttons', 'comprehend', 'cannibalize',
   'bandage', 'export', 'alerts', 'sync', 'lib', 'hostlog', 'source'}) do
   parts[#parts + 1] = {name = name}

@@ -69,49 +69,50 @@ local function game(who, resting)
   return env
 end
 
--- Each aura is built once, for all twelve runs (what is run is read, never changed).
+-- Every aura that has code. TEST_SHARD=i/n (tests/test.lua runs eight) takes every n-th of them from
+-- the i-th, so the shares together are the whole; unset, all. Each is run for every character and
+-- place, and built once for all twelve runs (what is run is read, never changed).
+local shard, shards = (os.getenv('TEST_SHARD') or '1/1'):match('^(%d+)/(%d+)$')
+local all, mine = {}, {}
+for _, e in ipairs(source.entries) do
+  if not e.ref and e.data.regionType ~= 'group' and e.data.regionType ~= 'dynamicgroup' then all[#all + 1] = e end
+end
+for index, e in ipairs(all) do
+  if (index - 1) % tonumber(shards) + 1 == tonumber(shard) then mine[#mine + 1] = e end
+end
+assert(#mine > 0, 'no aura in the shard ' .. tostring(os.getenv('TEST_SHARD')))
 local built = {}
 local runs, failures = 0, {}
--- TEST_SHARD=i/n (tests/test.lua runs six, one character each) takes every n-th character from the
--- i-th; unset, all of them.
-local shard, shards = (os.getenv('TEST_SHARD') or '1/1'):match('^(%d+)/(%d+)$')
-local mine = {}
-for index, who in ipairs(characters) do
-  if (index - 1) % tonumber(shards) + 1 == tonumber(shard) then mine[#mine + 1] = who end
-end
-assert(#mine > 0, 'no character in the shard ' .. tostring(os.getenv('TEST_SHARD')))
-for _, who in ipairs(mine) do
+for _, who in ipairs(characters) do
   for _, resting in ipairs({false, true}) do
-    for _, e in ipairs(source.entries) do
-      if not e.ref and e.data.regionType ~= 'group' and e.data.regionType ~= 'dynamicgroup' then
-        built[e] = built[e] or bundle.build(e, modules, false)
-        local d = built[e]
-        local env = game(who, resting)
-        env.aura_env = {id = d.id, config = data.copy(d.config or {}), region = widget(), saved = nil}
-        local function try(what, fn)
-          runs = runs + 1
-          local ok, err = pcall(fn)
-          if not ok then
-            failures[#failures + 1] = ('%s, %s (level %d %s, %s): %s'):format(d.id, what, who.level, who.class,
-              resting and 'in town' or 'out of town', tostring(err))
-          end
+    for _, e in ipairs(mine) do
+      built[e] = built[e] or bundle.build(e, modules, false)
+      local d = built[e]
+      local env = game(who, resting)
+      env.aura_env = {id = d.id, config = data.copy(d.config or {}), region = widget(), saved = nil}
+      local function try(what, fn)
+        runs = runs + 1
+        local ok, err = pcall(fn)
+        if not ok then
+          failures[#failures + 1] = ('%s, %s (level %d %s, %s): %s'):format(d.id, what, who.level, who.class,
+            resting and 'in town' or 'out of town', tostring(err))
         end
-        if d.actions and d.actions.init and d.actions.init.do_custom and d.actions.init.custom then
-          try('init', function() setfenv(data.compile(d.actions.init.custom, 'init'), env)() end)
-        end
-        for n, t in ipairs(d.triggers) do
-          if t.trigger.type == 'custom' and t.trigger.custom then
-            try('trigger ' .. n, function()
-              local fn = setfenv(data.compile('return ' .. t.trigger.custom, 'trigger'), env)()
-              local states = {}
-              for _, event in ipairs({'PLAYER_ENTERING_WORLD', 'BAG_UPDATE_DELAYED', 'OPTIONS'}) do fn(states, event) end
-            end)
-          end
+      end
+      if d.actions and d.actions.init and d.actions.init.do_custom and d.actions.init.custom then
+        try('init', function() setfenv(data.compile(d.actions.init.custom, 'init'), env)() end)
+      end
+      for n, t in ipairs(d.triggers) do
+        if t.trigger.type == 'custom' and t.trigger.custom then
+          try('trigger ' .. n, function()
+            local fn = setfenv(data.compile('return ' .. t.trigger.custom, 'trigger'), env)()
+            local states = {}
+            for _, event in ipairs({'PLAYER_ENTERING_WORLD', 'BAG_UPDATE_DELAYED', 'OPTIONS'}) do fn(states, event) end
+          end)
         end
       end
     end
   end
 end
-assert(runs > 2000 * #mine / #characters, 'the smoke test ran too little: ' .. runs)
+assert(runs > 2000 * #mine / #all, 'the smoke test ran too little: ' .. runs)
 assert(#failures == 0, #failures .. ' failures, the first:\n' .. table.concat(failures, '\n', 1, math.min(#failures, 12)))
 print('smoke tests passed (' .. runs .. ' runs)')

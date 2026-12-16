@@ -258,12 +258,12 @@ What keeps it fast:
 
 - `tests/test.lua` runs each test file in a Lua process of its own, all at once
   inside the one container (`JOBS` at a time, one per processor by default), and
-  the smoke test as six shares, one character each (`TEST_SHARD=i/n`). It prints
-  one line for each part, and the whole output of those that failed; it fails
-  when any part does. A new `tests/*.lua` must be added to the list of parts
-  there (the run says so when it is not). A test file must therefore stand
-  alone: it may not rely on another having run, and it makes its scratch
-  directories with `tests/temp.lua`, whose names are unique.
+  the smoke test as eight shares of the auras (`TEST_SHARD=i/n`). It prints one
+  line for each part, and the whole output of those that failed; it fails when
+  any part does. A new `tests/*.lua` must be added to the list of parts there
+  (the run says so when it is not). A test file must therefore stand alone: it
+  may not rely on another having run, and it makes its scratch directories with
+  `tests/temp.lua`, whose names are unique.
 - `make lint` does the same with luacheck: one process for each file of `tests/`
   and `tools/` (they start first, while the auras are built), and the built code
   in as many folders as there are processors. luacheck reads each file by
