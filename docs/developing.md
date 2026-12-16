@@ -249,11 +249,20 @@ seconds it took, and the total:
 TEST_TIMING=1 make test
 ```
 
-The numbers are CPU time of the Lua process (`os.clock`), so another job running
-on the machine does not disturb them much.
+The numbers are CPU time of each Lua process (`os.clock`), so another job
+running on the machine does not disturb them much; the last line is the time on
+the clock.
 
 What keeps it fast:
 
+- `tests/test.lua` runs each test file in a Lua process of its own, all at once
+  inside the one container (`TEST_JOBS` at a time, one per processor by
+  default), and the smoke test as six shares, one character each
+  (`TEST_SHARD=i/n`). It prints one line for each part, and the whole output of
+  those that failed; it fails when any part does. A new `tests/*.lua` must be
+  added to the list of parts there (the run says so when it is not). A test file
+  must therefore stand alone: it may not rely on another having run, and it
+  makes its scratch directories with `tests/temp.lua`, whose names are unique.
 - `tests/sandbox.lua` builds and compiles the Trap - Library init once and gives
   the compiled function to each environment (the smoke test makes thousands, and
   compiling 236 KB for each was most of its time). Do not compile it again in a

@@ -72,7 +72,15 @@ end
 -- Each aura is built once, for all twelve runs (what is run is read, never changed).
 local built = {}
 local runs, failures = 0, {}
-for _, who in ipairs(characters) do
+-- TEST_SHARD=i/n (tests/test.lua runs six, one character each) takes every n-th character from the
+-- i-th; unset, all of them.
+local shard, shards = (os.getenv('TEST_SHARD') or '1/1'):match('^(%d+)/(%d+)$')
+local mine = {}
+for index, who in ipairs(characters) do
+  if (index - 1) % tonumber(shards) + 1 == tonumber(shard) then mine[#mine + 1] = who end
+end
+assert(#mine > 0, 'no character in the shard ' .. tostring(os.getenv('TEST_SHARD')))
+for _, who in ipairs(mine) do
   for _, resting in ipairs({false, true}) do
     for _, e in ipairs(source.entries) do
       if not e.ref and e.data.regionType ~= 'group' and e.data.regionType ~= 'dynamicgroup' then
@@ -104,6 +112,6 @@ for _, who in ipairs(characters) do
     end
   end
 end
-assert(runs > 2000, 'the smoke test ran too little: ' .. runs)
+assert(runs > 2000 * #mine / #characters, 'the smoke test ran too little: ' .. runs)
 assert(#failures == 0, #failures .. ' failures, the first:\n' .. table.concat(failures, '\n', 1, math.min(#failures, 12)))
 print('smoke tests passed (' .. runs .. ' runs)')

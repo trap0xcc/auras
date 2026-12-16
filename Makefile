@@ -177,7 +177,7 @@ lint:
 	@$(run) $(ro) $(IMAGE) tools/lint.lua
 
 test:
-	@out=$$($(run) --env TEST_TIMING $(ro) $(IMAGE) tests/test.lua 2>&1) || { printf '%s\n' "$$out" >&2; exit 1; }; \
+	@out=$$($(run) --env TEST_TIMING --env TEST_JOBS $(ro) $(IMAGE) tests/test.lua 2>&1) || { printf '%s\n' "$$out" >&2; exit 1; }; \
 	  if [ -n "$$TEST_TIMING" ]; then printf '%s\n' "$$out" | grep '^timing:'; fi
 
 # Tag a commit (SHA, default HEAD) and push the tag; .github/workflows/release.yml then builds and
