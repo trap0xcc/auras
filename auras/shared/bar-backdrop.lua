@@ -5,8 +5,8 @@
 -- the aura's size holds, with
 -- 4 to spare across and down (2 a side). Plain textures on this aura's own region, and nothing
 -- changes while you play. On the Combat and Trinket backdrops the region takes a right-click: the
--- one-line menu "Turn the combat bar off" (tier-menu's attachField), so the field with no action
--- offered still has a way to turn the bar off. Icons and their buttons sit above it.
+-- one-line menu "Turn the combat bar off" (the trinket bar; tier-menu's attachField), so the field
+-- with no action offered still has a way to turn the bar off. Icons and their buttons sit above it.
 --
 -- The wells fill their places and are parted by hairlines that are darker still. Lines lighter than
 -- the wells (the bare panel showing between them) were tried first: around a dim, see-through icon
@@ -119,7 +119,7 @@ if region and region.CreateTexture then
     region.trapRedraw = draw
 
     if combat or trinkets then
-        require("tier-menu").attachField(region)
+        require("tier-menu").attachField(region, combat and "Combat" or "Trinket Bar")
     end
 end
 

@@ -28,10 +28,10 @@ return {
                        Trinkets = "show.trinkets", CDs = "show.cds" }
         local parents, plain = {}, {}
 
-        -- The groups the combat bar is drawn in, all of them gone with combat.enabled off.
-        local COMBAT_BAR = { Combat = true, ["Trinket Bar"] = true, Trinkets = true }
-
-        M.combatBar = COMBAT_BAR
+        -- What a combat bar's right-click menu turns off (tier-menu): the bar's Show setting and its
+        -- name, by the group an icon is in. The swap offers go with the Trinket Bar.
+        M.barOff = { Combat = { "show.combat", "combat bar" }, ["Trinket Bar"] = { "show.trinkets", "trinket bar" },
+                     Trinkets = { "show.trinkets", "trinket bar" } }
 
         -- The group (bar) an aura is in: Items, Buffs, Combat or CDs; nil while not known. None for
         -- a Combat or Trinket Bar icon's grey placeholder, which goes with its icon (combat-bar): it
@@ -152,12 +152,6 @@ return {
         -- An icon turned off on its own does not show either, nor one hidden until a level.
         function M.shown(id)
             local key = bars[M.bar(id)]
-
-            -- The whole combat bar off (combat.enabled): its actions, the Trinket Bar, the swap
-            -- offers and the backdrops, which all go through here (combat-bar's shown).
-            if COMBAT_BAR[M.bar(id)] and settings.get("combat.enabled") == false then
-                return false
-            end
 
             if key and settings.get(key) == false then
                 return false

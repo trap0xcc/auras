@@ -307,13 +307,13 @@ return {
 
                     -- What the right-click menu turns off (see tier-menu).
                     local hinted = _G.TrapAurasHinted
-                    local what = self.trapMenuRight and (icon.trapIconOff == "Trinket Bar" or icon.trapIconOff == "Trinkets") and "combat bar"
+                    local what = self.trapMenuRight and (icon.trapIconOff == "Trinket Bar" or icon.trapIconOff == "Trinkets") and "trinket bar"
                         or self.trapMenuRight
                         and (({ Buffs = "buff", CDs = "cooldown", Combat = "combat action" })[icon.trapIconOff or ""]
                             or icon.trapTurnOff and "item reminder")
 
                     if what and not hinted then
-                        GameTooltip:AddLine("Right-click: turn " .. (what == "combat bar" and "the " or "this ") .. what .. " off", 0.3, 0.75, 1)
+                        GameTooltip:AddLine("Right-click: turn " .. (what == "trinket bar" and "the " or "this ") .. what .. " off", 0.3, 0.75, 1)
                     end
 
                     if _G.TrapAurasSwitch and not hinted then

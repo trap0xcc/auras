@@ -840,12 +840,6 @@ Gotta scrollmax.
                   default = by(const(true), QUIET, "show"), desc = "Off: none of " .. bar[3] .. " shows." })
         end
 
-        -- The whole combat bar at once (aura-settings.shown): its actions, the Trinket Bar, the swap
-        -- offers and the backdrop, where "Show" above turns off the Combat bar alone.
-        add({ key = "combat.enabled", section = "Combat Bar", group = "Combat Bar", name = "Use the combat bar", type = "toggle",
-              default = const(true),
-              desc = "Off: the whole combat bar shows nothing and takes no clicks: its actions, the trinkets beside it, the swap offers and its backdrop. A right-click on any of them, or on its empty field, turns it off; tick this to have it back." })
-
         add({ key = "buffs.early", section = "Buff Bar", group = "Buff Bar", name = "Remind early (% of the buff left)", type = "number",
               min = 0, max = 50, default = const(3),
               desc = "A buff icon also shows when its buff has only this share of its time left, so you can renew it before it drops. 0: only once it is gone." })

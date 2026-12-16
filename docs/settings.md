@@ -389,21 +389,19 @@ character's):
   this character's, which scrolls to it. Names are shown without the owner they
   start with. Every icon's tooltip says which click it takes; a CDs icon has a
   tooltip of its own, its spell's or item's.
-- **The combat bar can be turned off whole** (decided 2026-12-16): Combat Bar >
-  Use the combat bar (`combat.enabled`, on unless turned off). Off, the actions,
-  the Trinket Bar, the swap offers and both backdrops show nothing and leave no
-  button over their old places (`aura-settings.shown`, which every one of them
-  asks; the CDs icons come back, as with the bar's Show). "Show" turns off the
-  Combat bar alone. It takes effect and is undone at once, without a reload, as
-  any setting does (`TRAP_LIBRARY`). The window is where it is turned on again.
-  Every right-click menu on the bar (an action, a trinket, a swap offer) ends
-  with "Turn the combat bar off", after "Turn this combat action off" where
-  there is one. The field behind the places takes a right-click of its own
-  (`tier-menu.attachField`, from `shared:bar-backdrop`): a menu of that one
-  line. The backdrop is a plain region, not a secure frame, and the icons and
-  their buttons sit above it, so only a click on the bare field reaches it; it
-  does take the mouse over the field, like the icons, so a left-click there no
-  longer reaches the world. In a fight it opens nothing.
+- **Turning a bar off from its menus** (decided 2026-12-16): the Combat bar and
+  the Trinket Bar are turned off apart, by their own Show settings (Combat Bar >
+  Show, `show.combat`; Trinket Bar > Show, `show.trinkets`, which the swap
+  offers follow), and a right-click only sets one of them to off. A combat
+  action's menu ends with "Turn the combat bar off", after "Turn this combat
+  action off"; a trinket's or a swap offer's menu ends with "Turn the trinket
+  bar off". The field behind each bar's places takes a right-click of its own
+  (`tier-menu.attachField`, from `shared:bar-backdrop`): a menu of that bar's
+  one line. The backdrop is a plain region, not a secure frame, and the icons
+  and their buttons sit above it, so only a click on the bare field reaches it;
+  it does take the mouse over the field, like the icons, so a left-click there
+  no longer reaches the world. In a fight it opens nothing. The window's Show is
+  where a bar is turned on again.
 - **Hiding from the menu and the tooltips** (decided 2026-12-10): every
   right-click menu has "Hide for a while", which does what Ctrl+Shift+click
   does, and every icon's tooltip names Ctrl+Shift+click.

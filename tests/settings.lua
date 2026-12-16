@@ -576,41 +576,61 @@ do
     'still in its bar (hidden with it), but not an icon')
   for _, id in ipairs(S.list.offerIcons('Combat')) do assert(id ~= 'General - Combat Backdrop', 'not in Never show') end
   -- the combat bar's own right-click: the empty field (the backdrop takes the click itself), and
-  -- every icon of the bar has "Turn the combat bar off" last; choosing it keeps combat.enabled false
+  -- every icon of the bar has the line that turns its bar off last, by the bar's own Show setting
+  -- (show.combat; show.trinkets for the trinkets and the swap offers), each bar apart from the other
   do
-    local field, sets, mouse = {}, {}, nil
-    function field:EnableMouse(on) mouse = on end
-    function field:SetScript(k, fn) sets[k] = fn end
-    menu.attachField(field)
-    menu.attachField(field)
-    assert(mouse == true and sets.OnMouseUp and field.trapTierMenu, 'the field takes the mouse, once')
+    local function field(bar)
+      local f, sets, mouse = {}, {}, nil
+      function f:EnableMouse(on) mouse = on end
+      function f:SetScript(k, fn) sets[k] = fn end
+      menu.attachField(f, bar)
+      menu.attachField(f, bar)
+      assert(mouse == true and sets.OnMouseUp and f.trapTierMenu, 'the field takes the mouse, once')
+      return f, sets.OnMouseUp
+    end
+    local f, up = field('Combat')
     shown, picked = nil, nil
-    sets.OnMouseUp(field, 'LeftButton')
+    up(f, 'LeftButton')
     assert(shown == nil, 'a left-click on it is no menu')
     rawset(env, 'InCombatLockdown', function() return true end)
-    sets.OnMouseUp(field, 'RightButton')
+    up(f, 'RightButton')
     assert(shown == nil, 'nor in a fight')
     rawset(env, 'InCombatLockdown', function() return false end)
-    sets.OnMouseUp(field, 'RightButton')
+    up(f, 'RightButton')
     assert(table.concat(shown, '|') == 'Turn the combat bar off', 'just the one line: ' .. table.concat(shown or {}, '|'))
     picked('Turn the combat bar off')
-    assert(S.get('combat.enabled') == false and select(2, S.get('combat.enabled')) == 'character', 'kept for this character')
-    S.clear('combat.enabled', 'character')
-    assert(S.get('combat.enabled') == true)
-    -- an action: its own line, then the bar's; a trinket and a swap offer: the bar's alone
+    assert(S.get('show.combat') == false and select(2, S.get('show.combat')) == 'character', 'kept for this character')
+    assert(S.get('show.trinkets') == true, 'the trinket bar is not touched')
+    S.clear('show.combat', 'character')
+    assert(S.get('show.combat') == true)
+    f, up = field('Trinket Bar')
+    up(f, 'RightButton')
+    assert(table.concat(shown, '|') == 'Turn the trinket bar off', 'the trinket backdrop: ' .. table.concat(shown or {}, '|'))
+    picked('Turn the trinket bar off')
+    assert(S.get('show.trinkets') == false and S.get('show.combat') == true, 'only the trinket bar')
+    S.clear('show.trinkets', 'character')
+    -- an action: its own line, then its bar's; a trinket and a swap offer: the trinket bar's alone
     local parents = {['Mage - Use Ice Block'] = 'Combat', ['General - Use Trinket 1'] = 'Trinket Bar', ['General - Swap Trinket 1'] = 'Trinkets'}
     local was = env.ForeverAuras.GetData
     env.ForeverAuras.GetData = function(id) return parents[id] and {parent = parents[id]} or was(id) end
-    for id, expect in pairs({['Mage - Use Ice Block'] = 'Hide until level...|-|Turn this combat action off|Turn the combat bar off',
-        ['General - Use Trinket 1'] = 'Hide until level...|-|Turn the combat bar off', ['General - Swap Trinket 1'] = 'Hide until level...|-|Turn the combat bar off'}) do
+    local cases = {
+      {'Mage - Use Ice Block', 'Hide until level...|-|Turn this combat action off|Turn the combat bar off', 'Turn the combat bar off', 'show.combat'},
+      {'General - Use Trinket 1', 'Hide until level...|-|Turn the trinket bar off', 'Turn the trinket bar off', 'show.trinkets'},
+      {'General - Swap Trinket 1', 'Hide until level...|-|Turn the trinket bar off', 'Turn the trinket bar off', 'show.trinkets'},
+    }
+    for _, case in ipairs(cases) do
+      local id, expect, line, key = unpack(case)
       local icon = {EnableMouse = function() end, SetScript = function() end}
       env.TrapAurasIcons[id] = icon
       menu.attach(id)
       icon.trapRightClick(icon)
       assert(table.concat(shown, '|') == expect, id .. ': ' .. table.concat(shown, '|'))
-      picked('Turn the combat bar off')
-      assert(S.get('combat.enabled') == false, id .. ': turned the bar off')
-      S.clear('combat.enabled', 'character')
+      picked(line)
+      assert(S.get(key) == false, id .. ': turned its bar off')
+      assert(S.get(key == 'show.combat' and 'show.trinkets' or 'show.combat') == true, id .. ': the other bar stays')
+      assert(own(env).shown(id) == false, id .. ': it is gone now')
+      S.clear(key, 'character')
+      assert(own(env).shown(id) == true, id .. ': and back when the window turns it on')
     end
   end
   -- a buff with a choice of which (the armor): the others first, and a pick keeps it
@@ -1420,27 +1440,6 @@ do
   S.set('show.trinkets', false, 'account')
   assert(B.shown('General - Trinket 1') == true, 'the Trinket Bar off: likewise')
   S.clear('show.trinkets', 'account')
-  -- the whole combat bar off (combat.enabled, on unless turned off): actions, trinkets, swap offers
-  -- and both backdrops show nothing, a placeholder goes with its icon, the CDs icons are back, and
-  -- no button is left at their old places in a fight (TrapAurasOffBar); on again, all as before
-  do
-    local groups = {['Mage - Use Ice Block'] = 'Combat', ['General - Combat Backdrop'] = 'Combat', ['General - Trinket Backdrop'] = 'Trinket Bar',
-      ['General - Use Trinket 1'] = 'Trinket Bar', ['General - Swap Trinket 1'] = 'Trinkets', ['Mage - Arcane Intellect'] = 'Buffs'}
-    local was = env.ForeverAuras
-    rawset(env, 'ForeverAuras', {GetData = function(id) return {parent = groups[id] or 'CDs'} end})
-    assert(S.get('combat.enabled') == true and select(2, S.get('combat.enabled')) == 'default', 'on unless turned off')
-    for id in pairs(groups) do assert(B.shown(id, {}) == true, id .. ': shown while on') end
-    S.set('combat.enabled', false, 'account')
-    for id, group in pairs(groups) do
-      assert(B.shown(id, {}) == (group == 'Buffs'), id .. ': the combat bar off hides it (and only it)')
-      assert(env.TrapAurasOffBar[id] == (group ~= 'Buffs' or nil), id .. ': no button kept for it')
-    end
-    assert(B.shown('Mage - Use Ice Block Placeholder') == false, 'its placeholder goes with it')
-    assert(B.shown('Mage - Evocation') == true and B.shown('General - Potion') == true, 'the CDs icons are back')
-    S.clear('combat.enabled', 'account')
-    for id in pairs(groups) do assert(B.shown(id, {}) == true, id .. ': back without a reload') end
-    rawset(env, 'ForeverAuras', was)
-  end
   -- the defaults follow the class: a warrior has no mana places, its top row the rage and the
   -- offensive cooldowns (a human's Perception takes the race's)
   local list = tools.list(modules)
