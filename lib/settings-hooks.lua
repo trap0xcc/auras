@@ -3,9 +3,10 @@
 -- as the bar is now, and the auras told of every change.
 return {
     name = "settings-hooks",
-    dependencies = { "aura-settings", "combat-bar", "settings", "settings-window", "stock-overview", "tour" },
+    dependencies = { "aura-settings", "combat-bar", "settings", "settings-window", "stock", "stock-overview", "tour" },
     init = function(require)
         local settings, window = require("settings"), require("settings-window")
+        local own = require("aura-settings")
         local M = {}
 
         -- The minimap button (settings-window.install's hooks). Ctrl+Shift+click: everything hidden
@@ -95,15 +96,41 @@ return {
                         return out
                     end
                     s.put = bar.put
-                elseif s.follows then
-                    -- A maximum left at its default follows the in-town minimum, scaled by the
-                    -- global multiplier (the default is a plain -1: it cannot ask).
+                elseif s.pair then
+                    -- A stock threshold in hours and in items: of the two one counts, and the one that does
+                    -- not shows dimmed. An items box left at -1 shows the items its hours come to
+                    -- (stock.read works them out, without a stack size: the maximum is not rounded to
+                    -- stacks here); hours not used while items count say so. A maximum in hours left at
+                    -- its default follows the in-town minimum, scaled by the global multiplier (the
+                    -- default is a plain -1: it cannot ask).
                     s.derive = function(value, set)
-                        if not set and (tonumber(value) or -1) < 0 then
+                        if s.hours then
+                            if (tonumber(value) or -1) < 0 then
+                                local th = require("stock").read(own.config(s.auras[1]))
+                                local n = ({ urgentQuantity = th.critical, supplyQuantity = th.town,
+                                             maximumQuantity = th.max })[s.leaf]
+
+                                if n and n ~= math.huge then
+                                    return n, "worked out from the hours"
+                                end
+                            end
+
+                            return
+                        end
+
+                        local shown
+
+                        if s.follows and not set and (tonumber(value) or -1) < 0 then
                             local town = settings.get(s.follows)
 
-                            return town < 0 and town or town * settings.get("stock.scale")
+                            shown = town < 0 and town or town * settings.get("stock.scale")
                         end
+
+                        if (tonumber(settings.get(s.pair)) or -1) >= 0 then
+                            return shown, "not used: items count"
+                        end
+
+                        return shown
                     end
                 elseif s.key == "combat.columns" then
                     s.effective = function()
