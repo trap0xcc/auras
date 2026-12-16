@@ -744,7 +744,8 @@ these, added later, are unverified there: Challenging Shout 1161, Concussion
 Blow 12809, Distract 1725, Premeditation 14183, Ghostly Strike 14278, Flare
 1543, Tranquilizing Shot 19801, Feedback 13896, Starshards 10797, Curse of Doom
 603, Inferno 1122, Turn Undead 2878, Divine Intervention 19752, Blessing of
-Sacrifice 6940 and Nature's Grasp 16689.
+Sacrifice 6940, Nature's Grasp 16689, Disarm 676, Mocking Blow 694, Holy Wrath
+2812 and Lightwell 724.
 
 The Hearthstone icon, for everyone, is the cooldown of the item (6948), as
 Astral Recall's is of its spell.
