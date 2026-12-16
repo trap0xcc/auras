@@ -61,7 +61,8 @@ function M.uids(source)
 end
 
 -- `settings`: config.local.lua's, already read (M.settings); false for none.
-function M.build(source, modules, installed, version, internal, debug, reset, settings)
+-- `reload`: RELOAD=1, tells AuraSync to /reload by itself once it has applied changes.
+function M.build(source, modules, installed, version, internal, debug, reset, settings, reload)
   if settings == nil then settings = M.settings(source, modules) end
   local reserved, ids, writes = {}, {}, {}
   for _, d in pairs(installed) do reserved[d.uid] = true end
@@ -81,7 +82,7 @@ function M.build(source, modules, installed, version, internal, debug, reset, se
     end
   end
   local deployment = {id = nonce(22), complete = true, format = model.format, version = version,
-    interface = model.interface, internal = internal, entries = {}, resetConfig = reset or nil,
+    interface = model.interface, internal = internal, entries = {}, resetConfig = reset or nil, reload = reload or nil,
     -- For Trap - Library to take once, through AuraSync (see TrapKit's settings.apply).
     settings = settings or nil,
     -- The git commit installed (Makefile), for AuraSync to show in the game.
@@ -120,7 +121,7 @@ end
 
 -- `empty`: `make uninstall`, an explicit complete deployment of nothing, which AuraSync applies by
 -- deleting every aura it manages (unmanaged ones stay; those in a deleted group move out of it).
-function M.install(source, modules, savedPath, faPath, destination, mode, debug, reset, empty)
+function M.install(source, modules, savedPath, faPath, destination, mode, debug, reset, empty, reload)
   if empty then source = {root = source.root, entries = {}} end
   local version, internal = M.target(faPath)
   local installed = {}
@@ -133,7 +134,7 @@ function M.install(source, modules, savedPath, faPath, destination, mode, debug,
   -- Nothing to hand to the library: it is deleted too.
   local settings
   if empty then settings = false end
-  local deployment, ids, plan = M.build(source, modules, installed, version, internal, debug, reset, settings)
+  local deployment, ids, plan = M.build(source, modules, installed, version, internal, debug, reset, settings, reload)
   -- For AuraSync's corner line, which then says "uninstalled" instead of a commit.
   deployment.uninstall = empty or nil
   local payload = 'local _, addon = ...\naddon.deployment = ' .. data.serialize(deployment) .. '\n'
@@ -147,6 +148,7 @@ function M.install(source, modules, savedPath, faPath, destination, mode, debug,
   end
   if mode == 'check' then return end -- read-only first-install check before the destination exists
   io.stderr:write('Debug logging in auras: ' .. (debug and 'on' or 'off') .. '\n')
+  io.stderr:write('AuraSync reloads by itself after applying: ' .. (reload and 'yes' or 'no') .. '\n')
   io.stderr:write('Settings and config values set in the game: ' .. (reset and 'reset to the defaults' or 'kept') .. '\n')
   if deployment.settings then
     local _, n = M.settings(source, modules)
@@ -168,7 +170,8 @@ function M.install(source, modules, savedPath, faPath, destination, mode, debug,
   -- made in /fa since the last /reload are not seen here).
   local changes = #plan.deletes > 0
   for _, n in ipairs(plan.order) do changes = changes or reconcile.changed(plan, n) end
-  io.stderr:write(changes and 'In the game: /reload to apply it, then /reload again to save.\n'
+  io.stderr:write(changes and (reload and 'In the game: /reload to apply it; AuraSync then reloads again to save.\n'
+      or 'In the game: /reload to apply it, then /reload again to save.\n')
     or 'No aura changes: nothing to /reload for (one /reload only updates the AuraSync corner line).\n')
 end
 return M

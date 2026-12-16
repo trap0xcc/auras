@@ -24,7 +24,7 @@ fa = --mount "type=bind,source=$$WOW_ADDONS/ForeverAuras,target=/game-fa,ro"
 dest = --mount "type=bind,source=$$WOW_ADDONS/AuraSync,target=/game-aurasync,rw"
 selectors = --env AURA --env SELECT
 # COMMIT: the git commit being installed (set by install, on the host), shown in the game by AuraSync.
-debugenv = --env DEBUG --env RESET_CONFIG --env COMMIT
+debugenv = --env DEBUG --env RESET_CONFIG --env RELOAD --env COMMIT
 check_saved = case "$$WOW_SAVEDVARIABLES" in /*) test -d "$$WOW_SAVEDVARIABLES" || { echo 'WOW_SAVEDVARIABLES is not a directory' >&2; exit 2; };; *) echo 'Set WOW_SAVEDVARIABLES to an absolute directory' >&2; exit 2;; esac
 check_fa = case "$$WOW_ADDONS" in /*) test -d "$$WOW_ADDONS/ForeverAuras" || { echo 'ForeverAuras not found under WOW_ADDONS' >&2; exit 2; };; *) echo 'Set WOW_ADDONS to an absolute directory' >&2; exit 2;; esac
 pick_tty = tty=; if [ -z "$$AURA$$SELECT" ]; then [ -t 0 ] || { echo 'Interactive selection requires a terminal; use AURA or SELECT' >&2; exit 2; }; tty='--interactive --tty'; fi
@@ -39,7 +39,7 @@ help:
 	  'make config                     Write the settings the game saved to build/config.lua (to diff with config.local.lua)' \
 	  'make import [AURA=UID]          Discover and enroll persisted game auras' \
 	  'make pull                       Update enrolled source from persisted game auras' \
-	  'make install [DRY_RUN=1] [DEBUG=0] [RESET_CONFIG=1]  Stage complete source (debug logging on unless DEBUG=0)' \
+	  'make install [DRY_RUN=1] [DEBUG=0] [RESET_CONFIG=1] [RELOAD=1]  Stage complete source (debug on unless DEBUG=0; RELOAD=1: stage the flag for AuraSync's own second /reload)' \
 	  'make uninstall [DRY_RUN=1] [RESET_CONFIG=0]  Stage an empty set: AuraSync deletes every aura it manages (and resets settings)' \
 	  'make export [AURA=path] [PICK=1] [STDOUT=1]  Export everything (or AURA, or pick from a list) to build/exports' \
 	  'make validate                   Validate source definitions and dependencies' \

@@ -79,6 +79,7 @@ Without direnv, export the variables however you like.
 | `make install DEBUG=0`        | Stage a release build: no debug code at all.                            |
 | `make install`                | Stage the complete desired set.                                         |
 | `make install RESET_CONFIG=1` | Also reset every setting (and what auras remember).                     |
+| `make install RELOAD=1`       | Stage a flag that tells AuraSync to do the second `/reload` itself.     |
 | `make uninstall`              | Stage an empty set: the game deletes every managed aura and setting.    |
 | `make config`                 | Write the settings the game saved to `build/config.lua`.                |
 | `make export`                 | Export the whole pack (`AURA=` one, `PICK=1` choose).                   |

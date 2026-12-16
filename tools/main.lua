@@ -28,7 +28,7 @@ local function main(command, mode)
     require('tools.deploy').install(source, require('tools.bundle').modules('.'),
       '/game-saved/ForeverAuras.lua', '/game-fa', '/game-aurasync', mode, os.getenv('DEBUG') ~= '0',
       -- An uninstall resets too, unless RESET_CONFIG=0.
-      os.getenv('RESET_CONFIG') == '1' or (command == 'uninstall' and os.getenv('RESET_CONFIG') ~= '0'), command == 'uninstall')
+      os.getenv('RESET_CONFIG') == '1' or (command == 'uninstall' and os.getenv('RESET_CONFIG') ~= '0'), command == 'uninstall', os.getenv('RELOAD') == '1')
   elseif command == 'config' then
     require('tools.settings').export(source, '/game-saved/ForeverAuras.lua', 'build/config.lua')
   elseif command == 'uids' then
