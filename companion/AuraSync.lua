@@ -55,32 +55,19 @@ local function checkClient()
   return fa, db.displays
 end
 
--- make install RELOAD=1: once changes are applied, a small window in the middle of the screen with a
--- Reload button, so the second /reload is one click, and a close button to leave it for later. The
--- game blocks ReloadUI from a timer (ADDON_ACTION_BLOCKED, "tried to call the protected function
--- 'Reload()'", seen in the client); a click is a hardware event.
-local reloadPrompt
+-- make install RELOAD=1: once changes are applied, the game's own dialog asks to reload, so the
+-- second /reload is one click; Later, its close button or Escape leaves it for later. The game blocks
+-- ReloadUI from a timer (ADDON_ACTION_BLOCKED, "tried to call the protected function 'Reload()'",
+-- seen in the client); a click is a hardware event.
+local asked
 local function offerReload(deployment)
-  if deployment.reload ~= true or reloadPrompt or type(ReloadUI) ~= 'function' then return end
-  local panel = CreateFrame('Frame', nil, UIParent)
-  panel:SetSize(260, 90)
-  panel:SetPoint('CENTER')
-  panel:SetFrameStrata('DIALOG')
-  local background = panel:CreateTexture(nil, 'BACKGROUND')
-  background:SetAllPoints()
-  background:SetColorTexture(0, 0, 0, 0.85)
-  local text = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
-  text:SetPoint('TOP', panel, 'TOP', 0, -16)
-  text:SetText('AuraSync applied changes: reload to save them.')
-  local reload = CreateFrame('Button', nil, panel, 'UIPanelButtonTemplate')
-  reload:SetSize(120, 22)
-  reload:SetPoint('BOTTOM', panel, 'BOTTOM', 0, 14)
-  reload:SetText('Reload')
-  reload:SetScript('OnClick', function() ReloadUI() end)
-  local close = CreateFrame('Button', nil, panel, 'UIPanelCloseButton')
-  close:SetPoint('TOPRIGHT', panel, 'TOPRIGHT', 2, 2)
-  close:SetScript('OnClick', function() panel:Hide() end)
-  reloadPrompt = {panel = panel, reload = reload, close = close}
+  if deployment.reload ~= true or asked or type(ReloadUI) ~= 'function'
+    or type(StaticPopupDialogs) ~= 'table' or type(StaticPopup_Show) ~= 'function' then return end
+  asked = true
+  StaticPopupDialogs.AURASYNC_RELOAD = {text = 'AuraSync applied changes.\nReload to save them?',
+    button1 = 'Reload', button2 = 'Later', OnAccept = function() ReloadUI() end,
+    timeout = 0, whileDead = true, hideOnEscape = true, closeButton = true, preferredIndex = 3}
+  StaticPopup_Show('AURASYNC_RELOAD')
 end
 
 local function attempt()

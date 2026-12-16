@@ -102,30 +102,18 @@ local function boot(api, displays, p, saved)
   function frame:UnregisterEvent(event) self.events[event] = nil end
   function frame:SetScript(event, handler) self.scripts[event] = handler end
   local log, cvars = {}, {}
-  -- the game's reload: ctl.reloads counts ReloadUI; ctl.frames holds each frame made but the first
-  -- (the event frame); any method a test does not look at does nothing
-  local ctl = {reloads = 0, frames = {}, combat = false}
-  local function widget()
-    local w = {scripts = {}, shown = true}
-    function w:SetText(text) self.text = text end
-    function w:SetScript(event, handler) self.scripts[event] = handler end
-    function w:Hide() self.shown = false end
-    function w:CreateTexture() return widget() end
-    function w:CreateFontString() return widget() end
-    return setmetatable(w, {__index = function() return function() end end})
-  end
+  -- the game's reload and dialogs: ctl.reloads counts ReloadUI; ctl.shown lists each dialog shown
+  local ctl = {reloads = 0, shown = {}, combat = false}
   -- The status line in the corner (see `show` in AuraSync.lua): its text is kept in env.status.
   local status = {}
   function status:SetPoint() end
   function status:SetText(text) status.text = text end
   local env = setmetatable({ForeverAuras = api, ForeverAurasSaved = {dbVersion = 90, displays = displays},
-    AuraSyncSaved = saved, CreateFrame = function(kind, _, _, template)
-      if kind == 'Frame' and not template and not ctl.event then ctl.event = true; return frame end
-      local w = widget(); w.template = template; ctl.frames[#ctl.frames + 1] = w; return w
-    end, status = status,
+    AuraSyncSaved = saved, CreateFrame = function() return frame end, status = status,
     UIParent = {CreateFontString = function() return status end},
     SlashCmdList = {}, InCombatLockdown = function() return ctl.combat end, ctl = ctl,
     ReloadUI = function() ctl.reloads = ctl.reloads + 1 end,
+    StaticPopupDialogs = {}, StaticPopup_Show = function(name) ctl.shown[#ctl.shown + 1] = name end,
     print = function(s) log[#log + 1] = s end, cvars = cvars,
     SetCVar = function(name, value) cvars[name] = value end}, {__index = _G})
   setfenv(assert(loadfile('companion/AuraSync.lua')), env)('AuraSync', addon)
@@ -174,8 +162,8 @@ do   -- the next session, with the same deployment: already applied and saved
   un = boot(api, displays, gone, s3)
   assert(un.status.text == 'AuraSync: |cff40ff40uninstalled|r', 'saved: still just uninstalled: ' .. tostring(un.status.text))
 end
--- make install RELOAD=1: a window with Reload once a change has applied, ReloadUI only on its click
--- (the game blocks ReloadUI from a timer), and a close button that leaves it for later
+-- make install RELOAD=1: the game's dialog asks to reload once a change has applied, and ReloadUI
+-- runs only when its Reload is clicked (the game blocks ReloadUI from a timer)
 do
   local function try(flag, setup)
     local live, dep = fixture()
@@ -188,27 +176,23 @@ do
     f.scripts.OnUpdate(f, 0.1)
     return e, f, dep, sv, live, a
   end
-  local function find(e, template)
-    for _, w in ipairs(e.ctl.frames) do if w.template == template then return w end end
-  end
   local e, _, dep, sv, live1, api1 = try(true)
-  local panel, reload, close = e.ctl.frames[1], find(e, 'UIPanelButtonTemplate'), find(e, 'UIPanelCloseButton')
-  assert(#e.ctl.frames == 3 and reload.text == 'Reload' and close and e.ctl.reloads == 0)
+  local dialog = e.StaticPopupDialogs.AURASYNC_RELOAD
+  assert(#e.ctl.shown == 1 and e.ctl.shown[1] == 'AURASYNC_RELOAD' and e.ctl.reloads == 0)
+  assert(dialog.button1 == 'Reload' and dialog.button2 and dialog.hideOnEscape and dialog.timeout == 0)
   assert(e.status.text:find('/reload to save', 1, true))
-  close.scripts.OnClick()
-  assert(not panel.shown and e.ctl.reloads == 0, 'closing it does not reload')
-  reload.scripts.OnClick()
+  dialog.OnAccept()
   assert(e.ctl.reloads == 1, 'Reload reloads')
   e.SlashCmdList.AURASYNC('retry')
-  assert(#e.ctl.frames == 3, 'a retry makes no second window')
-  -- the second load: applied already, so no window
+  assert(#e.ctl.shown == 1, 'a retry does not ask again')
+  -- the second load: applied already, so no dialog
   local again = boot(api1, live1, dep, sv)
-  assert(#again.ctl.frames == 0 and again.status.text:find('saved', 1, true))
-  -- without the flag, or failed, or with nothing to change, or without ReloadUI: no window
+  assert(#again.ctl.shown == 0 and again.status.text:find('saved', 1, true))
+  -- without the flag, or failed, or with nothing to change, or without ReloadUI: no dialog
   e = try(nil)
-  assert(#e.ctl.frames == 0 and e.status.text:find('/reload to save', 1, true))
+  assert(#e.ctl.shown == 0 and e.status.text:find('/reload to save', 1, true))
   e = try(true, function(_, a) a.failAfter = 'Created' end)
-  assert(#e.ctl.frames == 0 and e.status.text:find('failed', 1, true))
+  assert(#e.ctl.shown == 0 and e.status.text:find('failed', 1, true))
   local live2, dep2 = fixture()
   local a2 = mock(live2)
   a2.ready = true
@@ -217,9 +201,9 @@ do
   dep2.id, dep2.reload = ('U'):rep(22), true
   local e2, f2 = boot(a2, live2, dep2, {})
   f2.scripts.OnUpdate(f2, 0.1)
-  assert(e2.status.text:find('up to date', 1, true) and #e2.ctl.frames == 0)
+  assert(e2.status.text:find('up to date', 1, true) and #e2.ctl.shown == 0)
   e = try(true, function(env) env.ReloadUI = nil end)
-  assert(#e.ctl.frames == 0 and e.status.text:find('/reload to save', 1, true))
+  assert(#e.ctl.shown == 0 and e.status.text:find('/reload to save', 1, true))
 end
 assert(not displays.Old and not displays.Remove and not displays.Inner and not displays['Delete Me'])
 assert(table.concat(displays.Ext.controlledChildren, ',') == 'Later,First,Nested Survivor,Spare,Renamed')
