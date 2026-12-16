@@ -69,12 +69,15 @@ local function game(who, resting)
   return env
 end
 
+-- Each aura is built once, for all twelve runs (what is run is read, never changed).
+local built = {}
 local runs, failures = 0, {}
 for _, who in ipairs(characters) do
   for _, resting in ipairs({false, true}) do
     for _, e in ipairs(source.entries) do
       if not e.ref and e.data.regionType ~= 'group' and e.data.regionType ~= 'dynamicgroup' then
-        local d = bundle.build(e, modules, false)
+        built[e] = built[e] or bundle.build(e, modules, false)
+        local d = built[e]
         local env = game(who, resting)
         env.aura_env = {id = d.id, config = data.copy(d.config or {}), region = widget(), saved = nil}
         local function try(what, fn)
