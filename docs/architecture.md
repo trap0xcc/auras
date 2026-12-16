@@ -496,6 +496,21 @@ with `bar-macro.offer(name, text, setting)`.
   but cannot remove: then the update icon also asks to copy the new line, and
   stays until that is done.
 
+The rules for a pack macro (from the gap audit of 2026-12-16):
+
+1. A macro only where a key press must do a secure action that a Combat place or
+   click icon cannot do as well: key-bind speed, mouseover, stopcasting.
+2. One macro per purpose; variants by modifier or mouse button (`Regen-Trap`,
+   `Conjure-Trap`), not by more macros.
+3. At most 10 pack macros per character by default; `tests/stock.lua` counts
+   them per class, with race and professions at their most. The mage spell
+   macros (25), `Comprehend-Trap` (it repeats its own click icon) and
+   `Dummy-Trap` (the engineering macro pressed least) start off for that: an
+   undead engineer mage has 10 then.
+4. Every macro has a toggle, and off removes it.
+5. No macro duplicates a Combat place or click icon unless it adds a key
+   binding; prefer key bindings on the icons to new macros.
+
 Not seen in the client: `DeleteMacro` run from the line, and the icon's tooltip
 for a macro turned off.
 

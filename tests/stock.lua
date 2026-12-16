@@ -4714,7 +4714,7 @@ do
       SendChatMessage = function(text, channel) setup.said = setup.said or {}; setup.said[#setup.said + 1] = text; setup.channel = channel end,
       UnitExists = function(unit) if unit == 'target' then return setup.target ~= nil elseif unit == 'mouseover' then return setup.hover ~= nil end return true end,
       UnitCanAssist = function(_, unit) if unit == 'mouseover' then return setup.hover ~= nil end return setup.friend end,
-      UnitIsUnit = function() return false end, UnitIsDeadOrGhost = function() return false end,
+      UnitIsUnit = function() return false end, UnitIsDeadOrGhost = function() return false end, UnitIsFriend = function() return setup.friend end,
       -- another unit's mana is secret: only the class may decide (UnitPowerMax would raise here)
       UnitPowerMax = function() error('another unit\'s mana is a secret value') end,
       UnitIsPlayer = function() return true end, UnitCreatureType = function() return 'Humanoid' end,
@@ -4841,6 +4841,39 @@ do
     for _, line in ipairs(R.lines(defaults('Engineering - Bomb Macros')[key])) do
       assert(#line <= 110 and not line:find('%%[^s]'), key .. ': ' .. line)
     end
+  end
+  -- The cap (docs/architecture.md, Bar macros): no character gets more than 10 pack macros by default.
+  -- Every aura that offers a macro, run as a level 60 undead engineer, counted for each class it
+  -- loads for (race and profession taken at their most), each macro when its toggle is on by
+  -- default for that class; and every macro names a toggle that is in the settings.
+  do
+    local CAP, toggles, by = 10, {}, {}
+    for _, s in ipairs(load('setting-list')) do toggles[s.key] = s end
+    local classes = {'WARRIOR', 'PALADIN', 'HUNTER', 'ROGUE', 'PRIEST', 'SHAMAN', 'MAGE', 'WARLOCK', 'DRUID'}
+    for _, e in ipairs(auras.entries) do
+      local custom = not e.ref and e.data.actions and e.data.actions.init and e.data.actions.init.custom
+      if type(custom) == 'string' and custom:find('bar-macro', 1, true) and e.data.id ~= 'General - Update Macros' then
+        local id, l = e.data.id, e.data.load or {}
+        local _, made = offered(id, {engineering = 300})
+        local holder = made.TrapAurasMacros or {}
+        for name in pairs(holder.list or {}) do
+          local key = holder.settings and holder.settings[name]
+          assert(key and toggles[key] and toggles[key].type == 'toggle', id .. ': ' .. name .. ' has no toggle in the settings')
+          for _, class in ipairs(classes) do
+            local loads = l.use_class == true and l.class.single == class or l.use_class == false and l.class.multi[class] or l.use_class == nil
+            local who = {class = class, race = 'Scourge', level = 60, faction = 'Horde', professions = {Engineering = 300}, profile = 'Standard'}
+            if loads and toggles[key].default(who) then by[class] = by[class] or {}; by[class][name] = true end
+          end
+        end
+      end
+    end
+    for _, class in ipairs(classes) do
+      local names = {}
+      for name in pairs(by[class] or {}) do names[#names + 1] = name end
+      table.sort(names)
+      assert(#names <= CAP, ('%s: %d pack macros by default, over %d: %s'):format(class, #names, CAP, table.concat(names, ' ')))
+    end
+    assert(by.MAGE and by.MAGE['Conjure-Trap'] and not by.MAGE['Frostbolt-Trap'], 'counted the mage: Conjure on, the spell macros off')
   end
 end
 -- The line itself, run against macros kept sorted by name as the game keeps them: creating one moves

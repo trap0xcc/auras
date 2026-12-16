@@ -150,8 +150,10 @@ bags, so a bar is never left on an outgrown rank.
   the buffs; click it to update your macros.
 - **Turning one off.** Each macro has a toggle in the settings (General,
   Macros). Off, the update icon removes the macro: only one the pack made, by
-  its name, never one of your own. A `Macros-Trap` made before these toggles can
-  make macros but not remove them: copy the line above into it again.
+  its name, never one of your own. The spell macros, `Comprehend-Trap` and
+  `Dummy-Trap` start off, so no character starts with more than 10: turn them on
+  to have them. A `Macros-Trap` made before these toggles can make macros but
+  not remove them: copy the line above into it again.
 
 ## Supported classes, races and professions
 

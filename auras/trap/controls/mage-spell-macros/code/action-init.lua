@@ -1,5 +1,6 @@
 -- Bar macros for a mage's spells, so the bars never need a new rank dragged onto them: a /cast
--- with no rank casts the best rank you know. Made by the line in the README (see bar-macro).
+-- with no rank casts the best rank you know. Made by the line in the README (see bar-macro), once
+-- macros.mageSpells is on (off at first: the cap of 10 macros).
 --
 --   * Instant spells you press to react (Counterspell, Frost Nova, Cone of Cold, Ice
 --     Barrier, Ice Block, Blink, Cold Snap) start with /stopcasting, so a cast in progress gives way to them instead

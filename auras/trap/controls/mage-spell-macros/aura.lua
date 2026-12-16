@@ -41,7 +41,7 @@ return {
   cooldownSwipe = true,
   cooldownTextDisabled = true,
   desaturate = false,
-  desc = "Offers bar macros that cast the best rank of each mage spell. The macro line is in the README.",
+  desc = "Offers bar macros that cast the best rank of each mage spell. The macro line is in the README; off until turned on in the settings (General, Macros).",
   displayIcon = 135846,
   frameStrata = 1,
   height = 1,

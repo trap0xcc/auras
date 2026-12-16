@@ -75,6 +75,9 @@
   `Trap - Library`'s init is written `source(path, "library")`. Declare the
   modules in `dependencies.lua` as well. A trigger that uses the library lists
   `TRAP_LIBRARY` in its events (a test checks it).
+- A new bar macro follows the rules in `docs/architecture.md` (Bar macros): only
+  where a key press does what no icon can, a `macros.` toggle that removes it,
+  and at most 10 per character by default (a test counts them).
 - A setting a player can change lives in `lib/setting-list.lua`, named for what
   it is rather than for an aura (`trinkets.preference`), with a default that is
   a function of the character and calls no game function; code reads it with
