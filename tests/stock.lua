@@ -923,7 +923,31 @@ do
   level = 60
 end
 
--- Imbue: the scroll of the imbue you prefer (chosen on the Imbue Scroll reminder) unless the main hand already
+-- Healthstones: the best stone you have learned to create, only while you carry none of it or better.
+do
+  local def = built('Warlock - Healthstones')
+  assert(def.load.use_spellknown and def.load.spellknown == 6201 and def.load.class.single == 'WARLOCK', 'loads with Minor')
+  local g = worldGame({}); g.aura_env.id = def.id
+  local macro
+  g.aura_env.button = {SetAttribute = function(_, k, v) if k == 'macrotext' then macro = v end end}
+  local run = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), g)()
+  local states = {}
+  counts, known = {}, {}
+  run(states)
+  assert(states[''] == nil and macro == nil, 'no Create Healthstone learned: nothing')
+  known[6201], known[6202] = true, true
+  assert(run(states) == true and states[''].itemId == 5511 and macro == '/cast Create Healthstone (Lesser)()', 'Lesser: ' .. tostring(macro))
+  counts[19007] = 1                                     -- a Lesser Healthstone of the talent
+  assert(run(states) == true and states[''].show == false and macro == nil, 'carrying it: no reminder')
+  counts[19007], counts[5512] = 0, 1                    -- only a Minor one: a worse stone does not count
+  assert(run(states) == true and states[''].itemId == 5511)
+  known[5699] = true
+  assert(run(states) == true and macro == '/cast Create Healthstone', 'the plain rank has no parentheses: ' .. tostring(macro))
+  counts[9421] = 1                                      -- another warlock's Major
+  assert(run(states) == true and states[''].show == false, 'a better stone carried will do')
+end
+
+-- Imbue:the scroll of the imbue you prefer (chosen on the Imbue Scroll reminder) unless the main hand already
 -- has it; another scroll that suits the weapon in your hands stands in when you do not carry it.
 do
   local def = built('Mage - Imbue')

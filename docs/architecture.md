@@ -878,6 +878,9 @@ all from WoW Forever 1.60.1.71139 item data:
 - `bar-macro`: gives a macro the user made the icon and tooltip of an item;
   keeps the list of the pack's macros (`TrapAurasMacros.list`) that the line in
   the README, the `Macros-Trap` macro and `General - Update Macros` work from.
+- `healthstones`: the Create Healthstone ranks and their stones (the Improved
+  Healthstone talent's too). The Healthstones reminder shows while you carry no
+  stone of the best rank you know or better, and its click creates one.
 - `mage-spells`: Conjured food and water by the best rank you know; whether you
   know a teleport or portal decides if its rune matters.
 
