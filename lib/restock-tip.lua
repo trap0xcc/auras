@@ -319,8 +319,8 @@ return {
                 end
 
                 -- A reminder with a "Tier to stock" setting takes a right-click for it, any item
-                -- reminder one to turn it off, and one with a kind to choose a Shift+right-click for
-                -- that (tier-menu).
+                -- reminder one to turn it off, and one with a kind to choose has that in the same
+                -- menu (tier-menu).
                 local owner = tooltip.GetOwner and tooltip:GetOwner()
                 local region = owner and (owner.trapRegion or owner)
                 local off = region and region.trapTurnOff
@@ -330,8 +330,11 @@ return {
                 local choose = state.tierLine
                     and tiers.choiceTier(state.tierLine, state.tierValue, 1) ~= tiers.choiceTier(state.tierLine, state.tierValue, 2)
 
-                if choose then
-                    tooltip:AddLine("Right-click: pick the tier to stock" .. (off and ", or turn it off" or ""), 0.3, 0.75, 1)
+                local kind = region and region.trapKindName
+
+                if choose or kind then
+                    tooltip:AddLine("Right-click: " .. (choose and "pick the tier to stock" or "choose " .. kind:lower())
+                        .. (choose and kind and (", " .. kind:lower()) or "") .. (off and ", or turn it off" or ""), 0.3, 0.75, 1)
                 elseif off then
                     tooltip:AddLine("Right-click: turn this item reminder off", 0.3, 0.75, 1)
                 end
@@ -341,9 +344,6 @@ return {
                     tooltip:AddLine("Ctrl+Shift+click: hide for a while", 0.3, 0.75, 1)
                 end
 
-                if region and region.trapKindName then
-                    tooltip:AddLine("Shift+right-click: " .. region.trapKindName:lower(), 0.3, 0.75, 1)
-                end
 
                 -- secure-button and tier-menu skip their own hint lines then.
                 _G.TrapAurasHinted = true

@@ -27,9 +27,9 @@
 -- Each menu is in groups, a divider between them: the choices (tiers, other armors, kinds), the
 -- hiding lines, and turning it off.
 --
--- Shift+right-click on one that also has a kind to choose (the bombs' longest stun or most damage,
--- the buff food's stat, an elixir line, a flask, an oil, an imbue): the same menu for that setting,
--- kept the same way. The icon's tooltip says so (restock-tip reads `trapKindName`).
+-- One that also has a kind to choose (the bombs' longest stun or most damage, the buff food's
+-- stat, an elixir line, a flask, an oil, an imbue) has "Choose <kind>..." after its tiers: the same
+-- menu for that setting, kept the same way.
 --
 -- The icon takes the mouse from then on (a reminder is a button of sorts: clicks no longer pass
 -- through it). Its click handler is restock-tip's when that has given it one (Shift-click links the
@@ -187,9 +187,10 @@ return {
         -- With `same(i)` (what choice i comes to: a tier), a choice that comes to the same as one
         -- before it is left out, and all of them when they all come to one (nothing to choose); the
         -- one in use is green under whichever choice it comes to.
-        local function menu(s, note, off, same, id)
+        local function menu(s, note, off, same, id, kind)
             local current = s and settings.get(s.key)
             local names, text, seen, distinct, of = {}, {}, {}, 0, {}
+            local kindLine = kind and ("Choose " .. (kind.short or kind.name):lower() .. "...")
 
             for i, name in ipairs(s and s.values or {}) do
                 local key = same and same(i)
@@ -209,6 +210,11 @@ return {
                 names = {}
             end
 
+            -- The kind to stock (the buff food's stat, a flask), where there is one: a second menu.
+            if kindLine then
+                names[#names + 1] = kindLine
+            end
+
             local using = current and of[current]
 
             require("settings-window").choose("cursor", lines(names, id, { off and OFF }), function(name)
@@ -224,6 +230,10 @@ return {
                     return keep(off, false)
                 end
 
+                if name == kindLine then
+                    return menu(kind)
+                end
+
                 keep(s, name)
             end, false, function(name)
                 if name == HIDE then
@@ -231,6 +241,10 @@ return {
                 end
 
                 local shown = name .. (text[name] and (":  " .. text[name]) or "")
+
+                if name == kindLine then
+                    return name
+                end
 
                 local inUse = name == current or (using ~= nil and of[name] == using)
 
@@ -435,15 +449,10 @@ return {
             region:EnableMouse(true)
             region.trapRightClick = function(self)
                 --@debug@
-                require("log").print("tier-menu", "open", id, IsShiftKeyDown() and "kind" or "tier")
+                require("log").print("tier-menu", "open", id, "tier")
                 --@end-debug@
                 if InCombatLockdown() then
                     return
-                end
-
-                -- Shift: the kind to stock, where there is one to choose.
-                if kind and IsShiftKeyDown() then
-                    return menu(kind)
                 end
 
                 -- What each tier means now, from the reminder's state (see stock.update), how many of
@@ -470,7 +479,7 @@ return {
                     return price and price > 0 and (text .. "  " .. tip.money(price)) or text
                 end, off, known and function(i)
                     return tiers.choiceTier(st.tierLine, st.tierValue, i)
-                end or nil, id)
+                end or nil, id, kind)
             end
 
             if not region.trapSearch then

@@ -511,22 +511,24 @@ do
   picked('Lowest')
   assert(S.get('stock.campItems.tier') == 'Lowest' and select(2, S.get('stock.campItems.tier')) == 'character')
   assert(S.get('stock.campItems.enabled') ~= false, 'a tier pick leaves it on')
-  -- Shift+right-click on a reminder with a kind to choose: that setting's menu, kept the same way
+  -- a reminder with a kind to choose: "Choose ..." after its tiers opens that setting's menu, kept
+  -- the same way
   local bombs = {EnableMouse = function() end, SetScript = function() end}
   env.TrapAurasIcons['Engineering - Bombs'] = bombs
   menu.attach('Engineering - Bombs')
   assert(bombs.trapKindName == 'what makes a bomb best', 'the tooltip line\'s words: ' .. tostring(bombs.trapKindName))
-  rawset(env, 'IsShiftKeyDown', function() return true end)
   bombs.trapRightClick(bombs)
+  assert(shown.names[1] == 'Best I can use', 'the tiers first')
+  local kindLine
+  for _, name in ipairs(shown.names) do if name:find('^Choose') then kindLine = name end end
+  assert(kindLine == 'Choose what makes a bomb best...', tostring(kindLine))
+  picked(kindLine)
   assert(shown.names[2] == 'Most damage' and shown.show('Longest stun'):find('ff40ff40'), 'the kinds, the one in use in green')
-  assert(shown.names[#shown.names] ~= 'Turn this item reminder off', 'the kind menu has no off line')
-  for _, name in ipairs(shown.names) do assert(name ~= window.RULE, 'the kinds alone: no divider') end
+  assert(shown.names[#shown.names] ~= 'Turn this item reminder off', 'the kind menu has no off kindLine')
+  for _, name in ipairs(shown.names) do assert(name ~= window.RULE and not name:find('^Choose'), 'the kinds alone') end
   picked('Most damage')
   assert(S.get('bombs.focus') == 'Most damage' and select(2, S.get('bombs.focus')) == 'character', 'kept for the character')
-  rawset(env, 'IsShiftKeyDown', function() return false end)
-  bombs.trapRightClick(bombs)
-  assert(shown.names[1] == 'Best I can use', 'without Shift: the tiers')
-  assert(region.trapKindName == nil, 'camp items have no kind on their reminder: no Shift line')
+  assert(region.trapKindName == nil, 'camp items have no kind on their reminder: no Choose line')
   -- the settings window follows the change on its own (it watches the settings), but not while
   -- someone is typing in it
   local redrawn = 0
