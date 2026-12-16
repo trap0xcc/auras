@@ -81,7 +81,7 @@ return {
     [2] = {
       anchorXOffset = 0,
       anchorYOffset = 0,
-      anchor_point = "INNER_BOTTOM",
+      anchor_point = "CENTER",
       rotateText = "NONE",
       text_alpha = 1,
       text_automaticWidth = "Auto",
@@ -95,7 +95,8 @@ return {
       text_shadowColor = {0, 0, 0, 1},
       text_shadowXOffset = 0,
       text_shadowYOffset = 0,
-      text_text = "Update\nMacros",
+      text_text = "Update\
+Macros",
       text_visible = true,
       text_wordWrap = "WordWrap",
       type = "subtext",
