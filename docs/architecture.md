@@ -746,6 +746,9 @@ Blow 12809, Distract 1725, Premeditation 14183, Ghostly Strike 14278, Flare
 603, Inferno 1122, Turn Undead 2878, Divine Intervention 19752, Blessing of
 Sacrifice 6940 and Nature's Grasp 16689.
 
+The Hearthstone icon, for everyone, is the cooldown of the item (6948), as
+Astral Recall's is of its spell.
+
 ## The global cooldown
 
 ForeverAuras declares itself retail (`X-Flavor: Mainline`), so it finds the
