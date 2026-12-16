@@ -124,6 +124,7 @@ On the list itself, all optional:
 | `same`         | `function(before, after)`: whether those fields are equal  |
 | `relearnOn`    | Events after which `who` is read again                     |
 | `renamed`      | `{ { old, new }, ... }`: profiles no longer shipped        |
+| `profileNotes` | `{ [name] = text }`: what each profile is for              |
 | `migrate`      | `function(layer, settings)`: brings a layer up to date     |
 
 `migrate` is called once at `attach`, before an installer's settings are taken,

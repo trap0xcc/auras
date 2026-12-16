@@ -1227,6 +1227,12 @@ Gotta scrollmax.
         end
 
         list.profiles = PROFILES
+        list.profileNotes = {
+            Standard = "Balances cost, bag space, & progress",
+            Hardcore = "Optimized for survival",
+            Roleplay = "Minimal interface for RP",
+            Farming = "Reduce costs while farming",
+        }
         list.renamed = RENAMED
         list.combat = COMBAT
 

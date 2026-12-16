@@ -166,7 +166,8 @@ return {
         -- `none` says so, and a divider for each RULE among them. One list, on the screen's top
         -- layer, whose lines are made once and used again (a line left over from a longer list is
         -- hidden, never left behind; a divider is a line too, that takes no mouse).
-        local function choose(anchor, names, pick, none, show)
+        -- `tip(name)`, when given, is a line's tooltip: a text, or nil for none.
+        local function choose(anchor, names, pick, none, show, tip)
             if not popup then
                 popup = CreateFrame("Frame", NAME .. "Picker", UIParent)
                 panel.base(popup, 240)
@@ -276,6 +277,19 @@ return {
                         popup:Hide()
                         popup.pick(self.name)
                     end)
+                    line:SetScript("OnEnter", function(self)
+                        local text = popup.tip and self.name and popup.tip(self.name)
+
+                        if text then
+                            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                            GameTooltip:SetText(self.name, 1, 1, 1)
+                            GameTooltip:AddLine(text, nil, nil, nil, true)
+                            GameTooltip:Show()
+                        end
+                    end)
+                    line:SetScript("OnLeave", function()
+                        GameTooltip:Hide()
+                    end)
                     popup.lines[i] = line
                 end
 
@@ -298,8 +312,9 @@ return {
             end
 
             -- As wide as the longest name (within reason), each on one line (seen in the client: the
-            -- camp items wrapped onto two lines in a list of fixed width).
-            local wide = 80
+            -- camp items wrapped onto two lines in a list of fixed width). No wider for short names
+            -- (seen in the client: the profile list, names of one word, had room for twice them).
+            local wide = 40
 
             for i = 1, #all do
                 wide = math.max(wide, popup.lines[i].label:GetStringWidth() + 12)
@@ -319,7 +334,7 @@ return {
                 popup.lines[i].label:SetWidth(wide - 8)
             end
 
-            popup.pick, popup.show = pick, show
+            popup.pick, popup.show, popup.tip = pick, show, tip
             popup.list:SetHeight(tall)
             popup:SetHeight(math.min(260, tall + 12))
             popup.scroll:SetVerticalScroll(0)
@@ -364,9 +379,25 @@ return {
             popup.away:Show()
         end
 
+        -- What a profile is for, the list's note (`profileNotes`), shown as a line's tooltip.
+        local function profileNote(name)
+            return settings.list.profileNotes and settings.list.profileNotes[name]
+        end
+
+        -- The profiles to pick from: the project's own, then a divider and the player's (when any).
+        local function profileList()
+            local names, shipped = settings.profiles(), #(settings.list.profiles or {})
+
+            if shipped > 0 and #names > shipped then
+                table.insert(names, shipped + 1, RULE)
+            end
+
+            return names
+        end
+
         -- A dropdown: a dark box with the name (or None) and an arrow; a click anywhere on it opens
-        -- the list. `dim` shows a value this level does not set itself.
-        local function dropdown(parent, value, names, pick, none, dim, width, show)
+        -- the list. `dim` shows a value this level does not set itself; `tip` as for choose.
+        local function dropdown(parent, value, names, pick, none, dim, width, show, tip)
             local box = CreateFrame("Button", nil, parent)
 
             width = width or 240
@@ -402,7 +433,7 @@ return {
                 if popup and popup:IsShown() then
                     popup:Hide()
                 else
-                    choose(self, names, pick, none, show)
+                    choose(self, names, pick, none, show, tip)
                 end
             end)
 
@@ -1131,10 +1162,10 @@ return {
                 -- The profile shown is the one in use: picking another puts it in use, so what it
                 -- sets shows on the auras at once (decided 2026-12-08: a profile looked at but not in
                 -- use read as the one in use).
-                dropdown(bar, owners.profile, settings.profiles(), function(name)
+                dropdown(bar, owners.profile, profileList(), function(name)
                     settings.use(name)
                     M.refresh()
-                end, false, false, 180):SetPoint("LEFT", bar, "LEFT", 60, 0)
+                end, false, false, 180, nil, profileNote):SetPoint("LEFT", bar, "LEFT", 60, 0)
                 local profile, shipped = owners.profile, settings.shipped(owners.profile)
 
                 button(bar, shipped and "Reset" or "Delete", 64, function()
@@ -1972,7 +2003,7 @@ return {
 
             local active = settings.profile()
 
-            choose(frame, settings.profiles(), function(name)
+            choose(frame, profileList(), function(name)
                 if IsControlKeyDown() and IsShiftKeyDown() then
                     if name ~= settings.profile() then
                         M.slider(hooks.lendMinutes and hooks.lendMinutes() or 60, name .. " for", function(m)
@@ -1987,7 +2018,7 @@ return {
                 M.refresh()
             end, false, function(name)
                 return name == active and ("|cff40ff40" .. name .. "|r") or name
-            end)
+            end, profileNote)
         end
 
         -- The minimap button's click: the project's own first (`hooks.click(frame, mouse)`, true

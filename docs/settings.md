@@ -21,8 +21,9 @@ not suit you.
   profile you use wins over both.
 - **Profiles.** Right-click the Trap button to pick how you play: Standard (the
   default), Hardcore, Roleplay or Farming. Each adjusts the defaults for that
-  kind of play (see [Profiles]), and anything you set yourself still wins. You
-  can make profiles of your own in the window's Profile tab.
+  kind of play (see [Profiles]), and anything you set yourself still wins. A
+  short note after each name says what it is for. You can make profiles of your
+  own in the window's Profile tab.
 - **Lists from what you have.** Pickers list what the game says you own, for
   example every mount, each with a box to leave it out of the random mount.
 - **Undoing a change.** Clear takes a value away from the level you set it at,
