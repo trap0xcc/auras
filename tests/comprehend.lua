@@ -1,12 +1,11 @@
 -- The real Comprehend Scroll aura code, run against a mocked game: its macro, the /say
 -- line, re-rolling after a click, the combat guard and debug-only logging.
 local data = require('tools.data')
-local repo = require('tools.repo')
 local bundle = require('tools.bundle')
 local sandbox = require('tests.sandbox')
 
 local entry
-for _, e in ipairs(repo.scan('auras').entries) do
+for _, e in ipairs(require('tests.shipped').entries) do
   if not e.ref and e.data.id == 'Mage - Comprehend Scrolls' then entry = e end
 end
 assert(entry, 'the Comprehend Scroll aura is missing')

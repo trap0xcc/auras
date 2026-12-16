@@ -2,11 +2,10 @@
 -- never be moved by a dynamic group (it would slide away from its button, and the button could
 -- end up under a neighbour). Such auras must sit in a regular group with fixed positions.
 -- Auras that only load out of combat are never re-laid-out in a fight and are not restricted.
-local repo = require('tools.repo')
 local bundle = require('tools.bundle')
 
 local checked = 0
-for _, e in ipairs(repo.scan('auras').entries) do
+for _, e in ipairs(require('tests.shipped').entries) do
   if not e.ref then
     local uses = false
     for _, dep in ipairs(bundle.dependencies(e)) do if dep == 'secure-button' then uses = true end end

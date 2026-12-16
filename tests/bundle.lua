@@ -282,7 +282,7 @@ do
   assert(bundle.minify('a\n  -- note\n--[[ long\n  comment ]]\nb') == 'a\nb', 'comments go')
   assert(bundle.minify('local x = f( a , "  -- s" ) -- c\n  return x .. 1 .. y - -z') == 'local x=f(a,"  -- s")\nreturn x..1 ..y- -z')
   assert(bundle.minify("t = {[ [[\n  a]] ] = 'q\\'' , 1.5e3, .5, 0x1F}") == "t={[ [[\n  a]]]='q\\'',1.5e3,.5,0x1F}")
-  local function entry(id) for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == id then return e end end end
+  local function entry(id) for _, e in ipairs(require('tests.shipped').entries) do if not e.ref and e.data.id == id then return e end end end
   local camp = entry('General - Camp Item')
   local function field(def) return def.triggers[3].trigger.custom end
   local release, debug = field(bundle.build(camp, modules, false)), field(bundle.build(camp, modules, true))
@@ -313,7 +313,7 @@ do
   local modules = bundle.modules('.')
   local code = require('tools.code')
   local logged = 0
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(require('tests.shipped').entries) do
     if not e.ref then
       local function scan(debug, check)
         code.visit(bundle.build(e, modules, debug), function(t, k) check(t[k]) end)
@@ -377,7 +377,7 @@ end)
 do
   local modules = bundle.modules('.')
   local library
-  for _, e in ipairs(repo.scan('auras').entries) do if not e.ref and e.data.id == 'Trap - Library' then library = e end end
+  for _, e in ipairs(require('tests.shipped').entries) do if not e.ref and e.data.id == 'Trap - Library' then library = e end end
   local hole = {}
   hole.__index = function() return setmetatable({}, hole) end
   hole.__call = function() return setmetatable({}, hole) end
@@ -401,7 +401,7 @@ end
 -- the aura's): every one lists TRAP_LIBRARY in its events, unless it runs on every frame anyway.
 do
   local listed = 0
-  for _, e in ipairs(repo.scan('auras').entries) do
+  for _, e in ipairs(require('tests.shipped').entries) do
     for _, ref in pairs(not e.ref and e.refs or {}) do
       if ref.libs and data.mode(ref.mode) == 'function' then
         for i, t in ipairs(e.template.triggers or {}) do

@@ -1,12 +1,11 @@
 -- Every button press is logged in a debug build, and silent in a release build. The aura
 -- below makes its own button; the shared secure-button library logs for the rest (tests/lib.lua).
 local data = require('tools.data')
-local repo = require('tools.repo')
 local bundle = require('tools.bundle')
 local sandbox = require('tests.sandbox')
 
 local modules = bundle.modules('.')
-local entries = repo.scan('auras').entries
+local entries = require('tests.shipped').entries
 local hole = {}                                   -- an object that accepts any call or field
 hole.__index = function() return setmetatable({}, hole) end
 hole.__call = function() return setmetatable({}, hole) end

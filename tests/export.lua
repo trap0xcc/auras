@@ -66,7 +66,7 @@ temp(function(root)
 end)
 -- With nothing named, everything is exported: one selector per top-level definition of ours.
 do
-  local roots = export.roots(repo.scan('auras'))
+  local roots = export.roots(require('tests.shipped'))
   assert(#roots == 1 and roots[1]:match('^uid:...........$'), 'the Trap group, by UID: ' .. table.concat(roots, ','))
 end
 -- The same contents give the same string, however their tables were filled.

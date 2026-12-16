@@ -7,7 +7,7 @@ local sandbox = require('tests.sandbox')
 local modules = bundle.modules('.')
 -- The repository is read once: scanning it parses every definition, and these tests look auras up
 -- hundreds of times. Nothing here may change what was read (checked at the end).
-local auras = repo.scan('auras')
+local auras = require('tests.shipped')
 local function load(name, env, cache)
   cache = cache or {}
   env = env or setmetatable({C_Item = {GetItemCount = function() return 0 end}}, {__index = _G})

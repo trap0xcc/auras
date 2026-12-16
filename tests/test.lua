@@ -63,7 +63,7 @@ end
 local function run()
   local lfs = require('lfs')
   -- A test file added and not listed above would never run: every file here is a part or a helper.
-  local known = {test = true, sandbox = true, temp = true}
+  local known = {test = true, sandbox = true, temp = true, shipped = true}
   for _, part in ipairs(parts) do known[part.name] = true end
   for file in lfs.dir('tests') do
     local name = file:match('^(.+)%.lua$')

@@ -263,6 +263,10 @@ What keeps it fast:
   added to the list of parts there (the run says so when it is not). A test file
   must therefore stand alone: it may not rely on another having run, and it
   makes its scratch directories with `tests/temp.lua`, whose names are unique.
+- `tests/shipped.lua` is the scan of `auras/` (every definition read and
+  checked, 0.35 s); a test that only reads the shipped auras requires it, so a
+  process scans once. `tests/stock.lua` compares it with a fresh scan at the
+  end, so nothing may change it.
 - `tests/sandbox.lua` builds and compiles the Trap - Library init once and gives
   the compiled function to each environment (the smoke test makes thousands, and
   compiling 236 KB for each was most of its time). Do not compile it again in a

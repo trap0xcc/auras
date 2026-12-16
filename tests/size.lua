@@ -6,7 +6,7 @@
 -- memory. LIBRARY is Trap - Library, which carries every module once; LARGEST is any other aura,
 -- whose code is its own plus a few lines that look the library up.
 local size = require('tools.size')
-local source, modules = require('tools.repo').scan('auras'), require('tools.bundle').modules('.')
+local source, modules = require('tests.shipped'), require('tools.bundle').modules('.')
 local result = size.measure(source, modules)
 local EXPORT, TOTAL, LIBRARY, LARGEST = 171100, 675600, 236900, 12000
 

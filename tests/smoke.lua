@@ -3,9 +3,9 @@
 -- mana; no professions, all of them, a profession at rank 1; in town and out). Nothing may raise.
 -- The mock answers a few calls with plain values and every other game function with nil, so this
 -- catches code that cannot cope with an empty answer, not a missing guard around a missing function.
-local repo, bundle, data = require('tools.repo'), require('tools.bundle'), require('tools.data')
+local bundle, data = require('tools.bundle'), require('tools.data')
 local sandbox = require('tests.sandbox')
-local source, modules = repo.scan('auras'), bundle.modules('.')
+local source, modules = require('tests.shipped'), bundle.modules('.')
 
 local characters = {
   {level = 1, class = 'MAGE', skills = {}},

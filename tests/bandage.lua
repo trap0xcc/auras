@@ -2,12 +2,11 @@
 -- against a mocked game. In combat the player's auras are secret and reading one throws, so the mock
 -- throws on any aura read there: the timer must come from our own casts and clock.
 local data = require('tools.data')
-local repo = require('tools.repo')
 local bundle = require('tools.bundle')
 local sandbox = require('tests.sandbox')
 
 local modules = bundle.modules('.')
-local auras = repo.scan('auras')
+local auras = require('tests.shipped')
 local function built(id)
   for _, e in ipairs(auras.entries) do
     if not e.ref and e.data.id == id then return bundle.build(e, modules, false) end

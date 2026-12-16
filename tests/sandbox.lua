@@ -9,8 +9,8 @@ local built = {}
 local function library(debug)
   debug = debug == true
   if not built[debug] then
-    local repo, bundle = require('tools.repo'), require('tools.bundle')
-    for _, e in ipairs(repo.scan('auras').entries) do
+    local bundle = require('tools.bundle')
+    for _, e in ipairs(require('tests.shipped').entries) do
       if not e.ref and e.data.id == 'Trap - Library' then
         built[debug] = require('tools.data').compile(
           bundle.build(e, bundle.modules('.'), debug).actions.init.custom, 'Trap - Library')

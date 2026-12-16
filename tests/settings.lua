@@ -698,7 +698,7 @@ do
   assert(own(env).shown('Mage - Blink'), 'unticked: back')
   -- the owners with a list are exactly those with icons on the bar, and the links name only those
   local have = {Buffs = {}, CDs = {}}
-  for _, e in ipairs(require('tools.repo').scan('auras').entries) do
+  for _, e in ipairs(require('tests.shipped').entries) do
     local folder = e.path:match('^auras/trap/(%a+)/')
     local owner = e.data and type(e.data.id) == 'string' and e.data.id:match('^(.-) %- ')
     local bar = folder == 'buffs' and 'Buffs' or folder == 'cds' and 'CDs'
@@ -1430,7 +1430,7 @@ do
   do
     local cds, none = {}, {['Mage - Use Mana Shield'] = true, ['Priest - Use Power Word: Shield'] = true, ['Warlock - Use Life Tap'] = true,
       ['Mage - Use Evocation Scroll'] = true}
-    for _, e in ipairs(require('tools.repo').scan('auras').entries) do
+    for _, e in ipairs(require('tests.shipped').entries) do
       if e.data and e.path:find('^auras/trap/cds/') then cds[e.data.id] = true end
     end
     for _, action in ipairs(S.list.combat) do

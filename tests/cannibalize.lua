@@ -2,13 +2,12 @@
 -- out on the press (before the release runs the macro), the rhythm advances once per click, and
 -- logging is debug-only.
 local data = require('tools.data')
-local repo = require('tools.repo')
 local bundle = require('tools.bundle')
 local sandbox = require('tests.sandbox')
 
 local modules = bundle.modules('.')
 local entry
-for _, e in ipairs(repo.scan('auras').entries) do
+for _, e in ipairs(require('tests.shipped').entries) do
   if not e.ref and e.data.id == 'Undead - Use Cannibalize' then entry = e end
 end
 assert(entry, 'the Cannibalize aura is missing')
