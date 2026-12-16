@@ -4674,7 +4674,7 @@ do
   names, macros = {'Macros-Trap', 'Regen-Trap'}, {['Macros-Trap'] = LINE, ['Regen-Trap'] = 'body\n'}
   assert(M.stale() == false, 'all there (a trailing newline does not count)')
   macros['Regen-Trap'] = 'old body'; assert(M.stale() == true, 'another text: stale')
-  assert(select(2, M.stale())[1] == 'Regen-Trap (out of date)', 'and it says which, for the tooltip')
+  assert(select(2, M.stale())[1] == 'Update Regen-Trap', 'and it says what a click does, for the tooltip')
   do
     local seen = {}
     for name, _, index in M.changes() do seen[#seen + 1] = name .. ':' .. index end
@@ -4932,11 +4932,11 @@ do
   M.offer('Regen-Trap', 'regen', 'macros.regen')
   macros = {{name = 'Bandage-Trap', body = 'bandage'}, {name = 'Bomb-Trap', body = 'not offered here'}, {name = 'Macros-Trap', body = LINE},
     {name = 'Mine', body = 'my own'}, {name = 'Regen-Trap', body = 'regen'}, {name = 'Wand-Trap', body = 'old wand'}}
-  assert(M.stale() == true and select(2, M.stale())[1] == 'Wand-Trap (out of date)')
+  assert(M.stale() == true and select(2, M.stale())[1] == 'Update Wand-Trap')
   S.set('macros.bandage', false, 'character')
   S.set('macros.wand', false, 'character')
   local _, names = M.stale()
-  assert(table.concat(names, ';') == 'Bandage-Trap (turned off);Wand-Trap (turned off)', table.concat(names, ';'))
+  assert(table.concat(names, ';') == 'Delete Bandage-Trap, Wand-Trap', table.concat(names, ';'))
   for name in M.changes() do assert(name ~= 'Wand-Trap', 'the older line never makes or edits a macro that is off') end
   setfenv(assert(loadstring(LINE:sub(6))), env)()
   local left = {}
@@ -4947,14 +4947,21 @@ do
   -- on again: made again
   said = {}
   S.clear('macros.wand', 'character')
-  assert(M.stale() == true and select(2, M.stale())[1] == 'Wand-Trap (missing)')
+  assert(M.stale() == true and select(2, M.stale())[1] == 'Create Wand-Trap')
   setfenv(assert(loadstring(LINE:sub(6))), env)()
   assert(table.concat(said, ';') == 'TrapAuras: created macro Wand-Trap', table.concat(said, ';'))
   -- a Macros-Trap with the older line cannot remove: the icon says to copy the new one
   S.set('macros.regen', false, 'character')
   macros[index('Macros-Trap')].body = '/run for n,b,x in TrapAurasMacros.changes() do end'
   _, names = M.stale()
-  assert(names[1]:find('README', 1, true) and names[2] == 'Regen-Trap (turned off)', table.concat(names, ';'))
+  assert(#names == 1 and names[1] == 'Copy the new Macros-Trap line from the README to delete Regen-Trap', table.concat(names, ';'))
+  -- a set under one toggle is one entry: its toggle's name and how many
+  S.set('macros.mageSpells', true, 'character')
+  M.offer('Frostbolt-Trap', 'frostbolt', 'macros.mageSpells')
+  M.offer('Blink-Trap', 'blink', 'macros.mageSpells')
+  macros[index('Macros-Trap')].body = LINE
+  _, names = M.stale()
+  assert(table.concat(names, ';') == 'Create Spell macros (2);Delete Regen-Trap', table.concat(names, ';'))
 end
 -- The mount macro: a random mount you can use here, unless the settings name one, and never one they
 -- leave out; drawn again when you get off, never while mounted or in combat.

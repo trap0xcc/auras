@@ -9,10 +9,10 @@ require("secure-button").attachTo(aura_env, "button", {
     -- Hovering says what a click does, which macros it is about, and that a right-click manages
     -- them (tier-menu's Manage macros...).
     tooltipNote = function()
-        local _, names = require("bar-macro").stale()
+        local _, lines = require("bar-macro").stale()
 
-        return "Update TrapAuras macros\n|cffffffffClick to make, rewrite or remove these (it runs your Macros-Trap macro):\n"
-            .. table.concat(names or {}, "\n") .. "|r\nRight-click: manage macros (turn each on or off)"
+        return "Update TrapAuras macros\n|cffffffffClick to:\n"
+            .. table.concat(lines or {}, "\n") .. "|r\nRight-click: manage macros (turn each on or off)"
     end,
     hideInCombat = true,
 })

@@ -84,12 +84,49 @@ return {
             return out
         end
 
+        -- The names of macros `names` (sorted) as one list for the tooltip: a set under one toggle
+        -- (the 25 spell macros) by the toggle's name and how many, the rest by their own.
+        local function grouped(names)
+            local holder, count, out, done = _G.TrapAurasMacros, {}, {}, {}
+            local of = holder and holder.settings or {}
+
+            for _, name in ipairs(names) do
+                if of[name] then
+                    count[of[name]] = (count[of[name]] or 0) + 1
+                end
+            end
+
+            table.sort(names)
+
+            for _, name in ipairs(names) do
+                local key = of[name]
+
+                if key and count[key] > 1 then
+                    if not done[key] then
+                        local label = key
+
+                        for _, s in ipairs(settings.list) do
+                            if s.key == key then
+                                label = s.name
+                            end
+                        end
+
+                        done[key], out[#out + 1] = true, label .. " (" .. count[key] .. ")"
+                    end
+                else
+                    out[#out + 1] = name
+                end
+            end
+
+            return table.concat(out, ", ")
+        end
+
         -- Whether a macro on the list is missing, has another text or is turned off and still there,
         -- for a player who has made them before (`Macros-Trap` exists). Someone who never ran the
-        -- line is not asked to. Also returns which ones, as a list of "Name (missing)",
-        -- "Name (out of date)" and "Name (turned off)". A Macros-Trap with the older line (it has
-        -- no `sync()`) cannot remove a macro: then it also says to copy the new line, and the icon
-        -- stays until that is done.
+        -- line is not asked to. Also returns what a click does, one line each: "Create ...",
+        -- "Update ..." and "Delete ..." with the macros' names (a set under one toggle by its name).
+        -- A Macros-Trap with the older line (it has no `sync()`) cannot remove a macro: then it
+        -- says to copy the new line instead of "Delete", and the icon stays until that is done.
         function M.stale()
             local holder = _G.TrapAurasMacros
 
@@ -106,23 +143,28 @@ return {
                 return false
             end
 
-            local names = {}
+            local create, update, lines = {}, {}, {}
 
             for name, _, index in M.changes() do
-                names[#names + 1] = name .. (index == 0 and " (missing)" or " (out of date)")
+                table.insert(index == 0 and create or update, name)
             end
 
             local gone = removals()
 
-            if #gone > 0 and not updater:find("sync()", 1, true) then
-                names[#names + 1] = "Copy the new Macros-Trap line from the README to remove:"
+            if #create > 0 then
+                lines[#lines + 1] = "Create " .. grouped(create)
             end
 
-            for _, name in ipairs(gone) do
-                names[#names + 1] = name .. " (turned off)"
+            if #update > 0 then
+                lines[#lines + 1] = "Update " .. grouped(update)
             end
 
-            return #names > 0, names
+            if #gone > 0 then
+                lines[#lines + 1] = (updater:find("sync()", 1, true) and "Delete " or "Copy the new Macros-Trap line from the README to delete ")
+                    .. grouped(gone)
+            end
+
+            return #lines > 0, lines
         end
 
         -- The macros on the list that are missing or have another text, for the line: an iterator
