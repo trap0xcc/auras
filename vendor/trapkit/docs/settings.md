@@ -175,6 +175,10 @@ divider), its confirm box (`confirm`), the time slider (`slider`),
 `pickProfile`, `minimapClick` and `minimapTooltip`; and calls `away(mouse)`,
 when the project sets it, with a click that closed the pick list.
 
+`open(section, group)` opens the window at a section, scrolled to one of its
+groups when given, for a project's own link to its settings (TrapAuras' Manage
+macros...).
+
 ## Watching
 
 `watch(name, fn)` calls `fn` after every change of a setting, a profile or a

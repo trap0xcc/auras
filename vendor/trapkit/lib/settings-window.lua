@@ -1967,6 +1967,31 @@ return {
             M.refresh()
         end
 
+        -- Opens the window (shown already, it stays) at section `section`, scrolled to its group
+        -- `group` when given: for a project's own link to its settings ("Manage macros..."). Not in
+        -- a fight.
+        function M.open(section, group)
+            if InCombatLockdown() then
+                return
+            end
+
+            if not window then
+                build()
+            end
+
+            if not window:IsShown() then
+                owners.character = settings.me()
+                window:Show()
+            end
+
+            if section == window.section and not (window.search and window.search:GetText() ~= "") then
+                window.scrollTo = group
+                M.refresh()
+            else
+                go(section, group)
+            end
+        end
+
         -- Whether a text box in the window has the keyboard: someone is typing there, and a redraw
         -- would throw the box and its text away (the edit saves when it ends, which redraws anyway).
         local function typing()
