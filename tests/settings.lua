@@ -895,16 +895,6 @@ do
   assert(S.lent() == nil, 'nothing lent')
 end
 
--- The first time the pack loads on the account, one chat line on where things are; never again.
-do
-  local said = {}
-  local S = game('Trap', {print = function(text) said[#said + 1] = text end})
-  S.arrive(); S.arrive()
-  local n = 0
-  for _, text in ipairs(said) do if text:find('minimap', 1, true) then n = n + 1 end end
-  assert(n == 1, 'once: ' .. n)
-end
-
 -- After an update, one chat line with the new version, once; the first load only notes it, and a
 -- development build says nothing.
 do
@@ -1308,4 +1298,101 @@ do
   for i = 1, 8 do assert(at[i] == before[i], 'Cannibalize kept at 3: place ' .. i) end
   assert(size2 == size, size2)
   S.clear('combat.place3', 'account')
+end
+
+-- The first-run tour (lib/tour.lua): once per account, from the first step; Back, Next, Skip and Done
+-- step through it; a fight closes it; the settings window's Tour button opens it again. Each step
+-- outlines where its part is: the icons that show, else where the group's definition puts it.
+do
+  local timers, fight = {}, false
+  -- frames that keep what the tour sets on them, and take any other call
+  local widget
+  local methods = setmetatable({
+    Show = function(self) self.shown = true end, Hide = function(self) self.shown = false end,
+    IsShown = function(self) return self.shown end, SetShown = function(self, on) self.shown = on end,
+    SetScript = function(self, name, fn) self.scripts[name] = fn end,
+    SetText = function(self, text) self.text = text end, GetText = function(self) return self.text end,
+    SetEnabled = function(self, on) self.enabled = on end,
+    GetStringHeight = function() return 28 end,
+    CreateTexture = function() return widget() end, CreateFontString = function() return widget() end,
+  }, {__index = function(_, k) return k:match('^Get') and k ~= 'GetFontString' and function() return 0 end or function() end end})
+  function widget(t)
+    t = t or {}
+    t.scripts, t.shown = {}, false
+    return setmetatable(t, {__index = methods})
+  end
+  local made = {}
+  local S, env = game('Trap', {
+    C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end},
+    InCombatLockdown = function() return fight end, UISpecialFrames = {}, GetInventoryItemID = function() end,
+    UIParent = {GetWidth = function() return 1600 end, GetHeight = function() return 1000 end, GetEffectiveScale = function() return 1 end},
+  })
+  rawset(env, 'CreateFrame', function(_, name) local f = widget({name = name}); made[#made + 1] = f; return f end)
+  local T = env.TrapAurasLibrary.require('tour')
+  env.TrapAurasLibrary.require('trinket-swap').current = function() return {offers = {}} end
+  env.TrapAurasLibraryEnv.saved.welcomed = nil                -- the sandbox's account was shown round
+  -- a new account: shown a moment after the load, once
+  assert(not S.welcomed())
+  T.install(); timers[#timers]()
+  assert(T.shown() and S.welcomed(), 'a new account sees the tour')
+  local frame = made[1]
+  assert(frame.name == 'TrapAurasTour' and env.UISpecialFrames[1] == 'TrapAurasTour', 'Escape closes it')
+  assert(frame.step == 1 and frame.title.text:find('^Items bar') and frame.back.enabled == false and frame.skip.shown)
+  T.close(); T.install(); timers[#timers]()
+  assert(not T.shown(), 'once per account')
+  -- an account welcomed before the tour (the chat line) does not see it
+  local S2, env2 = game('Trap')
+  env2.TrapAurasLibraryEnv.saved.welcomed = true
+  assert(S2.welcomed(), 'the old flag counts')
+  -- in a fight when it would show: not now, and not marked seen
+  local S3, env3 = game('Trap', {C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end},
+    InCombatLockdown = function() return true end, UISpecialFrames = {}})
+  env3.TrapAurasLibraryEnv.saved.welcomed = nil
+  env3.TrapAurasLibrary.require('tour').install(); timers[#timers]()
+  assert(not S3.welcomed(), 'a fight at the load leaves it for the next')
+  -- Next, Back, Skip, Done
+  T.open()
+  local function click(b) b.scripts.OnClick(b) end
+  click(frame.next); click(frame.next)
+  assert(frame.step == 3 and frame.title.text:find('^Cooldown bar') and frame.back.enabled)
+  click(frame.back)
+  assert(frame.step == 2 and frame.title.text:find('^Buffs bar'))
+  click(frame.skip)
+  assert(not T.shown(), 'Skip closes it')
+  T.open()
+  for _ = 1, 4 do click(frame.next) end
+  assert(frame.step == 5 and frame.next.text == 'Done' and not frame.skip.shown and frame.title.text:find('5 / 5', 1, true))
+  click(frame.next)
+  assert(not T.shown(), 'Done closes it')
+  -- a fight closes it, and it does not open in one
+  T.open(); frame.scripts.OnEvent(frame, 'PLAYER_REGEN_DISABLED')
+  assert(not T.shown(), 'a fight closes it')
+  fight = true
+  assert(T.open() == false and not T.shown(), 'not in a fight')
+  fight = false
+  -- where: the icons of the bar that show (by their group), else the group's default place
+  local icon = function(x, y, shown) return {GetRect = function() return x, y, 40, 40 end, GetEffectiveScale = function() return 1 end,
+    IsVisible = function() return shown end} end
+  rawset(env, 'ForeverAuras', {GetData = function(id) return {parent = id:match('^Item') and 'Items' or 'Buffs'} end})
+  env.TrapAurasIcons = {['Item A'] = icon(100, 600, true), ['Item B'] = icon(150, 620, true), ['Item C'] = icon(0, 0, false), ['Buff A'] = icon(700, 900, false)}
+  local A = env.TrapAurasLibrary.require('aura-settings')
+  for id in pairs(env.TrapAurasIcons) do A.bar(id) end
+  local box = T.where(T.steps[1])
+  assert(box[1] == 100 and box[2] == 600 and box[3] == 190 and box[4] == 660, table.concat(box, ','))
+  box = T.where(T.steps[2])
+  assert(box[1] == 650 and box[2] == 880, 'no Buffs icon shows: the default place, ' .. table.concat(box, ','))
+  assert(A.bar('Other', true) == nil, 'outside an aura run only what is known')
+  box = T.where(T.steps[5])
+  assert(box[3] == 1400 and box[4] == 970, 'no minimap button: a fixed place at the top right')
+  -- the settings window's Tour button opens it again, the window put away
+  T.close(); made = {}
+  rawset(env, 'GameFontNormalLarge', {})
+  local W = env.TrapAurasLibrary.require('settings-window')
+  W.install(env.TrapAurasLibrary.require('settings-hooks').minimap)
+  local _, err = pcall(W.toggle)                               -- its build goes past what these mocks can take
+  local button
+  for _, f in ipairs(made) do if f.text == 'Tour' then button = f end end
+  assert(button, 'the window has a Tour button: ' .. tostring(err))
+  click(button)
+  assert(T.shown(), 'Tour opens it again')
 end

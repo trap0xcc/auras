@@ -42,7 +42,8 @@ auras.
    `/click TrapAurasSettings`) to open the settings; right-click it to pick how
    you play: Questing (the default), Hardcore, Dungeoning, Raiding, Roleplay or
    Farming. Shift+click it for a table of what you carry against each reminder's
-   lines, in town and out.
+   lines, in town and out. The first time, a short tour points out each bar; the
+   Tour button in the settings shows it again.
 
 To update later, import the latest [TrapAuras.txt] the same way.
 

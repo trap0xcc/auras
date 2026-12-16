@@ -367,6 +367,32 @@ contains Name (any case) and is always the one said for it, and the deck never
 deals it for another scroll. Chat sent by code is refused in a fight, so none of
 them speaks there.
 
+## First-run tour
+
+`lib/tour.lua` shows a new player round the pack: five small panels in turn (the
+Items, Buffs and Cooldown bars, the Combat and Trinket bars, the Trap button),
+each beside its part with a gold outline round it, with Back, Next (Done on the
+last) and Skip. It opens six seconds after the library loads when the settings'
+`welcomed` flag is not set, and sets it once it has opened, so it shows once per
+account; an install from before the tour set the same flag with a chat line, and
+does not see it. In a fight at that moment it waits for the next login. A fight
+closes it for good, Escape closes it, and the Tour button in the settings window
+opens it again.
+
+Where each part is:
+
+- **Items, Buffs, Cooldown bars.** The box round that group's icons that show
+  now: every icon lists its region in `TrapAurasIcons`, and `aura-settings.bar`
+  has its group from when its own trigger asked (the tour only reads what is
+  known, as `GetData` does not answer outside an aura's run). With none showing,
+  the group's place in its definition (`xOffset`, `yOffset`, `selfPoint`, about
+  a row of icons wide), which a group moved in `/fa` does not follow.
+- **Combat and Trinket bars.** Where `combat-bar`'s `frame()` puts them, from
+  the screen's centre, taken to be in `UIParent`'s units (the Combat group sits
+  at the centre with no offset); with neither shown, under the centre.
+- **Trap button.** LibDBIcon's button (`GetMinimapButton`); without one, a fixed
+  spot near the top right of the screen.
+
 ## Click buttons
 
 An icon you can click needs a [secure button], and the game sets hard rules for
@@ -1116,6 +1142,7 @@ The small libraries most auras use:
 - `settings`, `setting-list`, `settings-window`: the settings (TrapKit's), their
   list and the window (TrapKit's); `aura-settings` and `settings-hooks`, the
   pack's own side of them (see [docs/settings.md]).
+- `tour`: the first-run tour (see "First-run tour" above).
 - `panel`: the list panels' frame and text lines, and how their rows are sorted,
   shown and fitted (`sort`, `show`, `fit`).
 

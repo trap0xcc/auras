@@ -9,6 +9,9 @@ not suit you.
 
 - **Opening it.** Click the Trap button on the minimap, or make a macro with
   `/click TrapAurasSettings`. Minimap button managers can collect the button.
+- **The tour.** The first time the pack loads on an account, a short tour points
+  out each bar and the Trap button. The Tour button at the top of the window
+  shows it again.
 - **Finding a setting.** The sections are on the left: General, then Bars,
   Items, Classes, Races, Professions and Odds & Ends. Hover a label to see what
   the setting does and where its value comes from.

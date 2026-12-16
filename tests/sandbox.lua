@@ -51,6 +51,9 @@ return function(env, debug, load)
     env.CreateFrame = function() return setmetatable({}, quiet) end
     setfenv(require('tools.data').compile(library(debug), 'Trap - Library'), env)()
     env.TrapAurasLibraryEnv = env.aura_env
+    -- An account already shown round, so a test that runs the timers does not open the tour
+    -- (tests/settings.lua tests it).
+    env.aura_env.saved.welcomed = true
     env.aura_env, env.CreateFrame = own, frames
     -- Many tests set an aura's values in aura_env.config, by the names its code reads (each
     -- setting's `leaf`), as when they were Custom Options; aura-settings.config gives those over the

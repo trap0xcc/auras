@@ -30,13 +30,14 @@ return {
 
         -- The group (bar) an aura is in: Items, Buffs, Combat or CDs; nil while not known. None for
         -- a Combat or Trinket Bar icon's grey placeholder, which goes with its icon (combat-bar): it
-        -- has no menu and is not offered to turn off.
-        function M.bar(id)
+        -- has no menu and is not offered to turn off. `cached` only answers what was found already
+        -- (outside an aura's run, where GetData does not answer).
+        function M.bar(id, cached)
             if type(id) == "string" and id:find(" Placeholder$") then
                 return nil
             end
 
-            if not parents[id] then
+            if not parents[id] and not cached then
                 local fa = _G.ForeverAuras
                 local d = fa and fa.GetData and fa.GetData(id)
 

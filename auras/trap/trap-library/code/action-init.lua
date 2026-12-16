@@ -3,7 +3,7 @@
 --
 -- Its own part: the settings (see docs/settings.md), kept in this aura's saved data, with the ones
 -- make install hands over through AuraSync when it is installed; and the minimap button and window
--- that change them.
+-- that change them; and the tour that shows a new player round.
 --
 -- First, what TrapKit's modules need to know of TrapAuras (lib/brand.lua names it).
 --@debug@
@@ -45,6 +45,7 @@ require("settings").attach(aura_env.saved, AuraSyncSettings)
 require("settings-hooks").install()
 check.install()
 require("untested").install()
+require("tour").install()
 
 -- Whether an aura's bar is shown, for the trigger every icon carries (shared:not-chilling), which
 -- cannot use require(). Asked with the icon just listed, it is also when a reminder with tiers gets

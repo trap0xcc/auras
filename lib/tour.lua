@@ -1,0 +1,236 @@
+-- The first-run tour: five small panels, one after another, each beside a part of the pack with
+-- an outline round it, saying what it is for. Shown once per account, the first time the pack loads
+-- (the settings' `welcomed`); the Tour button in the settings window shows it again. Back, Next
+-- (Done on the last) and Skip step through it; Escape closes it, and so does a fight (it does not
+-- come back after).
+--
+-- Where each part is (see docs/architecture.md, "First-run tour"): a bar is the box round its icons
+-- that show now (TrapAurasIcons, by their group); with none showing, where its group's definition
+-- puts it. The Combat and Trinket bars are where combat-bar places them, and the Trap button is
+-- LibDBIcon's.
+return {
+    name = "tour",
+    dependencies = { "settings", "aura-settings", "panel", "combat-bar", "log" },
+    init = function(require)
+        local settings, panel = require("settings"), require("panel")
+        local auras = require("aura-settings")
+        local M = {}
+
+        local WIDTH, ROW, GAP = 280, 22, 12
+
+        -- Each step: its title and text; where the panel goes (below, above or beside); what it
+        -- outlines (a group's icons, the Combat and Trinket bars, or the Trap button); and where
+        -- that is when it cannot be found (`at`, from the screen's centre, or from its top right
+        -- corner with `corner`: the groups' xOffset, yOffset and selfPoint, about a row of icons).
+        M.steps = {
+            { title = "Items bar", side = "below", bar = "Items", at = { -550, 140, -350, 180 },
+              text = "What you are running low on, before you leave town. Right-click an icon for its choices." },
+            { title = "Buffs bar", side = "below", bar = "Buffs", at = { -150, 380, 150, 420 },
+              text = "A buff you could have up and do not. Click the icon to put it up." },
+            { title = "Cooldown bar", side = "below", bar = "CDs", at = { 350, 140, 550, 180 },
+              text = "Your abilities and items while they cool down, with the time left." },
+            { title = "Combat bar", side = "above", bar = "combat", at = { -100, -224, 100, -134 },
+              text = "What you reach for in a fight, in one place, your trinkets beside it: lit when it"
+                  .. " matters. Move it in the settings (Combat Bar > Position)." },
+            { title = "Trap button (minimap)", side = "beside", bar = "minimap", at = { -230, -60, -200, -30 }, corner = true,
+              text = "Click it for the settings, right-click to pick a profile (how you"
+                  .. " play). Ctrl+Shift+click any icon to hide it for a while." },
+        }
+
+        local frame
+
+        -- A frame's box { left, bottom, right, top } in UIParent's units, nil while it has none.
+        local function box(f)
+            local l, b, w, h = f:GetRect()
+
+            if not l then
+                return nil
+            end
+
+            local s = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
+
+            return { l * s, b * s, (l + w) * s, (b + h) * s }
+        end
+
+        local function union(a, b)
+            if not a then
+                return b
+            end
+
+            return { math.min(a[1], b[1]), math.min(a[2], b[2]), math.max(a[3], b[3]), math.max(a[4], b[4]) }
+        end
+
+        -- Where step `step`'s part is now.
+        function M.where(step)
+            local cx, cy = UIParent:GetWidth() / 2, UIParent:GetHeight() / 2
+            local out
+
+            if step.bar == "combat" then
+                -- combat-bar's places are from the screen's centre, in UIParent's units.
+                local f = require("combat-bar").frame()
+
+                for _, part in pairs({ not f.combat.empty and f.combat or nil, f.trinkets }) do
+                    out = union(out, { cx + part.x - part.w / 2, cy + part.y - part.h / 2, cx + part.x + part.w / 2,
+                        cy + part.y + part.h / 2 })
+                end
+            elseif step.bar == "minimap" then
+                local icons = LibStub and LibStub("LibDBIcon-1.0", true)
+                local button = icons and icons.GetMinimapButton and icons:GetMinimapButton("TrapAuras")
+
+                out = button and button:IsVisible() and box(button)
+            else
+                for id, region in pairs(_G.TrapAurasIcons or {}) do
+                    if auras.bar(id, true) == step.bar and region:IsVisible() then
+                        out = union(out, box(region))
+                    end
+                end
+            end
+
+            if out then
+                return out
+            end
+
+            local x, y, at = step.corner and 2 * cx or cx, step.corner and 2 * cy or cy, step.at
+
+            return { x + at[1], y + at[2], x + at[3], y + at[4] }
+        end
+
+        local function button(text, onClick)
+            local b = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+
+            b:SetSize(64, ROW)
+            b:SetText(text)
+            b:SetScript("OnClick", function()
+                --@debug@
+                require("log").print("tour", "click", text, frame.step)
+                --@end-debug@
+                onClick()
+            end)
+
+            return b
+        end
+
+        local function build()
+            frame = CreateFrame("Frame", "TrapAurasTour", UIParent)
+            panel.base(frame, WIDTH)
+            frame:SetClampedToScreen(true)
+
+            frame.title = panel.label(frame, "GameFontNormal", "TOPLEFT", panel.pad, -panel.pad)
+            frame.text =panel.label(frame, "GameFontHighlight", "TOPLEFT", panel.pad, -panel.pad - 20)
+            frame.text:SetWidth(WIDTH - 2 * panel.pad)
+            frame.text:SetJustifyH("LEFT")
+
+            frame.skip = button("Skip", M.close)
+            frame.skip:SetPoint("BOTTOMLEFT", panel.pad, panel.pad)
+            frame.next = button("Next", function()
+                M.show(frame.step + 1)
+            end)
+            frame.next:SetPoint("BOTTOMRIGHT", -panel.pad, panel.pad)
+            frame.back = button("Back", function()
+                M.show(frame.step - 1)
+            end)
+            frame.back:SetPoint("RIGHT", frame.next, "LEFT", -4, 0)
+
+            -- The outline round the part, a gold line. A child of the panel, so it goes with it
+            -- (Escape included).
+            frame.outline = CreateFrame("Frame", nil, frame)
+
+            -- Each edge between two corners, 2 high (across) or 2 wide (up).
+            for _, edge in ipairs({ { "TOPLEFT", "TOPRIGHT", true }, { "BOTTOMLEFT", "BOTTOMRIGHT", true },
+                { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+                local line = frame.outline:CreateTexture(nil, "BORDER")
+
+                line:SetColorTexture(1, 0.82, 0, 0.9)
+                line:SetPoint(edge[1])
+                line:SetPoint(edge[2])
+
+                if edge[3] then
+                    line:SetHeight(2)
+                else
+                    line:SetWidth(2)
+                end
+            end
+
+            -- Not in a fight: a fight closes it, for good.
+            frame:RegisterEvent("PLAYER_REGEN_DISABLED")
+            frame:SetScript("OnEvent", M.close)
+
+            -- Escape closes it, as it does the game's own windows (it is made once per session).
+            table.insert(UISpecialFrames, "TrapAurasTour")
+        end
+
+        -- Step `i`, beside its part with the outline round it.
+        function M.show(i)
+            local step = M.steps[i]
+
+            if not step then
+                return M.close()
+            end
+
+            frame.step = i
+            frame.title:SetText(step.title .. "  |cff9d9d9d" .. i .. " / " .. #M.steps .. "|r")
+            frame.text:SetText(step.text)
+            frame:SetHeight(2 * panel.pad + 20 + frame.text:GetStringHeight() + GAP + ROW)
+            frame.back:SetEnabled(i > 1)
+            frame.next:SetText(i == #M.steps and "Done" or "Next")
+            frame.skip:SetShown(i < #M.steps)
+
+            local l, b, r, t = unpack(M.where(step))
+            local cx = UIParent:GetWidth() / 2
+
+            frame.outline:ClearAllPoints()
+            frame.outline:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l - 4, b - 4)
+            frame.outline:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", r + 4, t + 4)
+            frame:ClearAllPoints()
+
+            if step.side == "below" then
+                frame:SetPoint("TOP", UIParent, "BOTTOMLEFT", (l + r) / 2, b - GAP)
+            elseif step.side == "above" then
+                frame:SetPoint("BOTTOM", UIParent, "BOTTOMLEFT", (l + r) / 2, t + GAP)
+            elseif (l + r) / 2 > cx then
+                frame:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", l - GAP, t)
+            else
+                frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", r + GAP, t)
+            end
+
+            frame:Show()
+        end
+
+        -- From the first step; not in a fight. True when it opened.
+        function M.open()
+            if InCombatLockdown() then
+                return false
+            end
+
+            if not frame then
+                build()
+            end
+
+            M.show(1)
+
+            return true
+        end
+
+        function M.close()
+            if frame then
+                frame:Hide()
+            end
+        end
+
+        function M.shown()
+            return frame ~= nil and frame:IsShown()
+        end
+
+        -- The first time the pack loads on this account, a moment after the login has settled; in a
+        -- fight then, at the next login.
+        function M.install()
+            C_Timer.After(6, function()
+                if not settings.welcomed() and M.open() then
+                    settings.welcomed(true)
+                end
+            end)
+        end
+
+        return M
+    end,
+}

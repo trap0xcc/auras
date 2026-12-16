@@ -3,7 +3,7 @@
 -- as the bar is now, and the auras told of every change.
 return {
     name = "settings-hooks",
-    dependencies = { "aura-settings", "combat-bar", "settings", "settings-window", "stock-overview" },
+    dependencies = { "aura-settings", "combat-bar", "settings", "settings-window", "stock-overview", "tour" },
     init = function(require)
         local settings, window = require("settings"), require("settings-window")
         local M = {}
@@ -59,6 +59,10 @@ return {
             lendMinutes = function()
                 return settings.get("temporary.minutes")
             end,
+            -- The first-run tour again (the window goes first: it would cover the bars).
+            buttons = { { text = "Tour", click = function()
+                require("tour").open()
+            end } },
         }
 
         function M.install()
