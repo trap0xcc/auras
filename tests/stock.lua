@@ -3474,6 +3474,7 @@ do
     'Paladin - Use Blessing of Freedom', 'Paladin - Use Repentance', 'Shaman - Use Elemental Mastery',
     'Shaman - Use Earth Shock',
     'Warrior - Use Shield Bash', 'Warrior - Use Challenging Shout',
+    'Hunter - Use Freezing Trap',
   }) do PENDING[id] = true end
   local function icons(list) local s = {}; for _, t in ipairs(list) do s[t.icon] = true end; return s end
   local KNOWN = {

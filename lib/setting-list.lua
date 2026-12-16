@@ -980,7 +980,7 @@ Gotta scrollmax.
             { "Feign Death", "Hunter - Use Feign Death", 5384 }, { "Deterrence", "Hunter - Use Deterrence", 19263 },
             { "Disengage", "Hunter - Use Disengage", 781 }, { "Rapid Fire", "Hunter - Use Rapid Fire", 3045 },
             { "Bestial Wrath", "Hunter - Use Bestial Wrath", 19574 }, { "Scatter Shot", "Hunter - Use Scatter Shot", 19503 },
-            { "Intimidation", "Hunter - Use Intimidation", 19577 },
+            { "Intimidation", "Hunter - Use Intimidation", 19577 }, { "Freezing Trap", "Hunter - Use Freezing Trap", 1499 },
             { "Barkskin", "Druid - Use Barkskin", 22812 }, { "Frenzied Regeneration", "Druid - Use Frenzied Regeneration", 22842 },
             { "Innervate", "Druid - Use Innervate", 29166 }, { "Nature's Swiftness (Druid)", "Druid - Use Nature's Swiftness", 17116 },
             { "Dash", "Druid - Use Dash", 1850 },
