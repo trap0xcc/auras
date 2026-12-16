@@ -17,9 +17,9 @@
 -- only then. A backdrop is resized by its own code (`trapRedraw`, see shared:bar-backdrop).
 return {
     name = "combat-bar",
-    dependencies = { "aura-settings", "settings", "trinket-swap" },
+    dependencies = { "aura-settings", "potion-tiers", "settings", "trinket-swap" },
     init = function(require)
-        local settings, own = require("settings"), require("aura-settings")
+        local settings, own, potions = require("settings"), require("aura-settings"), require("potion-tiers")
         local M = {}
 
         -- BETWEEN is the space between the Trinket Bar and the Combat bar, and left of them to the
@@ -41,10 +41,28 @@ return {
             spellOf[action[1]] = action[3]
         end
 
-        -- Whether this character can use action `name`: an item always, a spell once known (asked
-        -- of the game; seen in the client: going by which icons had shown, every untrained spell
-        -- counted, the triggers having run once at login before the load conditions).
+        -- Whether you carry fixed potion `name` (potion-tiers: Free Action, Limited Invulnerability),
+        -- asked of the bags out of combat only: no place comes or goes in a fight, when nothing on
+        -- the bar can move (the last one drunk, its icon hides and its grey placeholder stays).
+        local held = {}
+
+        local function carried(name)
+            if not (InCombatLockdown and InCombatLockdown()) then
+                held[name] = potions.carried(name) ~= nil
+            end
+
+            return held[name]
+        end
+
+        -- Whether this character can use action `name`: a fixed potion while carried, any other
+        -- item always, a spell once known (asked of the game; seen in the client: going by which
+        -- icons had shown, every untrained spell counted, the triggers having run once at login
+        -- before the load conditions).
         local function known(name)
+            if potions.fixed[name] then
+                return carried(name)
+            end
+
             local spell = spellOf[name]
 
             return not spell or not IsSpellKnown or IsSpellKnown(spell)
@@ -57,7 +75,7 @@ return {
         end
 
         -- The CDs aura that shows the cooldown of each Combat action and trinket, by its name
-        -- ("Mage - Evocation" for Evocation; both potions share General - Potion; Nature's
+        -- ("Mage - Evocation" for Evocation; the potions share General - Potion; Nature's
         -- Swiftness drops the class it names). Actions with no cooldown aura are listed too, and
         -- match none.
         local covers = {
@@ -203,6 +221,13 @@ return {
                     -- Potion).
                     if rows == 2 and #top > 0 then
                         columns = math.max(columns, math.min(M.MAX_COLUMNS, math.max(#top, #bottom)))
+                    end
+
+                    -- A bottom row too long for one row (the potions carried) goes on to a third,
+                    -- as wide as the top row and no wider than the two need.
+                    if #top > 0 and #bottom > columns then
+                        columns = math.min(M.MAX_COLUMNS, math.max(#top, math.ceil(#bottom / (M.MAX_ROWS - 1))))
+                        rows = math.min(M.MAX_ROWS, 1 + math.ceil(#bottom / columns))
                     end
                 end
 
@@ -533,8 +558,31 @@ return {
             watcher:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
             -- A spell trained (or the spellbook loaded at login) changes what the default places hold.
             watcher:RegisterEvent("SPELLS_CHANGED")
+            -- So does a fixed potion bought or used up, once out of combat (`carried`).
+            watcher:RegisterEvent("BAG_UPDATE_DELAYED")
+            watcher:RegisterEvent("PLAYER_REGEN_ENABLED")
+
+            local bags = {}
+
             watcher:SetScript("OnEvent", function(_, event, slot)
-                if event == "SPELLS_CHANGED" or slot == 13 or slot == 14 then
+                if event == "BAG_UPDATE_DELAYED" or event == "PLAYER_REGEN_ENABLED" then
+                    if InCombatLockdown() then
+                        return
+                    end
+
+                    local changed = false
+
+                    for name in pairs(potions.fixed) do
+                        local now = potions.carried(name) ~= nil
+
+                        changed = changed or bags[name] ~= now
+                        bags[name] = now
+                    end
+
+                    if changed then
+                        WeakAuras.ScanEvents("TRAP_CHILL")
+                    end
+                elseif event == "SPELLS_CHANGED" or slot == 13 or slot == 14 then
                     WeakAuras.ScanEvents("TRAP_CHILL")
                 end
             end)

@@ -38,11 +38,20 @@ return {
         end
 
         -- The potions that come in one tier, by name: their item ids, the level their reminder
-        -- starts at, and their picture. Their reminders read them here.
+        -- starts at, and their picture. Their reminders and Combat actions read them here.
         M.fixed = {
             ["Free Action Potion"] = { ids = { 5634, 287976 }, level = 20, icon = 134715 },
             ["Limited Invulnerability Potion"] = { ids = { 3387 }, level = 45, icon = 134842 },
         }
+
+        -- The first of fixed potion `name`'s items you carry, or nil.
+        function M.carried(name)
+            for _, id in ipairs(M.fixed[name].ids) do
+                if (C_Item.GetItemCount(id) or 0) > 0 then
+                    return id
+                end
+            end
+        end
 
         -- Every potion the other reminders know, which all start the one potion cooldown: the healing
         -- and mana lines first (the best of each), then the fixed ones (Swiftness, Swim Speed, Free

@@ -1,9 +1,19 @@
 -- A Combat potion's icon: the best potion of its line you carry (Use Health Potion: healing, Use
--- Mana Potion: mana). The potion changes with your level and bags. None carried: hidden, so its grey
--- placeholder shows.
+-- Mana Potion: mana), or a potion of one tier (Free Action, Limited Invulnerability: potion-tiers'
+-- fixed) whenever you carry one. The potion changes with your level and bags. None carried: hidden,
+-- so its grey placeholder shows.
 return function(allstates)
-    local line = aura_env.id:find("Mana") and "mana" or "healing"
-    local _, id = require("tiers").bestCarried(require("potion-tiers").lines[line], UnitLevel("player"))
+    local potions = require("potion-tiers")
+    local name = aura_env.id:match("^General %- Use (.+)$")
+    local id
+
+    if potions.fixed[name] then
+        id = potions.carried(name)
+    else
+        local line = name:find("Mana") and "mana" or "healing"
+
+        id = select(2, require("tiers").bestCarried(potions.lines[line], UnitLevel("player")))
+    end
 
     return require("action-icon").item(allstates, aura_env.button, id, true)
 end

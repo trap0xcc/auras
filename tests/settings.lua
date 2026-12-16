@@ -10,6 +10,7 @@ local function game(name, extra)
   local sent = {}
   env.UnitName = function() return name or 'Trap' end
   env.WeakAuras = {ScanEvents = function(event) sent[#sent + 1] = event end}
+  env.C_Item = env.C_Item or {GetItemCount = function() return 0 end}   -- empty bags (the Combat bar's potions)
   sandbox(env)
   return env.TrapAurasLibrary.require('settings'), env, sent
 end
@@ -1506,7 +1507,7 @@ do
   local function default(i, class) return (setfenv(list['combat.places'].default, {})({class = class, race = 'Human', professions = {}}))[i] end
   assert(default(1, 'WARRIOR') == 'Bloodrage' and default(4, 'WARRIOR') == 'Perception' and default(5, 'WARRIOR') == 'Health Potion'
     and default(6, 'WARRIOR') == 'Shield Wall' and default(1, 'ROGUE') == 'Adrenaline Rush' and default(2, 'MAGE') == 'Evocation' and default(3, 'MAGE') == 'Perception' and default(4, 'MAGE') == 'Mana Gem'
-    and default(6, 'PRIEST') == 'Power Word: Shield' and default(3, 'DRUID') == "Nature's Swiftness (Druid)" and default(9, 'MAGE') == 'None', 'by class')
+    and default(6, 'PRIEST') == 'Power Word: Shield' and default(3, 'DRUID') == "Nature's Swiftness (Druid)" and default(9, 'MAGE') == 'Free Action Potion' and default(10, 'MAGE') == 'Limited Invulnerability Potion' and default(11, 'MAGE') == 'None', 'by class')
   -- a mage's Evocation place: the Evocation Scroll before level 20, when Evocation cannot be known
   local function mage(i, level) return (setfenv(list['combat.places'].default, {})({class = 'MAGE', race = 'Human', level = level, professions = {}}))[i] end
   assert(mage(2, 1) == 'Evocation Scroll' and mage(2, 19) == 'Evocation Scroll' and mage(2, 20) == 'Evocation'
@@ -1589,6 +1590,34 @@ do
   for _, place in pairs(at5) do assert(place <= c5 * r5, 'nothing past the end of the bar') end
   S.clear('combat.columns', 'account'); S.clear('combat.rows', 'account')
   for _, id in ipairs({20577, 759}) do unknown[id] = nil end
+  -- Free Action and Limited Invulnerability Potion: after the emergencies, only while one is
+  -- carried (the bags asked out of combat only, so no place comes or goes in a fight); too many
+  -- for the second row, they wrap onto a third, Health Potion still under Mana Potion
+  do
+    local bags, before = {}, fight
+    fight = false
+    rawset(env, 'C_Item', {GetItemCount = function(id) return bags[id] or 0 end})
+    local c, r, p = B.layout()
+    assert(c == 4 and r == 2 and p['General - Use Free Action Potion'] == nil and p['General - Use Limited Invulnerability Potion'] == nil,
+      'none carried: no place, the bar as before')
+    bags[287976] = 1
+    c, r, p = B.layout()
+    assert(c == 5 and r == 2 and p['General - Use Health Potion'] == 6 and p['General - Use Free Action Potion'] == 10,
+      'one carried: at the end of the second row, 5 by 2')
+    bags[3387] = 2
+    c, r, p = B.layout()
+    assert(c == 4 and r == 3 and p['General - Use Health Potion'] == 5 and p['Mage - Use Ice Barrier'] == 8
+      and p['General - Use Free Action Potion'] == 9 and p['General - Use Limited Invulnerability Potion'] == 10,
+      'both: a third row, 4 by 3: ' .. c .. 'x' .. r)
+    fight = true
+    bags = {}
+    c, r, p = B.layout()
+    assert(c == 4 and r == 3 and p['General - Use Free Action Potion'] == 9, 'the last one drunk in a fight: the place stays until it ends')
+    fight = false
+    c, r, p = B.layout()
+    assert(c == 4 and r == 2 and p['General - Use Free Action Potion'] == nil, 'after the fight: gone')
+    fight = before
+  end
   -- Will of the Forsaken learned: right after Cannibalize, the top row five wide
   unknown[7744] = nil
   local c9, r9, at9 = B.layout()

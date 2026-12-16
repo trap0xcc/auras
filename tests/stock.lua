@@ -1349,6 +1349,7 @@ do
     return states[''] and states[''].show and states[''], macro
   end
   local items = {['General - Use Health Potion'] = 3928, ['General - Use Mana Potion'] = 3928,
+    ['General - Use Free Action Potion'] = 3928, ['General - Use Limited Invulnerability Potion'] = 3928,
     ['General - Use Bandage'] = true, ['Mage - Use Mana Gem'] = 5514, ['Mage - Use Evocation Scroll'] = 213564}
   -- No condition reads a cooldown (onCooldown compares the timer, a secret value in combat:
   -- "Condition Custom Test" errors on every icon, seen in the client), nor anything but the line.
@@ -1465,6 +1466,13 @@ do
   end
   st = run('General - Use Mana Potion', function() counts[13444] = 1 end)
   assert(st and st.itemId == 13444)
+  -- Free Action and Limited Invulnerability: the potion's own items (potion-tiers.fixed), whenever carried
+  st, macro = run('General - Use Free Action Potion', function() counts[287976] = 2 end)
+  assert(st and st.itemId == 287976 and macro == '/use [@player] item:287976', 'the Free Action Potion carried')
+  st, macro = run('General - Use Free Action Potion', function() counts[13446] = 2 end)
+  assert(not st and macro == nil, 'none carried: hidden, no click')
+  st, macro = run('General - Use Limited Invulnerability Potion', function() counts[3387] = 1 end)
+  assert(st and st.itemId == 3387 and macro == '/use [@player] item:3387', 'the Limited Invulnerability Potion carried')
   -- A potion's placeholder shows the same picture as its icon: the best tier carried, and with none
   -- the tier the reminder shows (best usable), never one fixed potion.
   local function behind(id, setup)
@@ -1484,6 +1492,9 @@ do
   assert(behind('General - Use Health Potion', function() counts[858] = 10 end) == 'i858', 'the Lesser Healing Potion carried')
   assert(behind('General - Use Mana Potion', function() end) == 'i13443', 'none carried: the tier the reminder shows at 45')
   assert(behind('General - Use Health Potion', function() end) == 'i13446', 'none carried: the best healing tier at 45')
+  assert(behind('General - Use Free Action Potion', function() counts[287976] = 1 end) == 'i287976', 'the one carried')
+  assert(behind('General - Use Free Action Potion', function() end) == 'i5634', 'none carried: the first of its items')
+  assert(behind('General - Use Limited Invulnerability Potion', function() end) == 'i3387')
   -- The gem's and the bandage's the same: the best carried, else what the live icon or reminder would show.
   assert(behind('Mage - Use Mana Gem', function() known[759], known[3552] = true, true; counts[5513] = 1 end) == 'i5513', 'the Mana Jade carried')
   assert(behind('Mage - Use Mana Gem', function() known[759], known[3552] = true, true; counts[5514] = 1 end) == 'i5514', 'only an Agate carried: the lower one')

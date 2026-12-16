@@ -5,7 +5,8 @@
 -- trigger names one item of the kind, so it cannot give the picture. Always shown: the placeholder is
 -- there whenever its place is, and this trigger only supplies its picture (iconSource).
 return function(allstates)
-    local items, tiers = require("item-info"), require("tiers")
+    local items, tiers, potions = require("item-info"), require("tiers"), require("potion-tiers")
+    local fixed = aura_env.id:match("^General %- Use (.+) Placeholder$")
     local id, icon
 
     if aura_env.id:find("Mana Gem", 1, true) then
@@ -37,9 +38,12 @@ return function(allstates)
             icon = select(3, tiers.counted(bandages.tiers, bandages.skill(), th.grace, 300, th.tier))
                 or items.icon(bandages.tiers[1].ids[1], bandages.tiers[1].icon)
         end
+    elseif potions.fixed[fixed] then
+        -- A potion of one tier (Free Action, Limited Invulnerability): the item you carry, else
+        -- the first of its items.
+        icon = items.icon(potions.carried(fixed) or potions.fixed[fixed].ids[1], potions.fixed[fixed].icon)
     else
         local mana = aura_env.id:find("Mana") ~= nil
-        local potions = require("potion-tiers")
         local line = mana and "mana" or "healing"
         local tier
 

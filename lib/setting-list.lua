@@ -947,6 +947,8 @@ Gotta scrollmax.
         -- Spells of the same name in two classes say whose.
         local COMBAT = {
             { "Health Potion", "General - Use Health Potion" }, { "Mana Potion", "General - Use Mana Potion" },
+            { "Free Action Potion", "General - Use Free Action Potion" },
+            { "Limited Invulnerability Potion", "General - Use Limited Invulnerability Potion" },
             { "Bandage", "General - Use Bandage" }, { "Cannibalize", "Undead - Use Cannibalize", 20577 },
             { "Berserking", "Troll - Use Berserking", 20554 }, { "Rapid Regeneration", "Troll - Use Rapid Regeneration", 1260270 },
             { "Will of the Forsaken", "Undead - Use Will of the Forsaken", 7744 }, { "Blood Fury", "Orc - Use Blood Fury", 20572 },
@@ -1050,6 +1052,8 @@ Gotta scrollmax.
         -- emergencies). combat-bar lays them out as rows, the bottom starting the bar's second row.
         -- Before level 20, when Evocation cannot be known yet, its place has the Evocation Scroll
         -- (a mage reads it from level 1); after, until it is trained (combatFallback).
+        -- Every class's bottom row ends with the potions for an emergency, which combat-bar
+        -- leaves out while none is carried.
         function list.combatRows(who)
             local mine, top, bottom = PLACES[who.class] or PLACES.MAGE, {}, {}
 
@@ -1067,6 +1071,9 @@ Gotta scrollmax.
                     end
                 end
             end
+
+            bottom[#bottom + 1] = "Free Action Potion"
+            bottom[#bottom + 1] = "Limited Invulnerability Potion"
 
             return top, bottom
         end
