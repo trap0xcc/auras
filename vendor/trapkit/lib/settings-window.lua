@@ -249,9 +249,23 @@ return {
                     line:SetWidth(200)
                     line.rule = line:CreateTexture(nil, "ARTWORK")
                     line.rule:SetColorTexture(0.6, 0.6, 0.6, 0.5)
-                    -- At a whole offset from the line's top: centred in the gap (9 high) it fell on a
-                    -- half unit, and two rules in one menu came out of different thickness.
-                    line.rule:SetHeight(1)
+                    -- As tall as a whole number of screen pixels (about one unit), so the game's
+                    -- snapping keeps every rule the same thickness wherever it falls (seen in the
+                    -- client: at a UI scale that is not 1, a rule one unit tall came out two pixels
+                    -- in one place and three in another). A screen pixel in units as the Rows and
+                    -- columns grid works it out; without the screen size, a unit is a pixel.
+                    local pixel = 1
+
+                    if GetPhysicalScreenSize then
+                        local _, screen = GetPhysicalScreenSize()
+                        local scale = line:GetEffectiveScale()
+
+                        if screen and screen > 0 and scale and scale > 0 then
+                            pixel = 768 / screen / scale
+                        end
+                    end
+
+                    line.rule:SetHeight(math.max(1, math.floor(1 / pixel + 0.5)) * pixel)
                     line.rule:SetPoint("TOPLEFT", line, "TOPLEFT", 4, -4)
                     line.rule:SetPoint("TOPRIGHT", line, "TOPRIGHT", -4, -4)
                     line:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
