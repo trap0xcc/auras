@@ -289,6 +289,21 @@ and reload or repair in the disposable client. AuraSync records only the last
 successful deployment ID and result/error in its own SavedVariables, never a
 copy of aura state.
 
+**Automatic reload.** `make install RELOAD=1` stages `reload = true` in the
+deployment. When such a deployment has just been applied with changes (not "up
+to date", not an error or partial apply), AuraSync calls `ReloadUI()` so the
+second `/reload` that saves the state is not typed by hand. It waits two seconds
+(`C_Timer.After`) so the change is visible, and for `PLAYER_REGEN_ENABLED` when
+in combat. A marker of the deployment ID, kept in AuraSync's SavedVariables
+(written by that very reload), allows one reload per deployment, so a failure
+cannot loop; the next load finds the deployment applied and reloads nothing.
+Without `ReloadUI` or `C_Timer` the companion does nothing and the corner says
+`/reload to save`. Unverified: `ReloadUI` is the call the `/reload` command
+runs, but this client's behavior (including from an `OnUpdate` or timer context)
+is untested until the first live use. If it fails, `/reload` by hand as before.
+The companion is not aura code, so the sandbox rule about `pcall` does not apply
+to it, but this path uses none.
+
 ## Exports and verification limits
 
 **Where an aura says it comes from.** Every built aura and group, installed or

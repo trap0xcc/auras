@@ -102,6 +102,9 @@ local function boot(api, displays, p, saved)
   function frame:UnregisterEvent(event) self.events[event] = nil end
   function frame:SetScript(event, handler) self.scripts[event] = handler end
   local log, cvars = {}, {}
+  -- the game's reload and timer: ctl.timers wait for ctl.run(); ctl.reloads counts ReloadUI
+  local ctl = {reloads = 0, timers = {}, combat = false}
+  function ctl.run() local due = ctl.timers; ctl.timers = {}; for _, t in ipairs(due) do t.fn() end end
   -- The status line in the corner (see `show` in AuraSync.lua): its text is kept in env.status.
   local status = {}
   function status:SetPoint() end
@@ -109,7 +112,9 @@ local function boot(api, displays, p, saved)
   local env = setmetatable({ForeverAuras = api, ForeverAurasSaved = {dbVersion = 90, displays = displays},
     AuraSyncSaved = saved, CreateFrame = function() return frame end, status = status,
     UIParent = {CreateFontString = function() return status end},
-    SlashCmdList = {}, InCombatLockdown = function() return false end,
+    SlashCmdList = {}, InCombatLockdown = function() return ctl.combat end, ctl = ctl,
+    ReloadUI = function() ctl.reloads = ctl.reloads + 1 end,
+    C_Timer = {After = function(delay, fn) ctl.timers[#ctl.timers + 1] = {delay = delay, fn = fn} end},
     print = function(s) log[#log + 1] = s end, cvars = cvars,
     SetCVar = function(name, value) cvars[name] = value end}, {__index = _G})
   setfenv(assert(loadfile('companion/AuraSync.lua')), env)('AuraSync', addon)
@@ -157,6 +162,58 @@ do   -- the next session, with the same deployment: already applied and saved
   assert(un.status.text == 'AuraSync: |cff40ff40uninstalled|r', tostring(un.status.text))
   un = boot(api, displays, gone, s3)
   assert(un.status.text == 'AuraSync: |cff40ff40uninstalled|r', 'saved: still just uninstalled: ' .. tostring(un.status.text))
+end
+-- make install RELOAD=1: ReloadUI once, after a pause and outside combat, only for a change that applied
+do
+  local function try(flag, setup)
+    local live, dep = fixture()
+    local a = mock(live)
+    a.ready = true
+    dep.reload = flag
+    local sv = {}
+    local e, f = boot(a, live, dep, sv)
+    if setup then setup(e, a, dep) end
+    f.scripts.OnUpdate(f, 0.1)
+    return e, f, dep, sv, live, a
+  end
+  local e, f, dep, sv, live1, api1 = try(true)
+  assert(e.status.text:find('reloading', 1, true) and e.ctl.reloads == 0 and #e.ctl.timers == 1 and e.ctl.timers[1].delay == 2)
+  e.ctl.combat = true
+  e.ctl.run()
+  assert(e.ctl.reloads == 0 and f.events.PLAYER_REGEN_ENABLED, 'in combat: wait for it to end')
+  e.ctl.combat = false
+  f.scripts.OnEvent(f, 'PLAYER_REGEN_ENABLED')
+  assert(e.ctl.reloads == 1 and not f.events.PLAYER_REGEN_ENABLED)
+  e.SlashCmdList.AURASYNC('retry')
+  e.ctl.run()
+  assert(e.ctl.reloads == 1 and sv.reloadedDeployment == dep.id, 'retry of the same deployment does not reload again')
+  -- no combat: it goes when the timer fires
+  e = try(true)
+  e.ctl.run()
+  assert(e.ctl.reloads == 1)
+  -- the second load: applied already, so nothing to reload
+  local again = boot(api1, live1, dep, sv)
+  again.ctl.run()
+  assert(again.ctl.reloads == 0 and #again.ctl.timers == 0 and again.status.text:find('saved', 1, true))
+  -- without the flag, or with nothing to change, or failed: never
+  e = try(nil)
+  assert(#e.ctl.timers == 0 and e.status.text:find('/reload to save', 1, true))
+  e = try(true, function(_, a) a.failAfter = 'Created' end)
+  e.ctl.run()
+  assert(e.ctl.reloads == 0 and #e.ctl.timers == 0 and e.status.text:find('failed', 1, true))
+  local live2, dep2 = fixture()
+  local a2 = mock(live2)
+  a2.ready = true
+  local s0 = {}
+  local _, f0 = boot(a2, live2, dep2, s0)
+  f0.scripts.OnUpdate(f0, 0.1)
+  dep2.id, dep2.reload = ('U'):rep(22), true
+  local e2, f2 = boot(a2, live2, dep2, {})
+  f2.scripts.OnUpdate(f2, 0.1)
+  assert(e2.status.text:find('up to date', 1, true) and #e2.ctl.timers == 0 and e2.ctl.reloads == 0)
+  -- a client without ReloadUI: nothing, and the corner still says to /reload
+  e = try(true, function(env) env.ReloadUI = nil end)
+  assert(#e.ctl.timers == 0 and e.status.text:find('/reload to save', 1, true))
 end
 assert(not displays.Old and not displays.Remove and not displays.Inner and not displays['Delete Me'])
 assert(table.concat(displays.Ext.controlledChildren, ',') == 'Later,First,Nested Survivor,Spare,Renamed')

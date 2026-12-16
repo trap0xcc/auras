@@ -79,7 +79,7 @@ Without direnv, export the variables however you like.
 | `make install DEBUG=0`        | Stage a release build: no debug code at all.                            |
 | `make install`                | Stage the complete desired set.                                         |
 | `make install RESET_CONFIG=1` | Also reset every setting (and what auras remember).                     |
-| `make install RELOAD=1`       | Stage a flag that tells AuraSync to do the second `/reload` itself.     |
+| `make install RELOAD=1`       | AuraSync does the second `/reload` itself, once changes are applied.    |
 | `make uninstall`              | Stage an empty set: the game deletes every managed aura and setting.    |
 | `make config`                 | Write the settings the game saved to `build/config.lua`.                |
 | `make export`                 | Export the whole pack (`AURA=` one, `PICK=1` choose).                   |
@@ -139,7 +139,14 @@ staged [deployment] itself, through AuraSync.
 4. `/reload` in the game. AuraSync applies the staged set, replacing any edits
    made in `/fa` to managed auras since the last pull.
 5. `/reload` once more, or log out, to save the result: the first reload saved
-   the state from before the deployment was applied.
+   the state from before the deployment was applied. With
+   `make install RELOAD=1` AuraSync does this itself: about two seconds after
+   applying a change (and after combat, if need be) the corner says
+   `applied, reloading...` and it calls `ReloadUI`, the game's own `/reload`. It
+   does so once per deployment, never when nothing changed or the apply failed,
+   and the reload that follows finds the deployment already applied. `ReloadUI`
+   is unverified in this client until its first live use: if nothing happens,
+   `/reload` by hand as above.
 
 `make install` ends by saying what the game needs:
 `/reload to apply it, then /reload again to save` when auras change, or that
@@ -231,7 +238,8 @@ git config core.hooksPath /path/to/dvm/hooks
 ```
 
 On the host, `dvm use` runs the command in `DEVVM_USE_CMD` once it has switched
-to a branch. The committed `.envrc` sets it to `make install RESET_CONFIG=1`.
+to a branch. The committed `.envrc` sets it to
+`make install RESET_CONFIG=1 RELOAD=1`.
 
 ## Disposable-client smoke test
 
