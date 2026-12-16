@@ -25,14 +25,14 @@ return {
         -- corner with `corner`: the groups' xOffset, yOffset and selfPoint, about a row of icons).
         M.steps = {
             { title = "Items bar", side = "below", bar = "Items", at = { -550, 140, -350, 180 },
-              text = "What you are running low on, before you leave town. Right-click an icon for its choices." },
+              text = "What items you are running low on. This displays differently if you are in town resting or out in"
+                  .. " the world. Right-click an icon for its options." },
             { title = "Buffs bar", side = "below", bar = "Buffs", at = { -150, 380, 150, 420 },
-              text = "A buff you could have up and do not. Click the icon to put it up." },
+              text = "Buffs you could have up but don't. Click an icon to cast. Right-click an icon for its options." },
             { title = "Cooldown bar", side = "below", bar = "CDs", at = { 350, 140, 550, 180 },
               text = "Your abilities and items while they cool down, with the time left." },
             { title = "Combat bar", side = "above", bar = "combat", at = { -100, -224, 100, -134 },
-              text = "What you reach for in a fight, in one place, your trinkets beside it: lit when it"
-                  .. " matters. Move it in the settings (Combat Bar > Position)." },
+              text = "What you reach for in a fight, in one place. Trinkets appear beside it. Right-click for options." },
             { title = "Trap button (minimap)", side = "beside", bar = "minimap", at = { -230, -60, -200, -30 }, corner = true,
               text = "Click it for the settings, right-click to pick a profile (how you"
                   .. " play). Ctrl+Shift+click any icon to hide it for a while." },
