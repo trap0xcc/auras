@@ -540,6 +540,14 @@ where the game has it (missing, or a secret answer, counts as standing, so the
 icon stays dimmed). Neither the events nor the function is verified on WoW
 Forever.
 
+**Class drinks.** A class's own drink takes a place in its bottom row before the
+one-tier potions (`CARRIED` in `lib/setting-list.lua`), and like them only while
+one is carried. `Rogue - Use Thistle Tea` drinks a Thistle Tea (kept in
+`potion-tiers.fixed` with the potions, and read there by its reminder
+`Rogue - Thistle Teas`, from level 25). It is lit fully at 30% energy or less,
+and has its own cooldown, not the potion one: the CDs icon it hides is
+`Rogue - Thistle Tea`.
+
 **Racials.** Each class's row marks one place for its race; the race's combat
 actions fill it, the more useful in a fight first (`RACIAL` in
 `lib/setting-list.lua`): Cannibalize then Will of the Forsaken, Berserking then

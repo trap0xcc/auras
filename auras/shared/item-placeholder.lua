@@ -6,7 +6,7 @@
 -- there whenever its place is, and this trigger only supplies its picture (iconSource).
 return function(allstates)
     local items, tiers, potions = require("item-info"), require("tiers"), require("potion-tiers")
-    local fixed = aura_env.id:match("^General %- Use (.+) Placeholder$")
+    local fixed = aura_env.id:match("^.- %- Use (.+) Placeholder$")
     local id, icon
 
     if aura_env.id:find("Mana Gem", 1, true) then
@@ -39,8 +39,8 @@ return function(allstates)
                 or items.icon(bandages.tiers[1].ids[1], bandages.tiers[1].icon)
         end
     elseif potions.fixed[fixed] then
-        -- A potion of one tier (Free Action, Limited Invulnerability, Swiftness): the item you
-        -- carry, else the first of its items; in water as its icon decides (forPlace).
+        -- A potion of one tier (Free Action, Limited Invulnerability, Swiftness, Thistle Tea):
+        -- the item you carry, else the first of its items; in water as its icon decides (forPlace).
         local potion = potions.forPlace(fixed, aura_env)
 
         icon = items.icon(potions.carried(potion) or potions.fixed[potion].ids[1], potions.fixed[potion].icon)

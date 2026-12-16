@@ -40,11 +40,14 @@ return {
         -- The potions that come in one tier, by name: their item ids, the level their reminder
         -- starts at, and their picture. Their reminders and Combat actions read them here. The
         -- Swiftness Potion's Combat place drinks its `water` potion while you swim.
+        -- Thistle Tea is no potion (its own cooldown, not the potion one) but is carried and drunk
+        -- as one, so it is kept here too.
         M.fixed = {
             ["Swiftness Potion"] = { ids = { 2459 }, level = 5, icon = 134875, water = "Swim Speed Potion" },
             ["Swim Speed Potion"] = { ids = { 6372 }, level = 10, icon = 134754 },
             ["Free Action Potion"] = { ids = { 5634, 287976 }, level = 20, icon = 134715 },
             ["Limited Invulnerability Potion"] = { ids = { 3387 }, level = 45, icon = 134842 },
+            ["Thistle Tea"] = { ids = { 7676 }, level = 25, icon = 132802 },
         }
 
         -- The first of fixed potion `name`'s items you carry, or nil.

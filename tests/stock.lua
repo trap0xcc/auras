@@ -1391,6 +1391,7 @@ do
   local items = {['General - Use Health Potion'] = 3928, ['General - Use Mana Potion'] = 3928,
     ['General - Use Free Action Potion'] = 3928, ['General - Use Limited Invulnerability Potion'] = 3928,
     ['General - Use Swiftness Potion'] = 3928,
+    ['Rogue - Use Thistle Tea'] = 7676,
     ['General - Use Bandage'] = true, ['Mage - Use Mana Gem'] = 5514, ['Mage - Use Evocation Scroll'] = 213564,
     ['General - Use Healthstone'] = 5512}
   -- No condition reads a cooldown (onCooldown compares the timer, a secret value in combat:
@@ -1450,6 +1451,7 @@ do
       id .. ' Placeholder: grey and dim, behind the icon, always')
     -- A potion's, the gem's and the bandage's placeholder also has a trigger for its picture.
     local potion = id:find('Potion', 1, true) ~= nil or id:find('Mana Gem', 1, true) ~= nil or id:find('Bandage', 1, true) ~= nil
+      or id:find('Thistle Tea', 1, true) ~= nil
     assert(not p.actions.init.custom and #pt == (potion and 3 or 2) and pt.disjunctive == 'all'
       and pt[#pt].trigger.events == 'TRAP_CHILL TRAP_LIBRARY', id .. ' Placeholder: no code but not chilling')
     local cd = data.copy(t[2].trigger)
@@ -1475,6 +1477,7 @@ do
       -- the cooldown trigger names one item of the kind (the mana potion's is a healing potion), so
       -- an item place's placeholder takes its picture from a trigger of its own
       local potion = id:find('Potion', 1, true) ~= nil or id == 'Mage - Use Mana Gem' or id == 'General - Use Bandage'
+        or id == 'Rogue - Use Thistle Tea'
       assert((t.type == 'aura2' or t.itemName == items[id] and t.use_itemName) and def.iconSource == -1
         and p.iconSource == (potion and 2 or 0), id .. ': the shared cooldown of its kind; the picture of what you carry')
       assert(not potion or p.triggers[2].trigger.custom:find('require', 1, true), id .. ' Placeholder: its picture comes from the library')
@@ -1525,6 +1528,11 @@ do
   assert(st and st.itemId == 2459 and macro == '/use [@player] item:2459', 'the Swiftness Potion carried')
   st = run('General - Use Swiftness Potion', function() end)
   assert(not st, 'no Swiftness Potion: hidden')
+  -- A rogue's Thistle Tea, kept with the fixed potions though its cooldown is its own
+  st, macro = run('Rogue - Use Thistle Tea', function() counts[7676] = 3 end)
+  assert(st and st.itemId == 7676 and macro == '/use [@player] item:7676', 'the Thistle Tea carried')
+  st = run('Rogue - Use Thistle Tea', function() end)
+  assert(not st, 'no Thistle Tea: hidden')
   -- In water the Swiftness place drinks the Swim Speed Potion (IsSwimming, which its init watches),
   -- decided out of combat only: the button cannot change in a fight, so the icon keeps what the
   -- button does.
@@ -1629,6 +1637,7 @@ do
   assert(behind('General - Use Limited Invulnerability Potion', function() end) == 'i3387')
   assert(behind('General - Use Swiftness Potion', function() end) == 'i2459')
   assert(behind('General - Use Swiftness Potion', function(g) g.IsSwimming = function() return 1 end end) == 'i6372', 'swimming: the Swim Speed Potion')
+  assert(behind('Rogue - Use Thistle Tea', function() end) == 'i7676', 'none carried: the Thistle Tea')
   -- The gem's and the bandage's the same: the best carried, else what the live icon or reminder would show.
   assert(behind('Mage - Use Mana Gem', function() known[759], known[3552] = true, true; counts[5513] = 1 end) == 'i5513', 'the Mana Jade carried')
   assert(behind('Mage - Use Mana Gem', function() known[759], known[3552] = true, true; counts[5514] = 1 end) == 'i5514', 'only an Agate carried: the lower one')

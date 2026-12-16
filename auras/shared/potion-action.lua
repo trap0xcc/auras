@@ -1,11 +1,11 @@
 -- A Combat potion's icon: the best potion of its line you carry (Use Health Potion: healing, Use
--- Mana Potion: mana), or a potion of one tier (Free Action, Limited Invulnerability, Swiftness:
--- potion-tiers' fixed) whenever you carry one; in water, out of combat, the Swiftness place's Swim
--- Speed Potion (forPlace). The potion changes with your level and bags. None carried: hidden, so
--- its grey placeholder shows.
+-- Mana Potion: mana), or a potion of one tier (Free Action, Limited Invulnerability, Swiftness, a
+-- rogue's Thistle Tea: potion-tiers' fixed) whenever you carry one; in water, out of combat, the
+-- Swiftness place's Swim Speed Potion (forPlace). The potion changes with your level and bags.
+-- None carried: hidden, so its grey placeholder shows.
 return function(allstates)
     local potions = require("potion-tiers")
-    local name = aura_env.id:match("^General %- Use (.+)$")
+    local name = aura_env.id:match("^.- %- Use (.+)$")
     local id
 
     if potions.fixed[name] then

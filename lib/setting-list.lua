@@ -799,6 +799,7 @@ Gotta scrollmax.
         reminder("Priest", "Candles", "stock.candles", "Priest - Candles", { rate = 2, urgent = 1, supply = 4 })
         reminder("Rogue", "Flash Powder", "stock.flashPowder", "Rogue - Flash Powder", { rate = 2, urgent = 1, supply = 4 })
         reminder("Rogue", "Blinding Powder", "stock.blindingPowder", "Rogue - Blinding Powder", { rate = 2, urgent = 1, supply = 4 })
+        reminder("Rogue", "Thistle Tea", "stock.thistleTea", "Rogue - Thistle Teas", { rate = 1, urgent = 1, supply = 4 })
         reminder("Warlock", "Soul Shards", "stock.soulShards", "Warlock - Soul Shards", { rate = 6, urgent = 1, supply = 4 })
         reminder("Warlock", "Healthstones", "stock.healthstones", "Warlock - Healthstones", { only = true })
         reminder("Druid", "Rebirth Seeds", "stock.rebirthSeeds", "Druid - Rebirth Seeds", { rate = 1, urgent = 1, supply = 4 })
@@ -990,6 +991,7 @@ Gotta scrollmax.
             { "Blind", "Rogue - Use Blind", 2094 }, { "Gouge", "Rogue - Use Gouge", 1776 },
             { "Kick", "Rogue - Use Kick", 1766 }, { "Kidney Shot", "Rogue - Use Kidney Shot", 408 }, { "Adrenaline Rush", "Rogue - Use Adrenaline Rush", 13750 },
             { "Blade Flurry", "Rogue - Use Blade Flurry", 13877 }, { "Cold Blood", "Rogue - Use Cold Blood", 14177 },
+            { "Thistle Tea", "Rogue - Use Thistle Tea" },
             { "Shield Wall", "Warrior - Use Shield Wall", 871 }, { "Last Stand", "Warrior - Use Last Stand", 12975 },
             { "Intimidating Shout", "Warrior - Use Intimidating Shout", 5246 }, { "Retaliation", "Warrior - Use Retaliation", 20230 },
             { "Berserker Rage", "Warrior - Use Berserker Rage", 18499 },
@@ -1077,8 +1079,10 @@ Gotta scrollmax.
         -- emergencies). combat-bar lays them out as rows, the bottom starting the bar's second row.
         -- Before level 20, when Evocation cannot be known yet, its place has the Evocation Scroll
         -- (a mage reads it from level 1); after, until it is trained (combatFallback).
-        -- Every class's bottom row ends with the potions for an emergency, which combat-bar
-        -- leaves out while none is carried.
+        -- Every class's bottom row ends with its own drink (CARRIED) and the potions for an
+        -- emergency, which combat-bar leaves out while none is carried.
+        local CARRIED = { ROGUE = "Thistle Tea" }
+
         function list.combatRows(who)
             local mine, top, bottom = PLACES[who.class] or PLACES.MAGE, {}, {}
 
@@ -1097,6 +1101,7 @@ Gotta scrollmax.
                 end
             end
 
+            bottom[#bottom + 1] = CARRIED[who.class]
             bottom[#bottom + 1] = "Free Action Potion"
             bottom[#bottom + 1] = "Limited Invulnerability Potion"
             bottom[#bottom + 1] = "Swiftness Potion"

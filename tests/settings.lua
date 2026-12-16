@@ -1510,7 +1510,8 @@ do
   local function default(i, class) return (setfenv(list['combat.places'].default, {})({class = class, race = 'Human', professions = {}}))[i] end
   assert(default(1, 'WARRIOR') == 'Bloodrage' and default(4, 'WARRIOR') == 'Perception' and default(5, 'WARRIOR') == 'Health Potion'
     and default(6, 'WARRIOR') == 'Shield Wall' and default(1, 'ROGUE') == 'Adrenaline Rush' and default(2, 'MAGE') == 'Evocation' and default(3, 'MAGE') == 'Perception' and default(4, 'MAGE') == 'Mana Gem'
-    and default(6, 'PRIEST') == 'Power Word: Shield' and default(3, 'DRUID') == "Nature's Swiftness (Druid)" and default(9, 'MAGE') == 'Free Action Potion' and default(10, 'MAGE') == 'Limited Invulnerability Potion' and default(11, 'MAGE') == 'Swiftness Potion' and default(12, 'MAGE') == 'None', 'by class')
+    and default(6, 'PRIEST') == 'Power Word: Shield' and default(3, 'DRUID') == "Nature's Swiftness (Druid)" and default(9, 'MAGE') == 'Free Action Potion' and default(10, 'MAGE') == 'Limited Invulnerability Potion' and default(11, 'MAGE') == 'Swiftness Potion' and default(12, 'MAGE') == 'None'
+    and default(9, 'ROGUE') == 'Thistle Tea' and default(10, 'ROGUE') == 'Free Action Potion' and default(9, 'WARRIOR') == 'Free Action Potion', 'by class')
   -- a mage's Evocation place: the Evocation Scroll before level 20, when Evocation cannot be known
   local function mage(i, level) return (setfenv(list['combat.places'].default, {})({class = 'MAGE', race = 'Human', level = level, professions = {}}))[i] end
   assert(mage(2, 1) == 'Evocation Scroll' and mage(2, 19) == 'Evocation Scroll' and mage(2, 20) == 'Evocation'
