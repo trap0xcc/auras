@@ -39,9 +39,11 @@ return function(allstates)
                 or items.icon(bandages.tiers[1].ids[1], bandages.tiers[1].icon)
         end
     elseif potions.fixed[fixed] then
-        -- A potion of one tier (Free Action, Limited Invulnerability): the item you carry, else
-        -- the first of its items.
-        icon = items.icon(potions.carried(fixed) or potions.fixed[fixed].ids[1], potions.fixed[fixed].icon)
+        -- A potion of one tier (Free Action, Limited Invulnerability, Swiftness): the item you
+        -- carry, else the first of its items; in water as its icon decides (forPlace).
+        local potion = potions.forPlace(fixed, aura_env)
+
+        icon = items.icon(potions.carried(potion) or potions.fixed[potion].ids[1], potions.fixed[potion].icon)
     else
         local mana = aura_env.id:find("Mana") ~= nil
         local line = mana and "mana" or "healing"

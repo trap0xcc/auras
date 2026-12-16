@@ -1507,7 +1507,7 @@ do
   local function default(i, class) return (setfenv(list['combat.places'].default, {})({class = class, race = 'Human', professions = {}}))[i] end
   assert(default(1, 'WARRIOR') == 'Bloodrage' and default(4, 'WARRIOR') == 'Perception' and default(5, 'WARRIOR') == 'Health Potion'
     and default(6, 'WARRIOR') == 'Shield Wall' and default(1, 'ROGUE') == 'Adrenaline Rush' and default(2, 'MAGE') == 'Evocation' and default(3, 'MAGE') == 'Perception' and default(4, 'MAGE') == 'Mana Gem'
-    and default(6, 'PRIEST') == 'Power Word: Shield' and default(3, 'DRUID') == "Nature's Swiftness (Druid)" and default(9, 'MAGE') == 'Free Action Potion' and default(10, 'MAGE') == 'Limited Invulnerability Potion' and default(11, 'MAGE') == 'None', 'by class')
+    and default(6, 'PRIEST') == 'Power Word: Shield' and default(3, 'DRUID') == "Nature's Swiftness (Druid)" and default(9, 'MAGE') == 'Free Action Potion' and default(10, 'MAGE') == 'Limited Invulnerability Potion' and default(11, 'MAGE') == 'Swiftness Potion' and default(12, 'MAGE') == 'None', 'by class')
   -- a mage's Evocation place: the Evocation Scroll before level 20, when Evocation cannot be known
   local function mage(i, level) return (setfenv(list['combat.places'].default, {})({class = 'MAGE', race = 'Human', level = level, professions = {}}))[i] end
   assert(mage(2, 1) == 'Evocation Scroll' and mage(2, 19) == 'Evocation Scroll' and mage(2, 20) == 'Evocation'
@@ -1609,6 +1609,12 @@ do
     assert(c == 4 and r == 3 and p['General - Use Health Potion'] == 5 and p['Mage - Use Ice Barrier'] == 8
       and p['General - Use Free Action Potion'] == 9 and p['General - Use Limited Invulnerability Potion'] == 10,
       'both: a third row, 4 by 3: ' .. c .. 'x' .. r)
+    bags[2459] = 1
+    c, r, p = B.layout()
+    assert(c == 4 and r == 3 and p['General - Use Swiftness Potion'] == 11, 'Swiftness too: after them, still 4 by 3')
+    bags[2459], bags[6372] = nil, 3
+    p = select(3, B.layout())
+    assert(p['General - Use Swiftness Potion'] == 11, 'only Swim Speed Potions: the Swiftness place, for the water')
     fight = true
     bags = {}
     c, r, p = B.layout()

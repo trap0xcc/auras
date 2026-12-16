@@ -38,8 +38,11 @@ return {
         end
 
         -- The potions that come in one tier, by name: their item ids, the level their reminder
-        -- starts at, and their picture. Their reminders and Combat actions read them here.
+        -- starts at, and their picture. Their reminders and Combat actions read them here. The
+        -- Swiftness Potion's Combat place drinks its `water` potion while you swim.
         M.fixed = {
+            ["Swiftness Potion"] = { ids = { 2459 }, level = 5, icon = 134875, water = "Swim Speed Potion" },
+            ["Swim Speed Potion"] = { ids = { 6372 }, level = 10, icon = 134754 },
             ["Free Action Potion"] = { ids = { 5634, 287976 }, level = 20, icon = 134715 },
             ["Limited Invulnerability Potion"] = { ids = { 3387 }, level = 45, icon = 134842 },
         }
@@ -51,6 +54,20 @@ return {
                     return id
                 end
             end
+        end
+
+        -- The potion fixed potion `name`'s Combat place stands for: in water the Swiftness Potion's
+        -- gives way to the Swim Speed Potion (IsSwimming, as the Buffs bar's Swiftness and Swim
+        -- Speed icons tell them apart). Decided out of combat only and kept in `env` (the aura's), as
+        -- the click button cannot change in a fight: the icon keeps showing what a click does.
+        function M.forPlace(name, env)
+            local water = M.fixed[name].water
+
+            if water and not InCombatLockdown() then
+                env.inWater = IsSwimming() and true or false
+            end
+
+            return water and env.inWater and water or name
         end
 
         -- Every potion the other reminders know, which all start the one potion cooldown: the healing
@@ -67,11 +84,7 @@ return {
                 end
             end
 
-            for _, id in ipairs({ 2459, 6372 }) do
-                ids[#ids + 1] = id
-            end
-
-            for _, name in ipairs({ "Free Action Potion", "Limited Invulnerability Potion" }) do
+            for _, name in ipairs({ "Swiftness Potion", "Swim Speed Potion", "Free Action Potion", "Limited Invulnerability Potion" }) do
                 for _, id in ipairs(M.fixed[name].ids) do
                     ids[#ids + 1] = id
                 end

@@ -949,6 +949,7 @@ Gotta scrollmax.
             { "Health Potion", "General - Use Health Potion" }, { "Mana Potion", "General - Use Mana Potion" },
             { "Free Action Potion", "General - Use Free Action Potion" },
             { "Limited Invulnerability Potion", "General - Use Limited Invulnerability Potion" },
+            { "Swiftness Potion", "General - Use Swiftness Potion" },
             { "Bandage", "General - Use Bandage" }, { "Cannibalize", "Undead - Use Cannibalize", 20577 },
             { "Berserking", "Troll - Use Berserking", 20554 }, { "Rapid Regeneration", "Troll - Use Rapid Regeneration", 1260270 },
             { "Will of the Forsaken", "Undead - Use Will of the Forsaken", 7744 }, { "Blood Fury", "Orc - Use Blood Fury", 20572 },
@@ -1074,6 +1075,7 @@ Gotta scrollmax.
 
             bottom[#bottom + 1] = "Free Action Potion"
             bottom[#bottom + 1] = "Limited Invulnerability Potion"
+            bottom[#bottom + 1] = "Swiftness Potion"
 
             return top, bottom
         end

@@ -502,7 +502,7 @@ local clock, getCalls, groupStat, groupImbue, groupOil = 0, 0, 4, 2, 1
 local function worldGame(config, debug)
   local g = sandbox(setmetatable({
     UnitLevel = function() return level end, IsResting = function() return false end,
-    InCombatLockdown = function() return false end,
+    InCombatLockdown = function() return false end, IsSwimming = function() return nil end,
     IsSpellKnown = function(id) return known[id] == true end,
     C_Item = {GetItemCount = function(id) return counts[id] or 0 end, GetItemIconByID = function() return 7 end,
       GetItemNameByID = function() return 'item' end},
@@ -1350,6 +1350,7 @@ do
   end
   local items = {['General - Use Health Potion'] = 3928, ['General - Use Mana Potion'] = 3928,
     ['General - Use Free Action Potion'] = 3928, ['General - Use Limited Invulnerability Potion'] = 3928,
+    ['General - Use Swiftness Potion'] = 3928,
     ['General - Use Bandage'] = true, ['Mage - Use Mana Gem'] = 5514, ['Mage - Use Evocation Scroll'] = 213564}
   -- No condition reads a cooldown (onCooldown compares the timer, a secret value in combat:
   -- "Condition Custom Test" errors on every icon, seen in the client), nor anything but the line.
@@ -1473,6 +1474,42 @@ do
   assert(not st and macro == nil, 'none carried: hidden, no click')
   st, macro = run('General - Use Limited Invulnerability Potion', function() counts[3387] = 1 end)
   assert(st and st.itemId == 3387 and macro == '/use [@player] item:3387', 'the Limited Invulnerability Potion carried')
+  st, macro = run('General - Use Swiftness Potion', function() counts[2459] = 1 end)
+  assert(st and st.itemId == 2459 and macro == '/use [@player] item:2459', 'the Swiftness Potion carried')
+  st = run('General - Use Swiftness Potion', function() end)
+  assert(not st, 'no Swiftness Potion: hidden')
+  -- In water the Swiftness place drinks the Swim Speed Potion (IsSwimming, as the Buffs bar's
+  -- Swiftness and Swim Speed icons tell them apart), decided out of combat only: the button cannot
+  -- change in a fight, so the icon keeps what the button does.
+  st, macro = run('General - Use Swiftness Potion', function(g) g.IsSwimming = function() return 1 end; counts[2459], counts[6372] = 1, 1 end)
+  assert(st and st.itemId == 6372 and macro == '/use [@player] item:6372', 'swimming: the Swim Speed Potion')
+  st, macro = run('General - Use Swiftness Potion', function(g) g.IsSwimming = function() return nil end; counts[6372] = 1 end)
+  assert(not st and macro == nil, 'on land with only a Swim Speed Potion: hidden')
+  do
+    local def = built('General - Use Swiftness Potion')
+    local events = ' ' .. def.triggers[3].trigger.events .. ' '
+    assert(events:find(' FA_SWIMMING_CHANGED ', 1, true) and events:find(' PLAYER_REGEN_ENABLED ', 1, true), 'asked again on swimming and after a fight')
+    local p = built('General - Use Swiftness Potion Placeholder')
+    events = ' ' .. p.triggers[2].trigger.events .. ' '
+    assert(events:find(' FA_SWIMMING_CHANGED ', 1, true) and events:find(' PLAYER_REGEN_ENABLED ', 1, true), 'its placeholder too')
+    local g = worldGame({}); g.aura_env.id = def.id
+    local set
+    g.aura_env.button = {SetAttribute = function(_, k, v) if k == 'macrotext' then set = v end end}
+    local swimming, fight = false, false
+    g.IsSwimming = function() return swimming end
+    g.InCombatLockdown = function() return fight end
+    local trigger = setfenv(data.compile('return ' .. def.triggers[3].trigger.custom, 'trigger'), g)()
+    counts, known, level, clock = {[2459] = 1, [6372] = 1}, {}, 60, 100
+    local states = {}
+    trigger(states)
+    assert(states[''].itemId == 2459 and set == '/use [@player] item:2459', 'on land: Swiftness')
+    swimming, fight = true, true
+    trigger(states)
+    assert(states[''].itemId == 2459 and set == '/use [@player] item:2459', 'into water in a fight: still Swiftness')
+    fight = false
+    trigger(states)
+    assert(states[''].itemId == 6372 and set == '/use [@player] item:6372', 'the fight over: Swim Speed')
+  end
   -- A potion's placeholder shows the same picture as its icon: the best tier carried, and with none
   -- the tier the reminder shows (best usable), never one fixed potion.
   local function behind(id, setup)
@@ -1482,7 +1519,7 @@ do
     counts, known, level = {}, {}, 45
     g.GetProfessions = function() return nil, nil, nil, nil, 1 end
     g.GetProfessionInfo = function() return 'First Aid', nil, 140, 300, nil, nil, 129 end
-    setup()
+    setup(g)
     local states = {}
     setfenv(data.compile('return ' .. def.triggers[2].trigger.custom, 'trigger'), g)()(states)
     assert(states[''].show, 'always shown: it only gives the picture')
@@ -1495,6 +1532,8 @@ do
   assert(behind('General - Use Free Action Potion', function() counts[287976] = 1 end) == 'i287976', 'the one carried')
   assert(behind('General - Use Free Action Potion', function() end) == 'i5634', 'none carried: the first of its items')
   assert(behind('General - Use Limited Invulnerability Potion', function() end) == 'i3387')
+  assert(behind('General - Use Swiftness Potion', function() end) == 'i2459')
+  assert(behind('General - Use Swiftness Potion', function(g) g.IsSwimming = function() return 1 end end) == 'i6372', 'swimming: the Swim Speed Potion')
   -- The gem's and the bandage's the same: the best carried, else what the live icon or reminder would show.
   assert(behind('Mage - Use Mana Gem', function() known[759], known[3552] = true, true; counts[5513] = 1 end) == 'i5513', 'the Mana Jade carried')
   assert(behind('Mage - Use Mana Gem', function() known[759], known[3552] = true, true; counts[5514] = 1 end) == 'i5514', 'only an Agate carried: the lower one')

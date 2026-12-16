@@ -41,14 +41,17 @@ return {
             spellOf[action[1]] = action[3]
         end
 
-        -- Whether you carry fixed potion `name` (potion-tiers: Free Action, Limited Invulnerability),
-        -- asked of the bags out of combat only: no place comes or goes in a fight, when nothing on
-        -- the bar can move (the last one drunk, its icon hides and its grey placeholder stays).
+        -- Whether you carry fixed potion `name` (potion-tiers: Free Action, Limited Invulnerability,
+        -- Swiftness), asked of the bags out of combat only: no place comes or goes in a fight, when
+        -- nothing on the bar can move (the last one drunk, its icon hides and its grey placeholder
+        -- stays).
         local held = {}
 
         local function carried(name)
             if not (InCombatLockdown and InCombatLockdown()) then
-                held[name] = potions.carried(name) ~= nil
+                local water = potions.fixed[name].water
+
+                held[name] = (potions.carried(name) or water and potions.carried(water)) ~= nil
             end
 
             return held[name]

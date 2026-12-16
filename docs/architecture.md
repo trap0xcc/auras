@@ -513,17 +513,25 @@ already has `combat.places` only loses the old keys. Unverified on a real saved
 file in the client.
 
 **Potions.** `General - Use Health Potion` and `General - Use Mana Potion` drink
-the best potion of their line you carry; `General - Use Free Action Potion` and
-`General - Use Limited Invulnerability Potion` the one potion of that name
-(`potion-tiers.fixed`, which their reminders read too). All four are lit fully
-below a health or mana line, hide with none carried (their grey placeholder
-shows) and share the potion cooldown (`General - Potion`). The two one-tier
-potions end every class's default bottom row but count as known only while one
-is in the bags, so a character without them has no place for them; the bags are
-asked out of combat only, so a place never comes or goes in a fight (the last
-one drunk leaves its grey placeholder until the fight ends). A bottom row too
-long for one row goes on to a third, the bar as wide as the top row. In a set of
-the player's their place stays, grey with none carried, like the other potions.
+the best potion of their line you carry; `General - Use Free Action Potion`,
+`General - Use Limited Invulnerability Potion` and
+`General - Use Swiftness Potion` the one potion of that name
+(`potion-tiers.fixed`, which their reminders read too). All are lit fully below
+a health or mana line, hide with none carried (their grey placeholder shows) and
+share the potion cooldown (`General - Potion`). The one-tier potions end every
+class's default bottom row but count as known only while one is in the bags, so
+a character without them has no place for them; the bags are asked out of combat
+only, so a place never comes or goes in a fight (the last one drunk leaves its
+grey placeholder until the fight ends). A bottom row too long for one row goes
+on to a third, the bar as wide as the top row. In a set of the player's their
+place stays, grey with none carried, like the other potions.
+
+The Swiftness place drinks the Swim Speed Potion while you swim (`IsSwimming`,
+told by `FA_SWIMMING_CHANGED` from `General - Swiftness Pot`'s ticker, as the
+Buffs bar's Swiftness and Swim Speed icons are) and is there while either potion
+is carried. The choice is made out of combat only (`potion-tiers.forPlace`): the
+click button cannot change in a fight, so the icon keeps what a click does until
+the fight ends.
 
 **Racials.** Each class's row marks one place for its race; the race's combat
 actions fill it, the more useful in a fight first (`RACIAL` in
