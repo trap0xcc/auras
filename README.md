@@ -69,10 +69,10 @@ Everything sits in one group, `Trap`, in four main parts:
   shows when you are below a full stock, and turns red when you carry more than
   you need. The tooltip lists the tiers of the item (its better and weaker
   versions, which open as you level) and their auction price.
-- **Buffs**: an icon for each buff you could have and do not (armor, intellect,
-  food, weapon oil, elixirs, scrolls, a flask, a pet, a camp item, a sleeping
-  bag). Click it to cast the spell or use the item. They show out of combat
-  only.
+- **Buffs**: an icon for each buff you could have and do not (your class's own,
+  such as armor, intellect, an aspect, a blessing or a weapon imbue; food,
+  weapon oil, elixirs, scrolls, a flask, a pet, a camp item, a sleeping bag).
+  Click it to cast the spell or use the item. They show out of combat only.
 - **Combat**: a small fixed grid of icons you click during a fight to stay alive
   and keep going: potions, a bandage, your race's own (Cannibalize, Blood Fury,
   Stoneform...), and your class's fight spells (Ice Block, Evasion, Shield Wall,

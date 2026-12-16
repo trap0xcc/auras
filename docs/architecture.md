@@ -774,6 +774,55 @@ its item's link in chat; icons under a click button are left alone.
 **Conjured food and water** also carry a click button that is only clickable
 while there is room to conjure more.
 
+## Class buffs
+
+Each class has an icon on the Buffs bar for every buff on yourself that a player
+keeps up out of combat, with a click that casts it (the spell's name without a
+rank: your highest). Those with one fixed spell and an older aura use
+`shared:buff-wanted`; the rest use `shared:class-buff`, whose spells are listed
+once in `lib/class-buffs.lua` by aura:
+
+- Hunter: Trueshot Aura; Aspect, a chosen aspect (`aspect.kind`: Hawk from level
+  10, Monkey before), offered while you have no aspect on.
+- Paladin: Blessing, a chosen blessing on yourself (`blessing.kind`, Might; a
+  Greater Blessing of it counts); Aura, a chosen aura (`paladinAura.kind`,
+  Devotion), offered while you have no aura on.
+- Shaman: Lightning Shield; Weapon Imbue, a chosen imbue (`weaponImbue.kind`:
+  Windfury from level 30, Rockbiter before), offered while the main hand has
+  none (`GetWeaponEnchantInfo`).
+- Warlock: Demon Armor, or Demon Skin until it is learned.
+- Druid: Mark of the Wild, Thorns, Omen of Clarity.
+- Priest: Power Word: Fortitude, Inner Fire, Shadowform, and the racial Touch of
+  Weakness (Undead) and Shadowguard (Troll).
+- Mage: Arcane Intellect, the chosen armor, the imbue scroll.
+
+Left out on purpose:
+
+- Warrior: Battle Shout costs rage, which a warrior out of combat does not have,
+  and the Buffs bar shows out of combat only.
+- Rogue: poisons have their own icons; there is no spell buff to keep up.
+- The races: no racial is a buff kept up (each is a cooldown, on the Combat or
+  CDs bar), apart from the priest ones above.
+- Situational or utility buffs: Shadow Protection, Righteous Fury, Detect
+  Invisibility, Dampen and Amplify Magic, Shadow and Fire Ward, Soul Link (it
+  needs a pet out first), Elune's Grace and Fear Ward (cooldowns), druid forms
+  and paladin seals (used in a fight).
+
+An aspect and a paladin aura are stances: one at a time, so any of them on you
+counts, and one put on for a reason (Cheetah to travel) is not nagged about.
+
+**Unverified.** The spell ids in `class-buffs` are the first ranks from the
+classic game data, not checked in WoW Forever: Aspect of the Hawk 13165, Monkey
+13163, Cheetah 5118, Pack 13159, Beast 13161, Wild 20043; Blessing of Might
+19740, Wisdom 19742, Kings 20217, Sanctuary 20911, Light 19977, Salvation 1038;
+Devotion Aura 465, Retribution 7294, Concentration 19746, Sanctity 20218, Shadow
+Resistance 19876, Frost Resistance 19888, Fire Resistance 19891; Rockbiter
+Weapon 8017, Flametongue 8024, Frostbrand 8033, Windfury 8232; Demon Skin 687;
+Omen of Clarity 16864; Shadowform 15473; Touch of Weakness 2652; Shadowguard
+18137. So are the icons' own `displayIcon` file ids (the icon shown is the
+       spell's, from `C_Spell.GetSpellTexture`), and that a shaman's imbue is
+       cast straight onto the main hand by `/cast`.
+
 ## Buffs running out
 
 A buff icon shows when its buff is missing and also a little before it drops:
@@ -792,9 +841,10 @@ renewed. No polling.
 What reminds early:
 
 - The class buffs on yourself: Arcane Intellect, the mage armors, Power Word:
-  Fortitude, Inner Fire, Mark of the Wild, Thorns, Lightning Shield, Demon Armor
-  and Trueshot Aura (an aura with no duration in the original game, so not
-  expected to show early).
+  Fortitude, Inner Fire, Mark of the Wild, Thorns, Lightning Shield, Demon Skin
+  and Armor, Omen of Clarity, Touch of Weakness, Shadowguard and a paladin's
+  blessing; Trueshot Aura, the aspects, the paladin auras and Shadowform have no
+  duration, so they are not expected to show early.
 - Stat food (Well Fed).
 - The Elixir, Scroll and Flask icons: an item's buff that is running out no
   longer counts as its line's bonus (`consumable-lines.bonusUp`), so the next
@@ -806,7 +856,7 @@ Left as they were: the pet, the sleeping bag, the camp item (Camp Benefits: its
 timing is not known), Find Minerals (a tracking spell that does not end), the
 swiftness and swim speed potions (for a moment's need), Blink, the macro update,
 the party buffs and resurrections, and the weapon imbues, oils and poisons (an
-enchant on the weapon, not a buff).
+enchant on the weapon, not a buff), the shaman's included.
 
 **Deviation.** A native aura trigger shown while missing cannot express a share
 of the duration, so the class buffs and stat food that used one now have a

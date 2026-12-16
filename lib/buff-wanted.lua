@@ -15,7 +15,6 @@ return {
             ["Priest - Power Word: Fortitude"] = { "Power Word: Fortitude", "Prayer of Fortitude" },
             ["Priest - Inner Fire"] = { "Inner Fire" },
             ["Shaman - Lightning Shield"] = { "Lightning Shield" },
-            ["Warlock - Demon Armor"] = { "Demon Armor" },
             ["General - Stat Food"] = { "Well Fed" },
         }
 

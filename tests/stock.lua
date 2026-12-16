@@ -1217,6 +1217,64 @@ do
   assert(go(3, function() known[428741] = true end).spellId == 428741 and macro == '/cast Molten Armor')
 end
 
+-- The other classes' buffs on yourself (class-buffs): a chosen aspect, blessing, aura or weapon imbue,
+-- the best of Demon Skin and Demon Armor, and the single ones; each only while its buff is wanted.
+do
+  local CB = load('class-buffs', env)
+  local entries = load('setting-list')
+  for id, list in pairs(CB.buffs) do
+    local def, d = built(id)
+    assert(def.triggers[1].trigger.custom:find('require("class-buffs").wanted(aura_env.id', 1, true), id .. ': the class-buff trigger first')
+    assert(d.actions.init.custom:find('attachTo', 1, true), id .. ': a click button')
+    local setting
+    for _, s in ipairs(entries) do if s.auras and s.auras[1] == id then setting = s end end
+    assert((setting ~= nil) == (list.choose == true), id .. ': a setting exactly when there is a choice')
+    if setting then
+      assert(setting.leaf == 'choice' and #setting.values == #list, id .. ': one value per spell')
+      for i, v in ipairs(setting.values) do assert(v:sub(1, #list[i][1] + 2) == list[i][1] .. ': ', v) end
+    else
+      assert(d.load.use_spellknown == true and d.load.spellknown == list[1][2], id .. ': loads once its first spell is known')
+    end
+  end
+  local function default(key, who)
+    for _, s in ipairs(entries) do if s.key == key then return (s.default(who)) end end
+  end
+  assert(default('aspect.kind', {level = 9}):find('^Aspect of the Monkey') and default('aspect.kind', {level = 10}):find('^Aspect of the Hawk'))
+  assert(default('weaponImbue.kind', {level = 29}):find('^Rockbiter') and default('weaponImbue.kind', {level = 30}):find('^Windfury'))
+
+  local buffs, enchanted, macro = {}, false, nil
+  local function go(id, cfg, setup)
+    local def = built(id)
+    local g = worldGame({choice = cfg}); g.aura_env.id = id
+    g.aura_env.button = {SetAttribute = function(_, k, v) if k == 'macrotext' then macro = v end end}
+    g.AuraUtil = {FindAuraByName = function(name) return buffs[name] and {} or nil end}
+    g.C_Spell = {GetSpellTexture = function(sid) return 'tex' .. sid end}
+    g.GetWeaponEnchantInfo = function() return enchanted end
+    known, buffs, enchanted, macro = {}, {}, false, 'unset'
+    setup()
+    local states = {}
+    setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), g)()(states)
+    return states[''] and states[''].show and states[''] or nil
+  end
+  assert(not go('Hunter - Aspect', 1, function() known[13163] = true end) and macro == nil, 'Hawk chosen, not learned: nothing to cast')
+  local st = go('Hunter - Aspect', 1, function() known[13163], known[13165] = true, true end)
+  assert(st.spellId == 13165 and st.icon == 'tex13165' and macro == '/cast Aspect of the Hawk', 'no aspect on: the chosen one')
+  assert(not go('Hunter - Aspect', 1, function() known[13165] = true; buffs['Aspect of the Cheetah'] = true end), 'another aspect on: leave it')
+  assert(go('Paladin - Blessing', 2, function() known[19742] = true; buffs['Blessing of Might'] = true end).spellId == 19742
+    and macro == '/cast [@player] Blessing of Wisdom', 'another blessing is not the chosen one; cast on yourself')
+  assert(not go('Paladin - Blessing', 2, function() known[19742] = true; buffs['Greater Blessing of Wisdom'] = true end), 'a Greater Blessing counts')
+  assert(not go('Paladin - Aura', 1, function() known[465] = true; buffs['Retribution Aura'] = true end), 'any aura on will do')
+  assert(go('Paladin - Aura', 1, function() known[465] = true end).spellId == 465 and macro == '/cast Devotion Aura')
+  assert(go('Shaman - Weapon Imbue', 4, function() known[8232] = true end).spellId == 8232 and macro == '/cast Windfury Weapon', 'no imbue on')
+  assert(not go('Shaman - Weapon Imbue', 4, function() known[8232] = true; enchanted = true end) and macro == nil, 'the main hand has one')
+  assert(go('Warlock - Demon Armor', nil, function() known[687] = true end).spellId == 687 and macro == '/cast Demon Skin', 'before Demon Armor')
+  assert(go('Warlock - Demon Armor', nil, function() known[687], known[706] = true, true; buffs['Demon Skin'] = true end).spellId == 706,
+    'Demon Armor replaces Demon Skin')
+  assert(not go('Warlock - Demon Armor', nil, function() known[687], known[706] = true, true; buffs['Demon Armor'] = true end))
+  assert(go('Priest - Shadowform', nil, function() known[15473] = true end).spellId == 15473 and macro == '/cast Shadowform')
+  assert(not go('Priest - Shadowguard', nil, function() known[18137] = true; buffs.Shadowguard = true end))
+end
+
 -- A debug build of Camp Item says why it is hidden (make logs), once per change.
 do
   local printed = {}
@@ -2308,23 +2366,29 @@ end
 
 -- Buffs that remind early: every trigger that asks whether a buff is running out (or offers an item
 -- whose bonus is) lists TRAP_BUFF_EARLY, the event its timer sends; these are the ones, each class
--- buff of shared:buff-wanted has its names in buff-wanted, and the rest stay as they were.
+-- buff of shared:buff-wanted has its names in buff-wanted (of shared:class-buff, in class-buffs), and
+-- the rest stay as they were.
 do
   local early = {'Druid - Mark of the Wild', 'Druid - Thorns', 'Hunter - Trueshot Aura', 'Priest - Power Word: Fortitude',
     'Priest - Inner Fire', 'Shaman - Lightning Shield', 'Warlock - Demon Armor', 'General - Stat Food',
     'Mage - Arcane Intellect', 'Mage - Armor', 'General - Flask', 'General - Elixir 1', 'General - Elixir 2',
     'General - Elixir 3', 'General - Elixir 4', 'General - Scroll 1', 'General - Scroll 2', 'General - Scroll 3',
-    'General - Scroll 4'}
+    'General - Scroll 4', 'Hunter - Aspect', 'Paladin - Blessing', 'Paladin - Aura', 'Druid - Omen of Clarity',
+    'Priest - Shadowform', 'Priest - Touch of Weakness', 'Priest - Shadowguard'}
   local expect, found = {}, {}
   for _, id in ipairs(early) do expect[id] = true end
   local P = worldGame({}).TrapAurasLibrary.require('buff-wanted')
+  local CB = worldGame({}).TrapAurasLibrary.require('class-buffs')
   for _, e in ipairs(auras.entries) do
     if not e.ref then
       local def = built(e.data.id)
       for i, t in ipairs(def.triggers or {}) do
         local code = type(t.trigger and t.trigger.custom) == 'string' and t.trigger.custom or ''
+        -- a class buff of class-buffs asks there, but a weapon imbue is not a buff that runs out
+        local classBuff = code:find('require("class-buffs").wanted(aura_env.id', 1, true)
+        if classBuff then assert(CB.buffs[def.id], def.id .. ': not in class-buffs') end
         if code:find('runningOut', 1, true) or code:find('.wanted(aura_env.id)', 1, true) or code:find('bonusUp', 1, true)
-            or code:find('lines.offers', 1, true) then
+            or code:find('lines.offers', 1, true) or classBuff and not CB.buffs[def.id].weapon then
           found[def.id] = true
           assert((' ' .. t.trigger.events .. ' '):find(' TRAP_BUFF_EARLY ', 1, true), def.id .. ': trigger ' .. i .. ' does not list TRAP_BUFF_EARLY')
           if code:find('.wanted(aura_env.id)', 1, true) then

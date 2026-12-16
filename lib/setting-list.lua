@@ -261,6 +261,54 @@ return {
             "Fire Blast reset (sword): Spark 16",
         }
 
+        -- The class buffs with a choice of which, in the order of class-buffs (a test holds them
+        -- the same), each with the level it is learned at, or "talent".
+        local ASPECTS = {
+            "Aspect of the Hawk: ranged attack power (level 10)",
+            "Aspect of the Monkey: dodge (level 4)",
+            "Aspect of the Cheetah: run speed, dazed when hit (level 20)",
+            "Aspect of the Pack: run speed for the party (level 40)",
+            "Aspect of the Beast: hard to track (level 30)",
+            "Aspect of the Wild: nature resistance (level 46)",
+        }
+
+        local BLESSINGS = {
+            "Blessing of Might: attack power (level 4)",
+            "Blessing of Wisdom: mana regeneration (level 14)",
+            "Blessing of Kings: every stat (talent)",
+            "Blessing of Sanctuary: less damage taken (talent)",
+            "Blessing of Light: more healing taken (level 40)",
+            "Blessing of Salvation: less threat (level 26)",
+        }
+
+        local PALADIN_AURAS = {
+            "Devotion Aura: armor (level 1)",
+            "Retribution Aura: holy damage to attackers (level 16)",
+            "Concentration Aura: casting not pushed back (level 22)",
+            "Sanctity Aura: holy damage (talent)",
+            "Shadow Resistance Aura: shadow resistance (level 28)",
+            "Frost Resistance Aura: frost resistance (level 32)",
+            "Fire Resistance Aura: fire resistance (level 36)",
+        }
+
+        local WEAPON_IMBUES = {
+            "Rockbiter Weapon: attack power, threat (level 1)",
+            "Flametongue Weapon: fire damage on hits (level 10)",
+            "Frostbrand Weapon: frost damage and slow on hits (level 20)",
+            "Windfury Weapon: chance of extra attacks (level 30)",
+        }
+
+        -- The first of `values` once you reach its level, else the second.
+        local function fromLevel(values, level)
+            return function(who)
+                if (who.level or 60) >= level then
+                    return values[1], "from level " .. level
+                end
+
+                return values[2], "before level " .. level
+            end
+        end
+
         local FOCUS = {
             "Longest stun",
             "Most damage",
@@ -705,6 +753,20 @@ Gotta scrollmax.
         reminder("Shaman", "Water Totem", "stock.waterTotem", "Shaman - Water Totem", { only = true })
         reminder("Shaman", "Air Totem", "stock.airTotem", "Shaman - Air Totem", { only = true })
 
+        -- The class buffs with a choice of which: each casts the highest rank you have learned.
+        add({ key = "aspect.kind", leaf = "choice", auras = { "Hunter - Aspect" }, section = "Hunter", group = "Aspect",
+              name = "Aspect", type = "choice", values = ASPECTS, default = fromLevel({ ASPECTS[1], ASPECTS[2] }, 10),
+              desc = "Which aspect the Aspect icon offers while you have none on." })
+        add({ key = "blessing.kind", leaf = "choice", auras = { "Paladin - Blessing" }, section = "Paladin", group = "Blessing",
+              name = "Blessing", type = "choice", values = BLESSINGS, default = const(BLESSINGS[1]),
+              desc = "Which blessing to keep up on yourself. Another paladin's Greater Blessing of it counts." })
+        add({ key = "paladinAura.kind", leaf = "choice", auras = { "Paladin - Aura" }, section = "Paladin", group = "Aura",
+              name = "Aura", type = "choice", values = PALADIN_AURAS, default = const(PALADIN_AURAS[1]),
+              desc = "Which aura the Aura icon offers while you have none on." })
+        add({ key = "weaponImbue.kind", leaf = "choice", auras = { "Shaman - Weapon Imbue" }, section = "Shaman", group = "Weapon Imbue",
+              name = "Weapon imbue", type = "choice", values = WEAPON_IMBUES, default = fromLevel({ WEAPON_IMBUES[4], WEAPON_IMBUES[1] }, 30),
+              desc = "Which imbue the Weapon Imbue icon offers while your main hand has none." })
+
         -- Undead
         add({ key = "cannibalize.also", leaf = "also", auras = { "Undead - Use Cannibalize" }, section = "Undead", group = "Cannibalize",
               name = "Also consume", type = "choice", values = ALSO,
@@ -763,7 +825,7 @@ Gotta scrollmax.
         -- Every owner with icons on the bar, by the names the icons start with (a test holds it to
         -- the auras in auras/trap/buffs and auras/trap/cds).
         local OWNERS = {
-            Buffs = { "Druid", "Hunter", "Mage", "Priest", "Rogue", "Shaman", "Warlock", "Mining" },
+            Buffs = { "Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Mining" },
             CDs = { "Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior", "Dwarf", "Gnome",
                     "Human", "Night Elf", "Orc", "Tauren", "Troll", "Undead", "Engineering" },
         }
