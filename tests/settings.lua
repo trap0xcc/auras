@@ -128,6 +128,13 @@ do
   for _, s in ipairs(S.list) do by[s.key] = s end
   assert(type(by['combat.places'].effective()) == 'table' and #by['combat.places'].effective() == 15
     and by['combat.places'].put and type(by['combat.columns'].effective()) == 'number')
+  -- every derived number works out at its defaults, as the window asks for it (settings.get gives
+  -- more than the value: a call that passes it on whole must not take the rest as arguments)
+  local derived = 0
+  for _, s in ipairs(S.list) do
+    if s.derive then s.derive(S.get(s.key), false); derived = derived + 1 end
+  end
+  assert(derived > 0)
   rawset(env, 'GetInventoryItemID', function() end)   -- no trinkets worn, no swap offers
   L('trinket-swap').current = function() return {offers = {}} end
   local boxes = by['combat.x'].preview()

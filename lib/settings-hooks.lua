@@ -126,7 +126,7 @@ return {
                             shown = town < 0 and town or town * settings.get("stock.scale")
                         end
 
-                        if (tonumber(settings.get(s.pair)) or -1) >= 0 then
+                        if (tonumber((settings.get(s.pair))) or -1) >= 0 then
                             return shown, "not used: items count"
                         end
 
