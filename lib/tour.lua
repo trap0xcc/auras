@@ -19,17 +19,20 @@ return {
 
         local WIDTH, ROW, GAP = 280, 22, 12
 
+        local EMPTY = "Nothing is showing here right now: it fills as you need it."
+
         -- Each step: its title and text; where the panel goes (below, above or beside); what it
         -- outlines (a group's icons, the Combat and Trinket bars, or the Trap button); and where
         -- that is when it cannot be found (`at`, from the screen's centre, or from its top right
-        -- corner with `corner`: the groups' xOffset, yOffset and selfPoint, about a row of icons).
+        -- corner with `corner`: the groups' xOffset, yOffset and selfPoint, about a row of icons). When it cannot
+        -- be found, `missing` goes after the text.
         M.steps = {
-            { title = "Items bar", side = "below", bar = "Items", at = { -550, 140, -350, 180 },
+            { title = "Items bar", side = "below", bar = "Items", missing = EMPTY, at = { -550, 140, -350, 180 },
               text = "What items you are running low on. This displays differently if you are in town resting or out in"
                   .. " the world. Right-click an icon for its options." },
-            { title = "Buffs bar", side = "below", bar = "Buffs", at = { -150, 380, 150, 420 },
+            { title = "Buffs bar", side = "below", bar = "Buffs", missing = EMPTY, at = { -150, 380, 150, 420 },
               text = "Buffs you could have up but don't. Click an icon to cast. Right-click an icon for its options." },
-            { title = "Cooldown bar", side = "below", bar = "CDs", at = { 350, 140, 550, 180 },
+            { title = "Cooldown bar", side = "below", bar = "CDs", missing = EMPTY, at = { 350, 140, 550, 180 },
               text = "Your abilities and items while they cool down, with the time left." },
             { title = "Combat bar", side = "above", bar = "combat", at = { -100, -224, 100, -134 },
               text = "What you reach for in a fight, in one place. Trinkets appear beside it. Right-click for options." },
@@ -61,7 +64,7 @@ return {
             return { math.min(a[1], b[1]), math.min(a[2], b[2]), math.max(a[3], b[3]), math.max(a[4], b[4]) }
         end
 
-        -- Where step `step`'s part is now.
+        -- Where step `step`'s part is now, and whether it was found (false: the fallback place).
         function M.where(step)
             local cx, cy = UIParent:GetWidth() / 2, UIParent:GetHeight() / 2
             local out
@@ -88,12 +91,12 @@ return {
             end
 
             if out then
-                return out
+                return out, true
             end
 
             local x, y, at = step.corner and 2 * cx or cx, step.corner and 2 * cy or cy, step.at
 
-            return { x + at[1], y + at[2], x + at[3], y + at[4] }
+            return { x + at[1], y + at[2], x + at[3], y + at[4] }, false
         end
 
         local function button(text, onClick)
@@ -172,15 +175,17 @@ return {
                 return M.close()
             end
 
+            local place, found = M.where(step)
+
             frame.step = i
             frame.title:SetText(step.title .. "  |cff9d9d9d" .. i .. " / " .. #M.steps .. "|r")
-            frame.text:SetText(step.text)
+            frame.text:SetText(step.text .. (not found and step.missing and (" " .. step.missing) or ""))
             frame:SetHeight(2 * panel.pad + 20 + frame.text:GetStringHeight() + GAP + ROW)
             frame.back:SetEnabled(i > 1)
             frame.next:SetText(i == #M.steps and "Done" or "Next")
             frame.skip:SetShown(i < #M.steps)
 
-            local l, b, r, t = unpack(M.where(step))
+            local l, b, r, t = unpack(place)
             local cx = UIParent:GetWidth() / 2
 
             frame.outline:ClearAllPoints()

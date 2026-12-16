@@ -387,7 +387,9 @@ Where each part is:
   has its group from when its own trigger asked (the tour only reads what is
   known, as `GetData` does not answer outside an aura's run). With none showing,
   the group's place in its definition (`xOffset`, `yOffset`, `selfPoint`, about
-  a row of icons wide), which a group moved in `/fa` does not follow.
+  a row of icons wide), which a group moved in `/fa` does not follow. The step's
+  panel then adds a line saying nothing is showing right now (`missing`), so the
+  outline is not read as the bar.
 - **Combat and Trinket bars.** Where `combat-bar`'s `frame()` puts them, from
   the screen's centre, taken to be in `UIParent`'s units (the Combat group sits
   at the centre with no offset); with neither shown, under the centre.
