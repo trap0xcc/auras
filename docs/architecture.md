@@ -846,11 +846,12 @@ does the previous one for a [grace] period that falls to nothing at level 60 (or
 rank 300). The **Always count lower tiers** option counts every tier you can
 use. Every reminder with tiers has a **Tier to stock** setting (camp items,
 food, water, buff food, potions, oils, imbue and familiar scrolls, bombs, target
-dummies, and the mage's conjured food, water and mana gem: the best by default;
-elixirs, scrolls and Campfire Kits: one lower by default), relative to the best
-you can use so it follows you as you level (2026-12-09: a fixed item would go
-stale; one kept out of the way in the settings is still open). The choice is
-stored by its name and read as its position in the list ([docs/settings.md]).
+dummies, fishing lures, and the mage's conjured food, water and mana gem: the
+best by default; elixirs, scrolls and Campfire Kits: one lower by default),
+relative to the best you can use so it follows you as you level (2026-12-09: a
+fixed item would go stale; one kept out of the way in the settings is still
+open). The choice is stored by its name and read as its position in the list
+([docs/settings.md]).
 
 The item lists live in small libraries, each with its provenance in its header,
 all from WoW Forever 1.60.1.71139 item data:
@@ -864,6 +865,9 @@ all from WoW Forever 1.60.1.71139 item data:
   profession rank (`lib/skills.lua`). The camp items are one line per profession
   (Fish Bowl, Fishing Rack, Fishing Hut), and the Camp Item setting chooses the
   profession; each tier says what it gives in the tooltip.
+- `lure-tiers`: Fishing lures, by Fishing skill, for the Lures reminder (shown
+  only while you have a fishing pole with you). Classic 1.12 data from memory,
+  not from the WoW Forever tables: the skill each lure needs is not verified.
 - `consumable-lines`: Elixirs, scrolls and flasks (see their own section).
 - `conjured`: which rank of Conjure Water or Food to cast: the best one whose
   cast makes at least "Switch rank at" (a new rank makes 2, and 2 more a level).

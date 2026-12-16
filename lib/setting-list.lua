@@ -844,6 +844,8 @@ Gotta scrollmax.
             return knows("Engineering")(who)
         end })
         reminder("Fishing", "Fishing Pole", "stock.fishingPole", "Fishing - Fishing Pole", { only = true, enabled = const(false) })
+        -- Lures only show while you carry a fishing pole, so they can start on for everyone with Fishing.
+        reminder("Fishing", "Lures", "stock.fishingLures", "Fishing - Lures", { enabled = knows("Fishing"), rate = 3, urgent = 0, supply = 4, grace = 40, graceMax = 100, tier = 1 })
         reminder("Engineering", "Arclight Spanner", "stock.arclightSpanner", "Engineering - Arclight Spanner", { only = true, enabled = knows("Engineering") })
         reminder("Engineering", "Gyromatic Micro-Adjustor", "stock.microAdjustor", "Engineering - Gyromatic Micro-Adjustor", { only = true, enabled = knows("Engineering") })
 

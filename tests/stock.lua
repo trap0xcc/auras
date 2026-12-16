@@ -2495,6 +2495,34 @@ do
   trig(states)
   assert(states[''] and states[''].show, 'an engineer uses the hammer too')
 end
+-- Fishing lures: tiers by the Fishing skill, only while you have a pole with you.
+do
+  local def, d = built('Fishing - Lures')
+  local pole
+  local function run(rank, setup)
+    skillList = {{'Fishing', false, rank}}
+    local g = worldGame(data.copy(d.config)); g.aura_env.id = d.id
+    g.GetProfessions, g.GetProfessionInfo = sk.GetProfessions, sk.GetProfessionInfo
+    g.GetInventoryItemID = function(_, slot) return slot == 16 and pole or nil end
+    local trig = trigger(def, g)
+    counts, known, level, clock, pole = {[6256] = 1}, {}, 47, clock + 10, nil
+    if setup then setup() end
+    local states = {}
+    trig(states)
+    return states[''] and states[''].show and states[''] or nil
+  end
+  assert(not run(0), 'without Fishing, nothing')
+  assert(not run(150, function() counts = {} end), 'no pole with you: nothing')
+  local st = run(150)
+  assert(st and st.stacks == 0 and st.name == 'Aquadynamic Fish Attractor', 'skill 150, a pole in the bags and no lure: the best tier')
+  assert(st.note:find('> Aquadynamic Fish Attractor (skill 100): +100 Fishing, 5 min', 1, true), st.note)
+  assert(run(150, function() counts = {}; pole = 19970 end), 'a pole in the hand counts as carried')
+  assert(run(60).name == 'Nightcrawlers', 'skill 60: Nightcrawlers')
+  assert(run(10).name == 'Shiny Bauble', 'skill 10: the Shiny Bauble')
+  assert(not run(150, function() counts[6533] = 12 end), 'plenty of lures: nothing')
+  assert(not run(110, function() counts[6532] = 6; counts[7307] = 6 end), 'the +75 lures, a tier below, count for a while (grace)')
+  assert(run(150, function() counts[6532] = 6; counts[7307] = 6 end), 'then no longer')
+end
 -- Every setting is listed in the window: a section, a heading, a label and what it does; no key twice;
 -- each aura that reads one reads it once, by one name.
 do
