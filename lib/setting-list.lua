@@ -107,9 +107,9 @@ return {
         -- picked one (off the Hardcore ruleset).
         --   Standard: a balance between what consumables cost, bag space and progression.
         --   Hardcore: survival first (the default on the Hardcore ruleset).
-        --   Roleplay: nothing that would get in the way of roleplay.
         --   Farming: what costs least and takes least bag space out of town.
-        local PROFILES = { "Standard", "Hardcore", "Roleplay", "Farming" }
+        --   Roleplay: nothing that would get in the way of roleplay.
+        local PROFILES = { "Standard", "Hardcore", "Farming", "Roleplay" }
         -- Profiles the pack shipped once, and the one that took their place, in the order they are
         -- moved: settings.attach moves a character's choice of one, and what was set in it, there.
         local RENAMED = { { "Questing", "Standard" }, { "Dungeoning", "Standard" }, { "Raiding", "Standard" } }

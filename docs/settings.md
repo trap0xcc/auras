@@ -20,7 +20,7 @@ not suit you.
   this character wins over one set for every character, and one set in the
   profile you use wins over both.
 - **Profiles.** Right-click the Trap button to pick how you play: Standard (the
-  default), Hardcore, Roleplay or Farming. Each adjusts the defaults for that
+  default), Hardcore, Farming or Roleplay. Each adjusts the defaults for that
   kind of play (see [Profiles]), and anything you set yourself still wins. A
   short note after each name says what it is for. You can make profiles of your
   own in the window's Profile tab.
@@ -48,14 +48,14 @@ The pack ships four profiles, in this order:
   has an out-of-town minimum of 2 hours instead of 1, buff food is stamina for
   every class, and no reminder has grace, so the next tier is asked for as soon
   as you can use it.
-- **Roleplay** turns off everything that would get in the way of roleplay: none
-  of the bars show (item reminders, buff icons, combat bar, cooldowns,
-  trinkets), no chat line says what is short on leaving town or at a dungeon
-  door, and there are no flask, elixir or emergency potion reminders.
 - **Farming** is made for cost and bag space when you leave town to farm: no
   flask, elixir or emergency potion reminders, and none of the buffs a fight
   would want: the icons do not offer elixirs, scrolls, a flask, buff food, an
   oil, an imbue, a camp or a familiar scroll, and their reminders are off.
+- **Roleplay** turns off everything that would get in the way of roleplay: none
+  of the bars show (item reminders, buff icons, combat bar, cooldowns,
+  trinkets), no chat line says what is short on leaving town or at a dungeon
+  door, and there are no flask, elixir or emergency potion reminders.
 
 What each changes is a default only: anything you set, in the profile or for a
 character, still wins. [Layers] has how they work.
@@ -95,7 +95,7 @@ that layer.
   out-of-town or in-town minimum off; "In-town minimum, times" does not scale
   items.
 - **The pack ships four profiles** (decided 2026-12-12, from six): Standard,
-  Hardcore, Roleplay and Farming, as [Profiles] describes them. They set
+  Hardcore, Farming and Roleplay, as [Profiles] describes them. They set
   nothing; a setting's default is given the active profile (`who.profile`) and
   may answer for it. So a shipped profile changes only defaults: anything you
   set, in the profile or for a character, still wins. Their changes are in

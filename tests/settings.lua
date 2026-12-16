@@ -296,7 +296,7 @@ print('settings tests passed')
 -- value in one still wins, and one is emptied, never removed.
 do
   local S = game()
-  assert(table.concat(S.profiles(), ',') == 'Standard,Hardcore,Roleplay,Farming', table.concat(S.profiles(), ','))
+  assert(table.concat(S.profiles(), ',') == 'Standard,Hardcore,Farming,Roleplay', table.concat(S.profiles(), ','))
   assert(S.get('stock.healingPotions.urgent') == 1 and select(2, S.get('stock.healingPotions.urgent')) == 'default')
   S.use('Hardcore')
   local urgent, from, why = S.get('stock.healingPotions.urgent')
@@ -1967,7 +1967,7 @@ do
   assert(saved.profiles['Raid Night'].pet.name == 'Mine', 'a profile of the player\'s own untouched')
   local b = saved.borrowed.Trap
   assert(b.base == 'Standard' and b.stack[1][1] == 'Standard' and b.stack[1][2] == 2000 and b.stack[2][1] == 'Farming', 'loans too')
-  assert(table.concat(S.profiles(), ',') == 'Standard,Hardcore,Roleplay,Farming,Raid Night')
+  assert(table.concat(S.profiles(), ',') == 'Standard,Hardcore,Farming,Roleplay,Raid Night')
   -- once: attached again, nothing changes
   S.attach(saved)
   assert(saved.profiles.Standard.pet.name == 'Quest Pet' and saved.characters.Trap.profile == 'Standard')
