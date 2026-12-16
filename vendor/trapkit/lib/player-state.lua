@@ -1,5 +1,5 @@
--- Two questions about the player that reminder auras ask: "do I have this buff?" and "is this
--- item ready to use?".
+-- Questions about the player that reminder auras ask: "do I have this buff?" (and "is it running
+-- out?") and "is this item ready to use?".
 --
 -- Buffs are found by name with C_UnitAuras.GetAuraDataBySpellName (AuraUtil.FindAuraByName where
 -- that is missing) and by spell id with C_UnitAuras.GetPlayerAuraBySpellID (UnitAura is not
@@ -202,6 +202,58 @@ return {
         -- Whether you have the buff of this spell id.
         function M.hasSpell(id)
             return C_UnitAuras.GetPlayerAuraBySpellID(id) ~= nil
+        end
+
+        -- Whether your buff `buff` (spell id or name) has at most `early()` percent of its duration
+        -- left, `early` being the project's to set (nothing or 0: never). False without the buff, for
+        -- one that never ends, and for a secret time. No event says when it crosses that line: a timer
+        -- does, calling the project's `crossed()` (only the latest per buff counts, so a refresh moves
+        -- it), so whatever asked can ask again.
+        local crossing = {}
+
+        function M.runningOut(buff)
+            local found
+
+            if type(buff) == "number" then
+                found = C_UnitAuras.GetPlayerAuraBySpellID(buff)
+            else
+                found = named(buff)
+            end
+
+            local duration, ends = found and found.duration, found and found.expirationTime
+
+            if secret(duration) or secret(ends) or type(duration) ~= "number" or type(ends) ~= "number"
+                or duration <= 0 or ends <= 0 then
+                return false
+            end
+
+            local share = (tonumber(M.early and M.early()) or 0) / 100
+
+            if share <= 0 then
+                return false
+            end
+
+            local line, now = ends - share * duration, GetTime()
+
+            if now >= line then
+                return true
+            end
+
+            if crossing[buff] ~= line then
+                crossing[buff] = line
+
+                C_Timer.After(line - now + 0.1, function()
+                    if crossing[buff] == line then
+                        crossing[buff] = nil
+
+                        if M.crossed then
+                            M.crossed()
+                        end
+                    end
+                end)
+            end
+
+            return false
         end
 
         -- The tooltip text of your buff with this spell id, lines joined by newlines: nil without the

@@ -30,8 +30,11 @@ commit and ships it inside itself.
 - `self-check`: a `/click <global>SelfCheck` line for bug reports: the versions,
   and the optional game functions this client lacks.
 - `item-info`: an item's name, icon and kind, as the game knows them now.
-- `player-state`: buffs, item cooldowns, weapon kinds and enchants, and whether
-  the player is in town.
+- `player-state`: buffs (and whether one is running out), item cooldowns, weapon
+  kinds and enchants, and whether the player is in town. A project sets
+  `restless()` (called when a rest turns out to be a sleeping bag's), `early()`
+  (the percent of a buff's time left that counts as running out) and `crossed()`
+  (called when a timer finds a buff has reached it).
 - `quip-rhythm`: when a click says something, and which line, dealt like a
   shuffled deck.
 - `single-state`: one aura state, changed only when something differs.
@@ -54,7 +57,8 @@ Kit modules learn about the project from modules the project registers itself:
   settings window is `<global>SettingsWindow`), `title` (what the player reads),
   `color` (`|cffRRGGBB`, before the title in chat), `icon` (the minimap button's
   texture), `version`, and optionally `releases` (where to read what is new) and
-  `welcome` (a first-run chat line).
+  `welcome` (a first-run chat line; a project that welcomes otherwise leaves it
+  out and keeps the flag itself, `settings.welcomed`).
 
 ## Working on it
 

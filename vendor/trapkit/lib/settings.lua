@@ -132,13 +132,11 @@ return {
             M.generation = M.generation + 1
             store.characters[me] = type(store.characters[me]) == "table" and store.characters[me] or {}
 
-            -- The first time on this account: one chat line on where things are.
-            if not store.welcomed then
+            -- The first time on this account: one chat line on where things are, when the project
+            -- has one. A project that welcomes in its own way leaves it out and uses `welcomed`.
+            if not store.welcomed and BRAND.welcome then
                 store.welcomed = true
-
-                if BRAND.welcome then
-                    chat.say(BRAND.welcome)
-                end
+                chat.say(BRAND.welcome)
             end
 
             -- After an update: one chat line with the new version. The first load only notes the
@@ -167,6 +165,16 @@ return {
             end
 
             known = me
+        end
+
+        -- Whether this account has been welcomed yet (the first-run line above, or the project's own
+        -- way: a tour); `done` notes that it has.
+        function M.welcomed(done)
+            if done then
+                store.welcomed = true
+            end
+
+            return store.welcomed == true
         end
 
         -- Every value set in one layer, the account's or a character's (`owner`, this one when left
@@ -295,15 +303,27 @@ return {
             return value, "default", why
         end
 
+        -- Writes `value` for setting `s` into layer table `t`, and what the setting's `with(value)` says
+        -- to write beside it, { { key, value }, ... } (a nil value removes): settings that go together,
+        -- such as two ways to say one number, of which one counts.
+        local function write(t, s, value)
+            put(t, s.key, copy(value))
+
+            for _, pair in ipairs(s.with and s.with(value) or {}) do
+                assert(byKey[pair[1]], "no setting " .. tostring(pair[1]))
+                put(t, pair[1], copy(pair[2]))
+            end
+        end
+
         -- Keeps `value` for setting `key` in `where` ("character", "account" or "profile"), for
         -- `owner` (this character, or its active profile, when nil).
         function M.set(key, value, where, owner)
-            assert(byKey[key], "no setting " .. tostring(key))
+            local s = assert(byKey[key], "no setting " .. tostring(key))
 
             local t = layer(where, true, owner)
 
             if t then
-                put(t, key, copy(value))
+                write(t, s, value)
                 changed()
             end
         end
@@ -315,8 +335,7 @@ return {
 
             if t then
                 for _, pair in ipairs(list) do
-                    assert(byKey[pair[1]], "no setting " .. tostring(pair[1]))
-                    put(t, pair[1], copy(pair[2]))
+                    write(t, assert(byKey[pair[1]], "no setting " .. tostring(pair[1])), pair[2])
                 end
 
                 changed()
@@ -606,15 +625,65 @@ return {
             M.generation = M.generation + 1
         end
 
+        -- Profiles the project no longer ships (its setting-list's `renamed`, { { old, new }, ... }) are
+        -- moved to the one that took their place: a character's choice of one, a profile lent and the
+        -- one to come back after, and what was set in it, setting by setting, where the new one sets
+        -- nothing (so the first of two folded into one wins).
+        local function rename()
+            for _, pair in ipairs(M.list.renamed or {}) do
+                local old, new = pair[1], pair[2]
+                local from = store.profiles[old]
+
+                if type(from) == "table" then
+                    local into = type(store.profiles[new]) == "table" and store.profiles[new] or {}
+
+                    for key in pairs(byKey) do
+                        local value = find(from, key)
+
+                        if value ~= nil and find(into, key) == nil then
+                            put(into, key, value)
+                        end
+                    end
+
+                    store.profiles[new] = into
+                end
+
+                store.profiles[old] = nil
+
+                for _, t in pairs(store.characters) do
+                    if type(t) == "table" and t.profile == old then
+                        t.profile = new
+                    end
+                end
+
+                for _, t in pairs(type(store.borrowed) == "table" and store.borrowed or {}) do
+                    if type(t) == "table" and t.base == old then
+                        t.base = new
+                    end
+
+                    for _, loan in ipairs(type(t) == "table" and type(t.stack) == "table" and t.stack or {}) do
+                        if type(loan) == "table" and loan[1] == old then
+                            loan[1] = new
+                        end
+                    end
+                end
+            end
+        end
+
         -- The character read again (a level, or what the project's `who` adds and its `same(before,
         -- after)` compares: a profession learned or ranked up), and the watchers told when a default
-        -- may have changed.
-        function M.relearn()
+        -- may have changed. A level-up event gives the new `level`, taken should UnitLevel still answer
+        -- the old one then.
+        function M.relearn(level)
             local before = M.who()
 
             who = nil
 
             local after = M.who()
+
+            if tonumber(level) and tonumber(level) > after.level then
+                after.level = tonumber(level)
+            end
 
             if before.level ~= after.level or (M.list.same and not M.list.same(before, after)) then
                 changed()
@@ -623,8 +692,10 @@ return {
 
         -- Call once, after the saved data is loaded (ADDON_LOADED for an addon): `saved` is the table
         -- the game stores (made first when nil: `MyAddonDB = MyAddonDB or {}`), and `given` what an
-        -- installer hands over, if any (see apply). The defaults are worked out again when the level
-        -- changes, and on the setting-list's `relearnOn` events (TrapAuras' SKILL_LINES_CHANGED).
+        -- installer hands over, if any (see apply). The setting-list's `migrate(layer, settings)` goes
+        -- first, for each layer already kept (the account's, each character's and each profile's). The
+        -- defaults are worked out again when the level changes, and on the setting-list's `relearnOn`
+        -- events (TrapAuras' SKILL_LINES_CHANGED).
         function M.attach(saved, given)
             store = saved
 
@@ -633,7 +704,23 @@ return {
             end
 
             M.generation = M.generation + 1
+
+            -- What the project kept in an older shape, brought up to date before the installer's.
+            if M.list.migrate then
+                M.list.migrate(store.account, M)
+
+                for _, name in ipairs({ "characters", "profiles" }) do
+                    for _, t in pairs(store[name]) do
+                        if type(t) == "table" then
+                            M.list.migrate(t, M)
+                        end
+                    end
+                end
+            end
+
             M.apply(given)
+            -- After the installer's, so an installer that still names an old profile is moved too.
+            rename()
 
             --@debug@
             require("log").print("settings", "for", M.me(), "profile", tostring(M.profile()))
@@ -648,11 +735,11 @@ return {
                 watcher:RegisterEvent(event)
             end
 
-            watcher:SetScript("OnEvent", function(_, event)
+            watcher:SetScript("OnEvent", function(_, event, level)
                 if event == "PLAYER_ENTERING_WORLD" then
                     M.arrive()
                 else
-                    M.relearn()
+                    M.relearn(event == "PLAYER_LEVEL_UP" and level or nil)
                 end
             end)
         end

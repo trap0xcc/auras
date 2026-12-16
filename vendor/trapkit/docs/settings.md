@@ -44,6 +44,10 @@ One table, the project's saved variable (or an aura's saved data), handed to
   minimap = {...}, welcomed = true, version = "v1.2.3", applied = 1 }
 ```
 
+`welcomed` is noted when the brand's `welcome` line has been said. A project
+with no such line welcomes its own way (a tour) and reads or sets the flag with
+`welcomed(done)`.
+
 A layer is shaped by the dotted keys: `ui.scale` is `ui = { scale = ... }`.
 `place(name)` gives a table of its own in it for where something is (the window,
 the minimap button, a project's panel): not a setting, and not reset with one.
@@ -72,16 +76,35 @@ What the window needs, by kind:
 | `wrap`      | `text`              | One line (Enter ends it), `wrap` rows tall |
 | `values`    | `choice`            | A fixed list of names                      |
 | `choices`   | `choice`, `list`... | `function()`: names read from the game     |
-| `order`     | `choice`            | `function(who)`: names, and how many suit  |
+| `order`     | `choice`, `places`  | `function(who)`: names, and how many suit  |
 | `size`      | `list`              | How many names                             |
 | `label`     | `choices`           | `function(name)`: text beside the box      |
 | `grid`      | `number`            | The rows' key: a table picker of sizes     |
 | `pad`       | `number`            | The key of "up": a place on a small screen |
 | `preview`   | with `pad`          | `function(get)`: the boxes to draw         |
 | `inGrid`    | rows, up            | Drawn with the one before, no line         |
+| `places`    | `list`              | The word before each line's number         |
+| `put`       | with `places`       | `function(i, name, where, owner)`: a pick  |
 | `effective` | any                 | `function()`: what is in use at a default  |
+| `derive`    | `number`            | `function(v, set)`: a number to show, note |
 | `hidden`    | any                 | Kept and watched, not listed in the window |
 | `short`     | any                 | More words for the search                  |
+
+A setting may also have `with`, `function(value)`: it gives
+`{ { key, value }, ... }`, written in the same layer when the setting is (a nil
+value removes one). For settings that go together, such as a number given two
+ways, of which one counts.
+
+A `places` list has a fixed `size`: a line for each, picking from `order`'s
+names (the ones that suit first, the rest dimmed), and `put` keeps a pick the
+way the project likes (TrapAuras' Combat bar, whose places depend on one
+another). Its `effective` gives the whole list in use at a default, and Clear
+reads Reset.
+
+`derive(value, set)` may give a number to show instead of the one kept, and a
+note: a value that stands for "worked out from other settings" shows what it
+comes to. With a note the box is dimmed, the note stands where its range would,
+and typing the number shown keeps it.
 
 A `pad` preview is `{ { x, y, w, h }, ... }` in the screen's units from its
 middle; a box with `bound` is not drawn, but its edges keep to the screen.
@@ -99,10 +122,22 @@ On the list itself, all optional:
 | `who`          | `function(w)`: adds the project's own fields to `who`      |
 | `same`         | `function(before, after)`: whether those fields are equal  |
 | `relearnOn`    | Events after which `who` is read again                     |
+| `renamed`      | `{ { old, new }, ... }`: profiles no longer shipped        |
+| `migrate`      | `function(layer, settings)`: brings a layer up to date     |
+
+`migrate` is called once at `attach`, before an installer's settings are taken,
+for the account's layer and each character's and profile's that is kept: a
+project that changed how it keeps a setting moves the old values there.
+
+`renamed` is applied at `attach`, after the installer's settings: a profile that
+is no longer shipped is folded into the one named beside it. A character using
+it, a loan of it and what it set (where the new one sets nothing) move there,
+and the old one is deleted.
 
 `who` is read again on a level-up and after each of `relearnOn`; when the level
 changed, or `same` says the rest did, every watcher hears of it, as defaults may
-have changed.
+have changed. A level-up gives the new level, which is taken if the game still
+answers the old one then.
 
 ## The window
 
@@ -127,11 +162,16 @@ A project changes that with hooks, all optional:
 | `clicks`      | `(pair)`: its click lines, `pair(left, right)`    |
 | `ticking`     | `()`: true while `state` counts down              |
 | `lendMinutes` | `()`: how long a profile is lent for (60)         |
+| `buttons`     | `{ { text, width, click }, ... }`: header buttons |
 
-The window also offers its pick list (`choose`), its confirm box (`confirm`),
-the time slider (`slider`), `pickProfile`, `minimapClick` and `minimapTooltip`;
-and calls `away(mouse)`, when the project sets it, with a click that closed the
-pick list.
+A `buttons` entry is a button left of the search box (`width` is 56 by default).
+The window closes first, then `click()` is called: for something that would
+otherwise be shown behind the window (TrapAuras' tour).
+
+The window also offers its pick list (`choose`; a `RULE` among its names draws a
+divider), its confirm box (`confirm`), the time slider (`slider`),
+`pickProfile`, `minimapClick` and `minimapTooltip`; and calls `away(mouse)`,
+when the project sets it, with a click that closed the pick list.
 
 ## Watching
 

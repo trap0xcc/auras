@@ -33,6 +33,9 @@ return {
         local TOP = -124                                   -- where the settings start
         local HEAD, INDENT, LINE = 28, 14, 20              -- an area heading's height; its sections' indent; a section's line
         local GREY = "|cff9d9d9d"
+        -- In a list's names, a divider between groups of lines (a project's menu): a thin rule in a
+        -- short gap, never picked.
+        local RULE, GAP = "-", 9
 
         local window, popup, footer, go
         local hooks = {}
@@ -160,8 +163,9 @@ return {
         end
 
         -- A list of names to pick one from, under `anchor`; `pick(name)`, with "" for None when
-        -- `none` says so. One list, on the screen's top layer, whose lines are made once and used
-        -- again (a line left over from a longer list is hidden, never left behind).
+        -- `none` says so, and a divider for each RULE among them. One list, on the screen's top
+        -- layer, whose lines are made once and used again (a line left over from a longer list is
+        -- hidden, never left behind; a divider is a line too, that takes no mouse).
         local function choose(anchor, names, pick, none, show)
             if not popup then
                 popup = CreateFrame("Frame", NAME .. "Picker", UIParent)
@@ -232,6 +236,8 @@ return {
                 all[#all + 1] = name
             end
 
+            local tall = 0
+
             for i = 1, math.max(#all, #popup.lines) do
                 local line = popup.lines[i]
 
@@ -240,8 +246,12 @@ return {
                     line.label = panel.label(line, "GameFontHighlightSmall", "LEFT", 4, 0)
                     line.label:SetJustifyH("LEFT")
                     line.label:SetWordWrap(false)
-                    line:SetSize(200, ROW)
-                    line:SetPoint("TOPLEFT", popup.list, "TOPLEFT", 0, -(i - 1) * ROW)
+                    line:SetWidth(200)
+                    line.rule = line:CreateTexture(nil, "ARTWORK")
+                    line.rule:SetColorTexture(0.6, 0.6, 0.6, 0.5)
+                    line.rule:SetHeight(1)
+                    line.rule:SetPoint("LEFT", line, "LEFT", 4, 0)
+                    line.rule:SetPoint("RIGHT", line, "RIGHT", -4, 0)
                     line:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
                     line:SetScript("OnClick", function(self)
                         --@debug@
@@ -254,8 +264,17 @@ return {
                 end
 
                 if all[i] then
-                    line.name = all[i]
-                    line.label:SetText(all[i] == "" and (GREY .. "None|r") or (show and show(all[i]) or all[i]))
+                    local rule = all[i] == RULE
+
+                    -- A divider has no name, so it is never picked nor drawn again (OnUpdate).
+                    line.name = not rule and all[i] or nil
+                    line.label:SetText(rule and "" or all[i] == "" and (GREY .. "None|r") or (show and show(all[i]) or all[i]))
+                    line.rule:SetShown(rule)
+                    line:EnableMouse(not rule)
+                    line:SetHeight(rule and GAP or ROW)
+                    line:ClearAllPoints()
+                    line:SetPoint("TOPLEFT", popup.list, "TOPLEFT", 0, -tall)
+                    tall = tall + (rule and GAP or ROW)
                     line:Show()
                 else
                     line:Hide()
@@ -272,7 +291,7 @@ return {
 
             -- Room for a scroll bar only when there is one (seen in the client: the short profile list
             -- was far wider than its names).
-            local scrolls = #all * ROW + 12 > 260
+            local scrolls = tall + 12 > 260
 
             wide = math.min(wide, 460)
             popup:SetWidth(wide + (scrolls and 40 or 14))
@@ -285,8 +304,8 @@ return {
             end
 
             popup.pick, popup.show = pick, show
-            popup.list:SetHeight(#all * ROW)
-            popup:SetHeight(math.min(260, #all * ROW + 12))
+            popup.list:SetHeight(tall)
+            popup:SetHeight(math.min(260, tall + 12))
             popup.scroll:SetVerticalScroll(0)
 
             -- A scroll bar only for a list taller than the popup. Seen in the client: measured from
@@ -415,10 +434,27 @@ return {
                 end
             end
 
+            -- A setting with `derive(value, set)` may show a number other than the one it keeps (what a
+            -- value left at "worked out" comes to, from other settings), and a `note` for it: then it
+            -- is dimmed, the note stands where the range would, and typing a number keeps it even
+            -- when it is the one shown.
+            local note
+
+            if s.derive then
+                local shown
+
+                shown, note = s.derive(value, set)
+
+                if shown ~= nil then
+                    value = shown
+                end
+            end
+
+            local dim = not set or note ~= nil
             local status = set and ("Set for " .. level(where, owner) .. ".")
                 or ("Not set for " .. level(where, owner) .. ": uses " .. level(from) .. (why and (" (" .. why .. ")") or "") .. ".")
             local hit = CreateFrame("Frame", nil, parent)
-            local label = panel.label(hit, "GameFontHighlightSmall", "LEFT", 0, 0, (set and "" or GREY) .. s.name .. (set and "" or "|r"))
+            local label = panel.label(hit, "GameFontHighlightSmall", "LEFT", 0, 0, (dim and GREY or "") .. s.name .. (dim and "|r" or ""))
 
             label:SetWidth(LABEL - 8)
             label:SetJustifyH("LEFT")
@@ -436,8 +472,9 @@ return {
                 GameTooltip:Hide()
             end)
 
+            -- A list of places set as a whole: Clear is a Reset, the set goes and the defaults are back.
             if set then
-                button(parent, "Clear", 56, function()
+                button(parent, s.places and "Reset" or "Clear", 56, function()
                     settings.clear(s.key, where, owner)
 
                     if s.grid or s.pad then
@@ -491,7 +528,7 @@ return {
                 M.refresh()
             end
 
-            local x, alpha = LABEL, set and 1 or 0.5
+            local x, alpha = LABEL, dim and 0.5 or 1
 
             if s.grid then
                 -- A grid of the largest size, as a table picker: hover (or drag across from a press)
@@ -809,7 +846,7 @@ return {
 
                         n = math.max(s.min, math.min(s.max, n))
 
-                        if n ~= value then
+                        if n ~= value or note then
                             keep(n)
                         end
                     elseif text ~= value then
@@ -818,7 +855,7 @@ return {
                 end)
 
                 if s.type == "number" then
-                    panel.label(parent, "GameFontDisableSmall", "TOPLEFT", x + 74, y - 6, s.min .. " to " .. s.max)
+                    panel.label(parent, "GameFontDisableSmall", "TOPLEFT", x + 74, y - 6, note or s.min .. " to " .. s.max)
                 end
 
                 return ROW + 4
@@ -898,6 +935,31 @@ return {
                 end):SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
 
                 return ROW + 4
+            elseif s.places then
+                -- A list of fixed places (TrapAuras' Combat bar): a line each, "<word> 1" and on, picking
+                -- from `order`'s names (the ones that suit first, the rest dimmed). The project keeps
+                -- a pick: `put(i, name, where, owner)`, the first one copying what is shown.
+                local names, suits = s.order(settings.who())
+                local rank = {}
+
+                for i, name in ipairs(names) do
+                    rank[name] = i
+                end
+
+                for i = 1, s.size do
+                    local line = y - i * (ROW + 4)
+
+                    panel.label(parent, "GameFontHighlightSmall", "TOPLEFT", 16, line - 4,
+                        (set and "" or GREY) .. s.places .. " " .. i .. (set and "" or "|r"))
+                    dropdown(parent, value[i] or "None", names, function(name)
+                        s.put(i, name, where, owner)
+                        M.refresh()
+                    end, false, not set, CHOICE, function(name)
+                        return rank[name] > suits and (GREY .. name .. "|r") or name
+                    end):SetPoint("TOPLEFT", parent, "TOPLEFT", x, line)
+                end
+
+                return (s.size + 1) * (ROW + 4)
             elseif s.type == "list" then
                 local names = s.choices()
 
@@ -1281,6 +1343,26 @@ return {
 
             clear:SetPoint("RIGHT", close, "LEFT", -panel.corner, 0)
             window.search:SetPoint("RIGHT", clear, "LEFT", -8, 0)
+
+            -- The project's own buttons (`hooks.buttons`), left of the search box, the first nearest.
+            -- The window goes first: what a button shows would otherwise be behind it.
+            local beside = window.search
+
+            window.extra = {}
+
+            for _, extra in ipairs(hooks.buttons or {}) do
+                local b = button(window, extra.text, extra.width or 56, function()
+                    --@debug@
+                    require("log").print("settings-window", "click", extra.text)
+                    --@end-debug@
+                    window:Hide()
+                    extra.click()
+                end)
+
+                b:SetPoint("RIGHT", beside, "LEFT", -10, 0)
+                window.extra[#window.extra + 1] = b
+                beside = b
+            end
 
             -- Back and forward through the sections opened, as in a browser.
             -- The game's own page arrows (the spellbook's), which grey out by themselves when off.
@@ -1721,7 +1803,7 @@ return {
         end
 
         -- The same list, for other code (tier-menu).
-        M.choose = choose
+        M.choose, M.RULE = choose, RULE
 
         -- A time slider at the mouse, before a timer starts (hiding, a profile for a while):
         -- `minutes` to begin with, `text` before the time ("Hide for"), and `accept` called with the
@@ -1996,6 +2078,8 @@ return {
         --   clicks(pair)         its click lines instead of the window's: pair(left, right)
         --   ticking()            true while state shows a countdown (drawn again each second)
         --   lendMinutes()        how long a Ctrl+Shift+click lends a profile for (60 if not given)
+        --   buttons              { { text =, width =, click = fn }, ... }: buttons left of the search
+        --                        box; the window closes, then `click()` is called (a project's tour)
         function M.install(with)
             hooks = with or {}
 
