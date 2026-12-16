@@ -2,7 +2,7 @@ return {
   actions = {
     finish = {},
     init = {
-      custom = source("shared:macro-button.lua", "libs"),
+      custom = source("code/action-init.lua", "libs"),
       do_custom = true,
     },
     start = {},

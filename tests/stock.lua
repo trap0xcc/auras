@@ -1508,6 +1508,33 @@ do
     trigger(states, 'TRAP_LIBRARY')
     assert(states[''].moving == false, 'a secret answer: dimmed')
   end
+  do -- the place sees water itself: its init asks IsSwimming twice a second and says when it changes
+    local def = built('General - Use Swiftness Potion')
+    local swimming, tick, sent, cancelled = nil, nil, {}, 0
+    local function stub() return setmetatable({}, {__index = function() return function() end end}) end
+    local g = sandbox(setmetatable({
+      IsSwimming = function() return swimming end, InCombatLockdown = function() return false end,
+      CreateFrame = stub, UIParent = stub(), RegisterStateDriver = function() end,
+      C_Timer = {After = function() end, NewTicker = function(seconds, fn)
+        assert(seconds == 0.5); tick = fn
+        return {Cancel = function() cancelled = cancelled + 1 end}
+      end},
+      aura_env = {id = def.id, region = stub()},
+    }, {__index = _G}))
+    g._G = g
+    g.WeakAuras.ScanEvents = function(event, value) sent[#sent + 1] = {event, value} end
+    setfenv(data.compile(def.actions.init.custom, 'init'), g)()
+    assert(tick, 'a ticker')
+    tick()
+    assert(#sent == 0, 'no change, nothing said')
+    swimming = 1
+    tick()
+    assert(#sent == 1 and sent[1][1] == 'FA_SWIMMING_CHANGED' and sent[1][2] == 1, 'into water: said once')
+    tick()
+    assert(#sent == 1, 'still swimming: nothing more')
+    setfenv(data.compile(def.actions.init.custom, 'init'), g)()
+    assert(cancelled == 1, 'loaded again: the old ticker stops')
+  end
   st, macro = run('General - Use Swiftness Potion', function(g) g.IsSwimming = function() return 1 end; counts[2459], counts[6372] = 1, 1 end)
   assert(st and st.itemId == 6372 and macro == '/use [@player] item:6372', 'swimming: the Swim Speed Potion')
   st, macro = run('General - Use Swiftness Potion', function(g) g.IsSwimming = function() return nil end; counts[6372] = 1 end)
