@@ -103,9 +103,16 @@ return {
         -- The profiles the pack ships. They set nothing themselves: a default sees the active one as
         -- `who.profile` and may answer for it (see `by`), so a player's own values in a profile
         -- still win, and a profile with nothing of its own is the plain defaults.
-        -- The first, Questing, is the plain defaults, and the profile of a character that has not
-        -- picked one.
-        local PROFILES = { "Questing", "Hardcore", "Dungeoning", "Raiding", "Roleplay", "Farming" }
+        -- The first, Standard, is the plain defaults, and the profile of a character that has not
+        -- picked one (off the Hardcore ruleset).
+        --   Standard: a balance between what consumables cost, bag space and progression.
+        --   Hardcore: survival first (the default on the Hardcore ruleset).
+        --   Roleplay: nothing that would get in the way of roleplay.
+        --   Farming: what costs least and takes least bag space out of town.
+        local PROFILES = { "Standard", "Hardcore", "Roleplay", "Farming" }
+        -- Profiles the pack shipped once, and the one that took their place, in the order they are
+        -- moved: settings.attach moves a character's choice of one, and what was set in it, there.
+        local RENAMED = { { "Questing", "Standard" }, { "Dungeoning", "Standard" }, { "Raiding", "Standard" } }
 
         -- `base`, unless `by[profile][field]` says otherwise for the active profile.
         local function by(base, profiles, field)
@@ -133,16 +140,15 @@ return {
         -- town stock.
         --   Hardcore: a death is for good, so what keeps you alive is warned of sooner (2 hours'
         --     worth left), with the same town stock.
-        --   Dungeoning and Raiding: more potions drunk per hour; in a raid, flasks and elixirs warn
-        --     when you have none even out of town, and the camp is left at home.
         --   Roleplay and Farming: no flasks, elixirs or emergency potions.
         local LIFE = { Hardcore = { urgent = 2 } }
-        local DRINK = { Hardcore = { urgent = 2 }, Dungeoning = { rate = 4 }, Raiding = { rate = 4 } }
+        local DRINK = { Hardcore = { urgent = 2 } }
         local EMERGENCY = { Hardcore = { urgent = 2 }, Roleplay = { enabled = false }, Farming = { enabled = false } }
-        local BUFF = { Raiding = { urgent = 0 }, Roleplay = { enabled = false }, Farming = { enabled = false } }
-        -- Roleplay: none of the bars (items, buffs, combat, cooldowns); the rest is untouched.
-        local QUIET = { Roleplay = { show = false } }
-        local CAMP = { Raiding = { enabled = false }, Farming = { enabled = false } }
+        local BUFF = { Roleplay = { enabled = false }, Farming = { enabled = false } }
+        -- Roleplay: none of the bars (items, buffs, combat, cooldowns, trinkets), and no chat line
+        -- on leaving town or at a dungeon door; the rest is untouched.
+        local QUIET = { Roleplay = { show = false, say = false } }
+        local CAMP = { Farming = { enabled = false } }
         -- Farming: none of the buffs a fight would want (elixirs, scrolls, buff food, oils, imbues,
         -- a camp, a familiar), neither offered nor reminded of.
         local FARM = { Farming = { offer = false, enabled = false } }
@@ -1130,11 +1136,11 @@ Gotta scrollmax.
 
         -- Leaving town
         add({ key = "leaving.summary", section = "Fiddly Bits", group = "Leaving Town", name = "Say what is short", type = "toggle",
-              default = const(true), desc = "On: walking out of town, one chat line lists what the reminders were still asking for." })
+              default = by(const(true), QUIET, "say"), desc = "On: walking out of town, one chat line lists what the reminders were still asking for." })
 
         -- At the dungeon door
         add({ key = "readiness.summary", section = "Fiddly Bits", group = "Dungeon Door", name = "Say what is short", type = "toggle",
-              default = const(true), desc = "On: entering a dungeon or raid, one chat line says what is below its out-of-town warning level, and whether your Hearthstone is ready." })
+              default = by(const(true), QUIET, "say"), desc = "On: entering a dungeon or raid, one chat line says what is below its out-of-town warning level, and whether your Hearthstone is ready." })
 
         -- Fiddly bits
         add({ key = "temporary.minutes", section = "Fiddly Bits", group = "Profile for a While", name = "Minutes", type = "number",
@@ -1163,6 +1169,7 @@ Gotta scrollmax.
               desc = "Scales every reminder's stock in town at once: 2 keeps twice as much, 0.5 half. Each reminder's own hours stay as set, and the warning when nearly out does not change." })
 
         list.profiles = PROFILES
+        list.renamed = RENAMED
         list.combat = COMBAT
 
         -- The Combat places were once a setting each (combat.place1 to combat.place15), an action

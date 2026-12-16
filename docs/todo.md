@@ -11,7 +11,7 @@ Changed or built without a look in the game. Each is one glance.
   Sleeping Bag, put it in the bank: the reminder shows; take it out: it goes.
 - **Hardcore ruleset** (2026-12-09, once it is out): a new character on it
   starts on the Hardcore profile (the minimap tooltip says so); a PvE one on
-  Questing. `C_GameRules.IsHardcoreActive` has only been seen saying false.
+  Standard. `C_GameRules.IsHardcoreActive` has only been seen saying false.
 - **Troll - Berserking** (2026-12-08): on a troll, after using Berserking, the
   icon shows in CDs with its cooldown counting down. It tracks spell 20554 (the
   mana version); a warrior's or rogue's Berserking has its own id but the same
@@ -100,10 +100,10 @@ Changed or built without a look in the game. Each is one glance.
   should also need the quest chain that gives it to be open to the character
   (its level, say) or done, so a level 1 is never reminded. Needs the quest's id
   and level.
-- **Tune the shipped profiles** (2026-12-08): define what each of Questing,
-  Hardcore, Dungeoning, Raiding, Roleplay and Farming is for, and tune their
-  defaults to it. Today's values are a first guess (see "The pack ships six
-  profiles" in [docs/settings.md] and `PROFILES` in `lib/setting-list.lua`).
+- **Tune the shipped profiles** (2026-12-08): what Standard, Hardcore, Roleplay
+  and Farming are for is defined (2026-12-12, "Profiles" in [docs/settings.md]);
+  tune their defaults to it. Today's values are a first guess (`PROFILES` in
+  `lib/setting-list.lua`).
 
 - **Auras around decursing** (2026-12-07): today Decursive does it. Ideas: an
   icon when you or a party member has a curse you can remove, with a click that

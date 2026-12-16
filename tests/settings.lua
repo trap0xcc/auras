@@ -37,11 +37,11 @@ do
   S.set('pet.name', 'Mine', 'character')
   assert(S.get('pet.name') == 'Mine' and select(2, S.get('pet.name')) == 'character')
   S.set('pet.name', 'Raid Pet', 'profile')
-  assert(S.profile() == 'Questing' and S.get('pet.name') == 'Raid Pet', 'Questing until another is picked, and it is a profile like any')
+  assert(S.profile() == 'Standard' and S.get('pet.name') == 'Raid Pet', 'Standard until another is picked, and it is a profile like any')
   S.clear('pet.name', 'profile')
   S.use('Raid Night')
   S.set('pet.name', 'Raid Pet', 'profile')
-  assert(S.get('pet.name') == 'Raid Pet' and select(2, S.get('pet.name')) == 'profile' and S.profiles()[7] == 'Raid Night')
+  assert(S.get('pet.name') == 'Raid Pet' and select(2, S.get('pet.name')) == 'profile' and S.profiles()[5] == 'Raid Night')
   S.clear('pet.name', 'profile')
   assert(S.get('pet.name') == 'Mine')
   S.clear('pet.name', 'character')
@@ -57,7 +57,7 @@ do
   assert(heard == 10)
   -- another character on the same account sees the account layer and the profiles, not the rest
   env.UnitName = function() return 'Alt' end
-  assert(S.get('pet.name') == 'Account Pet' and S.profile() == 'Questing' and S.profiles()[7] == 'Raid Night')
+  assert(S.get('pet.name') == 'Account Pet' and S.profile() == 'Standard' and S.profiles()[5] == 'Raid Night')
   env.UnitName = function() return 'Trap' end
   local ok = pcall(S.set, 'no.such', 1, 'account')
   assert(not ok, 'an unknown setting is refused')
@@ -88,7 +88,7 @@ do
   S.use('Raid Night')
   assert(S.get('pet.name') == 'Raid Pet')
   S.remove('Raid Night')
-  assert(S.profile() == 'Questing' and S.get('pet.name') == 'Panda' and #S.profiles() == 6)
+  assert(S.profile() == 'Standard' and S.get('pet.name') == 'Panda' and #S.profiles() == 4)
 end
 
 -- The pack's hooks into TrapKit's window (settings-hooks): the minimap button's own clicks and
@@ -162,19 +162,19 @@ end
 -- what the game had; a reset empties every layer first.
 do
   local given = {id = 'one', account = {pet = {name = 'From File'}, nope = {x = 1}},
-    characters = {['Trap'] = {profile = 'Raiding', mount = {skip = {'Brown Horse'}}}},
-    profiles = {Raiding = {pet = {plain = false}}}}
+    characters = {['Trap'] = {profile = 'Farming', mount = {skip = {'Brown Horse'}}}},
+    profiles = {Farming = {pet = {plain = false}}}}
   local S, env = game('Trap', {AuraSyncSettings = given})
   local saved = env.TrapAurasLibraryEnv.saved
-  assert(S.get('pet.name') == 'From File' and S.profile() == 'Raiding' and S.get('pet.plain') == false)
+  assert(S.get('pet.name') == 'From File' and S.profile() == 'Farming' and S.get('pet.plain') == false)
   assert(S.get('mount.skip')[1] == 'Brown Horse' and saved.account.nope == nil, 'only known settings are taken')
   S.set('pet.name', 'Changed In Game', 'account')
   S.apply(given)
   assert(S.get('pet.name') == 'Changed In Game', 'the same install is not taken twice')
   S.apply({id = 'two', account = {pet = {name = 'Next Install'}}})
-  assert(S.get('pet.name') == 'Next Install' and S.profile() == 'Raiding', 'a new install wins, and leaves the rest')
+  assert(S.get('pet.name') == 'Next Install' and S.profile() == 'Farming', 'a new install wins, and leaves the rest')
   S.apply({id = 'three', reset = true})
-  assert(S.get('pet.name') == '' and S.profile() == 'Questing' and next(saved.profiles) == nil, 'a reset: only the defaults')
+  assert(S.get('pet.name') == '' and S.profile() == 'Standard' and next(saved.profiles) == nil, 'a reset: only the defaults')
   -- where the minimap button and the window sit come back from the installer too
   S.apply({id = 'four', reset = true, minimap = {minimapPos = 215}, window = {x = 10, y = 20, w = 700, h = 600}})
   assert(S.place('minimap').minimapPos == 215 and S.place('window').w == 700, 'the button and the window where config.local.lua puts them')
@@ -278,20 +278,20 @@ print('settings tests passed')
 -- value in one still wins, and one is emptied, never removed.
 do
   local S = game()
-  assert(table.concat(S.profiles(), ',') == 'Questing,Hardcore,Dungeoning,Raiding,Roleplay,Farming', table.concat(S.profiles(), ','))
-  assert(S.get('stock.healingPotions.rate') == 2 and select(2, S.get('stock.healingPotions.rate')) == 'default')
-  S.use('Raiding')
-  local rate, from, why = S.get('stock.healingPotions.rate')
-  assert(rate == 4 and from == 'default' and why == "the Raiding profile's default", why)
-  assert(S.get('stock.campItems.enabled') == false and S.get('stock.food.supply') == 4)
-  assert(S.under('stock.healingPotions.rate', 'profile', 'Hardcore') == 2, 'another profile: its own default')
-  assert(S.under('stock.food.urgent', 'profile', 'Hardcore') == 2)
-  S.set('stock.healingPotions.rate', 6, 'profile')
-  assert(S.get('stock.healingPotions.rate') == 6, 'the player\'s own value in the profile wins')
-  S.remove('Raiding')
-  assert(S.profile() == 'Raiding' and S.get('stock.healingPotions.rate') == 4 and #S.profiles() == 6, 'emptied, still in use')
-  S.use('Questing')
-  assert(S.get('stock.healingPotions.rate') == 2)
+  assert(table.concat(S.profiles(), ',') == 'Standard,Hardcore,Roleplay,Farming', table.concat(S.profiles(), ','))
+  assert(S.get('stock.healingPotions.urgent') == 1 and select(2, S.get('stock.healingPotions.urgent')) == 'default')
+  S.use('Hardcore')
+  local urgent, from, why = S.get('stock.healingPotions.urgent')
+  assert(urgent == 2 and from == 'default' and why == "the Hardcore profile's default", why)
+  assert(S.get('stock.campItems.enabled') == true and S.get('stock.food.supply') == 4)
+  assert(S.under('stock.flasks.enabled', 'profile', 'Farming') == false, 'another profile: its own default')
+  assert(S.under('stock.food.urgent', 'profile', 'Standard') == 1)
+  S.set('stock.healingPotions.urgent', 6, 'profile')
+  assert(S.get('stock.healingPotions.urgent') == 6, 'the player\'s own value in the profile wins')
+  S.remove('Hardcore')
+  assert(S.profile() == 'Hardcore' and S.get('stock.healingPotions.urgent') == 2 and #S.profiles() == 4, 'emptied, still in use')
+  S.use('Standard')
+  assert(S.get('stock.healingPotions.urgent') == 1)
 end
 
 -- The camp choices list the professions you can put something down with first, best first.
@@ -330,14 +330,14 @@ do
   assert(first.rate == 2)
   S.set('stock.healingPotions.rate', 5, 'account')
   assert(own(env).config('General - Pots').rate == 5, 'a change is seen at once')
-  S.use('Raiding'); S.clear('stock.healingPotions.rate', 'account')
-  assert(own(env).config('General - Pots').rate == 4, 'and a profile\'s default')
+  S.use('Hardcore'); S.clear('stock.healingPotions.rate', 'account')
+  assert(own(env).config('General - Pots').urgent == 2, 'and a profile\'s default')
   env.PlayerName = {GetText = function() return 'Trap Other' end}
-  S.set('stock.healingPotions.rate', 7, 'character')
-  assert(own(env).config('General - Pots').rate == 7)
+  S.set('stock.healingPotions.urgent', 7, 'character')
+  assert(own(env).config('General - Pots').urgent == 7)
   env.PlayerName = {GetText = function() return 'Trap' end}
   S.arrive()
-  assert(own(env).config('General - Pots').rate == 4, 'another name: worked out again')
+  assert(own(env).config('General - Pots').urgent == 2, 'another name: worked out again')
 end
 
 -- A list set for the character stays when every character's is cleared (seen in play, not reproduced:
@@ -366,6 +366,7 @@ do
   S.clear('show.trinkets', 'account'); S.use('Roleplay')
   assert(not own(env).shown('Mage - Blink') and not own(env).shown('General - Pots') and not own(env).shown('Trinket Swap') and own(env).shown('General - Mail List'),
     'Roleplay: no bars, the rest as before')
+  assert(S.get('leaving.summary') == false and S.get('readiness.summary') == false, 'Roleplay: no chat line on leaving town or at a dungeon door')
   assert(own(env).shown('Unknown Aura'), 'an aura of no known group shows')
 end
 
@@ -377,26 +378,26 @@ do
   local S = game('Trap', {time = function() return now end, print = function() end,
     C_Timer = {After = function(_, fn) timers[#timers + 1] = fn end}})
   S.use('Hardcore')
-  S.lend('Raiding', 30)                                   -- until 2800
+  S.lend('Roleplay', 30)                                  -- until 2800
   S.lend('Farming', 2)                                    -- until 1120
   local lent, base = S.lent()
-  assert(S.profile() == 'Farming' and #lent == 2 and lent[1][1] == 'Farming' and lent[2][1] == 'Raiding' and base == 'Hardcore')
+  assert(S.profile() == 'Farming' and #lent == 2 and lent[1][1] == 'Farming' and lent[2][1] == 'Roleplay' and base == 'Hardcore')
   S.expire(); assert(S.profile() == 'Farming', 'too early: nothing')
   now = 1120; timers[#timers]()
-  assert(S.profile() == 'Raiding' and #S.lent() == 1, 'two minutes of Farming, then Raiding')
+  assert(S.profile() == 'Roleplay' and #S.lent() == 1, 'two minutes of Farming, then Roleplay')
   now = 2800; S.expire()
   assert(S.profile() == 'Hardcore' and S.lent() == nil, 'then back to the start')
   -- a longer one clears those under it, which could never come back
   now = 3000
-  S.lend('Raiding', 2); S.lend('Farming', 10)
+  S.lend('Roleplay', 2); S.lend('Farming', 10)
   lent = S.lent()
-  assert(#lent == 1 and lent[1][1] == 'Farming', 'Raiding would end first: gone')
+  assert(#lent == 1 and lent[1][1] == 'Farming', 'Roleplay would end first: gone')
   -- after a reload or a login, once the time is up
   now = 9000; S.arrive(); timers[#timers]()
   assert(S.profile() == 'Hardcore', 'a login after the time: back at once')
   -- picking one for good clears them all
-  S.lend('Raiding', 30); S.lend('Farming', 2); S.use('Dungeoning'); now = 99999; S.expire()
-  assert(S.profile() == 'Dungeoning' and S.lent() == nil)
+  S.lend('Roleplay', 30); S.lend('Farming', 2); S.use('Standard'); now = 99999; S.expire()
+  assert(S.profile() == 'Standard' and S.lent() == nil)
 end
 
 -- Durations in words.
@@ -509,7 +510,7 @@ do
   scripts.OnMouseUp(region, 'RightButton'); picked('Best I can use')
   assert(S.stored('stock.campItems.tier', 'character') == nil and select(2, S.get('stock.campItems.tier')) == 'default', 'the default again, not a value of its own')
   scripts.OnMouseUp(region, 'RightButton'); picked('Lowest')
-  S.use('Raiding'); S.set('stock.campItems.tier', 'One tier lower', 'profile')
+  S.use('Farming'); S.set('stock.campItems.tier', 'One tier lower', 'profile')
   scripts.OnMouseUp(region, 'RightButton'); picked('Two tiers lower')
   assert(S.stored('stock.campItems.tier', 'profile') == 'Two tiers lower', 'kept in the profile, where it came from')
   shown = nil; rawset(env, 'InCombatLockdown', function() return true end)
@@ -783,11 +784,11 @@ do
   assert(#names == #list['combat.places'].choices(), 'every action, once')
 end
 
--- A character on the Hardcore ruleset starts on Hardcore; anyone else on Questing.
+-- A character on the Hardcore ruleset starts on Hardcore; anyone else on Standard.
 do                                                         -- anyone else: see the layers above
   local S = game('Trap', {C_GameRules = {IsHardcoreActive = function() return true end}})
   assert(S.profile() == 'Hardcore' and S.get('stock.healingPotions.grace') == 0)
-  S.use('Raiding'); assert(S.profile() == 'Raiding', 'a pick still wins')
+  S.use('Roleplay'); assert(S.profile() == 'Roleplay', 'a pick still wins')
 end
 
 -- In town: resting in an inn or a city, not in the sleeping bag (its Resting buff); a bag unrolled
@@ -817,14 +818,14 @@ do
   local S = game('Trap', {time = function() return 0 end, print = function() end, C_Timer = {After = function() end}})
   S.use('Hardcore')
   assert(S.lend('Hardcore', 5) == false and S.lent() == nil)
-  S.lend('Raiding', 5)
-  assert(S.lend('Raiding', 5) == false and #S.lent() == 1)
+  S.lend('Roleplay', 5)
+  assert(S.lend('Roleplay', 5) == false and #S.lent() == 1)
 end
 
 -- Two profiles lent to end at the same moment: the one under can never come back, so it goes.
 do
   local S = game('Trap', {time = function() return 0 end, print = function() end, C_Timer = {After = function() end}})
-  S.lend('Raiding', 5); S.lend('Farming', 5)
+  S.lend('Roleplay', 5); S.lend('Farming', 5)
   assert(#S.lent() == 1 and S.lent()[1][1] == 'Farming')
 end
 
@@ -965,13 +966,13 @@ do
   assert(P.inTown() == false)
 end
 
--- What each shipped profile changes, as docs/settings.md lists it (each against Questing's plain default).
+-- What each shipped profile changes, as docs/settings.md lists it (each against Standard's plain default).
 do
   local S = game()
   local function under(key, profile) return (S.under(key, 'profile', profile)) end
   for _, line in ipairs({'food', 'water', 'bandages', 'healingPotions', 'manaPotions', 'swiftness', 'freeAction', 'invulnerability'}) do
     local key = 'stock.' .. line
-    assert(under(key .. '.urgent', 'Questing') == 1 and under(key .. '.supply', 'Questing') == 4, key)
+    assert(under(key .. '.urgent', 'Standard') == 1 and under(key .. '.supply', 'Standard') == 4, key)
     assert(under(key .. '.urgent', 'Hardcore') == 2 and under(key .. '.supply', 'Hardcore') == 4, 'Hardcore: warn at 2 hours, the same town stock: ' .. key)
   end
   -- The rule: no shipped profile stocks more than 4 hours of play in town, for any reminder.
@@ -982,17 +983,13 @@ do
       end
     end
   end
-  for _, profile in ipairs({'Dungeoning', 'Raiding'}) do
-    for _, key in ipairs({'stock.healingPotions.rate', 'stock.manaPotions.rate'}) do
-      assert(under(key, 'Questing') == 2 and under(key, profile) == 4, profile .. ': 4 an hour: ' .. key)
-    end
-  end
-  for _, key in ipairs({'stock.flasks.urgent', 'stock.elixirs1.urgent'}) do
-    assert(under(key, 'Questing') == -1 and under(key, 'Raiding') == 0, 'Raiding: warned of when you have none anywhere: ' .. key)
-  end
   for _, key in ipairs({'stock.freeAction.enabled', 'stock.invulnerability.enabled'}) do
-    assert(under(key, 'Questing') == true and under(key, 'Farming') == false, 'Farming: no emergency potion reminders: ' .. key)
+    assert(under(key, 'Standard') == true and under(key, 'Farming') == false, 'Farming: no emergency potion reminders: ' .. key)
+    assert(under(key, 'Roleplay') == false, 'Roleplay: none either: ' .. key)
   end
+  -- Standard is the plain defaults: none of what Dungeoning and Raiding once changed.
+  assert(under('stock.healingPotions.rate', 'Standard') == 2 and under('stock.flasks.urgent', 'Standard') == -1
+    and under('stock.campItems.enabled', 'Standard') == true and under('show.items', 'Standard') == true)
 end
 
 -- The name: an empty player frame is no name; arriving again as the same character tells nobody.
@@ -1010,15 +1007,15 @@ end
 -- The levels a layer falls back to, and what is kept: a copy, in the right place.
 do
   local S = game()
-  S.use('Raiding')
-  S.set('stock.healingPotions.rate', 3, 'character')
-  assert(S.under('stock.healingPotions.rate', 'account') == 4, 'every character falls back to the default, never to a character')
-  assert(S.under('stock.healingPotions.rate', 'character', 'Bank') == 4, 'another character: the default of the profile in use')
+  S.use('Hardcore')
+  S.set('stock.healingPotions.urgent', 3, 'character')
+  assert(S.under('stock.healingPotions.urgent', 'account') == 2, 'every character falls back to the default, never to a character')
+  assert(S.under('stock.healingPotions.urgent', 'character', 'Bank') == 2, 'another character: the default of the profile in use')
   local list = {'A'}
   S.set('trinkets.preference', list, 'account')
   list[1] = 'B'
   assert(S.get('trinkets.preference')[1] == 'A', 'what is set is a copy')
-  assert(S.shipped('Questing') and S.shipped('Farming') and not S.shipped('Raid Night'))
+  assert(S.shipped('Standard') and S.shipped('Farming') and not S.shipped('Raid Night'))
   -- a profile made again keeps what it sets; removing one leaves characters on others alone
   S.create('Raid Night'); S.set('pet.name', 'Kept', 'profile', 'Raid Night'); S.create('Raid Night')
   assert(S.stored('pet.name', 'profile', 'Raid Night') == 'Kept')
@@ -1065,24 +1062,24 @@ do
   list[2] = nil; assert(told(), 'and one dropped')
 end
 
--- Profiles lent: back to Questing after them when none was picked, a moment early is on time, the
+-- Profiles lent: back to Standard after them when none was picked, a moment early is on time, the
 -- next one gets a timer of its own, an early look says nothing, and a reload waits only for what is
 -- left. A loan kept in an older shape, or an empty one, is no loan.
 do
   local now, timers, printed = 1000, {}, 0
   local S, env = game('Trap', {time = function() return now end, print = function() printed = printed + 1 end,
     C_Timer = {After = function(delay, fn) timers[#timers + 1] = {delay, fn} end}})
-  S.lend('Raiding', 10); S.lend('Farming', 2)                 -- until 1600 and 1120
-  assert(select(2, S.lent()) == 'Questing', 'none picked: Questing after them')
+  S.lend('Roleplay', 10); S.lend('Farming', 2)                -- until 1600 and 1120
+  assert(select(2, S.lent()) == 'Standard', 'none picked: Standard after them')
   local n, p = #timers, printed
   S.expire()
   assert(#timers == n and printed == p and S.profile() == 'Farming', 'too early: nothing, said or timed')
   now = 1119.5; S.expire()
-  assert(S.profile() == 'Raiding' and #timers == n + 1 and math.abs(timers[#timers][1] - 480.5) < 0.001, 'half a second early is on time; Raiding has its timer')
+  assert(S.profile() == 'Roleplay' and #timers == n + 1 and math.abs(timers[#timers][1] - 480.5) < 0.001, 'half a second early is on time; Roleplay has its timer')
   now = 1300; S.arrive()
   assert(timers[#timers][1] == 300, 'after a reload: the time left')
   local saved = env.TrapAurasLibraryEnv.saved
-  saved.borrowed.Trap = {profile = 'Raiding', ends = 2000}
+  saved.borrowed.Trap = {profile = 'Roleplay', ends = 2000}
   assert(S.lent() == nil, 'an older shape: dropped')
   saved.borrowed.Trap = {base = false, stack = {}}
   assert(S.lent() == nil, 'nothing lent')
@@ -1119,7 +1116,7 @@ do
   local S = game()
   local function lines() return S.get('stock.bandages.rate') * S.get('stock.bandages.urgent'), S.get('stock.bandages.rate') * S.get('stock.bandages.supply') end
   local warn, town = lines()
-  assert(warn == 5 and town == 20, 'questing: warn at 5, stock 20: ' .. warn .. ' ' .. town)
+  assert(warn == 5 and town == 20, 'Standard: warn at 5, stock 20: ' .. warn .. ' ' .. town)
   S.use('Hardcore')
   warn, town = lines()
   assert(warn == 10 and town == 20, 'Hardcore: warn at 10, still one stack: ' .. warn .. ' ' .. town)
@@ -1131,13 +1128,13 @@ do
   local S = game()
   S.set('pet.name', 'Account Pet', 'account')
   S.set('stock.food.rate', 9, 'account')
-  S.use('Raiding')
+  S.use('Farming')
   S.set('pet.name', 'Mine', 'character')
   S.set('stock.food.rate', 7, 'character')
   S.set('stock.water.rate', 3, 'profile')
   S.reset('character')
   assert(S.stored('pet.name', 'character') == nil and S.stored('stock.food.rate', 'character') == nil, 'the character\'s values go')
-  assert(S.profile() == 'Raiding', 'it keeps the profile it uses')
+  assert(S.profile() == 'Farming', 'it keeps the profile it uses')
   assert(S.get('pet.name') == 'Account Pet' and S.stored('stock.water.rate', 'profile') == 3, 'every character\'s and the profile\'s stay')
   S.reset('account')
   assert(S.stored('pet.name', 'account') == nil and select(2, S.get('pet.name')) == 'default', 'every character\'s go too')
@@ -1149,7 +1146,7 @@ end
 do
   local stat = tools.list(modules)['food.stat'].default
   local function pick(class, extra)
-    local who = {class = class, race = 'Human', professions = {}, profile = 'Questing'}
+    local who = {class = class, race = 'Human', professions = {}, profile = 'Standard'}
     for k, v in pairs(extra or {}) do who[k] = v end
     return (setfenv(stat, {})(who))
   end
@@ -1571,20 +1568,20 @@ do
   local S = game('Trap', {CreateFrame = function() return frame end})
   local saved = {
     account = {combat = {place4 = 'None', place9 = 'Bandage', columns = 5}},
-    characters = {Trap = {profile = 'Questing', combat = {place2 = 'Ice Block'}}, Alt = {pet = {name = 'Rex'}}},
-    profiles = {Raiding = {combat = {place1 = 'Health Potion', places = {'Mana Potion'}}}},
+    characters = {Trap = {profile = 'Standard', combat = {place2 = 'Ice Block'}}, Alt = {pet = {name = 'Rex'}}},
+    profiles = {Farming = {combat = {place1 = 'Health Potion', places = {'Mana Potion'}}}},
   }
   S.attach(saved)
   local a, c = saved.account.combat, saved.characters.Trap.combat
   for i = 1, 15 do
-    assert(a['place' .. i] == nil and c['place' .. i] == nil and saved.profiles.Raiding.combat['place' .. i] == nil, 'the old ones gone')
+    assert(a['place' .. i] == nil and c['place' .. i] == nil and saved.profiles.Farming.combat['place' .. i] == nil, 'the old ones gone')
   end
   assert(#a.places == 15 and a.places[1] == 'Mana Potion' and a.places[4] == 'None' and a.places[9] == 'Bandage'
     and a.places[7] == 'None' and a.places[8] == 'Ice Block' and a.columns == 5, 'every character: the defaults with its places, Bandage out of place 7')
   -- (the defaults as listed, before packing by what is known: an undead mage's has Will of the Forsaken at 4)
   assert(c.places[2] == 'Ice Block' and c.places[8] == 'None' and c.places[5] == 'Mana Gem', 'a character: Ice Block from 8 to 2')
-  assert(#saved.profiles.Raiding.combat.places == 1, 'a set already kept stays as it is')
-  assert(saved.characters.Alt.combat == nil and saved.characters.Trap.profile == 'Questing', 'nothing else touched')
+  assert(#saved.profiles.Farming.combat.places == 1, 'a set already kept stays as it is')
+  assert(saved.characters.Alt.combat == nil and saved.characters.Trap.profile == 'Standard', 'nothing else touched')
   assert(S.get('combat.places')[2] == 'Ice Block' and select(2, S.get('combat.places')) == 'character', 'read as any setting')
   -- once only: attached again, nothing changes
   local copy = S.stored('combat.places', 'character')[2]
@@ -1687,4 +1684,35 @@ do
   assert(button, 'the window has a Tour button: ' .. tostring(err))
   click(button)
   assert(T.shown(), 'Tour opens it again')
+end
+
+-- The profiles the pack no longer ships (Questing, Dungeoning, Raiding) become Standard once, at
+-- attach: a character's choice, a loan and the profile after it, and what was set in them, Standard
+-- (then Questing's, moved first) winning a setting both set. A config.local.lua naming one is moved too.
+do
+  local frame = setmetatable({}, {__index = function() return function() end end})
+  local S = game('Trap', {CreateFrame = function() return frame end})
+  local saved = {
+    characters = {Trap = {profile = 'Raiding'}, Alt = {profile = 'Questing'}, Bank = {profile = 'Farming'}},
+    profiles = {Questing = {pet = {name = 'Quest Pet'}}, Dungeoning = {pet = {name = 'Dungeon Pet', plain = false}},
+      Raiding = {stock = {healingPotions = {rate = 4}}}, Standard = {stock = {food = {rate = 9}}}, ['Raid Night'] = {pet = {name = 'Mine'}}},
+    borrowed = {Trap = {base = 'Dungeoning', stack = {{'Raiding', 2000}, {'Farming', 1000}}}},
+  }
+  S.attach(saved)
+  assert(saved.characters.Trap.profile == 'Standard' and saved.characters.Alt.profile == 'Standard' and saved.characters.Bank.profile == 'Farming')
+  local std = saved.profiles.Standard
+  assert(std.pet.name == 'Quest Pet' and std.pet.plain == false and std.stock.healingPotions.rate == 4 and std.stock.food.rate == 9,
+    'every value carried over; Questing wins a setting Dungeoning also set')
+  assert(saved.profiles.Questing == nil and saved.profiles.Dungeoning == nil and saved.profiles.Raiding == nil, 'the old ones gone')
+  assert(saved.profiles['Raid Night'].pet.name == 'Mine', 'a profile of the player\'s own untouched')
+  local b = saved.borrowed.Trap
+  assert(b.base == 'Standard' and b.stack[1][1] == 'Standard' and b.stack[1][2] == 2000 and b.stack[2][1] == 'Farming', 'loans too')
+  assert(table.concat(S.profiles(), ',') == 'Standard,Hardcore,Roleplay,Farming,Raid Night')
+  -- once: attached again, nothing changes
+  S.attach(saved)
+  assert(saved.profiles.Standard.pet.name == 'Quest Pet' and saved.characters.Trap.profile == 'Standard')
+  -- the installer's, still naming an old one
+  S.attach({saved = saved}, {id = 'old', characters = {Trap = {profile = 'Dungeoning'}}, profiles = {Raiding = {pet = {name = 'From File'}}}})
+  assert(saved.characters.Trap.profile == 'Standard' and saved.profiles.Raiding == nil and saved.profiles.Standard.pet.name == 'Quest Pet',
+    'moved, and Standard keeps what it set')
 end

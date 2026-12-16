@@ -337,11 +337,11 @@ temp(function(root)
   local path = root .. '/config.local.lua'
   fs.atomic(path, [[return {
     account = { pet = { name = "Mini Diablo" }, trinkets = { preference = { "A", "B" } } },
-    characters = { ["Trap Doomhowl"] = { profile = "Raiding", mount = { skip = { "Brown Horse" } } } },
-    profiles = { Raiding = { pet = { plain = false } } },
+    characters = { ["Trap Doomhowl"] = { profile = "Farming", mount = { skip = { "Brown Horse" } } } },
+    profiles = { Farming = { pet = { plain = false } } },
   }]])
   local given, n = deploy.settings(source, modules, path)
-  assert(n == 4 and given.account.pet.name == 'Mini Diablo' and given.characters['Trap Doomhowl'].profile == 'Raiding')
+  assert(n == 4 and given.account.pet.name == 'Mini Diablo' and given.characters['Trap Doomhowl'].profile == 'Farming')
   local function refused(text, why)
     fs.atomic(path, text)
     local ok, err = pcall(deploy.settings, source, modules, path)
@@ -372,7 +372,7 @@ temp(function(root)
   local serialize = require('vendor.LibSerialize.LibSerialize')
   local deflate = require('vendor.LibDeflate.LibDeflate')
   local settings = require('tools.settings')
-  local store = {account = {pet = {name = 'Mini Diablo'}}, characters = {['Trap Doomhowl'] = {profile = 'Raiding'}}, profiles = {}, minimap = {minimapPos = 215}, applied = 'x'}
+  local store = {account = {pet = {name = 'Mini Diablo'}}, characters = {['Trap Doomhowl'] = {profile = 'Farming'}}, profiles = {}, minimap = {minimapPos = 215}, applied = 'x'}
   local text = deflate:EncodeForPrint(deflate:CompressDeflate(serialize:Serialize(store), {level = 1}))
   local source = repo.scan('auras')
   local uid = source.ids['Trap - Library'].data.uid
@@ -381,7 +381,7 @@ temp(function(root)
     .. ('%q'):format(uid) .. ', information = {saved = ' .. ('%q'):format(text) .. '}}}}\n')
   settings.export(source, savedPath, root .. '/build/config.lua')
   local back = data.evaluate(data.read(root .. '/build/config.lua'), 'config.lua')
-  assert(back.account.pet.name == 'Mini Diablo' and back.characters['Trap Doomhowl'].profile == 'Raiding' and back.minimap.minimapPos == 215 and back.applied == nil)
+  assert(back.account.pet.name == 'Mini Diablo' and back.characters['Trap Doomhowl'].profile == 'Farming' and back.minimap.minimapPos == 215 and back.applied == nil)
   settings.check(back, settings.list(require('tools.bundle').modules('.')), 'config.lua')
 end)
 print('local settings tests passed')

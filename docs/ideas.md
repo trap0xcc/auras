@@ -107,9 +107,9 @@ The ones most likely to bring players in, best value first.
 - **Pick a playstyle on the first run.** The first time a character loads the
   pack, the settings window opens on "How do you play this character?" with the
   shipped profiles as buttons. A step beyond a one-line first-run note.
-- **Switch profiles by place.** Step 4 in [docs/settings.md]: Dungeoning inside
-  a dungeon, Raiding in a raid, the character's own outside. Small, and the main
-  payoff of shipping profiles.
+- **Switch profiles by place.** Step 4 in [docs/settings.md]: a profile of the
+  player's own inside a dungeon or a raid, the character's own outside. Small,
+  and the main payoff of having profiles.
 - **Offer a buff before it runs out.** Show a Buffs icon while the buff has a
   minute or two left (a setting), so you refresh it out of combat instead of
   losing it mid-fight. To work out: which buffs can be refreshed early (a

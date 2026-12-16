@@ -1,8 +1,8 @@
 A ForeverAuras pack that looks after the small things so you can play. It tells
 you what you are low on before you leave town, shows a missing buff with a
 click to put it up, and keeps the things you reach for in a fight in one fixed
-place. Questing, dungeons, raids, farming or a hardcore run: pick a profile for
-how you play, and it adjusts.
+place. Questing, dungeons, raids, roleplay, farming or a hardcore run: pick a
+profile for how you play, and it adjusts.
 
 ## Features
 
@@ -49,8 +49,13 @@ it to update your macros.
 Settings are in one window, opened by the Trap button on the minimap: how much
 to stock, which elixir, which armor, the quips, and more, for every character or
 just one, and in profiles you switch from the button's right-click menu. The
-pack comes with a profile for each way to play: Questing (the default),
-Hardcore, Dungeoning, Raiding, Roleplay and Farming.
+pack comes with four profiles:
+
+- Standard: the default, a balance between what consumables cost, bag space and
+  progression.
+- Hardcore: the default on the Hardcore ruleset, for survival.
+- Roleplay: nothing that would get in the way of roleplay.
+- Farming: least cost and bag space when you leave town to farm.
 
 ## More
 

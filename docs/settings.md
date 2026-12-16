@@ -19,11 +19,10 @@ not suit you.
   kept: "Every character", "Character" (this one) or "Profile". A value set for
   this character wins over one set for every character, and one set in the
   profile you use wins over both.
-- **Profiles.** Right-click the Trap button to pick how you play: Questing (the
-  default), Hardcore, Dungeoning, Raiding, Roleplay or Farming. Each adjusts the
-  defaults for that kind of play (see [the shipped profiles]), and anything you
-  set yourself still wins. You can make profiles of your own in the window's
-  Profile tab.
+- **Profiles.** Right-click the Trap button to pick how you play: Standard (the
+  default), Hardcore, Roleplay or Farming. Each adjusts the defaults for that
+  kind of play (see [Profiles]), and anything you set yourself still wins. You
+  can make profiles of your own in the window's Profile tab.
 - **Lists from what you have.** Pickers list what the game says you own, for
   example every mount, each with a box to leave it out of the random mount.
 - **Undoing a change.** Clear takes a value away from the level you set it at,
@@ -34,6 +33,31 @@ not suit you.
 
 The window closes when a fight starts and comes back when it ends, since some
 settings change buttons that cannot change in combat.
+
+## Profiles
+
+The pack ships four profiles, in this order:
+
+- **Standard** is the default on every ruleset but Hardcore, and what most
+  players want: a balance between what consumables cost, bag space and
+  progression. It is the plain defaults.
+- **Hardcore** is the default on the Hardcore ruleset, where a death is for
+  good, and is made for survival: what keeps you alive (food, water, bandages,
+  healing, mana and swiftness potions, Free Action and Limited Invulnerability)
+  warns at 2 hours left instead of 1, buff food is stamina for every class, and
+  no reminder has grace, so the next tier is asked for as soon as you can use
+  it.
+- **Roleplay** turns off everything that would get in the way of roleplay: none
+  of the bars show (item reminders, buff icons, combat bar, cooldowns,
+  trinkets), no chat line says what is short on leaving town or at a dungeon
+  door, and there are no flask, elixir or emergency potion reminders.
+- **Farming** is made for cost and bag space when you leave town to farm: no
+  flask, elixir or emergency potion reminders, and none of the buffs a fight
+  would want: the icons do not offer elixirs, scrolls, a flask, buff food, an
+  oil, an imbue, a camp or a familiar scroll, and their reminders are off.
+
+What each changes is a default only: anything you set, in the profile or for a
+character, still wins. [Layers] has how they work.
 
 The rest of this page is the design, for contributors: how settings are layered,
 named, kept and read. Steps 1 to 3 are built (2026-12-08); step 4 is design. The
@@ -56,39 +80,37 @@ value comes from, and keeps a change for this character, for every character, or
 in the active profile (chosen at the top of the window). Clear drops it from
 that layer.
 
-- **Profiles are account-wide and lie on top** (decided 2026-12-08): a "Raiding"
-  profile is made once, every character can use it, and what it sets beats that
-  character's own settings. Which profile is active is kept per character; a
-  character that has not picked one uses Questing, or Hardcore on the Hardcore
-  ruleset.
-- **The pack ships six profiles** (decided 2026-12-08): Questing (the plain
-  defaults, and the one in use until you pick another; on the Hardcore ruleset
-  that is Hardcore), Hardcore, Dungeoning, Raiding, Roleplay and Farming. They
-  set nothing; a setting's default is given the active profile (`who.profile`)
-  and may answer for it. So a shipped profile changes only defaults: anything
-  you set, in the profile or for a character, still wins. Their changes are in
+- **Profiles are account-wide and lie on top** (decided 2026-12-08): a "Raid
+  Night" profile is made once, every character can use it, and what it sets
+  beats that character's own settings. Which profile is active is kept per
+  character; a character that has not picked one uses Standard, or Hardcore on
+  the Hardcore ruleset.
+- **The pack ships four profiles** (decided 2026-12-12, from six): Standard,
+  Hardcore, Roleplay and Farming, as [Profiles] describes them. They set
+  nothing; a setting's default is given the active profile (`who.profile`) and
+  may answer for it. So a shipped profile changes only defaults: anything you
+  set, in the profile or for a character, still wins. Their changes are in
   `lib/setting-list.lua`, beside `PROFILES`. The rule for them (2026-12-10): no
   profile stocks more than 4 hours of play in town, since anyone is back in a
   town within that time; a profile changes how early a reminder warns, how fast
   something is used, or whether it reminds at all. A test holds every profile to
-  it.
-  - Hardcore: food, water, bandages, healing, mana and swiftness potions, and
-    the emergency potions (Free Action, Limited Invulnerability) warn at 2 hours
-    left instead of 1; buff food is stamina for every class (as on the Hardcore
-    ruleset); and no reminder has grace, so the next tier is asked for as soon
-    as you can use it.
-  - Dungeoning: healing and mana potions at 4 an hour.
-  - Raiding: the same, flasks and elixirs warn when you have none anywhere, and
-    the camp reminders are off.
-  - Roleplay: none of the bars: no item reminders, buff icons, combat bar or
-    cooldowns (each bar has a Show setting of its own, under Bars).
-  - Farming: no flask, elixir or emergency potion reminders, and none of the
-    buffs a fight would want: the icons do not offer elixirs, scrolls, a flask,
-    buff food, an oil, an imbue, a camp or a familiar scroll (each has an
-    "Offer" setting of its own), and their reminders are off.
+  it. Each bar's Show, each buff's Offer and each reminder's Enabled are
+  settings of their own, so a player can undo any one of these.
 
   A shipped profile cannot be deleted: its button says Reset, which empties it
   back to its defaults.
+- **Profiles no longer shipped become Standard** (decided 2026-12-12). Questing
+  was renamed Standard; Dungeoning and Raiding (healing and mana potions at 4 an
+  hour; in Raiding, flasks and elixirs warned when you had none anywhere and the
+  camp reminders were off) were dropped, and Standard keeps Questing's values.
+  When the library attaches its saved data, after taking `config.local.lua`, a
+  character using Questing, Dungeoning or Raiding (picked, lent, or the one to
+  come back after a loan) uses Standard, and what was set in those profiles
+  moves to Standard setting by setting, Questing first: a setting Standard (or
+  one moved before it) already sets keeps its value, and the rest is dropped
+  with the old profile. It runs at every attach and changes nothing once no old
+  name is left. `make install` takes any profile name in `config.local.lua`, so
+  one that still names an old profile is moved the same way in the game.
 
 ## The settings and their names
 
@@ -150,8 +172,8 @@ compressed and encoded in the aura's `information.saved` (its
 ```lua
 {
   account = { pet = { name = "Mini Diablo" } },
-  characters = { ["First Last"] = { profile = "Raiding", mount = {...} } },
-  profiles = { Raiding = {...} },
+  characters = { ["First Last"] = { profile = "Farming", mount = {...} } },
+  profiles = { Farming = {...} },
   minimap = {...},   -- where the minimap button sits (LibDBIcon)
   window = {...},    -- the settings window's place, size and shut areas
   told = {...},      -- per character, what it was told is not yet played with
@@ -218,8 +240,8 @@ every layer in one file, shaped like the store (decided 2026-12-08; see
 ```lua
 return {
   account = { pet = { name = "Mini Diablo" } },
-  characters = { ["First Last"] = { profile = "Raiding" } },
-  profiles = { Raiding = { pet = { plain = false } } },
+  characters = { ["First Last"] = { profile = "Farming" } },
+  profiles = { Farming = { pet = { plain = false } } },
 }
 ```
 
@@ -426,7 +448,8 @@ Each step is installed and played before the next:
 - How large `aura_env.saved` can grow before it slows a `/reload` (ForeverAuras
   shows a warning past a set size).
 
-[the shipped profiles]: #layers
+[Profiles]: #profiles
+[Layers]: #layers
 [taint]: architecture.md#glossary
 [secure buttons]: architecture.md#glossary
 [Hiding]: architecture.md#hiding
