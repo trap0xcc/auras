@@ -488,11 +488,14 @@ with `bar-macro.offer(name, text, setting)`.
 - Every macro names a toggle under `macros.` in `lib/setting-list.lua` (General,
   Macros). One toggle may cover a set (`macros.mageSpells`: the 25 mage spell
   macros).
-- Off, the macro is not made, and the line removes the one that is there. Only a
-  name this session offered and the settings turned off is removed: never a
-  macro the pack does not know, never `Macros-Trap`, never one of an aura that
-  did not load. Macros are account-wide while the toggles may differ per
-  character, so two characters that disagree undo each other's macro on each
+- Off, the macro is not made. Turned off by the player (set off at some level),
+  the line also removes the one that is there; off by its default only (the
+  spell macros, for the cap), one already there is kept and kept up to date
+  (seen in the client: an update removed the 25 spell macros a mage had on the
+  bars). Only a name this session offered and the player turned off is removed:
+  never a macro the pack does not know, never `Macros-Trap`, never one of an
+  aura that did not load. Macros are account-wide while the toggles may differ
+  per character, so two characters that disagree undo each other's macro on each
   update; the toggles are best set for every character.
 - The line calls `TrapAurasMacros.sync()`: the changes (name, text, index), then
   the removals (name, no text, index), each with the word for the chat line.

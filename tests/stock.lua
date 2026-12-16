@@ -4962,6 +4962,18 @@ do
   macros[index('Macros-Trap')].body = LINE
   _, names = M.stale()
   assert(table.concat(names, ';') == 'Create Spell macros (2);Delete Regen-Trap', table.concat(names, ';'))
+  -- off by its default only (the spell macros start off): never removed, and one already there
+  -- kept up to date; a missing one not made
+  S.clear('macros.mageSpells', 'character'); S.clear('macros.regen', 'character')
+  assert(S.get('macros.mageSpells') == false, 'they start off')
+  macros[#macros + 1] = {name = 'Frostbolt-Trap', body = 'old frostbolt'}
+  table.sort(macros, function(x, y) return x.name < y.name end)
+  _, names = M.stale()
+  assert(table.concat(names, ';') == 'Update Frostbolt-Trap', table.concat(names, ';'))
+  said = {}
+  setfenv(assert(loadstring(LINE:sub(6))), env)()
+  assert(macros[index('Frostbolt-Trap')].body == 'frostbolt' and index('Blink-Trap') == 0, 'kept and updated, the missing one not made')
+  for _, line in ipairs(said) do assert(not line:find('removed'), line) end
 end
 -- The mount macro: a random mount you can use here, unless the settings name one, and never one they
 -- leave out; drawn again when you get off, never while mounted or in combat.

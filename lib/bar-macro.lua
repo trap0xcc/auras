@@ -61,20 +61,30 @@ return {
             end
         end
 
-        -- Whether a macro of the list is turned off in the settings.
+        -- Whether a macro of the list is turned off in the settings, and whether by the player (set
+        -- off somewhere) rather than by its default. Only a macro the player turned off is ever
+        -- removed: one that starts off (the spell macros, for the cap of 10) is not made, but one
+        -- already there is kept and kept up to date (seen in the client: an update removed the 25
+        -- spell macros a mage had on the bars).
         local function off(name)
             local holder = _G.TrapAurasMacros
             local key = holder and holder.settings and holder.settings[name]
 
-            return key ~= nil and settings.get(key) == false
+            if key == nil then
+                return false
+            end
+
+            local value, from = settings.get(key)
+
+            return value == false, value == false and from ~= "default"
         end
 
-        -- The macros the settings turned off that are still there, by name (the line removes them).
+        -- The macros the player turned off that are still there, by name (the line removes them).
         local function removals()
             local holder, out = _G.TrapAurasMacros, {}
 
             for name in pairs(holder and holder.list or {}) do
-                if name ~= M.updater and off(name) and GetMacroIndexByName(name) ~= 0 then
+                if name ~= M.updater and select(2, off(name)) and GetMacroIndexByName(name) ~= 0 then
                     out[#out + 1] = name
                 end
             end
@@ -183,7 +193,10 @@ return {
                 local index = GetMacroIndexByName(name)
                 local _, _, has = GetMacroInfo(index)
 
-                if not off(name) and (index == 0 or (has or ""):gsub("%s+$", "") ~= body) then
+                local isOff, byPlayer = off(name)
+                local keep = not isOff or (not byPlayer and index ~= 0)
+
+                if keep and (index == 0 or (has or ""):gsub("%s+$", "") ~= body) then
                     out[#out + 1] = { name, body }
                 end
             end
