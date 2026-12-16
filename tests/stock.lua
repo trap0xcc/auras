@@ -1321,7 +1321,7 @@ do
     return states[''] and states[''].show and states[''], macro
   end
   local items = {['General - Use Health Potion'] = 3928, ['General - Use Mana Potion'] = 3928,
-    ['General - Use Bandage'] = true, ['Mage - Use Mana Gem'] = 5514}
+    ['General - Use Bandage'] = true, ['Mage - Use Mana Gem'] = 5514, ['Mage - Use Evocation Scroll'] = 213564}
   -- No condition reads a cooldown (onCooldown compares the timer, a secret value in combat:
   -- "Condition Custom Test" errors on every icon, seen in the client), nor anything but the line.
   local function reads(check, variable)
@@ -1469,6 +1469,13 @@ do
   assert(not st and macro == nil, 'no gem: hidden')
   st = run('Mage - Use Mana Gem', function() known[759], known[3552] = true, true; counts[5514] = 1 end)
   assert(st and st.itemId == 5514, 'no gem of the best rank: a lower one you carry')
+  -- the Evocation Scroll: whenever carried, at any level, with or without conjured water
+  st, macro = run('Mage - Use Evocation Scroll', function() level = 1 end)
+  assert(not st and macro == nil, 'no scroll: hidden (grey placeholder), no click')
+  st, macro = run('Mage - Use Evocation Scroll', function() level = 1; counts[213564] = 2 end)
+  assert(st and st.itemId == 213564 and st.stacks == 2 and macro == '/use [@player] item:213564', 'carried: shown, a click reads it')
+  st = run('Mage - Use Evocation Scroll', function() known[10138] = true; counts[213564] = 1 end)
+  assert(st, 'Conjured Mineral Water known: still offered')
   -- Trinkets: whatever is worn in slot 13 or 14, if it has a use; without one hidden.
   local function wear(g, slot, id, enable)
     g.GetInventoryItemID = function(_, s) return s == slot and id or nil end

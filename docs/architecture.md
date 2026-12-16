@@ -455,18 +455,18 @@ bar's top edge stays put; more rows grow it downward.
 **Defaults, then places set by hand.** The places left at their default are laid
 out first, on their own: the class's top row from place 1, its bottom row from
 the second row's first place, each packed with the actions that are known (a
-spell not yet trained leaves no gap; Mana Shield stands in for Ice Barrier). A
-place set by hand then replaces its default, None included, and an action it
-names leaves its default place empty. Setting one place therefore changes that
-place only: an action cleared stays off the bar and the others keep their
-places. (Before, the defaults were packed around the places set by hand, so a
-default action cleared to None came back in the next free place, and an action
-set by hand pushed the defaults after it along.) A place set to None is tied to
-its number, not to the action it showed: a spell trained later repacks the
-defaults, and the one that lands there is hidden instead. "Never show" (right
-click) turns off an action itself. With no size set, the bar fits the last place
-in use; should that differ from the size the defaults alone fit, each place
-keeps its number and the rows reflow.
+spell not yet trained leaves no gap; Mana Shield stands in for Ice Barrier, the
+Evocation Scroll for Evocation). A place set by hand then replaces its default,
+None included, and an action it names leaves its default place empty. Setting
+one place therefore changes that place only: an action cleared stays off the bar
+and the others keep their places. (Before, the defaults were packed around the
+places set by hand, so a default action cleared to None came back in the next
+free place, and an action set by hand pushed the defaults after it along.) A
+place set to None is tied to its number, not to the action it showed: a spell
+trained later repacks the defaults, and the one that lands there is hidden
+instead. "Never show" (right click) turns off an action itself. With no size
+set, the bar fits the last place in use; should that differ from the size the
+defaults alone fit, each place keeps its number and the rows reflow.
 
 **Racials.** Each class's row marks one place for its race; the race's combat
 actions fill it, the more useful in a fight first (`RACIAL` in
@@ -486,8 +486,13 @@ while the action has a place). Those not among the class's 8 default places
 interrupts are lit whenever ready (like Rapid Fire); the rest below a health or
 mana line of their own. Their spell ids are the classic ones, as the CDs icons
 use, unverified on WoW Forever; their `/fa` list icon is still Ice Block's
-(`PENDING` in `tests/stock.lua`). The mage's in-fight Blink is
-`Mage - Use Combat Blink`, since `Mage - Use Blink` is the Buffs bar's, shown
+(`PENDING` in `tests/stock.lua`). The mage's `Mage - Use Evocation Scroll` is an
+item action like the Mana Gem (Minor Evocation, item 213564, read from level 1):
+lit at 40% mana like Evocation, grey with none carried, and in Evocation's
+default place before level 20 (`combatRows`). Its cooldown and whether it can be
+read in combat are unverified in the client; its grey placeholder shows a plain
+scroll picture, as the item's own is not known here. The mage's in-fight Blink
+is `Mage - Use Combat Blink`, since `Mage - Use Blink` is the Buffs bar's, shown
 out of combat. Only the mage's are played; every other class is unverified in
 the client.
 
@@ -657,7 +662,8 @@ and name ("Mage - Evocation"), both potions sharing `General - Potion`, and
 "Nature's Swiftness" without the class in brackets. `General - Trinket N` goes
 with `General - Use Trinket N`. With its bar turned off, or no place on it, the
 CDs icon is back. A test holds every Combat action with a cooldown to a CDs icon
-of that name (Mana Shield, Power Word: Shield and Life Tap have none).
+of that name (Mana Shield, Power Word: Shield and Life Tap have none; the
+Evocation Scroll's cooldown is not known, so it has none either).
 
 Every class and race has the cooldowns of about 20 seconds or more that a player
 tracks, each a spell CDs icon as above. Only the mage's and the Undead, Troll

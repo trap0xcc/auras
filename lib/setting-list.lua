@@ -911,7 +911,8 @@ Gotta scrollmax.
             { "War Stomp", "Tauren - Use War Stomp", 20549 }, { "Stoneform", "Dwarf - Use Stoneform", 20594 },
             { "Escape Artist", "Gnome - Use Escape Artist", 20589 }, { "Shadowmeld", "Night Elf - Use Shadowmeld", 20580 },
             { "Perception", "Human - Use Perception", 20600 },
-            { "Evocation", "Mage - Apply Evocate", 12051 }, { "Mana Gem", "Mage - Use Mana Gem", 759 }, { "Ice Block", "Mage - Use Ice Block", 11958 },
+            { "Evocation", "Mage - Apply Evocate", 12051 }, { "Evocation Scroll", "Mage - Use Evocation Scroll" },
+            { "Mana Gem", "Mage - Use Mana Gem", 759 }, { "Ice Block", "Mage - Use Ice Block", 11958 },
             { "Mana Shield", "Mage - Use Mana Shield", 1463 }, { "Ice Barrier", "Mage - Use Ice Barrier", 11426 },
             { "Blink", "Mage - Use Combat Blink", 1953 }, { "Frost Nova", "Mage - Use Frost Nova", 122 }, { "Counterspell", "Mage - Use Counterspell", 2139 },
             { "Cold Snap", "Mage - Use Cold Snap", 12472 }, { "Arcane Power", "Mage - Use Arcane Power", 12042 }, { "Combustion", "Mage - Use Combustion", 11129 },
@@ -1005,13 +1006,20 @@ Gotta scrollmax.
         -- The class's two rows of default actions, the race's in the place marked for it and
         -- nothing for "None": the top row (mana and what restores it), the bottom (health and the
         -- emergencies). combat-bar lays them out as rows, the bottom starting the bar's second row.
+        -- Before level 20, when Evocation cannot be known yet, its place has the Evocation Scroll
+        -- (a mage reads it from level 1); after, until it is trained (combatFallback).
         function list.combatRows(who)
             local mine, top, bottom = PLACES[who.class] or PLACES.MAGE, {}, {}
 
             for i = 1, #mine do
                 local row = i <= 4 and top or bottom
+                local name = mine[i]
 
-                for _, action in ipairs(mine[i] == "race" and (RACIAL[who.race] or {}) or { mine[i] }) do
+                if name == "Evocation" and (who.level or 60) < 20 then
+                    name = "Evocation Scroll"
+                end
+
+                for _, action in ipairs(name == "race" and (RACIAL[who.race] or {}) or { name }) do
                     if action ~= "None" then
                         row[#row + 1] = action
                     end
@@ -1147,8 +1155,9 @@ Gotta scrollmax.
         list.profiles = PROFILES
         list.combat = COMBAT
         -- A default place's stand-in while its own action is not known (combat-bar): a mage
-        -- without the Ice Barrier talent gets Mana Shield there, and nothing without either.
-        list.combatFallback = { ["Ice Barrier"] = "Mana Shield" }
+        -- without the Ice Barrier talent gets Mana Shield there, and nothing without either; one
+        -- from level 20 not yet trained in Evocation keeps the Evocation Scroll there.
+        list.combatFallback = { ["Ice Barrier"] = "Mana Shield", Evocation = "Evocation Scroll" }
         -- The character as the defaults see it, beyond TrapKit's class, race, level and faction:
         -- every profession, by its English name (from its skill line, as the entries name them,
         -- whatever the client's language), with its rank; and whether this is the Hardcore

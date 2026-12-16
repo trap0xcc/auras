@@ -1303,9 +1303,11 @@ do
   assert(B.shown('General - Trinket 1') == false and B.shown('General - Trinket 2') == false, 'both trinkets are on the Trinket Bar')
   assert(B.shown('Mage - Blink') == true, 'no Combat action for Blink: its CDs icon stays')
   -- every Combat action with a cooldown has its CDs icon, named as combat-bar derives it (the owner
-  -- and the action's name without a bracket); these have no cooldown of their own
+  -- and the action's name without a bracket); these have no cooldown of their own, and the
+  -- Evocation Scroll's is not known (its Combat placeholder still draws whatever it has)
   do
-    local cds, none = {}, {['Mage - Use Mana Shield'] = true, ['Priest - Use Power Word: Shield'] = true, ['Warlock - Use Life Tap'] = true}
+    local cds, none = {}, {['Mage - Use Mana Shield'] = true, ['Priest - Use Power Word: Shield'] = true, ['Warlock - Use Life Tap'] = true,
+      ['Mage - Use Evocation Scroll'] = true}
     for _, e in ipairs(require('tools.repo').scan('auras').entries) do
       if e.data and e.path:find('^auras/trap/cds/') then cds[e.data.id] = true end
     end
@@ -1358,6 +1360,10 @@ do
   assert(default(1, 'WARRIOR') == 'Bloodrage' and default(4, 'WARRIOR') == 'Perception' and default(5, 'WARRIOR') == 'Health Potion'
     and default(6, 'WARRIOR') == 'Shield Wall' and default(1, 'ROGUE') == 'Adrenaline Rush' and default(2, 'MAGE') == 'Evocation' and default(3, 'MAGE') == 'Perception' and default(4, 'MAGE') == 'Mana Gem'
     and default(6, 'PRIEST') == 'Power Word: Shield' and default(3, 'DRUID') == "Nature's Swiftness (Druid)" and default(9, 'MAGE') == 'None', 'by class')
+  -- a mage's Evocation place: the Evocation Scroll before level 20, when Evocation cannot be known
+  local function mage(i, level) return (setfenv(list['combat.place' .. i].default, {})({class = 'MAGE', race = 'Human', level = level, professions = {}})) end
+  assert(mage(2, 1) == 'Evocation Scroll' and mage(2, 19) == 'Evocation Scroll' and mage(2, 20) == 'Evocation'
+    and mage(1, 19) == 'Mana Potion' and mage(4, 19) == 'Mana Gem', 'the scroll until level 20, the rest as ever')
   -- unset, the size fits the places in use
   local want = {[1] = '1x1', [2] = '1x2', [3] = '2x2', [4] = '2x2', [5] = '3x2', [6] = '3x2', [7] = '4x2', [8] = '4x2',
     [9] = '5x2', [10] = '5x2', [11] = '4x3', [12] = '4x3', [13] = '5x3', [14] = '5x3', [15] = '5x3'}
@@ -1376,11 +1382,24 @@ do
   -- all places at their defaults and a spell not trained (its aura not loaded): the rest pack up
   for i = 1, 15 do S.clear('combat.place' .. i, 'account') end
   S.clear('combat.columns', 'account'); S.clear('combat.rows', 'account')
-  unknown[12051] = true
+  unknown[20577] = true
   local _, _, places = B.layout()
-  assert(places['General - Use Mana Potion'] == 1 and places['Undead - Use Cannibalize'] == 2 and places['Mage - Apply Evocate'] == nil,
-    'Evocation not known: Cannibalize moves up to place 2')
+  assert(places['General - Use Mana Potion'] == 1 and places['Mage - Use Mana Gem'] == 3 and places['Undead - Use Cannibalize'] == nil,
+    'Cannibalize not known: Mana Gem moves up to place 3')
+  unknown[20577] = nil
+  -- a level 19 mage has the Evocation Scroll in Evocation's place, a level 20 one Evocation
+  local level0 = env.UnitLevel
+  rawset(env, 'UnitLevel', function() return 19 end); S.relearn()
+  _, _, places = B.layout()
+  assert(places['Mage - Use Evocation Scroll'] == 2 and places['Mage - Apply Evocate'] == nil, 'level 19: the scroll at place 2')
+  rawset(env, 'UnitLevel', function() return 20 end); S.relearn()
+  _, _, places = B.layout()
+  assert(places['Mage - Apply Evocate'] == 2 and places['Mage - Use Evocation Scroll'] == nil, 'level 20: Evocation at place 2')
+  unknown[12051] = true
+  _, _, places = B.layout()
+  assert(places['Mage - Use Evocation Scroll'] == 2 and places['Mage - Apply Evocate'] == nil, 'level 20, Evocation not trained: still the scroll')
   unknown[12051] = nil
+  rawset(env, 'UnitLevel', level0); S.relearn()
   -- the last place: Ice Barrier, else Mana Shield, else nothing
   _, _, places = B.layout()
   assert(places['Mage - Use Ice Barrier'] == 8 and places['Mage - Use Mana Shield'] == nil, 'Ice Barrier known: it, not Mana Shield')
@@ -1392,10 +1411,10 @@ do
   assert(columns == 4 and select(3, B.layout())['Mage - Use Mana Shield'] == nil, 'neither: nothing, and the bar fits seven')
   unknown[11426], unknown[1463] = nil, nil
   S.set('combat.place1', 'Mana Potion', 'account')
-  unknown[12051] = true
+  unknown[20577] = true
   _, _, places = B.layout()
-  assert(places['General - Use Mana Potion'] == 1 and places['Undead - Use Cannibalize'] == 2, 'one place set by hand: the default ones still fill from what is known')
-  unknown[12051] = nil
+  assert(places['General - Use Mana Potion'] == 1 and places['Mage - Use Mana Gem'] == 3, 'one place set by hand: the default ones still fill from what is known')
+  unknown[20577] = nil
   -- the default rows stay rows: Mana Potion at place 1 and Health Potion under it, however wide
   for i = 1, 15 do S.clear('combat.place' .. i, 'account') end
   S.clear('combat.columns', 'account'); S.clear('combat.rows', 'account')
@@ -1408,24 +1427,18 @@ do
   for _, id in ipairs({20577, 11426, 1463}) do unknown[id] = nil end
   -- a top row shorter than the bottom: the bar is as wide as the bottom row, Health Potion still
   -- under Mana Potion, and everything known has a place on the bar
-  for _, id in ipairs({12051, 20577, 759}) do unknown[id] = true end                      -- Evocation, Cannibalize, Mana Gem
+  for _, id in ipairs({20577, 759}) do unknown[id] = true end                             -- Cannibalize, Mana Gem
   local c5, r5, at5 = B.layout()
   assert(c5 == 4 and r5 == 2 and at5['General - Use Mana Potion'] == 1 and at5['General - Use Health Potion'] == 5
-    and at5['Mage - Use Ice Barrier'] == 8, 'five: 4 by 2, Health Potion under Mana Potion, all on the bar')
+    and at5['Mage - Use Ice Barrier'] == 8, 'six: 4 by 2, Health Potion under Mana Potion, all on the bar')
   for _, place in pairs(at5) do assert(place <= c5 * r5, 'nothing past the end of the bar') end
   -- a size set by hand too narrow for the bottom row: it follows straight on, none past the end
   S.set('combat.columns', 3, 'account'); S.set('combat.rows', 2, 'account')
   c5, r5, at5 = B.layout()
-  assert(c5 == 3 and at5['General - Use Health Potion'] == 2, 'set to 3 by 2: Health Potion right after Mana Potion')
+  assert(c5 == 3 and at5['General - Use Health Potion'] == 3, 'set to 3 by 2: Health Potion right after Evocation')
   for _, place in pairs(at5) do assert(place <= c5 * r5, 'nothing past the end of the bar') end
   S.clear('combat.columns', 'account'); S.clear('combat.rows', 'account')
-  -- a level-1 warlock-like bar: Mana Potion alone on top, Health Potion and Bandage below
-  for _, id in ipairs({12051, 20577, 759, 11958, 11426, 1463}) do unknown[id] = true end
-  local c3w, r3w, at3w = B.layout()
-  assert(c3w == 2 and r3w == 2 and at3w['General - Use Mana Potion'] == 1 and at3w['General - Use Health Potion'] == 3
-    and at3w['General - Use Bandage'] == 4, 'three: 2 by 2, Health Potion under Mana Potion')
-  for _, id in ipairs({11958, 11426, 1463}) do unknown[id] = nil end
-  for _, id in ipairs({12051, 20577, 759}) do unknown[id] = nil end
+  for _, id in ipairs({20577, 759}) do unknown[id] = nil end
   -- Will of the Forsaken learned: right after Cannibalize, the top row five wide
   unknown[7744] = nil
   local c9, r9, at9 = B.layout()

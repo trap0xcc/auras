@@ -133,6 +133,12 @@ end
   characters differ.
 - The library works the defaults out again when the level or a profession's rank
   changes (not on every weapon skill point), then tells the pack.
+- A Combat place's default follows the level where its action cannot be had yet
+  (decided 2026-12-12): a mage's Evocation place holds the Evocation Scroll
+  (Minor Evocation, read from level 1) before level 20, Evocation from then on
+  once trained (until then the scroll stands in, like Mana Shield for Ice
+  Barrier). Either can be put in any place by hand; the scroll stays on offer
+  after Conjured Mineral Water, when its reminder stops.
 
 ## How it is kept and read
 
