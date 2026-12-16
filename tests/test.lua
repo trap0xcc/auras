@@ -58,10 +58,10 @@ local function work(name)
 end
 
 -- All of them: buffer each one's output, then print in order which passed (one line) and the whole
--- output of those that failed. TEST_JOBS processes at a time, as many as there are processors by
--- default.
+-- output of those that failed. JOBS processes at a time, as many as there are processors by
+-- default (tools/jobs.lua).
 local function run()
-  local lfs = require('lfs')
+  local lfs, jobs = require('lfs'), require('tools.jobs')
   -- A test file added and not listed above would never run: every file here is a part or a helper.
   local known = {test = true, sandbox = true, temp = true, shipped = true}
   for _, part in ipairs(parts) do known[part.name] = true end
@@ -71,39 +71,25 @@ local function run()
   end
   local first = -1
   while arg[first - 1] do first = first - 1 end
-  local lua = arg[first]
-  local dir = os.tmpname()
-  os.remove(dir); assert(lfs.mkdir(dir))
-  local jobs = tonumber(os.getenv('TEST_JOBS')) or tonumber(io.popen('nproc'):read('*a')) or 1
-  local list = assert(io.open(dir .. '/list', 'w'))
+  local commands = {}
   for i, part in ipairs(parts) do
-    local script = ('%s/%d'):format(dir, i)
-    local f = assert(io.open(script .. '.sh', 'w'))
-    f:write(('TEST_SHARD=%s %s tests/test.lua %s >%s.out 2>&1\necho $? >%s.rc\n'):format(part.shard or '1/1', lua,
-      part.name, script, script))
-    f:close()
-    list:write(script, '.sh\n')
+    commands[i] = ('TEST_SHARD=%s %s tests/test.lua %s'):format(part.shard or '1/1', arg[first], part.name)
   end
-  list:close()
-  local start = os.time()
-  os.execute(("xargs -P %d -n1 sh < '%s/list'"):format(jobs, dir))
-  local failed = {}
+  local start, count = os.time(), jobs.count()
+  local results, failed = jobs.run(commands, count), {}
   for i, part in ipairs(parts) do
-    local script = ('%s/%d'):format(dir, i)
-    local function read(ext) local f = io.open(script .. ext) local s = f and f:read('*a') or '' if f then f:close() end return s end
     local label = part.name .. (part.shard and ' ' .. part.shard or '')
-    if tonumber(read('.rc')) == 0 then
+    if results[i].status == 0 then
       print('ok   ' .. label)
       if timing then
-        for line in read('.out'):gmatch('timing:[^\n]*') do print((line:gsub('^timing: ', 'timing: ' .. label .. ' ', 1))) end
+        for line in results[i].output:gmatch('timing:[^\n]*') do print((line:gsub('^timing: ', 'timing: ' .. label .. ' ', 1))) end
       end
     else
       failed[#failed + 1] = label
-      print('FAIL ' .. label .. '\n' .. read('.out'))
+      print('FAIL ' .. label .. '\n' .. results[i].output)
     end
   end
-  assert(os.execute("rm -rf -- '" .. dir .. "'") == 0)
-  if timing then print(('timing: %d seconds on the clock, %d processes at a time'):format(os.time() - start, jobs)) end
+  if timing then print(('timing: %d seconds on the clock, %d processes at a time'):format(os.time() - start, count)) end
   if #failed > 0 then
     print(('%d of %d test parts failed: %s'):format(#failed, #parts, table.concat(failed, ', ')))
     os.exit(1)
