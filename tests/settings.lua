@@ -1173,6 +1173,18 @@ do
     'Evocation, the potions and the gem are on the Combat bar')
   assert(B.shown('General - Trinket 1') == false and B.shown('General - Trinket 2') == false, 'both trinkets are on the Trinket Bar')
   assert(B.shown('Mage - Blink') == true, 'no Combat action for Blink: its CDs icon stays')
+  -- every Combat action with a cooldown has its CDs icon, named as combat-bar derives it (the owner
+  -- and the action's name without a bracket); these have no cooldown of their own
+  do
+    local cds, none = {}, {['Mage - Use Mana Shield'] = true, ['Priest - Use Power Word: Shield'] = true, ['Warlock - Use Life Tap'] = true}
+    for _, e in ipairs(require('tools.repo').scan('auras').entries) do
+      if e.data and e.path:find('^auras/trap/cds/') then cds[e.data.id] = true end
+    end
+    for _, action in ipairs(S.list.combat) do
+      local cd = action[1]:find('Potion$') and 'General - Potion' or action[2]:match('^(.-) %- ') .. ' - ' .. action[1]:gsub(' %(.*%)$', '')
+      assert(none[action[2]] or cds[cd], action[2] .. ': no CDs icon named ' .. cd)
+    end
+  end
   -- A placeholder goes with its icon: not while the icon is turned off or sent away. The icon's
   -- region is told where its placeholder is, for the button (secure-button follows trapPlace).
   do

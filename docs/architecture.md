@@ -655,7 +655,17 @@ the "not chilling" trigger). The CDs aura is found by name: the action's owner
 and name ("Mage - Evocation"), both potions sharing `General - Potion`, and
 "Nature's Swiftness" without the class in brackets. `General - Trinket N` goes
 with `General - Use Trinket N`. With its bar turned off, or no place on it, the
-CDs icon is back.
+CDs icon is back. A test holds every Combat action with a cooldown to a CDs icon
+of that name (Mana Shield, Power Word: Shield and Life Tap have none).
+
+Every class and race has the cooldowns of about 20 seconds or more that a player
+tracks, each a spell CDs icon as above. Only the mage's and the Undead, Troll
+and Orc racials are seen in the client. The others use classic rank 1 ids, and
+these, added later, are unverified there: Challenging Shout 1161, Concussion
+Blow 12809, Distract 1725, Premeditation 14183, Ghostly Strike 14278, Flare
+1543, Tranquilizing Shot 19801, Feedback 13896, Starshards 10797, Curse of Doom
+603, Inferno 1122, Turn Undead 2878, Divine Intervention 19752, Blessing of
+Sacrifice 6940 and Nature's Grasp 16689.
 
 ## The global cooldown
 
