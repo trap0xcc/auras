@@ -422,7 +422,7 @@ do
   menu.attach('Mining - Mining Picks')                   -- no tiers: only the line that turns it off
   assert(pick.trapTurnOff, 'the tooltip says a right-click turns it off')
   pick.trapRightClick(pick)
-  assert(table.concat(shown.names, ',') == 'Hide until level...,Turn this item reminder off', 'only those lines: ' .. table.concat(shown.names, ','))
+  assert(table.concat(shown.names, ',') == 'Hide until level...,-,Turn this item reminder off', 'only those lines: ' .. table.concat(shown.names, ','))
   picked('Turn this item reminder off')
   assert(S.get('stock.miningPicks.enabled') == false, 'off')
   shown = nil
@@ -431,23 +431,24 @@ do
   scripts.OnMouseUp(region, 'LeftButton'); assert(not shown, 'a left click opens nothing')
   scripts.OnMouseUp(region, 'RightButton')
   assert(shown.names[5] == 'Lowest' and shown.show('Best I can use'):find('ff40ff40'), 'the one in use in green')
-  assert(shown.names[7] == 'Turn this item reminder off' and #shown.names == 7, 'turning it off is the last line')
+  assert(shown.names[9] == 'Turn this item reminder off' and #shown.names == 9, 'turning it off is the last line')
+  assert(table.concat(shown.names, ',', 5) == 'Lowest,-,Hide until level...,-,Turn this item reminder off', 'a divider after the tiers and after hiding: ' .. table.concat(shown.names, ','))
   assert(shown.show('Lowest') == 'Lowest', 'no line in the state: just the choice')
   local line = env.TrapAurasLibrary.require('craft-tiers').campLine(7).tiers
   rawset(env, 'C_Item', {GetItemIconByID = function() return 4777763 end})
   region.state = {tierLine = line, tierValue = 225, tierTop = 300}
   scripts.OnMouseUp(region, 'RightButton')
   assert(shown.show('Lowest') == 'Lowest:  |T4777763:0|t Fish Bowl (skill 20): +8% all stats' and shown.show('Best I can use'):find('Fishing Rack (skill 140)', 1, true), shown.show('Lowest'))
-  assert(table.concat(shown.names, ',') == 'Best I can use,One tier lower,Hide until level...,Turn this item reminder off', 'two tiers open: a choice for each, the rest come to the same: ' .. table.concat(shown.names, ','))
+  assert(table.concat(shown.names, ',') == 'Best I can use,One tier lower,-,Hide until level...,-,Turn this item reminder off', 'two tiers open: a choice for each, the rest come to the same: ' .. table.concat(shown.names, ','))
   region.state = {tierLine = line, tierValue = 20, tierTop = 300}
   scripts.OnMouseUp(region, 'RightButton')
-  assert(table.concat(shown.names, ',') == 'Hide until level...,Turn this item reminder off', 'one tier open: nothing to choose')
+  assert(table.concat(shown.names, ',') == 'Hide until level...,-,Turn this item reminder off', 'one tier open: nothing to choose, and no divider for it')
   -- with the hiding switch there, "Hide for a while" before turning it off, which hides it as
   -- Ctrl+Shift+click does
   local sent
   rawset(env, 'TrapAurasSwitch', {}); rawset(env, 'TrapAurasSendAway', function(id) sent = id end)
   scripts.OnMouseUp(region, 'RightButton')
-  assert(table.concat(shown.names, ',') == 'Hide for a while,Hide until level...,Turn this item reminder off', table.concat(shown.names, ','))
+  assert(table.concat(shown.names, ',') == 'Hide for a while,Hide until level...,-,Turn this item reminder off', table.concat(shown.names, ','))
   -- while a hiding counts down the line says what is left, as it is drawn (and drawn again)
   rawset(env, 'TrapAurasHidden', {expirationTime = 270, stacks = 1})
   assert(shown.show('Hide for a while') == 'Hide for 4 minutes 30 seconds', shown.show('Hide for a while'))
@@ -471,6 +472,7 @@ do
   bombs.trapRightClick(bombs)
   assert(shown.names[2] == 'Most damage' and shown.show('Longest stun'):find('ff40ff40'), 'the kinds, the one in use in green')
   assert(shown.names[#shown.names] ~= 'Turn this item reminder off', 'the kind menu has no off line')
+  for _, name in ipairs(shown.names) do assert(name ~= window.RULE, 'the kinds alone: no divider') end
   picked('Most damage')
   assert(S.get('bombs.focus') == 'Most damage' and select(2, S.get('bombs.focus')) == 'character', 'kept for the character')
   rawset(env, 'IsShiftKeyDown', function() return false end)
@@ -542,10 +544,10 @@ do
   tip = {}; scripts.OnEnter(region)
   assert(tip.spell == 1953 and not tip.link, 'and back to its own spell once the state names none')
   scripts.OnMouseUp(region, 'RightButton')
-  assert(#shown == 2 and shown[2] == 'Turn this cooldown off', 'two lines: ' .. table.concat(shown, ','))
+  assert(table.concat(shown, ',') == 'Hide until level...,-,Turn this cooldown off', 'hiding, then off: ' .. table.concat(shown, ','))
   rawset(env, 'TrapAurasSwitch', {})
   scripts.OnMouseUp(region, 'RightButton')
-  assert(table.concat(shown, ',') == 'Hide for a while,Hide until level...,Turn this cooldown off', 'hiding first, with the switch there')
+  assert(table.concat(shown, ',') == 'Hide for a while,Hide until level...,-,Turn this cooldown off', 'hiding first, with the switch there')
   rawset(env, 'TrapAurasSwitch', nil)
   -- a bar's backdrop is drawn with its icons but is none: no tooltip, no menu, not offered to turn off
   local backdrop = {EnableMouse = function() error('the backdrop takes no mouse') end, SetScript = function() error('nor scripts') end}
@@ -565,6 +567,7 @@ do
   menu.attach('Mage - Armor')
   armor.trapRightClick(armor)
   assert(shown[1] == 'Use Mage Armor instead' and shown[#shown] == 'Turn this buff off', 'the other armors, then off: ' .. table.concat(shown, ' | '))
+  assert(table.concat(shown, '|', 2) == 'Use Molten Armor instead|-|Hide until level...|-|Turn this buff off', 'a divider between the groups: ' .. table.concat(shown, '|'))
   picked('Use Mage Armor instead')
   assert(S.get('armor.kind'):find('^Mage Armor') and select(2, S.get('armor.kind')) == 'character', 'kept for this character')
   armor.trapRightClick(armor)
@@ -629,7 +632,7 @@ do
   window.choose = function(_, names, pick) shown, picked = names, pick end
   menu.attach('Mage - Blink')
   region.trapRightClick(region)
-  assert(table.concat(shown, ',') == 'Hide until level...,Turn this cooldown off', table.concat(shown, ','))
+  assert(table.concat(shown, ',') == 'Hide until level...,-,Turn this cooldown off', table.concat(shown, ','))
   picked('Hide until level...')
   assert(table.concat(shown, ',') == 'Level 13,Level 14,Level 17,Level 20,Level 22', 'next, +2, +5, the next ten, +10: ' .. table.concat(shown, ','))
   assert(A.shown('Mage - Blink'))
@@ -642,13 +645,14 @@ do
   -- an item reminder's menu has it too, before turning it off; near the top the levels stop at 60
   menu.attach('General - Camp Items')
   camp.trapRightClick(camp)
-  assert(shown[#shown - 1] == 'Hide until level...' and shown[#shown] == 'Turn this item reminder off', table.concat(shown, ','))
+  assert(shown[#shown - 2] == 'Hide until level...' and shown[#shown] == 'Turn this item reminder off', table.concat(shown, ','))
   level = 57; S.relearn()
   camp.trapRightClick(camp); picked('Hide until level...')
   assert(table.concat(shown, ',') == 'Level 58,Level 59,Level 60', 'capped at 60: ' .. table.concat(shown, ','))
   level = 60; S.relearn()
   camp.trapRightClick(camp)
   for _, name in ipairs(shown) do assert(name ~= 'Hide until level...', 'nothing to wait for at the top') end
+  assert(table.concat(shown, ',', #shown - 1) == '-,Turn this item reminder off' and shown[#shown - 2] ~= '-', 'no hiding: one divider, not two')
   assert(S.stored('hide.untilLevel', 'character') == nil, 'past 13: Blink\'s entry went')
   level = 12; S.relearn()
   A.hideUntil('Mage - Blink', 13)
@@ -676,6 +680,49 @@ do
   level = 25; S.relearn()
   assert(S.stored('hide.untilLevel', 'character') == nil, 'all reached: nothing kept')
   assert(B.shown('Mage - Use Ice Block', {}) ~= false and env.TrapAurasOffBar['Mage - Use Ice Block'] == nil, 'placed again: no longer kept off')
+end
+
+-- The list a menu is drawn in (settings-window's choose): a RULE among the names is a divider, a
+-- short gap that takes no mouse, has no name (never picked, never drawn again) and is counted in
+-- the height; its line is a plain one again in the next list.
+do
+  local widget
+  local methods = setmetatable({
+    Show = function(self) self.shown = true end, Hide = function(self) self.shown = false end,
+    IsShown = function(self) return self.shown end, SetShown = function(self, on) self.shown = on end,
+    SetScript = function(self, name, fn) self.scripts[name] = fn end,
+    SetText = function(self, text) self.text = text end, EnableMouse = function(self, on) self.mouse = on end,
+    SetHeight = function(self, h) self.height = h end, SetPoint = function(self, _, _, _, _, y) self.y = y end,
+    ScrollBar = false,
+    CreateTexture = function() return widget() end, CreateFontString = function() return widget() end,
+  }, {__index = function(_, k) return k:match('^Get') and function() return 0 end or k:match('^%u') and function() end or nil end})
+  function widget(t)
+    t = t or {}
+    t.scripts, t.shown = {}, false
+    return setmetatable(t, {__index = methods})
+  end
+  local lines, popup = {}
+  local _, env = game('Trap', {GetCursorPosition = function() return 500, 500 end,
+    UIParent = {GetWidth = function() return 1600 end, GetHeight = function() return 1000 end, GetEffectiveScale = function() return 1 end}})
+  rawset(env, 'CreateFrame', function(kind, name)
+    local f = widget({name = name})
+    if kind == 'Button' then lines[#lines + 1] = f end
+    if name == 'TrapAurasSettingsPicker' then popup = f end
+    return f
+  end)
+  local W = env.TrapAurasLibrary.require('settings-window')
+  local picked, drawn = nil, {}
+  W.choose('cursor', {'A', W.RULE, 'B'}, function(name) picked = name end, false, function(name) drawn[#drawn + 1] = name; return name end)
+  assert(#lines == 3 and lines[2].name == nil and lines[2].mouse == false and lines[2].rule.shown and lines[2].label.text == '', 'a divider')
+  assert(lines[1].mouse and not lines[1].rule.shown and lines[3].y == -(22 + 9) and popup.height == 22 + 9 + 22 + 12, 'counted in the height: ' .. tostring(popup.height))
+  drawn = {}; popup.scripts.OnUpdate(popup, 1)
+  assert(table.concat(drawn, ',') == 'A,B', 'drawn again without the divider: ' .. table.concat(drawn, ','))
+  lines[3].scripts.OnClick(lines[3])
+  assert(picked == 'B')
+  W.choose('cursor', {'C', 'D', 'E'}, function() end, false)
+  assert(lines[2].name == 'D' and lines[2].mouse and not lines[2].rule.shown and lines[2].height == 22 and lines[3].y == -44, 'a plain line again')
+  W.choose('cursor', {'F'}, function() end, false)
+  assert(lines[1].shown and not lines[2].shown and not lines[3].shown, 'left over: hidden')
 end
 
 -- A class, race or profession not yet played with: one notice, each name told once.

@@ -18,6 +18,9 @@
 -- icon on this character until it gets there (settings.hideUntil; the window's Fiddly Bits lists
 -- them).
 --
+-- Each menu is in groups, a divider between them: the choices (tiers, other armors, kinds), the
+-- hiding lines, and turning it off.
+--
 -- Shift+right-click on one that also has a kind to choose (the bombs' longest stun or most damage,
 -- the buff food's stat, an elixir line, a flask, an oil, an imbue): the same menu for that setting,
 -- kept the same way. The icon's tooltip says so (restock-tip reads `trapKindName`).
@@ -102,6 +105,34 @@ return {
             WeakAuras.ScanEvents("TRAP_CHILL")
         end
 
+        -- The menu's lines: the choices, then the hiding lines (for aura `id`, when it is one), then
+        -- `off` (a line, or nothing), with a divider between groups that have lines.
+        local function lines(choices, id, off)
+            local hiding, out = {}, {}
+
+            -- The hiding line by its fixed name; it is drawn (and drawn again each second, see
+            -- settings-window's choose) with the time left (hideText).
+            if id and canHide() then
+                hiding[#hiding + 1] = HIDE
+            end
+
+            if id and canWait() then
+                hiding[#hiding + 1] = UNTIL
+            end
+
+            for _, group in ipairs({ choices, hiding, { off } }) do
+                if #out > 0 and #group > 0 then
+                    out[#out + 1] = require("settings-window").RULE
+                end
+
+                for _, name in ipairs(group) do
+                    out[#out + 1] = name
+                end
+            end
+
+            return out
+        end
+
         -- What a Buffs or CDs icon is called in its menu and tooltip.
         local WORD = { Buffs = "buff", CDs = "cooldown", Combat = "combat action" }
 
@@ -163,21 +194,7 @@ return {
 
             local using = current and of[current]
 
-            -- The hiding line by its fixed name; it is drawn (and drawn again each second, see
-            -- settings-window's choose) with the time left (hideText).
-            if id and canHide() then
-                names[#names + 1] = HIDE
-            end
-
-            if id and canWait() then
-                names[#names + 1] = UNTIL
-            end
-
-            if off then
-                names[#names + 1] = OFF
-            end
-
-            require("settings-window").choose("cursor", names, function(name)
+            require("settings-window").choose("cursor", lines(names, id, off and OFF), function(name)
                 if name == HIDE then
                     return hideNow(id)
                 end
@@ -242,17 +259,7 @@ return {
                 end
             end
 
-            if canHide() then
-                names[#names + 1] = HIDE
-            end
-
-            if canWait() then
-                names[#names + 1] = UNTIL
-            end
-
-            names[#names + 1] = "Turn this " .. WORD[bar] .. " off"
-
-            require("settings-window").choose("cursor", names, function(name)
+            require("settings-window").choose("cursor", lines(names, id, "Turn this " .. WORD[bar] .. " off"), function(name)
                 if swap[name] then
                     return keep(kind, swap[name])
                 end

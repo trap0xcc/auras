@@ -366,6 +366,11 @@ character's):
 - **Switch a buff from its menu** (decided 2026-12-10): a Buffs icon whose aura
   has a choice of which (the mage's armor) lists each other one first, "Use Mage
   Armor instead", and picking one keeps it as a tier pick is kept.
+- **Menu groups** (decided 2026-12-12): a right-click menu is in groups, a thin
+  divider between each two that have lines: the choices (tiers, other armors,
+  kinds), the hiding lines, and turning it off. A divider is a short gap with a
+  rule that takes no mouse and is never picked (`RULE` in `settings-window`'s
+  `choose`); the window's own dropdowns have none.
 
 ## Steps
 
