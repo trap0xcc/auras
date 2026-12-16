@@ -151,11 +151,13 @@ bags, so a bar is never left on an outgrown rank.
   update or delete. Click it to update your macros; right-click it and pick
   "Manage macros..." to open the toggles below.
 - **Turning one off.** Each macro has a toggle in the settings (General,
-  Macros). Off, the update icon removes the macro: only one the pack made, by
-  its name, never one of your own. The spell macros, `Comprehend-Trap` and
-  `Dummy-Trap` start off, so no character starts with more than 10: turn them on
-  to have them. A `Macros-Trap` made before these toggles can make macros but
-  not remove them: copy the line above into it again.
+  Macros). Off, it is not made or updated for that character. Macros are shared
+  by all your characters, so the update icon removes one only when it is off for
+  every character (the Account tab): only one the pack made, by its name, never
+  one of your own. The spell macros, `Comprehend-Trap` and `Dummy-Trap` start
+  off, so no character starts with more than 10: turn them on to have them. A
+  `Macros-Trap` made before these toggles can make macros but not remove them:
+  copy the line above into it again.
 
 ## Supported classes, races and professions
 

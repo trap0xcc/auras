@@ -4933,9 +4933,16 @@ do
   macros = {{name = 'Bandage-Trap', body = 'bandage'}, {name = 'Bomb-Trap', body = 'not offered here'}, {name = 'Macros-Trap', body = LINE},
     {name = 'Mine', body = 'my own'}, {name = 'Regen-Trap', body = 'regen'}, {name = 'Wand-Trap', body = 'old wand'}}
   assert(M.stale() == true and select(2, M.stale())[1] == 'Update Wand-Trap')
+  -- off for this character only: left alone (macros are account-wide; another character may use
+  -- it), not removed
   S.set('macros.bandage', false, 'character')
-  S.set('macros.wand', false, 'character')
   local _, names = M.stale()
+  assert(table.concat(names, ';') == 'Update Wand-Trap', 'off for one character: nothing removed: ' .. table.concat(names, ';'))
+  S.clear('macros.bandage', 'character')
+  -- off for every character: removed
+  S.set('macros.bandage', false, 'account')
+  S.set('macros.wand', false, 'account')
+  _, names = M.stale()
   assert(table.concat(names, ';') == 'Delete Bandage-Trap, Wand-Trap', table.concat(names, ';'))
   for name in M.changes() do assert(name ~= 'Wand-Trap', 'the older line never makes or edits a macro that is off') end
   setfenv(assert(loadstring(LINE:sub(6))), env)()
@@ -4946,12 +4953,12 @@ do
   assert(M.stale() == false, 'nothing left to do')
   -- on again: made again
   said = {}
-  S.clear('macros.wand', 'character')
+  S.clear('macros.wand', 'account')
   assert(M.stale() == true and select(2, M.stale())[1] == 'Create Wand-Trap')
   setfenv(assert(loadstring(LINE:sub(6))), env)()
   assert(table.concat(said, ';') == 'TrapAuras: created macro Wand-Trap', table.concat(said, ';'))
   -- a Macros-Trap with the older line cannot remove: the icon says to copy the new one
-  S.set('macros.regen', false, 'character')
+  S.set('macros.regen', false, 'account')
   macros[index('Macros-Trap')].body = '/run for n,b,x in TrapAurasMacros.changes() do end'
   _, names = M.stale()
   assert(#names == 1 and names[1] == 'Copy the new Macros-Trap line from the README to delete Regen-Trap', table.concat(names, ';'))
@@ -4964,7 +4971,7 @@ do
   assert(table.concat(names, ';') == 'Create Spell macros (2);Delete Regen-Trap', table.concat(names, ';'))
   -- off by its default only (the spell macros start off): never removed, and one already there
   -- kept up to date; a missing one not made
-  S.clear('macros.mageSpells', 'character'); S.clear('macros.regen', 'character')
+  S.clear('macros.mageSpells', 'character'); S.clear('macros.regen', 'account')
   assert(S.get('macros.mageSpells') == false, 'they start off')
   macros[#macros + 1] = {name = 'Frostbolt-Trap', body = 'old frostbolt'}
   table.sort(macros, function(x, y) return x.name < y.name end)

@@ -648,7 +648,7 @@ Gotta scrollmax.
             { "targetDummy", "Dummy-Trap", "puts down the best target dummy (engineering)", false },
         }) do
             add({ key = "macros." .. m[1], section = "General", group = "Macros", name = m[2], type = "toggle", default = const(m[4] ~= false),
-                  desc = "The bar macro that " .. m[3] .. ". Off: the update icon removes it (only the one the pack made)." })
+                  desc = "The bar macro that " .. m[3] .. ". Off: not made or updated here. Off for every character (the Account tab): the update icon also removes it (only the one the pack made; macros are shared by all your characters)." })
         end
 
         -- Camping

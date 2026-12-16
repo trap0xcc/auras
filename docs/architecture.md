@@ -488,15 +488,14 @@ with `bar-macro.offer(name, text, setting)`.
 - Every macro names a toggle under `macros.` in `lib/setting-list.lua` (General,
   Macros). One toggle may cover a set (`macros.mageSpells`: the 25 mage spell
   macros).
-- Off, the macro is not made. Turned off by the player (set off at some level),
-  the line also removes the one that is there; off by its default only (the
-  spell macros, for the cap), one already there is kept and kept up to date
-  (seen in the client: an update removed the 25 spell macros a mage had on the
-  bars). Only a name this session offered and the player turned off is removed:
-  never a macro the pack does not know, never `Macros-Trap`, never one of an
-  aura that did not load. Macros are account-wide while the toggles may differ
-  per character, so two characters that disagree undo each other's macro on each
-  update; the toggles are best set for every character.
+- Off, the macro is not made. Turned off for every character (the account's
+  layer), the line also removes the one that is there; off for one character or
+  profile only, or by its default (the spell macros, for the cap), one already
+  there is kept and kept up to date, since the macros are account-wide and
+  another character may use it (seen in the client: an update removed the 25
+  spell macros a mage had on the bars). Only a name this session offered and the
+  account turned off is removed: never a macro the pack does not know, never
+  `Macros-Trap`, never one of an aura that did not load.
 - The line calls `TrapAurasMacros.sync()`: the changes (name, text, index), then
   the removals (name, no text, index), each with the word for the chat line.
   Indexes are looked up as each is handed out, since the game keeps macros
@@ -518,7 +517,7 @@ The rules for a pack macro (from the gap audit of 2026-12-16):
    macros (25), `Comprehend-Trap` (it repeats its own click icon) and
    `Dummy-Trap` (the engineering macro pressed least) start off for that: an
    undead engineer mage has 10 then.
-4. Every macro has a toggle, and off removes it.
+4. Every macro has a toggle; off for every character removes it.
 5. No macro duplicates a Combat place or click icon unless it adds a key
    binding; prefer key bindings on the icons to new macros.
 

@@ -61,9 +61,10 @@ return {
             end
         end
 
-        -- Whether a macro of the list is turned off in the settings, and whether by the player (set
-        -- off somewhere) rather than by its default. Only a macro the player turned off is ever
-        -- removed: one that starts off (the spell macros, for the cap of 10) is not made, but one
+        -- Whether a macro of the list is turned off in the settings, and whether for every character
+        -- (the account's layer). The macros are account-wide, so only an account-wide off removes
+        -- one: off for one character or profile, the macro is only left alone there (another
+        -- character may use it). Off by its default is never removed either: one that starts off (the spell macros, for the cap of 10) is not made, but one
         -- already there is kept and kept up to date (seen in the client: an update removed the 25
         -- spell macros a mage had on the bars).
         local function off(name)
@@ -76,10 +77,11 @@ return {
 
             local value, from = settings.get(key)
 
-            return value == false, value == false and from ~= "default"
+            return value == false, value == false and from == "account"
         end
 
-        -- The macros the player turned off that are still there, by name (the line removes them).
+        -- The macros turned off for every character that are still there, by name (the line removes
+        -- them).
         local function removals()
             local holder, out = _G.TrapAurasMacros, {}
 
