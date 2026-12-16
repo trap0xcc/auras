@@ -373,9 +373,10 @@ character's):
   came from (the profile, the character or every character), or for this
   character while it was the default. The icon takes the mouse for this, so
   clicks no longer pass through it (a reminder is a button of sorts). Not in a
-  fight (`lib/tier-menu.lua`). Each choice names the item it comes to and, when
-  a price addon knows it, one's auction price (restock-tip's, as the shopping
-  list shows it; the game has no price of its own); nothing without one.
+  fight (`lib/tier-menu.lua`). Each choice names the item it comes to, how many
+  of it are in the bags (when any) and, when a price addon knows it, one's
+  auction price (restock-tip's, as the shopping list shows it; the game has no
+  price of its own); nothing without one.
 - **Right-click turns any item reminder off** (decided 2026-12-10): "Turn this
   item reminder off" is the last line of the tier menu, or the only one on a
   reminder without tiers. It is kept like a tier pick; the reminder's Enabled

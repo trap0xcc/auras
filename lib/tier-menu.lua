@@ -431,8 +431,9 @@ return {
                     return menu(kind)
                 end
 
-                -- What each tier means now, from the reminder's state (see stock.update), and what
-                -- one of its item costs at the auction house (nothing without a price).
+                -- What each tier means now, from the reminder's state (see stock.update), how many of
+                -- it are in the bags (when any), and what one of its item costs at the auction house
+                -- (nothing without a price).
                 local st, tiers, tip = self.state, require("tiers"), require("restock-tip")
 
                 local known = type(st) == "table" and st.tierLine
@@ -441,6 +442,15 @@ return {
                     local text = known and tiers.choiceText(st.tierLine, st.tierValue, st.tierTop or nil, i)
                     local tier = text and st.tierLine[tiers.choiceTier(st.tierLine, st.tierValue, i)]
                     local price = tier and tip.price(tier.ids[1])
+                    local have = 0
+
+                    if tier and C_Item and C_Item.GetItemCount then
+                        for _, item in ipairs(tier.ids) do
+                            have = have + (C_Item.GetItemCount(item) or 0)
+                        end
+                    end
+
+                    text = have > 0 and (text .. "  |cffffffff" .. have .. " in bags|r") or text
 
                     return price and price > 0 and (text .. "  " .. tip.money(price)) or text
                 end, off, known and function(i)

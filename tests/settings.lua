@@ -471,6 +471,13 @@ do
   assert(not shown.show('Best I can use'):find('Icon', 1, true) and asked[1] == 'TrapAuras', 'no price: just the item, ' .. shown.show('Best I can use'))
   rawset(env, 'Auctionator', nil); scripts.OnMouseUp(region, 'RightButton')
   assert(shown.show('Lowest') == 'Lowest:  |T4777763:0|t Fish Bowl (skill 20): +8% all stats', 'without Auctionator: no price')
+  -- how many of a tier are in the bags, after it, when there are any
+  rawset(env, 'C_Item', {GetItemIconByID = function() return 4777763 end,
+    GetItemCount = function(id) return id == line[1].ids[1] and 3 or 0 end})
+  scripts.OnMouseUp(region, 'RightButton')
+  assert(shown.show('Lowest') == 'Lowest:  |T4777763:0|t Fish Bowl (skill 20): +8% all stats  |cffffffff3 in bags|r', shown.show('Lowest'))
+  assert(not shown.show('Best I can use'):find('in bags', 1, true), 'none: nothing said')
+  rawset(env, 'C_Item', {GetItemIconByID = function() return 4777763 end})
   assert(table.concat(shown.names, ',') == 'Best I can use,One tier lower,-,Hide until level...,-,Turn this item reminder off', 'two tiers open: a choice for each, the rest come to the same: ' .. table.concat(shown.names, ','))
   region.state = {tierLine = line, tierValue = 20, tierTop = 300}
   scripts.OnMouseUp(region, 'RightButton')
