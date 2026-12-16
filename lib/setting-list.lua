@@ -845,6 +845,10 @@ Gotta scrollmax.
             { "Health Potion", "General - Use Health Potion" }, { "Mana Potion", "General - Use Mana Potion" },
             { "Bandage", "General - Use Bandage" }, { "Cannibalize", "Undead - Use Cannibalize", 20577 },
             { "Berserking", "Troll - Use Berserking", 20554 }, { "Rapid Regeneration", "Troll - Use Rapid Regeneration", 1260270 },
+            { "Will of the Forsaken", "Undead - Use Will of the Forsaken", 7744 }, { "Blood Fury", "Orc - Use Blood Fury", 20572 },
+            { "War Stomp", "Tauren - Use War Stomp", 20549 }, { "Stoneform", "Dwarf - Use Stoneform", 20594 },
+            { "Escape Artist", "Gnome - Use Escape Artist", 20589 }, { "Shadowmeld", "Night Elf - Use Shadowmeld", 20580 },
+            { "Perception", "Human - Use Perception", 20600 },
             { "Evocation", "Mage - Apply Evocate", 12051 }, { "Mana Gem", "Mage - Use Mana Gem", 759 }, { "Ice Block", "Mage - Use Ice Block", 11958 },
             { "Mana Shield", "Mage - Use Mana Shield", 1463 }, { "Ice Barrier", "Mage - Use Ice Barrier", 11426 },
             { "Power Word: Shield", "Priest - Use Power Word: Shield", 17 }, { "Desperate Prayer", "Priest - Use Desperate Prayer", 13908 },
@@ -875,8 +879,7 @@ Gotta scrollmax.
 
         -- The default places of a 4 by 2 bar, by class: mana and what restores it, or the class's
         -- own quick answers, across the top; health and the emergencies below. A race takes
-        -- its own actions (RACIAL: Cannibalize, or Berserking and Rapid Regeneration) in a place
-        -- marked "race".
+        -- its own actions (RACIAL: Cannibalize, Berserking, Blood Fury...) in a place marked "race".
         local PLACES = {
             MAGE = { "Mana Potion", "Evocation", "race", "Mana Gem", "Health Potion", "Bandage", "Ice Block", "Ice Barrier" },
             PRIEST = { "Mana Potion", "Inner Focus", "race", "Fade", "Health Potion", "Power Word: Shield", "Psychic Scream", "Desperate Prayer" },
@@ -916,7 +919,12 @@ Gotta scrollmax.
 
         -- Packed: a place left empty (by the class, or a race with no action) goes to the end, so
         -- the bar has no gap (seen in the client: an undead mage's place 7 stood empty).
-        local RACIAL = { Scourge = { "Cannibalize" }, Troll = { "Berserking", "Rapid Regeneration" } }
+        -- Each race's actions, the more useful in a fight first.
+        local RACIAL = {
+            Scourge = { "Cannibalize", "Will of the Forsaken" }, Troll = { "Berserking", "Rapid Regeneration" },
+            Orc = { "Blood Fury" }, Tauren = { "War Stomp" }, Dwarf = { "Stoneform" }, Gnome = { "Escape Artist" },
+            NightElf = { "Shadowmeld" }, Human = { "Perception" },
+        }
 
         -- The class's two rows of default actions, the race's in the place marked for it and
         -- nothing for "None": the top row (mana and what restores it), the bottom (health and the

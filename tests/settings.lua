@@ -1075,8 +1075,8 @@ do
   rawset(env, 'UnitRace', function() return 'Undead', 'Scourge' end)
   S.relearn()
   local B = env.TrapAurasLibrary.require('combat-bar')
-  -- every spell known unless listed here (by id)
-  local unknown = {}
+  -- every spell known unless listed here (by id); Will of the Forsaken not, for the 4 by 2 of before
+  local unknown = {[7744] = true}
   rawset(env, 'IsSpellKnown', function(id) return not unknown[id] end)
   local offers = {{}, {}}                                     -- two trinkets on offer
   env.TrapAurasLibrary.require('trinket-swap').current = function() return {offers = offers} end
@@ -1210,11 +1210,11 @@ do
   S.set('show.trinkets', false, 'account')
   assert(B.shown('General - Trinket 1') == true, 'the Trinket Bar off: likewise')
   S.clear('show.trinkets', 'account')
-  -- the defaults follow the class: a warrior has no mana places
+  -- the defaults follow the class: a warrior has no mana places (a human's Perception takes the race's)
   local list = tools.list(modules)
   local function default(i, class) return (setfenv(list['combat.place' .. i].default, {})({class = class, race = 'Human', professions = {}})) end
-  assert(default(1, 'WARRIOR') == 'Health Potion' and default(2, 'WARRIOR') == 'Shield Wall' and default(2, 'MAGE') == 'Evocation' and default(3, 'MAGE') == 'Mana Gem'
-    and default(5, 'PRIEST') == 'Power Word: Shield' and default(3, 'DRUID') == "Nature's Swiftness (Druid)" and default(9, 'MAGE') == 'None', 'by class')
+  assert(default(1, 'WARRIOR') == 'Health Potion' and default(2, 'WARRIOR') == 'Shield Wall' and default(2, 'MAGE') == 'Evocation' and default(3, 'MAGE') == 'Perception' and default(4, 'MAGE') == 'Mana Gem'
+    and default(6, 'PRIEST') == 'Power Word: Shield' and default(3, 'DRUID') == "Nature's Swiftness (Druid)" and default(9, 'MAGE') == 'None', 'by class')
   -- unset, the size fits the places in use
   local want = {[1] = '1x1', [2] = '1x2', [3] = '2x2', [4] = '2x2', [5] = '3x2', [6] = '3x2', [7] = '4x2', [8] = '4x2',
     [9] = '5x2', [10] = '5x2', [11] = '4x3', [12] = '4x3', [13] = '5x3', [14] = '5x3', [15] = '5x3'}
@@ -1283,18 +1283,42 @@ do
     and at3w['General - Use Bandage'] == 4, 'three: 2 by 2, Health Potion under Mana Potion')
   for _, id in ipairs({11958, 11426, 1463}) do unknown[id] = nil end
   for _, id in ipairs({12051, 20577, 759}) do unknown[id] = nil end
+  -- Will of the Forsaken learned: right after Cannibalize, the top row five wide
+  unknown[7744] = nil
+  local c9, r9, at9 = B.layout()
+  assert(c9 == 5 and r9 == 2 and at9['Undead - Use Cannibalize'] == 3 and at9['Undead - Use Will of the Forsaken'] == 4
+    and at9['Mage - Use Mana Gem'] == 5 and at9['General - Use Health Potion'] == 6, 'nine: 5 by 2, Will of the Forsaken at 4')
+  unknown[7744] = true
   -- every place None: no Combat bar at all, the Trinket Bar alone in the middle
   S.clear('combat.columns', 'account')
   worn, fight = {[13] = 1, [14] = 2}, false
   for i = 1, 15 do S.set('combat.place' .. i, 'None', 'account') end
   assert(at('General - Combat Backdrop') == false, 'nothing on the bar: no backdrop')
   assert(select(2, at('General - Trinket Backdrop')) == 0, 'the Trinket Bar centred alone')
-  -- a race's own actions: Cannibalize for an undead, Berserking and Rapid Regeneration for a troll
+  -- a race's own actions in the race's place, the more useful first
   local function at3(class, race, i) return (setfenv(list['combat.place' .. i].default, {})({class = class, race = race, professions = {}})) end
-  assert(at3('PRIEST', 'Troll', 3) == 'Berserking' and at3('PRIEST', 'Troll', 4) == 'Rapid Regeneration' and at3('MAGE', 'Scourge', 3) == 'Cannibalize', 'by race')
+  local RACES = {Scourge = {'Cannibalize', 'Will of the Forsaken'}, Troll = {'Berserking', 'Rapid Regeneration'},
+    Orc = {'Blood Fury'}, Tauren = {'War Stomp'}, Dwarf = {'Stoneform'}, Gnome = {'Escape Artist'},
+    NightElf = {'Shadowmeld'}, Human = {'Perception'}}
+  for race, actions in pairs(RACES) do
+    for i, action in ipairs(actions) do
+      assert(at3('PRIEST', race, 2 + i) == action and at3('MAGE', race, 2 + i) == action, race .. ': ' .. action .. ' at ' .. (2 + i))
+    end
+    assert(at3('PRIEST', race, 3 + #actions) == 'Fade', race .. ': then the class\'s own')
+  end
+  assert(at3('ROGUE', 'Orc', 8) == 'Blood Fury', 'a rogue\'s race place is last')
+  -- every race's action is that race's: loaded for it alone
+  local combat = {}
+  for _, action in ipairs(S.list.combat) do combat[action[1]] = action[2] end
+  for race, actions in pairs(RACES) do
+    for _, action in ipairs(actions) do
+      local id = assert(combat[action], action)
+      assert(S.list.raceToken(id:match('^(.-) %- ')) == race, id .. ': named for ' .. race)
+    end
+  end
   -- packed: no empty place before a filled one, whatever the class and race
   for _, class in ipairs({'MAGE', 'PRIEST', 'ROGUE', 'WARRIOR', 'WARLOCK', 'HUNTER', 'DRUID', 'PALADIN', 'SHAMAN'}) do
-    for _, race in ipairs({'Human', 'Scourge'}) do
+    for race in pairs(RACES) do
       local seenEmpty = false
       for i = 1, 15 do
         local action = (setfenv(list['combat.place' .. i].default, {})({class = class, race = race, professions = {}}))
@@ -1313,7 +1337,7 @@ do
   rawset(env, 'UnitRace', function() return 'Undead', 'Scourge' end)
   S.relearn()
   local B = env.TrapAurasLibrary.require('combat-bar')
-  local unknown = {}
+  local unknown = {[7744] = true}                             -- Will of the Forsaken not learned: 4 by 2
   rawset(env, 'IsSpellKnown', function(id) return not unknown[id] end)
   local function where()
     local columns, rows, places = B.layout()

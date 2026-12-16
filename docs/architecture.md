@@ -330,8 +330,8 @@ checks that its load conditions agree:
   The exceptions are the auras about mana (`General - Mana Pots`,
   `General - Use Mana Potion`, `General - Water`), which load only for the
   classes that have mana.
-- `Mage - ` loads for the mage class, `Undead - ` for the undead race,
-  `Troll - ` for the troll race.
+- `Mage - ` loads for the mage class (and so for each class), `Undead - ` for
+  the undead race (and so `Troll - `, `Orc - `, `Night Elf - ` and each race).
 - `Engineering - ` and `Mining - ` are for anyone with that profession.
   ForeverAuras has no load condition for a profession, so their own triggers
   hide them without it (and again if you drop the profession).
@@ -466,6 +466,16 @@ defaults, and the one that lands there is hidden instead. "Never show" (right
 click) turns off an action itself. With no size set, the bar fits the last place
 in use; should that differ from the size the defaults alone fit, each place
 keeps its number and the rows reflow.
+
+**Racials.** Each class's row marks one place for its race; the race's combat
+actions fill it, the more useful in a fight first (`RACIAL` in
+`lib/setting-list.lua`): Cannibalize then Will of the Forsaken, Berserking then
+Rapid Regeneration, Blood Fury, War Stomp, Stoneform, Escape Artist, Shadowmeld,
+Perception. Each is built as Berserking is, lit fully below a health line of its
+own (Blood Fury always, like Rapid Fire). Only Rapid Regeneration has a WoW
+Forever spell id; the others use the classic ids (as their CDs icons do) and
+icons. Will of the Forsaken and every race but Undead and Troll are unverified
+in the client: their ids, icons and macros.
 
 `General - Combat Backdrop` is a rounded, half-transparent dark panel behind the
 Combat places, with darker wells on them so they read as one set; it takes the
