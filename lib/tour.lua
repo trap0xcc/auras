@@ -213,6 +213,15 @@ return {
                 return false
             end
 
+            -- The library can start more than once in a session (an install applied while you play
+            -- starts it again), each time with a module of its own: a tour another one left up goes,
+            -- so there is never more than one.
+            local old = _G.TrapAurasTour
+
+            if old and old ~= frame then
+                old:Hide()
+            end
+
             if not frame then
                 build()
             end
@@ -243,7 +252,10 @@ return {
         -- login. The "not played with" notice appears at the same moment: the tour waits for its OK.
         function M.install()
             C_Timer.After(0, function()
-                if settings.welcomed() then
+                local other = _G.TrapAurasTour
+
+                -- One already up (from an earlier start of the library) is left as it is.
+                if settings.welcomed() or (other and other:IsShown()) then
                     return
                 end
 

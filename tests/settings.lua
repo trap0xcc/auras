@@ -1727,6 +1727,16 @@ do
   assert(not T.shown() and S.welcomed(), 'Skip sets it')
   T.install(); timers[#timers]()
   assert(not T.shown(), 'once finished, not again')
+  -- a second start of the library in one session (a fresh module, its own state) must not stack a
+  -- second tour on the first: one already up is left alone, and opening hides a stale one
+  env.TrapAurasLibraryEnv.saved.welcomed = nil
+  local stale = widget({name = 'TrapAurasTour'}); stale:Show(); rawset(env._G or env, 'TrapAurasTour', stale)
+  local count = #made
+  T.install(); timers[#timers]()
+  assert(#made == count and stale:IsShown() and not T.shown(), 'one is already up: a second start adds none')
+  T.open()
+  assert(not stale:IsShown() and T.shown(), 'opening hides a tour another start left up')
+  T.close(); rawset(env._G or env, 'TrapAurasTour', nil)
   env.TrapAurasLibraryEnv.saved.welcomed = nil
   T.open()
   for _ = 1, 4 do frame.next.scripts.OnClick(frame.next) end
