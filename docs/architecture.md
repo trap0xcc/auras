@@ -528,11 +528,11 @@ for a macro turned off.
 ## Combat
 
 **The places.** The Combat bar is a grid of places, 1 to 5 across and 1 to 3
-down (Bars, Combat Bar: Columns and Rows; 4 by 2 by default), numbered across
-each row from the top left. Each place holds one action; the places are one
-setting, `combat.places`, a list of 15 action names (None for an empty place)
-whose default follows the class, race and level; an action with no place hides.
-`lib/combat-bar.lua` works out where each place is: every Combat icon's
+down (Bars, Combat Bar, Size; unset, sized by the places in use), numbered
+across each row from the top left. Each place holds one action; the places are
+one setting, `combat.places`, a list of 15 action names (None for an empty
+place) whose default follows the class, race and level; an action with no place
+hides. `lib/combat-bar.lua` works out where each place is: every Combat icon's
 definition puts it at the top-left place of a 4-wide bar, and the shared "not
 chilling" trigger (through `TrapAurasShown`) moves it to its place by a relative
 offset, out of combat only, since a click button follows its icon only then. The
@@ -543,25 +543,24 @@ laid out each time: the class's top row from place 1, its bottom row from the
 second row's first place, each packed with the actions that are known (a spell
 not yet trained leaves no gap; Mana Shield stands in for Ice Barrier, the
 Evocation Scroll for Evocation). Unset, the size comes from the count alone
-(`combatSize`): 1 is 1 by 1, 2 is 1 by 2, 3 and 4 are 2 by 2, 5 and 6 are 3 by
-2, 7 and 8 are 4 by 2, 9 and 10 are 5 by 2, 11 and 12 are 4 by 3, 13 to 15 are 5
-by
-3. What a row cannot hold goes on into the bar's next empty places, round to the
-   first row, so Health Potion stays under Mana Potion and none goes past the
-   end. The first change in the window copies the whole set the bar shows (at
-   the level the window edits: a lower level's set if it has one, else the
-   defaults as packed now), changes that one place and keeps the list as one
-   value (`combat-bar.put`). From then on the set is the bar as it stands:
-   nothing packs, moves or stands in by what is known or by the level, and an
-   untrained spell's place stays empty until it is learned. An action picked
-   leaves the place it had (that one becomes None); no other place changes.
-   Reset (the window's Clear for this setting) takes the set away, back to the
-   defaults. (Before, each place was a setting of its own over the defaults,
-   which kept repacking around the places set by hand; seen in the client,
-   picking one place made the others move.) "Never show" (right click) turns off
-   an action itself. With no size set, the bar fits the last place in use;
-   should that differ from the size the defaults alone fit, each place keeps its
-   number and the rows reflow.
+(`combatSize`): one place makes a bar of one, two to ten places make two rows
+half as wide as the count, rounded up (six places are 3 by 2, ten are 5 by 2),
+eleven and twelve are 4 by 3, and thirteen to fifteen are 5 by 3. What a row
+cannot hold goes on into the bar's next empty places, round to the first row, so
+Health Potion stays under Mana Potion and none goes past the end. The first
+change in the window copies the whole set the bar shows (at the level the window
+edits: a lower level's set if it has one, else the defaults as packed now),
+changes that one place and keeps the list as one value (`combat-bar.put`). From
+then on the set is the bar as it stands: nothing packs, moves or stands in by
+what is known or by the level, and an untrained spell's place stays empty until
+it is learned. An action picked leaves the place it had (that one becomes None);
+no other place changes. Reset (the window's Clear for this setting) takes the
+set away, back to the defaults. (Before, each place was a setting of its own
+over the defaults, which kept repacking around the places set by hand; seen in
+the client, picking one place made the others move.) "Never show" (right click)
+turns off an action itself. With no size set, the bar fits the last place in
+use; should that differ from the size the defaults alone fit, each place keeps
+its number and the rows reflow.
 
 Places kept the old way (`combat.place1` to `combat.place15`) are folded once,
 when the library attaches its saved data, into `combat.places` at the same layer

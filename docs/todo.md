@@ -131,8 +131,8 @@ Changed or built without a look in the game. Each is one glance.
 - **Flask icon** shows anywhere out of town when you carry a flask. Limit it to
   dungeons and raids?
 - **English only.** Eleven click macros and six buff checks use English names,
-  and so does Cannibalize's list of damage-over-time effects. The README says
-  so. Converting the item macros to ids is the easy half.
+  and so does Cannibalize's list of damage-over-time effects; nothing tells a
+  player so. Converting the item macros to ids is the easy half.
 
 [docs/architecture.md]: architecture.md
 [docs/settings.md]: settings.md

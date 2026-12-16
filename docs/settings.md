@@ -10,7 +10,8 @@ not suit you.
 - **Opening it.** Click the Trap button on the minimap, or make a macro with
   `/click TrapAurasSettings`. Minimap button managers can collect the button.
 - **The tour.** The first time the pack loads on an account, a short tour points
-  out each bar and the Trap button. The Tour button at the top of the window
+  out each bar and the Trap button. Closed before its end, it comes back at the
+  next login on the step it was on. The Tour button at the top of the window
   shows it again.
 - **Finding a setting.** The sections are on the left: General, then Bars,
   Items, Classes, Races, Professions and Odds & Ends. Hover a label to see what
@@ -187,6 +188,7 @@ compressed and encoded in the aura's `information.saved` (its
   minimap = {...},   -- where the minimap button sits (LibDBIcon)
   window = {...},    -- the settings window's place, size and shut areas
   told = {...},      -- per character, what it was told is not yet played with
+  tour = {...},      -- the tour's step last shown
   applied = "...",   -- the last install whose config.local.lua was taken
 }
 ```
@@ -199,7 +201,7 @@ with the pack's own parts handed to them:
   character's professions and whether it is Hardcore (`who`), when a default may
   have changed (`same`, `relearnOn`: a profession learned or ranked up), the
   first profile (`firstProfile`: Hardcore on the Hardcore ruleset, else
-  Questing), this character's own class and race first (`mine`) and the areas in
+  Standard), this character's own class and race first (`mine`) and the areas in
   order (`areaOrder`).
 - `lib/aura-settings.lua` is what only the pack has: each aura's bar and whether
   it shows (`bar`, `isIcon`, `shown`), the icons turned off one by one
@@ -334,15 +336,16 @@ character's):
   its heading (`areas` in `lib/setting-list.lua`): Bars (Item, Buff, Combat and
   Cooldown Bar: whether each shows; the Trinket Bar also has the trinket
   choices), Items (Camping, Regen, Potions, Flasks, Elixirs/Scrolls, Weapon Oil,
-  Weapon Stone, Reagents), Classes (every class, this character's own first, so
-  a setting for every mage can be made from any character; Mage has conjured
-  food and water), Races (likewise), Professions (Engineering, Mining,
-  Herbalism), and last Odds & Ends (Shenanigans, the quips; Fiddly Bits, how
-  long hiding lasts). A section lists its settings under a heading for each
-  reminder or thing, one setting a line: its label, then its control (a number
-  with its range, a box, a dropdown); a list of names or of lines goes under the
-  label. Hovering a label tells what the setting does and where its value comes
-  from. Changing a setting keeps the page where it was. Names are in Title Case.
+  Weapon Stone, Stock, Reagents), Classes (every class, this character's own
+  first, so a setting for every mage can be made from any character; Mage has
+  conjured food and water), Races (likewise), Professions (Blacksmithing,
+  Enchanting, Engineering, Fishing, Herbalism, Mining, Skinning), and last Odds
+  & Ends (Shenanigans, the quips; Fiddly Bits, how long hiding lasts). A section
+  lists its settings under a heading for each reminder or thing, one setting a
+  line: its label, then its control (a number with its range, a box, a
+  dropdown); a list of names or of lines goes under the label. Hovering a label
+  tells what the setting does and where its value comes from. Changing a setting
+  keeps the page where it was. Names are in Title Case.
 - The window can be dragged and resized (the grip in its corner), and keeps its
   place and size. Its close button keeps TrapKit's corner room (6 pixels), and a
   box of lines (the quips) is as tall as its lines wrap to, measured, plus one
@@ -430,7 +433,13 @@ character's):
   like one with no place: no button over it in a fight.
 - **Switch a buff from its menu** (decided 2026-12-10): a Buffs icon whose aura
   has a choice of which (the mage's armor) lists each other one first, "Use Mage
-  Armor instead", and picking one keeps it as a tier pick is kept.
+  Armor instead", and the one picked is kept as a tier pick is.
+- **Choose a kind from the menu** (decided 2026-12-16): a reminder with a kind
+  to stock (the buff food's stat, a flask, an elixir line, an oil, a poison, a
+  mage's imbue, the bombs) has "Choose <kind>..." after its tiers, which opens a
+  second menu of the kinds, the one in use in green, kept like a tier pick. It
+  was Shift+right-click, which only a tooltip line told of; the tooltip's
+  right-click line now names the choice.
 - **Menu groups** (decided 2026-12-12): a right-click menu is in groups, a thin
   divider between each two that have lines: the choices (tiers, other armors,
   kinds), the hiding lines, and turning it off. A divider is a short gap with a

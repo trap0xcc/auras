@@ -146,8 +146,10 @@ bags, so a bar is never left on an outgrown rank.
   or drink at their level. A target picked in combat counts once combat ends.
 - **You never edit them.** The pack keeps each macro's item, icon and tooltip
   current.
-- **Updating.** When a macro is missing or out of date, an icon appears among
-  the buffs; click it to update your macros.
+- **Updating.** When a macro is missing or out of date, the Update Macros icon
+  (a note) appears among the buffs; its tooltip lists what a click will create,
+  update or delete. Click it to update your macros; right-click it and pick
+  "Manage macros..." to open the toggles below.
 - **Turning one off.** Each macro has a toggle in the settings (General,
   Macros). Off, the update icon removes the macro: only one the pack made, by
   its name, never one of your own. The spell macros, `Comprehend-Trap` and

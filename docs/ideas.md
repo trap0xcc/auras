@@ -59,13 +59,13 @@ What the user has in mind next (2026-12-09), roughly in order.
 
 The ones most likely to bring players in, best value first.
 
-- **Move and size the bars from the settings.** The Combat and Trinket bars sit
-  at fixed offsets from the centre, picked on one screen, and Items, Buffs and
-  CDs where their groups were placed. A player whose unit frames or action bars
-  already use those spots can only move them in `/fa`, which an update undoes.
-  Sliders in the settings window (Bars: across, up, icon size), read by
-  `combat-bar` for the two bars, would fix the commonest complaint a UI pack
-  gets; the other groups could follow.
+- **Move the other bars and size the icons from the settings.** The Combat and
+  Trinket bars move in the window (Combat Bar > Position), but Items, Buffs and
+  CDs sit where their groups were placed, and no icon can be made larger or
+  smaller. A player whose unit frames or action bars already use those spots can
+  only move them in `/fa`, which an update undoes. A position like the Combat
+  bar's for each group, and an icon size, would fix the commonest complaint a UI
+  pack gets.
 - **What changed, once.** After an update, one chat line the first time each
   character logs in: the version and the two or three changes a player would
   notice, with "more in the settings window". Today an update arrives silently,
@@ -231,7 +231,7 @@ Use icons of the Combat bar add 10 to 20 characters each, the Shopping List
   would.
 - **Click buttons that follow their icon on events** instead of four times a
   second (this also closes the reflow gap above).
-- **Split `tests/stock.lua`** (over 3,300 lines) by topic.
+- **Split `tests/stock.lua`** (over 5,000 lines) by topic.
 - **Type checking with LuaLS: tried, not adopted** (2026-12-09). The Lua
   Language Server 3.19.2 in check mode (`lua-language-server --check`, Lua 5.1,
   undefined globals left to `make lint`) over the repository: 136 warnings, none
