@@ -387,6 +387,14 @@ do
     'Roleplay: no bars, the rest as before')
   assert(S.get('leaving.summary') == false and S.get('readiness.summary') == false, 'Roleplay: no chat line on leaving town or at a dungeon door')
   assert(own(env).shown('Unknown Aura'), 'an aura of no known group shows')
+  -- another class's or race's never shows, whatever its load conditions let through (a mage was
+  -- shown Thistle Teas); General and a profession's show for anyone
+  local who = S.who(); who.class, who.race = 'MAGE', 'Scourge'
+  S.use('Standard')
+  assert(not own(env).shown('Rogue - Thistle Teas') and not own(env).shown('Warrior - Rage Potions'), 'another class\'s')
+  assert(not own(env).shown('Troll - Berserking') and not own(env).shown('Night Elf - Shadowmeld'), 'another race\'s')
+  assert(own(env).shown('Mage - Ice Block') and own(env).shown('Undead - Cannibalize'), 'its own class\'s and race\'s')
+  assert(own(env).shown('Fishing - Some Icon') and own(env).shown('General - Mail List'), 'anyone\'s')
 end
 
 -- Profiles for a while, as a stack: each one lent goes on top, those under it that would end sooner

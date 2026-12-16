@@ -345,6 +345,10 @@ checks that its load conditions agree:
   and priests.
 - `Mage - ` loads for the mage class (and so for each class), `Undead - ` for
   the undead race (and so `Troll - `, `Orc - `, `Night Elf - ` and each race).
+  The load condition alone was not enough (a mage was shown a rogue's Thistle
+  Teas and a warrior's Rage Potions), so `aura-settings.mine` checks the name
+  too: every icon's `shared:not-chilling` trigger hides another class's or
+  race's.
 - `Engineering - `, `Mining - ` and `Herbalism - ` are for anyone with that
   profession. ForeverAuras has no load condition for a profession, so their own
   triggers hide them without it (and again if you drop the profession).

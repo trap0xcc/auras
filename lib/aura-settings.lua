@@ -149,9 +149,45 @@ return {
             end
         end)
 
-        -- An icon turned off on its own does not show either, nor one hidden until a level.
+        -- The classes and races an aura's name can be for ("Rogue - Thistle Teas", "Undead - ...").
+        local CLASSES = { DRUID = true, HUNTER = true, MAGE = true, PALADIN = true, PRIEST = true, ROGUE = true,
+                          SHAMAN = true, WARLOCK = true, WARRIOR = true }
+        local RACES = { Scourge = true, Troll = true, Orc = true, Tauren = true, Dwarf = true, Gnome = true,
+                        NightElf = true, Human = true }
+
+        -- Whether aura `id` is for this character by its name: a class's or race's aura for that
+        -- class or race only, anything else (General, a profession) for anyone. The load
+        -- conditions say the same, but were not enough on their own (seen in the client: a mage
+        -- was shown a rogue's Thistle Teas and a warrior's Rage Potions).
+        function M.mine(id)
+            local owner = type(id) == "string" and id:match("^(.-) %- ")
+
+            if not owner then
+                return true
+            end
+
+            local who, race = settings.who(), list.raceToken and list.raceToken(owner)
+
+            if CLASSES[owner:upper()] then
+                return owner:upper() == who.class
+            end
+
+            if race and RACES[race] then
+                return race == who.race
+            end
+
+            return true
+        end
+
+        -- An icon turned off on its own does not show either, nor one hidden until a level, nor
+        -- another class's or race's.
         function M.shown(id)
+            -- (asked first: it notes the aura's group, which the window's lists go by)
             local key = bars[M.bar(id)]
+
+            if not M.mine(id) then
+                return false
+            end
 
             if key and settings.get(key) == false then
                 return false
