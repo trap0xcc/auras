@@ -450,7 +450,7 @@ return {
                         end
                     end
 
-                    text = have > 0 and (text .. "  |cffffffff" .. have .. " in bags|r") or text
+                    text = have > 0 and (text .. "  |cffffd100" .. have .. " in bags|r") or text
 
                     return price and price > 0 and (text .. "  " .. tip.money(price)) or text
                 end, off, known and function(i)
