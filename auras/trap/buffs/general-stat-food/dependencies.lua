@@ -1,5 +1,6 @@
 return {
     "aura-settings",
+    "buff-wanted",
     "food-tiers",
     "item-info",
     "player-state",

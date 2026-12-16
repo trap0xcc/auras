@@ -750,6 +750,10 @@ Gotta scrollmax.
                   default = by(const(true), QUIET, "show"), desc = "Off: none of " .. bar[3] .. " shows." })
         end
 
+        add({ key = "buffs.early", section = "Buff Bar", group = "Buff Bar", name = "Remind early (% of the buff left)", type = "number",
+              min = 0, max = 50, default = const(3),
+              desc = "A buff icon also shows when its buff has only this share of its time left, so you can renew it before it drops. 0: only once it is gone." })
+
         -- Buffs and CDs icons turned off one by one (a right-click on the icon, see tier-menu), the
         -- ones turned off listed first (settings.offerIcons), each shown without the owner its name
         -- starts with. The bar's own section lists the General ones; a class's, a race's or a

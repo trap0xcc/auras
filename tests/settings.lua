@@ -722,6 +722,69 @@ do
   assert(P.buffStacks('Well-Rested') == 1, 'a secret count is not read: one')
 end
 
+-- player-state: a buff is running out with buffs.early percent of its duration left (3 by default),
+-- not before; never one that does not end, a secret time, or with the setting at 0. Until then one
+-- timer waits for the line and sends TRAP_BUFF_EARLY, the latest per buff only.
+do
+  local now, timers = 0, {}
+  local S, env, sent = game(nil, {GetTime = function() return now end,
+    C_Timer = {After = function(delay, fn) timers[#timers + 1] = {at = now + delay, fn = fn} end}})
+  local P = env.TrapAurasLibrary.require('player-state')
+  local auras = {}
+  rawset(env, 'C_UnitAuras', {
+    GetPlayerAuraBySpellID = function(id) return auras[id] end,
+    GetAuraDataBySpellName = function(_, name) return auras[name] end})
+  local function early() local n = 0; for _, e in ipairs(sent) do if e == 'TRAP_BUFF_EARLY' then n = n + 1 end end; return n end
+  for k in pairs(timers) do timers[k] = nil end                  -- the library's own, from loading
+  assert(S.get('buffs.early') == 3, 'three percent by default')
+  assert(P.runningOut(1459) == false and #timers == 0, 'no buff: not running out, no timer')
+  auras[1459] = {duration = 1800, expirationTime = 1800}            -- 30 minutes, cast at 0
+  now = 1700
+  assert(P.runningOut(1459) == false and #timers == 1 and timers[1].at > 1746 and timers[1].at < 1747,
+    'up with 100 s left: not yet, a timer for 54 s before the end')
+  assert(P.runningOut(1459) == false and #timers == 1, 'asked again: the same timer')
+  now = 1745; assert(P.runningOut(1459) == false, 'just before the line')
+  now = 1746; assert(P.runningOut(1459) == true, 'on the line')
+  now = 1800; assert(P.runningOut(1459) == true)
+  -- the timer sends the event; a refresh moves the line, and the old timer says nothing
+  now = 1700
+  local first = timers[1]
+  auras[1459] = {duration = 1800, expirationTime = 3500}
+  assert(P.runningOut(1459) == false and #timers == 2)
+  now = first.at; first.fn()
+  assert(early() == 0, 'the timer of a refreshed buff stays quiet')
+  now = timers[2].at; timers[2].fn()
+  assert(early() == 1 and P.runningOut(1459) == true, 'the latest timer sends TRAP_BUFF_EARLY, and the buff is running out')
+  -- by name, the same
+  auras['Inner Fire'] = {duration = 600, expirationTime = now + 10}
+  assert(P.runningOut('Inner Fire') == true, 'by name: 10 s of 600 is under 3%')
+  -- never: a buff that does not end, a secret time, the setting at 0
+  auras['Trueshot Aura'] = {duration = 0, expirationTime = 0}
+  assert(P.runningOut('Trueshot Aura') == false, 'a buff with no duration never runs out')
+  local hidden = {}
+  auras['Thorns'] = {duration = hidden, expirationTime = now + 1}
+  rawset(env, 'issecretvalue', function(v) return v == hidden end)
+  assert(P.runningOut('Thorns') == false, 'a secret duration is never compared')
+  auras['Thorns'] = {duration = 600, expirationTime = hidden}
+  assert(P.runningOut('Thorns') == false, 'nor a secret end')
+  S.set('buffs.early', 0, 'character')
+  assert(P.runningOut('Inner Fire') == false, 'at 0 only a missing buff is wanted')
+  S.set('buffs.early', 50, 'character')
+  auras['Thorns'] = {duration = 600, expirationTime = now + 300}
+  assert(P.runningOut('Thorns') == true, 'the share is the setting: half of it left at 50')
+  local W = env.TrapAurasLibrary.require('buff-wanted')
+  -- what the reminders ask (shared:buff-wanted): any of the aura's buffs, up and not running out
+  S.set('buffs.early', 3, 'character')
+  auras = {}
+  assert(W.wanted('Priest - Power Word: Fortitude') == true, 'missing')
+  auras['Prayer of Fortitude'] = {duration = 3600, expirationTime = now + 3000}
+  assert(W.wanted('Priest - Power Word: Fortitude') == false, 'the group version will do')
+  auras['Prayer of Fortitude'].expirationTime = now + 60
+  assert(W.wanted('Priest - Power Word: Fortitude') == true, 'running out')
+  auras['Power Word: Fortitude'] = {duration = 1800, expirationTime = now + 1000}
+  assert(W.wanted('Priest - Power Word: Fortitude') == false, 'the other one is up for long')
+end
+
 -- player-state: an item is ready with no cooldown at all or one not started (start 0, as the game
 -- gives for an item that waits on something else); a buff name the game keeps secret matches nothing.
 do

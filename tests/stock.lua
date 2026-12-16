@@ -642,7 +642,7 @@ do
   assert(run(states) == true and states[''].itemId == 5095, 'at level 8 only the Albacore is usable')
   counts[5095] = 0
   assert(run(states) == true and states[''].show == false and macros[#macros] == 'macrotext=nil', 'eaten the last one: stop')
-  assert(d.triggers[1].trigger.type == 'aura2' and d.iconSource == 3)
+  assert(d.triggers[1].trigger.type == 'custom' and def.triggers[1].trigger.events:find('TRAP_BUFF_EARLY', 1, true) and d.iconSource == 3, 'Well Fed missing or running out (shared:buff-wanted), the food\'s icon')
 end
 -- Camp Item: no campfire nearby -> a campfire kit; campfire nearby -> your camp item, else any other you
 -- carry; nothing when the items are on cooldown (and Camp Benefits hides it through its own trigger).
@@ -2275,14 +2275,15 @@ do
   assert(#def.triggers == 2 and def.triggers[2].trigger.events == 'TRAP_CHILL TRAP_LIBRARY', 'no "not resting" trigger any more (only the pet and the chill switch)')
 end
 
--- Arcane Intellect: wanted when it is missing, or a lower rank than the best you have learned.
+-- Arcane Intellect: wanted when it is missing, a lower rank than the best you have learned, or running out.
 do
   local def = built('Mage - Arcane Intellect')
   assert(def.triggers[1].trigger.custom_type == 'stateupdate' and def.triggers[2].trigger.events == 'PLAYER_UPDATE_RESTING UNIT_AURA:player TRAP_LIBRARY', 'the out-of-town condition stays')
+  assert(def.triggers[1].trigger.events:find(' TRAP_BUFF_EARLY ', 1, true), 'looks again when the buff starts to run out')
   local up, byName = {}, false
   local function wanted(setup)
     local g = worldGame({}); g.aura_env.id = def.id
-    g.C_UnitAuras = {GetPlayerAuraBySpellID = function(id) return up[id] and {} or nil end}
+    g.C_UnitAuras = {GetPlayerAuraBySpellID = function(id) return up[id] and (type(up[id]) == 'table' and up[id] or {}) or nil end}
     g.UnitAura = function(unit, i) if byName and i == 1 then return 'Arcane Intellect' end end
     g.C_Spell = {GetSpellTexture = function(id) return 'tex' .. id end}
     known, up, byName = {}, {}, false
@@ -2298,6 +2299,44 @@ do
   assert(not wanted(function() known[1459], known[1460], known[1461] = true, true, true; up[1461] = true end), 'the best rank is up')
   assert(not wanted(function() known[1459], known[1460] = true, true; up[1460] = true end), 'the best rank you have is up')
   assert(not wanted(function() known[1459], known[1460], known[1461] = true, true, true; byName = true end), 'some Arcane Intellect is up and no rank is recognised: do not nag')
+  clock = 1000
+  assert(wanted(function() known[1459], known[1460], known[1461] = true, true, true; up[1461] = {duration = 1800, expirationTime = 1050} end),
+    'the best rank is up with 50 s of 30 minutes left: running out, cast it again')
+  assert(not wanted(function() known[1459], known[1460], known[1461] = true, true, true; up[1461] = {duration = 1800, expirationTime = 1100} end),
+    '100 s left: not yet')
+end
+
+-- Buffs that remind early: every trigger that asks whether a buff is running out (or offers an item
+-- whose bonus is) lists TRAP_BUFF_EARLY, the event its timer sends; these are the ones, each class
+-- buff of shared:buff-wanted has its names in buff-wanted, and the rest stay as they were.
+do
+  local early = {'Druid - Mark of the Wild', 'Druid - Thorns', 'Hunter - Trueshot Aura', 'Priest - Power Word: Fortitude',
+    'Priest - Inner Fire', 'Shaman - Lightning Shield', 'Warlock - Demon Armor', 'General - Stat Food',
+    'Mage - Arcane Intellect', 'Mage - Armor', 'General - Flask', 'General - Elixir 1', 'General - Elixir 2',
+    'General - Elixir 3', 'General - Elixir 4', 'General - Scroll 1', 'General - Scroll 2', 'General - Scroll 3',
+    'General - Scroll 4'}
+  local expect, found = {}, {}
+  for _, id in ipairs(early) do expect[id] = true end
+  local P = worldGame({}).TrapAurasLibrary.require('buff-wanted')
+  for _, e in ipairs(auras.entries) do
+    if not e.ref then
+      local def = built(e.data.id)
+      for i, t in ipairs(def.triggers or {}) do
+        local code = type(t.trigger and t.trigger.custom) == 'string' and t.trigger.custom or ''
+        if code:find('runningOut', 1, true) or code:find('.wanted(aura_env.id)', 1, true) or code:find('bonusUp', 1, true)
+            or code:find('lines.offers', 1, true) then
+          found[def.id] = true
+          assert((' ' .. t.trigger.events .. ' '):find(' TRAP_BUFF_EARLY ', 1, true), def.id .. ': trigger ' .. i .. ' does not list TRAP_BUFF_EARLY')
+          if code:find('.wanted(aura_env.id)', 1, true) then
+            assert(t.trigger.type == 'custom' and t.trigger.custom_type == 'status' and i == 1, def.id .. ': the buff trigger is the first')
+            assert(type(P.wanted(def.id)) == 'boolean', def.id .. ': its buffs are in buff-wanted')
+          end
+        end
+      end
+    end
+  end
+  for id in pairs(expect) do assert(found[id], id .. ': reminds early') end
+  for id in pairs(found) do assert(expect[id], id .. ': reminds early, not in the list') end
 end
 
 -- Names say who an aura is for, and its load conditions agree: "Mage - " loads for mages only,
@@ -3000,10 +3039,14 @@ do
   assert(row() == '13454,250339,-' and used[2] == 'item:250339', 'one icon per line you carry something of, scrolls not among the elixirs: ' .. row())
   buffs[1245244] = {}                                   -- a weaker arcane elixir is still on you
   assert(row() == '250339,-,-' and used[2] == nil, 'a line whose bonus is up drops out, and the others move up')
+  buffs[1245244] = {duration = 1800, expirationTime = clock + 20}
+  assert(row() == '13454,250339,-', 'its bonus running out (3% of 30 minutes is 54 s): offered again')
   buffs = {[17628] = {}}                                -- a flask is another line
   assert(row() == '13454,250339,-', 'another line does not count')
   counts = {[9179] = 1}; buffs = {[10157] = {}}         -- an intellect elixir under Arcane Intellect
   assert(row() == '-,-,-', 'not offered under Arcane Intellect')
+  buffs = {[10157] = {duration = 1800, expirationTime = clock + 5}}
+  assert(row() == '-,-,-', 'nor under one running out: that is its own reminder')
   buffs = {}
   assert(row() == '9179,-,-')
   -- conflicts: nothing is offered whose bonus is already there from the other kind or from a class buff,

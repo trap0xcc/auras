@@ -350,7 +350,8 @@ return {
 
         -- Whether the line's bonus is on you: a buff from any of its tiers, from a line of the same
         -- family (the elixir and the scroll of one stat replace each other, so one of them is enough),
-        -- or a class buff that gives the same.
+        -- or a class buff that gives the same. An item's buff that is running out (player-state.runningOut)
+        -- does not count, so its icon offers the next one in time; a class buff's has its own reminder.
         function M.bonusUp(line)
             for _, spell in ipairs(line.family and M.also[line.family] or {}) do
                 if player.hasSpell(spell) then
@@ -362,7 +363,7 @@ return {
                 if other == line or (line.family and other.family == line.family) then
                     for _, tier in ipairs(other.tiers) do
                         for _, spell in ipairs(tier.spells) do
-                            if player.hasSpell(spell) then
+                            if player.hasSpell(spell) and not player.runningOut(spell) then
                                 return true
                             end
                         end

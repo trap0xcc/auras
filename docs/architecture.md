@@ -741,7 +741,47 @@ its item's link in chat; icons under a click button are left alone.
 **Conjured food and water** also carry a click button that is only clickable
 while there is room to conjure more.
 
-## Elixirs, scrolls and flasks
+## Buffs running out
+
+A buff icon shows when its buff is missing and also a little before it drops:
+when it has no more than `buffs.early` percent of its duration left (Buff Bar
+settings, 3 by default; 0 turns it off; the library's init gives the kit its
+`early()`), so there is time to renew it. TrapKit's
+`player-state.runningOut(buff)` answers that from `C_UnitAuras` (by spell id or
+by name). A buff with no duration never runs out, and a duration or end the game
+keeps secret is never compared: the buff then counts as not running out. No game
+event says when a buff crosses the line, so `runningOut`, finding a buff up and
+not yet there, starts one `C_Timer.After` for that moment, which the library's
+init has send `TRAP_BUFF_EARLY` (the kit's `crossed()`); only the latest timer
+per buff sends it, so a refresh moves it. `UNIT_AURA` covers a buff put on or
+renewed. No polling.
+
+What reminds early:
+
+- The class buffs on yourself: Arcane Intellect, the mage armors, Power Word:
+  Fortitude, Inner Fire, Mark of the Wild, Thorns, Lightning Shield, Demon Armor
+  and Trueshot Aura (an aura with no duration in the original game, so not
+  expected to show early).
+- Stat food (Well Fed).
+- The Elixir, Scroll and Flask icons: an item's buff that is running out no
+  longer counts as its line's bonus (`consumable-lines.bonusUp`), so the next
+  one is offered. A class buff that is running out still counts for an item of
+  its family (Arcane Intellect against the intellect elixir): it has its own
+  reminder.
+
+Left as they were: the pet, the sleeping bag, the camp item (Camp Benefits: its
+timing is not known), Find Minerals (a tracking spell that does not end), the
+swiftness and swim speed potions (for a moment's need), Blink, the macro update,
+the party buffs and resurrections, and the weapon imbues, oils and poisons (an
+enchant on the weapon, not a buff).
+
+**Deviation.** A native aura trigger shown while missing cannot express a share
+of the duration, so the class buffs and stat food that used one now have a
+custom trigger, `shared:buff-wanted.lua`, true while none of the aura's buffs is
+on you or the one that is runs out. The names it looks for are in `buff-wanted`
+(`wanted`), once, rather than in every aura's copy of the trigger; the code
+lookup each such trigger carries is why the total size budget went up. An icon
+shown early looks the same as one for a missing buff.
 
 `lib/consumable-lines.lua` holds the data as **lines**. The items of one line
 give the same kind of bonus, so they replace each other and only the best one
@@ -1135,8 +1175,8 @@ The small libraries most auras use:
 - `secure-attribute`: changes a click button's action outside combat. It is
   apart from `secure-button` so a trigger does not carry the code that builds
   the button.
-- `player-state`: buffs, item cooldowns, weapon enchants, tooltip text, the
-  first empty bag slot (`emptySlot`).
+- `player-state`: buffs (and whether one is running out), item cooldowns, weapon
+  enchants, tooltip text, the first empty bag slot (`emptySlot`).
 - `skills`: a profession's rank (0 without the profession; an unreadable rank
   hides the profession reminders).
 - `settings`, `setting-list`, `settings-window`: the settings (TrapKit's), their

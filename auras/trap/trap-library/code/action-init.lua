@@ -34,8 +34,19 @@ check.about = function()
 end
 
 -- Leaving a rested area (or coming in), the reminders look again: they counted that moment as town.
-require("player-state").restless = function()
+local player = require("player-state")
+
+player.restless = function()
     WeakAuras.ScanEvents("PLAYER_UPDATE_RESTING")
+end
+
+-- A buff is running out at buffs.early percent of its time left, and the icons that remind early look
+-- again when a timer finds one has got there (TRAP_BUFF_EARLY).
+player.early = function()
+    return require("settings").get("buffs.early")
+end
+player.crossed = function()
+    WeakAuras.ScanEvents("TRAP_BUFF_EARLY")
 end
 
 -- The settings are kept in this aura's saved data (aura_env.saved), with the installer's taken when
