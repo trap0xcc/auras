@@ -80,8 +80,9 @@ Everything sits in one group, `Trap`, in four main parts:
   open as you level) and their auction price.
 - **Buffs**: an icon for each buff you could have and do not (your class's own,
   such as armor, intellect, an aspect, a blessing or a weapon imbue; food,
-  weapon oil, elixirs, scrolls, a flask, a pet, a camp item, a sleeping bag).
-  Click it to cast the spell or use the item. They show out of combat only.
+  weapon oil or stone, elixirs, scrolls, a flask, a pet, a camp item, a sleeping
+  bag). Click it to cast the spell or use the item. They show out of combat
+  only.
 - **Combat**: a small fixed grid of icons you click during a fight to stay alive
   and keep going: potions, a bandage, a mage's Evocation scroll, your race's own
   (Cannibalize, Blood Fury, Stoneform...), and your class's fight spells (Ice

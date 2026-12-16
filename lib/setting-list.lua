@@ -738,6 +738,21 @@ Gotta scrollmax.
 
         reminder("Weapon Oil", "Weapon Oil", "stock.oils", "General - Weapon Oils", { enabled = bought(oils), profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
 
+        -- Sharpening stones and weightstones: the weapon in your hands picks the line
+        add({ key = "stone.offer", section = "Weapon Stone", group = "Weapon Stone", name = "Offer a stone you carry", type = "toggle",
+              default = by(const(true), FARM, "offer"), desc = "Off: the Stone icon never offers a sharpening stone or weightstone to put on." })
+        -- A rogue's weapons take poisons and a shaman's imbues, which a stone would replace; the casters
+        -- fight with spells: the reminder starts on for a warrior and a paladin.
+        local function stones(who)
+            if who.class == "WARRIOR" or who.class == "PALADIN" then
+                return true
+            end
+
+            return false, "the stones are for a warrior or a paladin"
+        end
+
+        reminder("Weapon Stone", "Weapon Stone", "stock.stones", "General - Weapon Stones", { enabled = bought(stones), profiles = FARM, rate = 2, urgent = 1, supply = 4, grace = 6, tier = 1 })
+
         -- Rogue: a poison for each hand, the reminders that keep them stocked
         for _, hand in ipairs({ "Main Hand", "Off Hand" }) do
             local key = hand == "Main Hand" and "mainHand" or "offHand"
@@ -1382,7 +1397,7 @@ Gotta scrollmax.
         list.areaOrder = { "Bars", "Items", "Classes", "Races", "Professions", "Odds & Ends" }
         list.areas = { ["Item Bar"] = "Bars", ["Buff Bar"] = "Bars", ["Combat Bar"] = "Bars", ["Trinket Bar"] = "Bars", ["Cooldown Bar"] = "Bars",
                        Camping = "Items", Regen = "Items", Potions = "Items", Flasks = "Items",
-                       ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", Stock = "Items", Reagents = "Items",
+                       ["Elixirs/Scrolls"] = "Items", ["Weapon Oil"] = "Items", ["Weapon Stone"] = "Items", Stock = "Items", Reagents = "Items",
                        Mage = "Classes", Priest = "Classes", Rogue = "Classes", Warlock = "Classes", Druid = "Classes",
                        Paladin = "Classes", Shaman = "Classes", Hunter = "Classes", Warrior = "Classes",
                        Undead = "Races", Troll = "Races", Tauren = "Races", Orc = "Races", Dwarf = "Races", Gnome = "Races",

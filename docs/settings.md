@@ -51,7 +51,8 @@ The pack ships four profiles, in this order:
 - **Farming** is made for cost and bag space when you leave town to farm: no
   flask, elixir or emergency potion reminders, and none of the buffs a fight
   would want: the icons do not offer elixirs, scrolls, a flask, buff food, an
-  oil, an imbue, a camp or a familiar scroll, and their reminders are off.
+  oil, a stone, an imbue, a camp or a familiar scroll, and their reminders are
+  off.
 - **Roleplay** turns off everything that would get in the way of roleplay: none
   of the bars show (item reminders, buff icons, combat bar, cooldowns,
   trinkets), no chat line says what is short on leaving town or at a dungeon
@@ -327,10 +328,10 @@ character's):
   General (pet, mount) first; then, each kind under its heading (`areas` in
   `lib/setting-list.lua`): Bars (Item, Buff, Combat and Cooldown Bar: whether
   each shows; the Trinket Bar also has the trinket choices), Items (Camping,
-  Regen, Potions, Flasks, Elixirs/Scrolls, Weapon Oil, Reagents), Classes (every
-  class, this character's own first, so a setting for every mage can be made
-  from any character; Mage has conjured food and water), Races (likewise),
-  Professions (Engineering, Mining, Herbalism), and last Odds & Ends
+  Regen, Potions, Flasks, Elixirs/Scrolls, Weapon Oil, Weapon Stone, Reagents),
+  Classes (every class, this character's own first, so a setting for every mage
+  can be made from any character; Mage has conjured food and water), Races
+  (likewise), Professions (Engineering, Mining, Herbalism), and last Odds & Ends
   (Shenanigans, the quips; Fiddly Bits, how long hiding lasts). A section lists
   its settings under a heading for each reminder or thing, one setting a line:
   its label, then its control (a number with its range, a box, a dropdown); a

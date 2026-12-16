@@ -2427,6 +2427,61 @@ do
   ranged = nil; clock = clock + 10; run(s)
   assert(not s[''].show, 'no ranged weapon')
 end
+-- Weapon stones: a sharpening stone for a bladed weapon, a weightstone for a blunt one, by the weapon
+-- in your hands; the buff puts one on a hand with nothing temporary on it.
+do
+  local def, d = built('General - Weapon Stones')
+  local g = worldGame(data.copy(d.config)); g.aura_env.id = d.id
+  local main, off
+  g.GetInventoryItemID = function(_, slot) return slot == 16 and main or slot == 17 and off or nil end
+  g.UnitClass = function() return 'Warrior', 'WARRIOR' end           -- the reminder starts on for a warrior
+  g.C_Item.GetItemInfoInstant = function(id) return id, nil, nil, nil, nil, 2, id end   -- the id is the subclass
+  local run, s = trigger(def, g), {}
+  counts, level = {}, 30
+  main = 7; run(s)
+  assert(s[''] and s[''].show and s[''].name == 'Solid Sharpening Stone', 'a sword: sharpening stones')
+  main = 4; clock = clock + 10; run(s)
+  assert(s[''].show and s[''].name == 'Solid Weightstone', 'a mace: weightstones')
+  counts[7965] = 40; clock = clock + 10; run(s)
+  assert(s[''].show == false, 'plenty of weightstones')
+  main, off = 13, 15; clock = clock + 10; run(s)
+  assert(s[''].show and s[''].name == 'Solid Sharpening Stone', 'a fist weapon takes none: the off hand dagger decides')
+  main, off = 20, nil; clock = clock + 10; run(s)
+  assert(not s[''].show, 'a fishing pole takes no stone')
+  level, main, counts = 50, 10, {}; clock = clock + 10; run(s)
+  assert(s[''].show and s[''].name == 'Elemental Sharpening Stone', 'Elemental tops both lines')
+  -- the buff
+  local bdef = built('General - Stone')
+  local bg = worldGame({}); bg.aura_env.id = bdef.id
+  bg.GetInventoryItemID = g.GetInventoryItemID
+  bg.C_Item.GetItemInfoInstant = g.C_Item.GetItemInfoInstant
+  local lines, reading = {}, nil
+  bg.CreateFrame = function()
+    return {SetOwner = function() end, ClearLines = function() end,
+      SetInventoryItem = function(_, _, slot) reading = lines[slot] or {} end, NumLines = function() return #reading end}
+  end
+  bg.UIParent = {}
+  setmetatable(bg, {__index = function(_, k)
+    local n = k:match('^TrapAurasScanTipTextLeft(%d+)$')
+    if n then return {GetText = function() return reading[tonumber(n)] end} end
+    return _G[k]
+  end})
+  local macro = {}
+  bg.aura_env.button = {SetAttribute = function(_, k, v) macro[k] = v end}
+  local brun, b = trigger(bdef, bg), {}
+  counts, level, main, off = {[7964] = 3, [3241] = 2}, 30, 7, 4
+  brun(b)
+  assert(b[''] and b[''].show and b[''].itemId == 7964 and macro.item == 'item:7964' and macro['target-slot'] == 16, 'a bare sword: the sharpening stone')
+  lines[16] = {'Sword', 'Sharpened (+6 Damage) (30 min)'}
+  clock = clock + 10; brun(b)
+  assert(b[''].show and b[''].itemId == 3241 and macro['target-slot'] == 17, 'then the bare off hand mace: a weightstone')
+  lines[17] = {'Mace', 'Instant Poison (30 min)'}
+  clock = clock + 10; brun(b)
+  assert(b[''].show == false and macro.item == nil, 'a poison is not replaced')
+  lines, counts = {}, {}
+  clock = clock + 10; brun(b)
+  assert(b[''].show == false, 'no stone carried')
+end
 -- Hunter - Pet: call a missing pet, revive a dead one; nothing while mounted or flying.
 do
   local def = built('Hunter - Pet')

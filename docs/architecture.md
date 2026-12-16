@@ -1060,7 +1060,7 @@ Reported by players or assumed, not seen:
 Each of the sixteen auras carries the whole table, which is most of what the
 size budget pays for; fewer reminders or icons is the way to shrink it.
 
-## Imbues and oils
+## Imbues, oils and stones
 
 The Imbue and Oil buffs offer what you can use now; the preference only breaks
 ties. `scroll-tiers.pick(preferred, level, kind)` returns the preferred imbue if
@@ -1092,6 +1092,17 @@ aimed at slot 16). A lure is the pole's temporary enchant, so
 `GetWeaponEnchantInfo` (`player-state.weaponEnchant`) says whether one is on.
 Unlike Oil it shows in town too: a pole in hand means you are fishing, wherever
 that is.
+
+Sharpening stones and weightstones are the melee twin, with no preference: the
+weapon picks the line (`stone-tiers.line(slot)`: axes, swords, polearms and
+daggers take sharpening stones; maces and staves weightstones; fist weapons
+neither; Elemental Sharpening Stone tops both lines). The Weapon Stones reminder
+counts the line of the main hand, else the off hand, and starts on for a warrior
+or a paladin (a rogue's poisons and a shaman's imbues would be replaced). The
+Stone icon offers the best carried stone of that line for the main hand, then
+the off hand, on a weapon with no temporary enchant at all (any tooltip line
+ending in a time such as "(30 min)": a stone, a poison or an oil), so it never
+replaces one. Not verified in the client.
 
 ## Trinkets
 

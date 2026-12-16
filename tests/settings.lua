@@ -1338,6 +1338,8 @@ do
   assert(at('stock.food.enabled', 'MAGE', 1) == true and at('stock.water.enabled', 'MAGE', 1) == true and at('stock.bandages.enabled', 'MAGE', 1) == true,
     'food, water and bandages from the start')
   assert(at('stock.manaPotions.enabled', 'WARRIOR', 20) == false and at('stock.oils.enabled', 'ROGUE', 20) == false, 'and still by class')
+  assert(at('stock.stones.enabled', 'WARRIOR', 20) == true and at('stock.stones.enabled', 'PALADIN', 20) == true and at('stock.stones.enabled', 'WARRIOR', 9) == false
+    and at('stock.stones.enabled', 'ROGUE', 20) == false and at('stock.stones.enabled', 'MAGE', 20) == false, 'stones for a warrior or paladin, from level 10')
   for _, key in ipairs({'stock.water.enabled', 'stock.manaPotions.enabled'}) do
     assert(default(key, 'MAGE') == true and default(key, 'HUNTER') == true and default(key, 'DRUID') == true
       and default(key, 'WARRIOR') == false and default(key, 'ROGUE') == false, key .. ': only a class with mana')
