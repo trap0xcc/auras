@@ -1,4 +1,4 @@
-.PHONY: help kit image backup recover logs config import pull install validate size export test clean docs gamedata consumable-lines uids release lint wago
+.PHONY: help kit image backup recover logs config import pull install validate size export test check clean docs gamedata consumable-lines uids release lint wago
 .DEFAULT_GOAL := help
 IMAGE ?= localhost/aurasync:dev
 PODMAN ?= podman
@@ -50,6 +50,7 @@ help:
 	  'make consumable-lines GAMEDATA=dir  Regenerate the elixir, scroll and flask table' \
 	  'make test                       Run Lua host and mocked game tests' \
 	  'make lint                       Run luacheck over the built code, as wago.io reviews it' \
+	  'make check                      Run test, validate and lint at once; fails if any does' \
 	  'make wago [TAG=v1.2.3] [WAGO_DESCRIPTION_ONLY=1]  Upload a GitHub release to the wago.io import (or only its description)' \
 	  'make clean                      Remove generated build/ only' \
 	  'make release [SHA=commit] [VERSION=v1.2.3] [REMOTE=origin]  Tag a commit and push the tag (GitHub builds the release)' \
@@ -179,6 +180,11 @@ lint:
 test:
 	@out=$$($(run) --env TEST_TIMING --env JOBS $(ro) $(IMAGE) tests/test.lua 2>&1) || { printf '%s\n' "$$out" >&2; exit 1; }; \
 	  if [ -n "$$TEST_TIMING" ]; then printf '%s\n' "$$out" | grep '^timing:'; fi
+
+# test, validate and lint at once, each in its own container, with each one's output kept together.
+# -k lets all three finish when one fails; make exits non-zero if any did.
+check:
+	@$(MAKE) --no-print-directory -k -j3 -O test validate lint
 
 # Tag a commit (SHA, default HEAD) and push the tag; .github/workflows/release.yml then builds and
 # publishes the release. The version is chosen in the container (tools/release.lua: it suggests the

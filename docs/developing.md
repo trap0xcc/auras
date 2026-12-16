@@ -84,6 +84,7 @@ Without direnv, export the variables however you like.
 | `make config`                 | Write the settings the game saved to `build/config.lua`.                |
 | `make export`                 | Export the whole pack (`AURA=` one, `PICK=1` choose).                   |
 | `make test`                   | Run host and mocked addon tests with fixtures.                          |
+| `make check`                  | Run `test`, `validate` and `lint` at once; fails if any does.           |
 | `make clean`                  | Remove generated `build/` only.                                         |
 | `make uids`                   | Give new auras their UID in the source; run before committing one.      |
 | `make docs`                   | Reformat the Markdown files (see `AGENTS.md`).                          |
