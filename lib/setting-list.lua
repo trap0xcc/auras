@@ -973,6 +973,7 @@ Gotta scrollmax.
             { "Berserker Rage", "Warrior - Use Berserker Rage", 18499 },
             { "Bloodrage", "Warrior - Use Bloodrage", 2687 }, { "Death Wish", "Warrior - Use Death Wish", 12292 },
             { "Recklessness", "Warrior - Use Recklessness", 1719 }, { "Pummel", "Warrior - Use Pummel", 6552 },
+            { "Shield Bash", "Warrior - Use Shield Bash", 72 }, { "Challenging Shout", "Warrior - Use Challenging Shout", 1161 },
             { "Death Coil", "Warlock - Use Death Coil", 6789 }, { "Howl of Terror", "Warlock - Use Howl of Terror", 5484 },
             { "Shadow Ward", "Warlock - Use Shadow Ward", 6229 }, { "Life Tap", "Warlock - Use Life Tap", 1454 },
             { "Fel Domination", "Warlock - Use Fel Domination", 18708 }, { "Amplify Curse", "Warlock - Use Amplify Curse", 18288 },

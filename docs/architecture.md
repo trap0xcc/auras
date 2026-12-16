@@ -565,8 +565,9 @@ default place before level 20 (`combatRows`). Its cooldown and whether it can be
 read in combat are unverified in the client; its grey placeholder shows a plain
 scroll picture, as the item's own is not known here. The mage's in-fight Blink
 is `Mage - Use Combat Blink`, since `Mage - Use Blink` is the Buffs bar's, shown
-out of combat. Only the mage's are played; every other class is unverified in
-the client.
+out of combat. `Warrior - Use Shield Bash` also hides, grey, while no shield is
+worn in the off hand (its fourth trigger reads the item there). Only the mage's
+are played; every other class is unverified in the client.
 
 `General - Combat Backdrop` is a rounded, half-transparent dark panel behind the
 Combat places, with darker wells on them so they read as one set; it takes the
