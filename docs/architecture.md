@@ -965,10 +965,9 @@ What reminds early:
   reminder.
 
 Left as they were: the pet, the sleeping bag, the camp item (Camp Benefits: its
-timing is not known), Find Minerals (a tracking spell that does not end), the
-swiftness and swim speed potions (for a moment's need), Blink, the macro update,
-the party buffs and resurrections, and the weapon imbues, oils and poisons (an
-enchant on the weapon, not a buff), the shaman's included.
+timing is not known), Find Minerals (a tracking spell that does not end), Blink,
+the macro update, the party buffs and resurrections, and the weapon imbues, oils
+and poisons (an enchant on the weapon, not a buff), the shaman's included.
 
 **Deviation.** A native aura trigger shown while missing cannot express a share
 of the duration, so the class buffs and stat food that used one now have a

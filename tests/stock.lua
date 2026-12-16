@@ -755,7 +755,7 @@ do
 end
 print('stock and potion tier tests passed')
 
--- Buffs row order: Blink at the left end, swiftness and swim speed at the right end.
+-- Buffs row order: Blink at the left end, the rest in the group's order.
 do
   local group
   for _, e in ipairs(auras.entries) do
@@ -763,13 +763,17 @@ do
   end
   assert(group and group.data.sort == 'custom', 'Buffs must sort by its own function')
   local sort = setfenv(data.compile('return ' .. bundle.build(group, modules, false).customSort, 'sort'), {})()
-  local ids = {'General - Stat Food', 'General - Swim Speed Pot', 'Mage - Use Blink', 'General - Pet', 'General - Swiftness Pot', 'Mage - Arcane Intellect'}
+  local ids = {'General - Stat Food', 'Mage - Use Blink', 'General - Pet', 'Mage - Arcane Intellect'}
   local items = {}
   for i, id in ipairs(ids) do items[i] = {id = id, dataIndex = i} end
   table.sort(items, sort)
   local order = {}
   for i, item in ipairs(items) do order[i] = item.id end
-  assert(table.concat(order, ',') == 'Mage - Use Blink,General - Stat Food,General - Pet,Mage - Arcane Intellect,General - Swiftness Pot,General - Swim Speed Pot', table.concat(order, ','))
+  assert(table.concat(order, ',') == 'Mage - Use Blink,General - Stat Food,General - Pet,Mage - Arcane Intellect', table.concat(order, ','))
+  for _, e in ipairs(auras.entries) do
+    assert(e.ref or (e.data.id ~= 'General - Swiftness Pot' and e.data.id ~= 'General - Swim Speed Pot'),
+      e.data.id .. ': gone, the Combat bar\'s Swiftness place does its job')
+  end
 end
 
 -- CDs are laid out like Items (centred column, left centre anchor, no change from the start). A
@@ -1484,9 +1488,9 @@ do
   assert(st and st.itemId == 2459 and macro == '/use [@player] item:2459', 'the Swiftness Potion carried')
   st = run('General - Use Swiftness Potion', function() end)
   assert(not st, 'no Swiftness Potion: hidden')
-  -- In water the Swiftness place drinks the Swim Speed Potion (IsSwimming, as the Buffs bar's
-  -- Swiftness and Swim Speed icons tell them apart), decided out of combat only: the button cannot
-  -- change in a fight, so the icon keeps what the button does.
+  -- In water the Swiftness place drinks the Swim Speed Potion (IsSwimming, which its init watches),
+  -- decided out of combat only: the button cannot change in a fight, so the icon keeps what the
+  -- button does.
   do -- lit while moving: the game's PLAYER_STARTED_MOVING and PLAYER_STOPPED_MOVING, else IsPlayerMoving where there is one
     local def = built('General - Use Swiftness Potion')
     local g = worldGame({}); g.aura_env.id = def.id

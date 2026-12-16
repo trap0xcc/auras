@@ -57,9 +57,9 @@ return {
         end
 
         -- The potion fixed potion `name`'s Combat place stands for: in water the Swiftness Potion's
-        -- gives way to the Swim Speed Potion (IsSwimming, as the Buffs bar's Swiftness and Swim
-        -- Speed icons tell them apart). Decided out of combat only and kept in `env` (the aura's), as
-        -- the click button cannot change in a fight: the icon keeps showing what a click does.
+        -- gives way to the Swim Speed Potion (IsSwimming, which the place's init watches). Decided
+        -- out of combat only and kept in `env` (the aura's), as the click button cannot change in a
+        -- fight: the icon keeps showing what a click does.
         function M.forPlace(name, env)
             local water = M.fixed[name].water
 
