@@ -41,11 +41,12 @@ auras.
 5. A Trap button appears on the minimap. Click it (or type
    `/click TrapAurasSettings`) to open the settings; right-click it to pick how
    you play (see [the profiles]):
-   - Standard: the default, a balance between what consumables cost, bag space
-     and progression.
-   - Hardcore: the default on the Hardcore ruleset, for survival.
-   - Roleplay: nothing that would get in the way of roleplay.
-   - Farming: least cost and bag space when you leave town to farm.
+   - Standard: the default; balances cost, bag space, & progress.
+   - Hardcore: optimized for survival; the default on the Hardcore ruleset.
+   - Farming: reduce costs while farming.
+   - Roleplay: minimal interface for RP.
+
+   Hover a profile in the menu to see what it is for.
 
    Shift+click it for a table of what you carry against each reminder's lines,
    in town and out. The first time, a short tour points out each bar; the Tour
@@ -171,8 +172,8 @@ you find helps (see "Something wrong, or an idea?" below).
 - **Settings, not editing.** What you would want to change (how much to carry,
   which elixir, which armor) is a setting, in one window opened by the Trap
   button on the minimap: for every character or just one, with defaults that fit
-  your class, race and professions, and profiles (Standard, Hardcore, Roleplay,
-  Farming) you switch with a right-click. You should never have to edit a
+  your class, race and professions, and profiles (Standard, Hardcore, Farming,
+  Roleplay) you switch with a right-click. You should never have to edit a
   trigger or Lua to make the pack fit you. [docs/settings.md] has the details.
 - **Low overhead.** You should never notice the pack in your frame rate. It
   leans on ForeverAuras' built-in checks (your class, being in combat, low

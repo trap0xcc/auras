@@ -51,11 +51,12 @@ to stock, which elixir, which armor, the quips, and more, for every character or
 just one, and in profiles you switch from the button's right-click menu. The
 pack comes with four profiles:
 
-- Standard: the default, a balance between what consumables cost, bag space and
-  progression.
-- Hardcore: the default on the Hardcore ruleset, for survival.
-- Roleplay: nothing that would get in the way of roleplay.
-- Farming: least cost and bag space when you leave town to farm.
+- Standard: the default; balances cost, bag space, & progress.
+- Hardcore: optimized for survival; the default on the Hardcore ruleset.
+- Farming: reduce costs while farming.
+- Roleplay: minimal interface for RP.
+
+Hover a profile in the menu to see what it is for.
 
 ## More
 
