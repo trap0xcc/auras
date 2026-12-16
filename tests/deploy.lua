@@ -179,7 +179,21 @@ do
   local e, _, dep, sv, live1, api1 = try(true)
   local dialog = e.StaticPopupDialogs.AURASYNC_RELOAD
   assert(#e.ctl.shown == 1 and e.ctl.shown[1] == 'AURASYNC_RELOAD' and e.ctl.reloads == 0)
-  assert(dialog.button1 == 'Reload' and dialog.button2 and dialog.hideOnEscape and dialog.timeout == 0)
+  assert(dialog.button1 == 'Reload' and not dialog.button2 and not dialog.closeButton and dialog.hideOnEscape and dialog.timeout == 0)
+  -- its X: the close-button template's, on the dialog while it shows, made once
+  local made, frame = 0, {}
+  rawset(e, 'CreateFrame', function(_, _, parent, template)
+    made = made + 1
+    assert(parent == frame and template == 'UIPanelCloseButton')
+    local b = {}
+    function b:ClearAllPoints() end
+    function b:SetPoint(p) self.at = p end
+    function b:Show() self.shown = true end
+    function b:Hide() self.shown = false end
+    return b
+  end)
+  dialog.OnShow(frame); dialog.OnHide(frame); dialog.OnShow(frame)
+  assert(made == 1 and frame.auraSyncClose.shown and frame.auraSyncClose.at == 'TOPRIGHT', 'one X, top right')
   assert(e.status.text:find('/reload to save', 1, true))
   dialog.OnAccept()
   assert(e.ctl.reloads == 1, 'Reload reloads')

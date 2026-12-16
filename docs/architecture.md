@@ -293,10 +293,10 @@ copy of aura state.
 deployment. When such a deployment has just been applied with changes (not "up
 to date", not an error or partial apply), AuraSync shows the game's own dialog
 (`StaticPopup_Show`) whose Reload button calls `ReloadUI()`, so the second
-`/reload` that saves the state is one click; Later, its close button or Escape
-leaves it for later. A reload by itself is not possible: the client blocks
-`ReloadUI` from a timer (`ADDON_ACTION_BLOCKED`, "tried to call the protected
-function 'Reload()'"). Unverified: that it allows the call from a click. Without
+`/reload` that saves the state is one click; its X (top right) or Escape leaves
+it for later. A reload by itself is not possible: the client blocks `ReloadUI`
+from a timer (`ADDON_ACTION_BLOCKED`, "tried to call the protected function
+'Reload()'"). Unverified: that it allows the call from a click. Without
 `ReloadUI` or `StaticPopup_Show` there is no dialog and the corner says
 `/reload to save`. The companion is not aura code, so the sandbox rule about
 `pcall` does not apply to it, but this path uses none.

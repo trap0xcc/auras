@@ -143,9 +143,9 @@ staged [deployment] itself, through AuraSync.
    the state from before the deployment was applied. With
    `make install RELOAD=1` AuraSync asks with the game's own dialog once a
    change has applied (never when nothing changed or the apply failed): its
-   Reload button does this reload; Later, its close button or Escape leaves it
-   for later. The game blocks `ReloadUI` unless it comes from a click, so
-   AuraSync cannot reload by itself.
+   Reload button does this reload; its X (top right) or Escape leaves it for
+   later. The game blocks `ReloadUI` unless it comes from a click, so AuraSync
+   cannot reload by itself.
 
 `make install` ends by saying what the game needs:
 `/reload to apply it, then /reload again to save` when auras change, or that

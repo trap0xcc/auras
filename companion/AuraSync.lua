@@ -56,17 +56,28 @@ local function checkClient()
 end
 
 -- make install RELOAD=1: once changes are applied, the game's own dialog asks to reload, so the
--- second /reload is one click; Later, its close button or Escape leaves it for later. The game blocks
--- ReloadUI from a timer (ADDON_ACTION_BLOCKED, "tried to call the protected function 'Reload()'",
--- seen in the client); a click is a hardware event.
+-- second /reload is one click; its X in the top right corner or Escape leaves it for later. The game
+-- blocks ReloadUI from a timer (ADDON_ACTION_BLOCKED, "tried to call the protected function
+-- 'Reload()'", seen in the client); a click is a hardware event. The dialog's own close button drew
+-- as a "_" (seen in the client), so it has a plain X of the game's close-button template instead,
+-- shown with it and hidden with it (the dialog frames are shared by every popup).
 local asked
 local function offerReload(deployment)
   if deployment.reload ~= true or asked or type(ReloadUI) ~= 'function'
     or type(StaticPopupDialogs) ~= 'table' or type(StaticPopup_Show) ~= 'function' then return end
   asked = true
   StaticPopupDialogs.AURASYNC_RELOAD = {text = 'AuraSync applied changes.\nReload to save them?',
-    button1 = 'Reload', button2 = 'Later', OnAccept = function() ReloadUI() end,
-    timeout = 0, whileDead = true, hideOnEscape = true, closeButton = true, preferredIndex = 3}
+    button1 = 'Reload', OnAccept = function() ReloadUI() end,
+    OnShow = function(self)
+      self.auraSyncClose = self.auraSyncClose or CreateFrame('Button', nil, self, 'UIPanelCloseButton')
+      self.auraSyncClose:ClearAllPoints()
+      self.auraSyncClose:SetPoint('TOPRIGHT', self, 'TOPRIGHT', -2, -2)
+      self.auraSyncClose:Show()
+    end,
+    OnHide = function(self)
+      if self.auraSyncClose then self.auraSyncClose:Hide() end
+    end,
+    timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3}
   StaticPopup_Show('AURASYNC_RELOAD')
 end
 
