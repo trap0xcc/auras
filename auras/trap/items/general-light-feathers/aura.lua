@@ -83,15 +83,17 @@ return {
   height = 42,
   icon = true,
   iconSource = -1,
-  id = "Mage - Light Feathers",
+  id = "General - Light Feathers",
   information = {},
   internalVersion = 91,
   inverse = false,
   keepAspectRatio = true,
   load = {
     class = {
-      multi = {},
-      single = "MAGE",
+      multi = {
+        MAGE = true,
+        PRIEST = true,
+      },
     },
     size = {
       multi = {},
@@ -103,7 +105,7 @@ return {
       multi = {},
     },
     use_alive = true,
-    use_class = true,
+    use_class = false,
     use_combat = false,
     use_never = false,
   },
@@ -161,7 +163,7 @@ return {
         custom_type = "stateupdate",
         debuffType = "HELPFUL",
         event = "Health",
-        events = "BAG_UPDATE_DELAYED PLAYER_ENTERING_WORLD PLAYER_UPDATE_RESTING TRAP_SHOPPING GET_ITEM_INFO_RECEIVED TRAP_LIBRARY",
+        events = "BAG_UPDATE_DELAYED PLAYER_ENTERING_WORLD PLAYER_UPDATE_RESTING TRAP_SHOPPING SPELLS_CHANGED GET_ITEM_INFO_RECEIVED TRAP_LIBRARY",
         names = {},
         spellIds = {},
         subeventPrefix = "SPELL",

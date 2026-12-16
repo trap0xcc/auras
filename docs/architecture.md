@@ -341,7 +341,8 @@ checks that its load conditions agree:
 - `General - ` is for any class and race, and has no class or race condition.
   The exceptions are the auras about mana (`General - Mana Pots`,
   `General - Use Mana Potion`, `General - Water`), which load only for the
-  classes that have mana.
+  classes that have mana, and `General - Light Feathers`, which loads for mages
+  and priests.
 - `Mage - ` loads for the mage class (and so for each class), `Undead - ` for
   the undead race (and so `Troll - `, `Orc - `, `Night Elf - ` and each race).
 - `Engineering - `, `Mining - ` and `Herbalism - ` are for anyone with that

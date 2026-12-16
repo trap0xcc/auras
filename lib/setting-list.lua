@@ -775,7 +775,7 @@ Gotta scrollmax.
         reminder("Hunter", "Ammo", "stock.ammo", "Hunter - Ammo", { rate = 400, urgent = 0.5, supply = 3, grace = 6, tier = 1 })
 
         -- Reagents more than one class uses
-        reminder("Reagents", "Light Feathers", "stock.lightFeathers", "Mage - Light Feathers", { rate = 3, urgent = 1, supply = 4 })
+        reminder("Reagents", "Light Feathers", "stock.lightFeathers", "General - Light Feathers", { rate = 3, urgent = 1, supply = 4 })
 
         -- Mage
         reminder("Mage", "Conjured Food", "stock.conjuredFood", "Mage - Conjured Food", { rate = 8, urgent = 1, supply = 4, least = 8, tier = 1, ranks = true })

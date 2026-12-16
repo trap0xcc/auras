@@ -626,9 +626,28 @@ assert(shows('Mage - Conjured Food', function() known[587] = true end))
 -- Hovering shows the standard tooltip of the item that counts (the best tier).
 local fam = shows('Mage - Familiar Scrolls', function() level = 18 end)
 assert(fam.itemId == 277483 and fam.tooltip == nil, 'standard item tooltip: ' .. tostring(fam.tooltip))
-local feather = shows('Mage - Light Feathers')
+local feather = shows('General - Light Feathers')
 assert(feather.itemId == 17056 and feather.tooltip == nil)
-assert(not shows('Mage - Light Feathers', function() level = 11 end), 'not before Slow Fall can be learned (level 12)')
+assert(not shows('General - Light Feathers', function() level = 11 end), 'not before Slow Fall can be learned (level 12)')
+-- A priest needs them for Levitate: only once it is known, at any level.
+do
+  local _, d = built('General - Light Feathers')
+  assert(d.load.use_class == false and d.load.class.multi.MAGE and d.load.class.multi.PRIEST and not d.load.class.multi.ROGUE, 'mages and priests')
+  local function priest(setup)
+    local def = built('General - Light Feathers')
+    local g = worldGame(data.copy(d.config)); g.aura_env.id = def.id
+    g.UnitClass = function() return 'Priest', 'PRIEST' end
+    local run = trigger(def, g)
+    counts, known, level = {}, {}, 60
+    setup()
+    local states = {}
+    run(states)
+    return states[''] and states[''].show and states[''] or nil
+  end
+  assert(not priest(function() end), 'a priest without Levitate: nothing')
+  local st = priest(function() known[1706] = true; level = 34 end)
+  assert(st and st.itemId == 17056, 'a priest with Levitate is reminded')
+end
 -- The food stat is one setting (food.stat), read by Buff Food and by the Stat Food buff.
 do
   assert(defaults('General - Buff Food').stat == 4, 'Spell Damage by default')
