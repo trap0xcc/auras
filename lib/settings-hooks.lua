@@ -50,9 +50,16 @@ return {
                 pair("Right Click", "Pick a profile")
                 pair("Shift + Click", "Stock overview")
                 tip:AddLine(" ")
-                pair("Ctrl + Shift + Click", _G.TrapAurasHidden and "Show everything"
-                    or ("Hide everything for " .. settings.duration(settings.get("chill.minutes"))))
-                pair("Ctrl + Shift + Click a profile", "Use it for " .. settings.duration(settings.get("temporary.minutes")))
+                -- A time only once one has been picked on the slider; at the default, "a while...", as
+                -- the right-click menus say.
+                local function long(key)
+                    local minutes, from = settings.get(key)
+
+                    return from == "default" and "a while..." or settings.duration(minutes)
+                end
+
+                pair("Ctrl + Shift + Click", _G.TrapAurasHidden and "Show everything" or ("Hide everything for " .. long("chill.minutes")))
+                pair("Ctrl + Shift + Click a profile", "Use it for " .. long("temporary.minutes"))
             end,
             ticking = function()
                 return _G.TrapAurasHidden ~= nil

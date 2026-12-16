@@ -120,6 +120,17 @@ do
   assert(lines[1] == '2 auras hidden for 2 minutes', tostring(lines[1]))
   hooks.clicks(function(left, right) pairs_[#pairs_ + 1] = left .. ': ' .. right end, {AddLine = function() end})
   assert(pairs_[3] == 'Shift + Click: Stock overview' and pairs_[4] == 'Ctrl + Shift + Click: Show everything', pairs_[4])
+  -- nothing picked on the slider yet: no time, as the menus say; once picked, the time
+  env.TrapAurasHidden = nil
+  pairs_ = {}
+  hooks.clicks(function(left, right) pairs_[#pairs_ + 1] = left .. ': ' .. right end, {AddLine = function() end})
+  assert(pairs_[4] == 'Ctrl + Shift + Click: Hide everything for a while...', pairs_[4])
+  assert(pairs_[5] == 'Ctrl + Shift + Click a profile: Use it for a while...', pairs_[5])
+  S.set('chill.minutes', 10)
+  pairs_ = {}
+  hooks.clicks(function(left, right) pairs_[#pairs_ + 1] = left .. ': ' .. right end, {AddLine = function() end})
+  assert(pairs_[4] == 'Ctrl + Shift + Click: Hide everything for 10 minutes', pairs_[4])
+  env.TrapAurasHidden = {stacks = 2, expirationTime = 220}
   assert(hooks.ticking() and hooks.lendMinutes() == S.get('temporary.minutes'))
   env.TrapAurasHidden = nil
   assert(not hooks.ticking())
