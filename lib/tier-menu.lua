@@ -13,6 +13,11 @@
 -- rest), and the window's Icons Turned Off list has it back. A Buffs icon's button casts on a
 -- left-click only, and hands a right-click to `trapRightClick` (secure-button).
 --
+-- Every one of these menus has "Hide until level..." too (below the top level): a second menu of
+-- levels (the next, two and five on, ten on, the next round ten), and the one picked hides the
+-- icon on this character until it gets there (settings.hideUntil; the window's Fiddly Bits lists
+-- them).
+--
 -- Shift+right-click on one that also has a kind to choose (the bombs' longest stun or most damage,
 -- the buff food's stat, an elixir line, a flask, an oil, an imbue): the same menu for that setting,
 -- kept the same way. The icon's tooltip says so (restock-tip reads `trapKindName`).
@@ -28,7 +33,45 @@ return {
         local settings, own = require("settings"), require("aura-settings")
         local M = {}
 
-        local OFF, HIDE = "Turn this item reminder off", "Hide for a while"
+        local OFF, HIDE, UNTIL = "Turn this item reminder off", "Hide for a while", "Hide until level..."
+        local TOP = 60
+
+        -- The levels "Hide until level..." offers: the next, two and five on, ten on, and the next
+        -- round ten, each once, in order, none past the top level (none at all there).
+        local function levels()
+            local now, seen, out = settings.who().level, {}, {}
+
+            for _, at in ipairs({ now + 1, now + 2, now + 5, now + 10, (math.floor(now / 10) + 1) * 10 }) do
+                at = math.min(at, TOP)
+
+                if at > now and not seen[at] then
+                    seen[at], out[#out + 1] = true, at
+                end
+            end
+
+            table.sort(out)
+
+            return out
+        end
+
+        -- A second menu at the mouse: the levels, "Level 12"; the one picked hides aura `id` on this
+        -- character until it reaches it (aura-settings.hideUntil).
+        local function untilMenu(id)
+            local names, of = {}, {}
+
+            for _, at in ipairs(levels()) do
+                names[#names + 1], of["Level " .. at] = "Level " .. at, at
+            end
+
+            require("settings-window").choose("cursor", names, function(name)
+                own.hideUntil(id, of[name])
+            end, false)
+        end
+
+        -- Whether "Hide until level..." has levels to offer.
+        local function canWait()
+            return settings.who().level < TOP
+        end
 
         -- The hiding line: how long it would hide, when a hiding is counting down (General - Hiding
         -- hides the next icon for what is left of it), else "a while" (it asks how long).
@@ -126,6 +169,10 @@ return {
                 names[#names + 1] = HIDE
             end
 
+            if id and canWait() then
+                names[#names + 1] = UNTIL
+            end
+
             if off then
                 names[#names + 1] = OFF
             end
@@ -133,6 +180,10 @@ return {
             require("settings-window").choose("cursor", names, function(name)
                 if name == HIDE then
                     return hideNow(id)
+                end
+
+                if name == UNTIL then
+                    return untilMenu(id)
                 end
 
                 if name == OFF then
@@ -195,6 +246,10 @@ return {
                 names[#names + 1] = HIDE
             end
 
+            if canWait() then
+                names[#names + 1] = UNTIL
+            end
+
             names[#names + 1] = "Turn this " .. WORD[bar] .. " off"
 
             require("settings-window").choose("cursor", names, function(name)
@@ -204,6 +259,10 @@ return {
 
                 if name == HIDE then
                     return hideNow(id)
+                end
+
+                if name == UNTIL then
+                    return untilMenu(id)
                 end
 
                 local key = own.offKey(id)

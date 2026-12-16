@@ -61,11 +61,13 @@ require("tour").install()
 -- Whether an aura's bar is shown, for the trigger every icon carries (shared:not-chilling), which
 -- cannot use require(). Asked with the icon just listed, it is also when a reminder with tiers gets
 -- its right-click menu.
-local menu, bar, shown = require("tier-menu"), require("combat-bar"), require("aura-settings").shown
+local menu, bar = require("tier-menu"), require("combat-bar")
 
 _G.TrapAurasShown = function(id)
     menu.attach(id)
 
-    -- A Combat action shows only with a place on the bar, and is moved to it (combat-bar).
-    return shown(id) and bar.shown(id, _G.TrapAurasIcons and _G.TrapAurasIcons[id])
+    -- Shown by its settings (turned off, its bar, hidden until a level: aura-settings.shown), and a
+    -- Combat action only with a place on the bar, and moved to it (combat-bar); one kept off
+    -- leaves no button.
+    return bar.shown(id, _G.TrapAurasIcons and _G.TrapAurasIcons[id])
 end

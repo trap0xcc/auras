@@ -351,6 +351,18 @@ character's):
 - **Hiding from the menu and the tooltips** (decided 2026-12-10): every
   right-click menu has "Hide for a while", which does what Ctrl+Shift+click
   does, and every icon's tooltip names Ctrl+Shift+click.
+- **Hide until a level** (decided 2026-12-12): every right-click menu has "Hide
+  until level..." (below level 60), which opens a second menu of levels: the
+  next, two and five on, ten on, and the next round ten, capped at 60 ("Level
+  13", "Level 14", "Level 17", "Level 20", "Level 22" at level 12). A short list
+  reads better than the time slider, whose steps are minutes. The icon stays
+  hidden on this character until it reaches that level, then shows by itself
+  (`PLAYER_LEVEL_UP`; the level it gives is taken should `UnitLevel` still
+  answer the old one) and its entry goes. Kept in `hide.untilLevel` as "<aura
+  id>@<level>", for this character while it is the default, like a tier pick;
+  Fiddly Bits > Hidden Until a Level lists them ("Mage - Blink, until level
+  13"), and unticking one has it back now. A Combat action hidden so is kept off
+  like one with no place: no button over it in a fight.
 - **Switch a buff from its menu** (decided 2026-12-10): a Buffs icon whose aura
   has a choice of which (the mage's armor) lists each other one first, "Use Mage
   Armor instead", and picking one keeps it as a tier pick is kept.

@@ -70,11 +70,89 @@ return {
             return key and byKey[key] and key or base
         end
 
-        -- An icon turned off on its own does not show either.
+        -- Icons hidden until this character reaches a level (tier-menu's "Hide until level..."):
+        -- setting hide.untilLevel, a list of "<aura id>@<level>".
+        local UNTIL = "hide.untilLevel"
+
+        local function entry(text)
+            local id, level = tostring(text):match("^(.*)@(%d+)$")
+
+            return id, tonumber(level)
+        end
+
+        -- The level aura `id` is hidden until, nil when it is not (or the level is reached).
+        function M.untilLevel(id)
+            for _, text in ipairs(settings.get(UNTIL)) do
+                local other, level = entry(text)
+
+                if other == id and level > settings.who().level then
+                    return level
+                end
+            end
+        end
+
+        -- Hides aura `id` until `level` (nil: shows it again now), kept where the list comes from
+        -- (this character while it is the default), as a right-click keeps a choice.
+        function M.hideUntil(id, level)
+            local kept, from = settings.get(UNTIL)
+            local out = {}
+
+            for _, text in ipairs(kept) do
+                if entry(text) ~= id then
+                    out[#out + 1] = text
+                end
+            end
+
+            if level then
+                out[#out + 1] = id .. "@" .. level
+            end
+
+            settings.set(UNTIL, out, from == "default" and "character" or from)
+        end
+
+        -- What the window lists: the icons hidden until a level, as kept.
+        list.hiddenUntil = function()
+            return settings.get(UNTIL)
+        end
+
+        -- An entry of this character's whose level is reached goes (it no longer keeps the icon off
+        -- either way, see untilLevel). Looked at after every change, and so on a level-up, which the
+        -- settings hear of with the new level.
+        settings.watch("aura-settings", function()
+            local mine = settings.stored(UNTIL, "character")
+
+            if type(mine) ~= "table" then
+                return
+            end
+
+            local left = {}
+
+            for _, text in ipairs(mine) do
+                local _, level = entry(text)
+
+                if not level or level > settings.who().level then
+                    left[#left + 1] = text
+                end
+            end
+
+            if #left < #mine then
+                if #left > 0 then
+                    settings.set(UNTIL, left, "character")
+                else
+                    settings.clear(UNTIL, "character")
+                end
+            end
+        end)
+
+        -- An icon turned off on its own does not show either, nor one hidden until a level.
         function M.shown(id)
             local key = bars[M.bar(id)]
 
             if key and settings.get(key) == false then
+                return false
+            end
+
+            if M.untilLevel(id) then
                 return false
             end
 

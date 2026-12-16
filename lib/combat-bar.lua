@@ -472,9 +472,10 @@ return {
         -- also kept in the shared table TrapAurasOffBar, for secure-button: at the start of a fight
         -- their buttons are not put over their old places (seen in the client: a Combat action with
         -- no place sits where place 1 is, and its button took the clicks meant for the Mana Potion
-        -- there until the fight ended).
+        -- there until the fight ended). One the settings keep off (turned off, its bar off, hidden
+        -- until a level) is kept off the same way: no place for it, no button.
         function M.shown(id, region)
-            local show = laid(id, region)
+            local show = own.shown(id) and laid(id, region)
             local off = _G.TrapAurasOffBar or {}
 
             _G.TrapAurasOffBar = off

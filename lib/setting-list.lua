@@ -1125,6 +1125,17 @@ Gotta scrollmax.
         add({ key = "chill.minutes", leaf = "minutes", auras = { "General - Hiding" }, section = "Fiddly Bits", group = "Hiding",
               name = "Minutes", type = "number", min = 0.1, max = 240, default = const(5),
               desc = "How long an icon stays hidden after Ctrl+Shift+click, and how long the whole pack does. Hiding another icon starts the time again." })
+        -- Icons hidden until this character reaches a level (tier-menu's "Hide until level..."),
+        -- each "<aura id>@<level>"; settings.shown keeps them off, and they go once reached.
+        add({ key = "hide.untilLevel", section = "Fiddly Bits", group = "Hidden Until a Level", name = "Hidden", type = "choices",
+              choices = function()
+                  return list.hiddenUntil and list.hiddenUntil() or {}
+              end, label = function(entry)
+                  local id, level = entry:match("^(.*)@(%d+)$")
+
+                  return id and (id .. ", until level " .. level) or entry
+              end, default = none,
+              desc = "These icons stay hidden on this character until it reaches the level named, then come back by themselves. A right-click on an icon hides it this way (Hide until level...); untick one here to have it back now." })
 
         -- The sections the window lists under a heading after General: the items you carry, those
         -- for one class, race or profession, and last the least important.

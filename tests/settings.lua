@@ -422,7 +422,7 @@ do
   menu.attach('Mining - Mining Picks')                   -- no tiers: only the line that turns it off
   assert(pick.trapTurnOff, 'the tooltip says a right-click turns it off')
   pick.trapRightClick(pick)
-  assert(#shown.names == 1 and shown.names[1] == 'Turn this item reminder off', 'only that line: ' .. tostring(shown.names[1]))
+  assert(table.concat(shown.names, ',') == 'Hide until level...,Turn this item reminder off', 'only those lines: ' .. table.concat(shown.names, ','))
   picked('Turn this item reminder off')
   assert(S.get('stock.miningPicks.enabled') == false, 'off')
   shown = nil
@@ -431,23 +431,23 @@ do
   scripts.OnMouseUp(region, 'LeftButton'); assert(not shown, 'a left click opens nothing')
   scripts.OnMouseUp(region, 'RightButton')
   assert(shown.names[5] == 'Lowest' and shown.show('Best I can use'):find('ff40ff40'), 'the one in use in green')
-  assert(shown.names[6] == 'Turn this item reminder off' and #shown.names == 6, 'turning it off is the last line')
+  assert(shown.names[7] == 'Turn this item reminder off' and #shown.names == 7, 'turning it off is the last line')
   assert(shown.show('Lowest') == 'Lowest', 'no line in the state: just the choice')
   local line = env.TrapAurasLibrary.require('craft-tiers').campLine(7).tiers
   rawset(env, 'C_Item', {GetItemIconByID = function() return 4777763 end})
   region.state = {tierLine = line, tierValue = 225, tierTop = 300}
   scripts.OnMouseUp(region, 'RightButton')
   assert(shown.show('Lowest') == 'Lowest:  |T4777763:0|t Fish Bowl (skill 20): +8% all stats' and shown.show('Best I can use'):find('Fishing Rack (skill 140)', 1, true), shown.show('Lowest'))
-  assert(table.concat(shown.names, ',') == 'Best I can use,One tier lower,Turn this item reminder off', 'two tiers open: a choice for each, the rest come to the same: ' .. table.concat(shown.names, ','))
+  assert(table.concat(shown.names, ',') == 'Best I can use,One tier lower,Hide until level...,Turn this item reminder off', 'two tiers open: a choice for each, the rest come to the same: ' .. table.concat(shown.names, ','))
   region.state = {tierLine = line, tierValue = 20, tierTop = 300}
   scripts.OnMouseUp(region, 'RightButton')
-  assert(table.concat(shown.names, ',') == 'Turn this item reminder off', 'one tier open: nothing to choose')
+  assert(table.concat(shown.names, ',') == 'Hide until level...,Turn this item reminder off', 'one tier open: nothing to choose')
   -- with the hiding switch there, "Hide for a while" before turning it off, which hides it as
   -- Ctrl+Shift+click does
   local sent
   rawset(env, 'TrapAurasSwitch', {}); rawset(env, 'TrapAurasSendAway', function(id) sent = id end)
   scripts.OnMouseUp(region, 'RightButton')
-  assert(table.concat(shown.names, ',') == 'Hide for a while,Turn this item reminder off', table.concat(shown.names, ','))
+  assert(table.concat(shown.names, ',') == 'Hide for a while,Hide until level...,Turn this item reminder off', table.concat(shown.names, ','))
   -- while a hiding counts down the line says what is left, as it is drawn (and drawn again)
   rawset(env, 'TrapAurasHidden', {expirationTime = 270, stacks = 1})
   assert(shown.show('Hide for a while') == 'Hide for 4 minutes 30 seconds', shown.show('Hide for a while'))
@@ -542,10 +542,10 @@ do
   tip = {}; scripts.OnEnter(region)
   assert(tip.spell == 1953 and not tip.link, 'and back to its own spell once the state names none')
   scripts.OnMouseUp(region, 'RightButton')
-  assert(#shown == 1 and shown[1] == 'Turn this cooldown off', 'one line: ' .. tostring(shown[1]))
+  assert(#shown == 2 and shown[2] == 'Turn this cooldown off', 'two lines: ' .. table.concat(shown, ','))
   rawset(env, 'TrapAurasSwitch', {})
   scripts.OnMouseUp(region, 'RightButton')
-  assert(shown[1] == 'Hide for a while' and shown[2] == 'Turn this cooldown off', 'hiding first, with the switch there')
+  assert(table.concat(shown, ',') == 'Hide for a while,Hide until level...,Turn this cooldown off', 'hiding first, with the switch there')
   rawset(env, 'TrapAurasSwitch', nil)
   -- a bar's backdrop is drawn with its icons but is none: no tooltip, no menu, not offered to turn off
   local backdrop = {EnableMouse = function() error('the backdrop takes no mouse') end, SetScript = function() error('nor scripts') end}
@@ -606,6 +606,76 @@ do
   local function names(t) table.sort(t) return table.concat(t, ',') end
   assert(names(links(who, 'Buff Bar')) == 'Mining,Rogue', 'no undead buffs: ' .. names(links(who, 'Buff Bar')))
   assert(names(links(who, 'Cooldown Bar')) == 'Engineering,Rogue,Undead', names(links(who, 'Cooldown Bar')))
+end
+
+-- "Hide until level...": a second menu of levels; the one picked hides the icon on this character
+-- until it gets there (a Combat action kept off like one with no place: no button), then it shows
+-- by itself and its entry goes. The window's Fiddly Bits lists them, and unticking one has it back.
+do
+  local level = 12
+  local S, env, sent = game('Trap', {UnitLevel = function() return level end})
+  rawset(env, 'ForeverAuras', {GetData = function(id) return {parent = id == 'Mage - Blink' and 'CDs' or id:find(' %- Use ') and 'Combat' or 'Items'} end})
+  local menu, window = env.TrapAurasLibrary.require('tier-menu'), env.TrapAurasLibrary.require('settings-window')
+  local B, A = env.TrapAurasLibrary.require('combat-bar'), env.TrapAurasLibrary.require('aura-settings')
+  rawset(env, 'IsSpellKnown', function() return true end)
+  rawset(env, 'GetInventoryItemID', function() return nil end)
+  env.TrapAurasLibrary.require('trinket-swap').current = function() return {offers = {}} end
+  rawset(env, 'InCombatLockdown', function() return false end)
+  rawset(env, 'GameTooltip', {SetOwner = function() end, AddLine = function() end, Show = function() end, Hide = function() end, SetText = function() end})
+  local region = {EnableMouse = function() end, SetScript = function() end}
+  local camp = {EnableMouse = function() end, SetScript = function() end}
+  rawset(env, 'TrapAurasIcons', {['Mage - Blink'] = region, ['General - Camp Items'] = camp})
+  local shown, picked
+  window.choose = function(_, names, pick) shown, picked = names, pick end
+  menu.attach('Mage - Blink')
+  region.trapRightClick(region)
+  assert(table.concat(shown, ',') == 'Hide until level...,Turn this cooldown off', table.concat(shown, ','))
+  picked('Hide until level...')
+  assert(table.concat(shown, ',') == 'Level 13,Level 14,Level 17,Level 20,Level 22', 'next, +2, +5, the next ten, +10: ' .. table.concat(shown, ','))
+  assert(A.shown('Mage - Blink'))
+  picked('Level 14')
+  assert(S.get('hide.untilLevel')[1] == 'Mage - Blink@14' and select(2, S.get('hide.untilLevel')) == 'character', 'kept for this character')
+  assert(not A.shown('Mage - Blink') and A.untilLevel('Mage - Blink') == 14 and #S.get('cds.off.mage') == 0, 'hidden, not turned off')
+  -- picked again: the new level replaces the old
+  region.trapRightClick(region); picked('Hide until level...'); picked('Level 13')
+  assert(#S.get('hide.untilLevel') == 1 and A.untilLevel('Mage - Blink') == 13)
+  -- an item reminder's menu has it too, before turning it off; near the top the levels stop at 60
+  menu.attach('General - Camp Items')
+  camp.trapRightClick(camp)
+  assert(shown[#shown - 1] == 'Hide until level...' and shown[#shown] == 'Turn this item reminder off', table.concat(shown, ','))
+  level = 57; S.relearn()
+  camp.trapRightClick(camp); picked('Hide until level...')
+  assert(table.concat(shown, ',') == 'Level 58,Level 59,Level 60', 'capped at 60: ' .. table.concat(shown, ','))
+  level = 60; S.relearn()
+  camp.trapRightClick(camp)
+  for _, name in ipairs(shown) do assert(name ~= 'Hide until level...', 'nothing to wait for at the top') end
+  assert(S.stored('hide.untilLevel', 'character') == nil, 'past 13: Blink\'s entry went')
+  level = 12; S.relearn()
+  A.hideUntil('Mage - Blink', 13)
+  -- a Combat action hidden until a level is kept off like one with no place: no button in a fight
+  A.hideUntil('Mage - Use Ice Block', 20)
+  assert(B.shown('Mage - Use Ice Block', {}) == false and env.TrapAurasOffBar['Mage - Use Ice Block'] == true, 'kept off')
+  assert(B.shown('Mage - Use Ice Block Placeholder', {}) == false, 'its placeholder with it')
+  assert(env.TrapAurasShown('Mage - Use Ice Block') == false, 'the trigger every icon carries hides it')
+  -- the window lists them, readably, and unticking one (the list kept without it) has it back now
+  local s
+  for _, x in ipairs(S.list) do if x.key == 'hide.untilLevel' then s = x end end
+  assert(s.section == 'Fiddly Bits' and s.type == 'choices')
+  assert(table.concat(s.choices(), '|') == 'Mage - Blink@13|Mage - Use Ice Block@20', table.concat(s.choices(), '|'))
+  assert(s.label('Mage - Blink@13') == 'Mage - Blink, until level 13', s.label('Mage - Blink@13'))
+  S.set('hide.untilLevel', {'Mage - Use Ice Block@20'}, 'character')
+  assert(A.shown('Mage - Blink'), 'unticked: back now')
+  A.hideUntil('Mage - Blink', 13)
+  -- the level up (PLAYER_LEVEL_UP's level, even with UnitLevel a step behind): shown by itself,
+  -- the pack told, and the entry gone; the one still to come stays
+  local n = #sent
+  S.relearn(13)
+  assert(A.shown('Mage - Blink') and sent[#sent] == 'TRAP_LIBRARY' and #sent > n, 'back at 13, the icons asked again')
+  assert(table.concat(S.get('hide.untilLevel'), '|') == 'Mage - Use Ice Block@20', 'its entry gone')
+  assert(B.shown('Mage - Use Ice Block', {}) == false, 'not yet at 20')
+  level = 25; S.relearn()
+  assert(S.stored('hide.untilLevel', 'character') == nil, 'all reached: nothing kept')
+  assert(B.shown('Mage - Use Ice Block', {}) ~= false and env.TrapAurasOffBar['Mage - Use Ice Block'] == nil, 'placed again: no longer kept off')
 end
 
 -- A class, race or profession not yet played with: one notice, each name told once.
