@@ -217,49 +217,27 @@ return {
 
                 top, bottom = knownOf(top), knownOf(bottom)
 
+                -- Unset, the size the count alone gives (list.combatSize; seen in the client: a new
+                -- mage's six were 4 by 2, widened for its top row of four, where 3 by 2 holds
+                -- them).
                 if fits then
                     columns, rows = settings.list.combatSize(#top + #bottom)
-
-                    -- Two rows as wide as the longer of the default rows, so the bottom one starts
-                    -- the second row: Health Potion under Mana Potion (the player asked for it;
-                    -- seen in the client: a level-1 warlock's Health Potion sat beside its Mana
-                    -- Potion).
-                    if rows == 2 and #top > 0 then
-                        columns = math.max(columns, math.min(M.MAX_COLUMNS, math.max(#top, #bottom)))
-                    end
-
-                    -- A bottom row too long for one row (the potions carried) goes on to a third,
-                    -- the bar as narrow as holds them all: the bottom row from the second row's
-                    -- first place, and what of the top row does not fit the first after it (seen
-                    -- in the client: an undead mage's top row of five made 12 places 5 by 3).
-                    if #top > 0 and #bottom > columns then
-                        columns = math.min(M.MAX_COLUMNS, math.max(#top, math.ceil(#bottom / (M.MAX_ROWS - 1))))
-                        rows = math.min(M.MAX_ROWS, 1 + math.ceil(#bottom / columns))
-
-                        for width = M.MAX_COLUMNS, 1, -1 do
-                            local need = math.ceil((math.max(width, #top) + #bottom) / width)
-
-                            if need <= M.MAX_ROWS and (#top >= width or #bottom <= width) then
-                                columns, rows = width, need
-                            end
-                        end
-                    end
                 end
 
                 sized()
 
                 -- The top row's actions from the first place, the bottom's from the second row's
-                -- first (so Health Potion leads it however wide the bar is), and whatever did not
-                -- fit after (seen in the client: a four-place bar had Health Potion second). A
-                -- short top row leaves the rest of the first row empty, as long as the bottom row
-                -- fits the second; else (a size set by hand too narrow for it) the bottom's follow
-                -- straight on, so none goes past the end of the bar (seen in the client: a level-1
-                -- troll rogue's fourth action went past the end of a 2 by 2 bar, with an empty
-                -- place before it).
-                local full = #top >= columns or #bottom <= columns
+                -- first, so Health Potion sits under Mana Potion however wide the bar is (seen in
+                -- the client: a four-place bar had Health Potion second); what does not fit its
+                -- row goes on into the bar's next empty places, round to the first row, so none
+                -- goes past the end while the bar holds them all (seen in the client: a level-1
+                -- troll rogue's fourth action went past the end of a 2 by 2 bar).
+                local size = columns * rows
 
                 local function fill(queue, at)
-                    for i = at, count do
+                    for k = 0, count - 1 do
+                        local i = k < size and ((at - 1 + k) % size + 1) or k + 1
+
                         if #queue == 0 then
                             return
                         end
@@ -274,7 +252,7 @@ return {
                     named[i] = table.remove(top, 1)
                 end
 
-                fill(bottom, rows > 1 and full and columns + 1 or 1)
+                fill(bottom, rows > 1 and columns + 1 or 1)
                 fill(top, 1)
             end
 

@@ -1601,23 +1601,24 @@ do
   local columns6, _, at6 = B.layout()
   assert(columns6 == 3 and at6['General - Use Health Potion'] == 4 and at6['Mage - Use Mana Gem'] == 3, 'six: 3 by 2, Health Potion at 4')
   for _, id in ipairs({20577, 11426, 1463}) do unknown[id] = nil end
-  -- a top row shorter than the bottom: the bar is as wide as the bottom row, Health Potion still
-  -- under Mana Potion, and everything known has a place on the bar
+  -- a top row shorter than the bottom: the size by the count (six: 3 by 2), Health Potion still
+  -- under Mana Potion, and what the second row cannot hold in the first row's empty place
   for _, id in ipairs({20577, 759}) do unknown[id] = true end                             -- Cannibalize, Mana Gem
   local c5, r5, at5 = B.layout()
-  assert(c5 == 4 and r5 == 2 and at5['General - Use Mana Potion'] == 1 and at5['General - Use Health Potion'] == 5
-    and at5['Mage - Use Ice Barrier'] == 8, 'six: 4 by 2, Health Potion under Mana Potion, all on the bar')
+  assert(c5 == 3 and r5 == 2 and at5['General - Use Mana Potion'] == 1 and at5['General - Use Health Potion'] == 4
+    and at5['Mage - Use Ice Barrier'] == 3, 'six: 3 by 2, Health Potion under Mana Potion, all on the bar: ' .. c5 .. 'x' .. r5)
   for _, place in pairs(at5) do assert(place <= c5 * r5, 'nothing past the end of the bar') end
-  -- a size set by hand too narrow for the bottom row: it follows straight on, none past the end
-  S.set('combat.columns', 3, 'account'); S.set('combat.rows', 2, 'account')
+  -- a size set by hand too narrow for the bottom row: it wraps into the empty places, none past
+  -- the end
+  S.set('combat.columns', 2, 'account'); S.set('combat.rows', 3, 'account')
   c5, r5, at5 = B.layout()
-  assert(c5 == 3 and at5['General - Use Health Potion'] == 3, 'set to 3 by 2: Health Potion right after Evocation')
+  assert(c5 == 2 and at5['General - Use Health Potion'] == 3 and at5['Mage - Use Ice Barrier'] == 6, 'set to 2 by 3: Health Potion under Mana Potion')
   for _, place in pairs(at5) do assert(place <= c5 * r5, 'nothing past the end of the bar') end
   S.clear('combat.columns', 'account'); S.clear('combat.rows', 'account')
   for _, id in ipairs({20577, 759}) do unknown[id] = nil end
   -- Free Action and Limited Invulnerability Potion: after the emergencies, only while one is
   -- carried (the bags asked out of combat only, so no place comes or goes in a fight); too many
-  -- for the second row, they wrap onto a third, Health Potion still under Mana Potion
+  -- for the second row, they take the first row's empty places, then a third row from eleven
   do
     local bags, before = {}, fight
     fight = false
@@ -1631,9 +1632,9 @@ do
       'one carried: at the end of the second row, 5 by 2')
     bags[3387] = 2
     c, r, p = B.layout()
-    assert(c == 4 and r == 3 and p['General - Use Health Potion'] == 5 and p['Mage - Use Ice Barrier'] == 8
-      and p['General - Use Free Action Potion'] == 9 and p['General - Use Limited Invulnerability Potion'] == 10,
-      'both: a third row, 4 by 3: ' .. c .. 'x' .. r)
+    assert(c == 5 and r == 2 and p['General - Use Health Potion'] == 6 and p['Mage - Use Ice Barrier'] == 9
+      and p['General - Use Free Action Potion'] == 10 and p['General - Use Limited Invulnerability Potion'] == 5,
+      'both: ten, 5 by 2, the last in the first row\'s empty place: ' .. c .. 'x' .. r)
     bags[2459] = 1
     c, r, p = B.layout()
     assert(c == 4 and r == 3 and p['General - Use Swiftness Potion'] == 11, 'Swiftness too: after them, still 4 by 3')
