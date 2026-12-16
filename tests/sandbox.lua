@@ -2,7 +2,9 @@
 -- does nothing and returns nothing, so code relying on them silently breaks.
 local blocked = {'pcall', 'xpcall', 'setfenv', 'getfenv', 'loadstring', 'securecall'}
 
--- The built Trap - Library init, once per build kind (debug or release).
+-- The built Trap - Library init, built and compiled once per build kind (debug or release): the smoke
+-- test makes thousands of environments, and compiling 236 KB for each took most of its time. The
+-- function is given each environment in turn (setfenv) and run before the next is made.
 local built = {}
 local function library(debug)
   debug = debug == true
@@ -10,7 +12,8 @@ local function library(debug)
     local repo, bundle = require('tools.repo'), require('tools.bundle')
     for _, e in ipairs(repo.scan('auras').entries) do
       if not e.ref and e.data.id == 'Trap - Library' then
-        built[debug] = bundle.build(e, bundle.modules('.'), debug).actions.init.custom
+        built[debug] = require('tools.data').compile(
+          bundle.build(e, bundle.modules('.'), debug).actions.init.custom, 'Trap - Library')
       end
     end
   end
@@ -49,7 +52,7 @@ return function(env, debug, load)
     quiet.__index = function() return function() return setmetatable({}, quiet) end end
     env.aura_env = {id = 'Trap - Library'}
     env.CreateFrame = function() return setmetatable({}, quiet) end
-    setfenv(require('tools.data').compile(library(debug), 'Trap - Library'), env)()
+    setfenv(library(debug), env)()
     env.TrapAurasLibraryEnv = env.aura_env
     -- An account already shown round, so a test that runs the timers does not open the tour
     -- (tests/settings.lua tests it).
