@@ -2523,6 +2523,33 @@ do
   assert(not run(110, function() counts[6532] = 6; counts[7307] = 6 end), 'the +75 lures, a tier below, count for a while (grace)')
   assert(run(150, function() counts[6532] = 6; counts[7307] = 6 end), 'then no longer')
 end
+-- The lure buff: the best lure you carry, onto the equipped fishing pole while it has none.
+do
+  local def = built('Fishing - Lure')
+  local pole, enchanted = 6256, false
+  local g = worldGame({}); g.aura_env.id = def.id
+  g.GetProfessions, g.GetProfessionInfo = sk.GetProfessions, sk.GetProfessionInfo
+  g.GetInventoryItemID = function(_, slot) return slot == 16 and pole or nil end
+  g.GetWeaponEnchantInfo = function() return enchanted, enchanted and 600000 or nil end
+  local run = trigger(def, g)
+  local function show(setup)
+    skillList = {{'Fishing', false, 150}}
+    counts, known, level, clock, attrs = {[6530] = 3, [6533] = 1}, {}, 47, clock + 10, {}
+    pole, enchanted = 6256, false
+    if setup then setup() end
+    local s = {}
+    run(s)
+    return s[''] and s[''].show and s[''] or nil
+  end
+  local s = show()
+  assert(s and s.itemId == 6533, 'the best lure you carry')
+  assert(attrs.item == 'item:6533' and attrs['target-slot'] == 16, 'onto the main hand, where the pole is')
+  assert(show(function() skillList = {{'Fishing', false, 60}} end).itemId == 6530, 'one your skill can use')
+  assert(not show(function() enchanted = true end) and attrs.item == nil, 'a lure is on the pole already')
+  assert(not show(function() pole = 5000 end), 'no fishing pole in hand')
+  assert(not show(function() counts = {} end), 'no lure carried')
+  assert(not show(function() skillList = {} end), 'no Fishing')
+end
 -- Every setting is listed in the window: a section, a heading, a label and what it does; no key twice;
 -- each aura that reads one reads it once, by one name.
 do

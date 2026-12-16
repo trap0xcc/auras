@@ -1076,6 +1076,14 @@ charges left (`player-state.fewestCharges`, read from each copy's tooltip line
 "N Charges"; the button's `item` attribute is then a bag and slot), so a started
 oil is used up before a full one is opened. Not verified in the client.
 
+The Fishing Lure icon shows while a fishing pole is in the main hand with no
+lure on it and you carry a lure your Fishing skill can use; its click puts the
+best of them on the pole (`lure-tiers.pick`, the same button as the Oil icon,
+aimed at slot 16). A lure is the pole's temporary enchant, so
+`GetWeaponEnchantInfo` (`player-state.weaponEnchant`) says whether one is on.
+Unlike Oil it shows in town too: a pole in hand means you are fishing, wherever
+that is.
+
 ## Trinkets
 
 `General - Use Trinket 1` and `2` (Combat) and `General - Trinket 1` and `2`

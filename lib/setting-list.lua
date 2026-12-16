@@ -870,7 +870,7 @@ Gotta scrollmax.
         -- Every owner with icons on the bar, by the names the icons start with (a test holds it to
         -- the auras in auras/trap/buffs and auras/trap/cds).
         local OWNERS = {
-            Buffs = { "Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Mining" },
+            Buffs = { "Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Mining", "Fishing" },
             CDs = { "Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior", "Dwarf", "Gnome",
                     "Human", "Night Elf", "Orc", "Tauren", "Troll", "Undead", "Engineering" },
         }
