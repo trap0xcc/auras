@@ -2610,6 +2610,26 @@ do
   counts[5060], clock, states = 1, clock + 10, {}
   trig(states)
   assert(not (states[''] and states[''].show), 'one is enough')
+  -- Runed Rod: the best rod your Enchanting skill needs, and only that one.
+  def = built('Enchanting - Runed Rod')
+  local function rod(rank, carried)
+    skillList = {{'Enchanting', false, rank}}
+    g = worldGame({enabled = true})
+    g.GetProfessions, g.GetProfessionInfo = sk.GetProfessions, sk.GetProfessionInfo
+    trig, states = trigger(def, g), {}
+    counts, known, level, clock = carried, {}, 60, clock + 10
+    trig(states)
+    return states[''] and states[''].show and states[''] or nil
+  end
+  local st = rod(1, {})
+  assert(st and st.itemId == 6218, 'a new enchanter: the Runed Copper Rod')
+  assert(not rod(1, {[6218] = 1}), 'carried: nothing')
+  st = rod(160, {[6218] = 1, [6339] = 1})
+  assert(st and st.itemId == 11130 and st.stacks == 0, 'at 160 the Golden Rod, whatever lower rods you carry')
+  assert(not rod(160, {[11130] = 1}), 'the Golden Rod carried: nothing')
+  assert(rod(300, {[11145] = 1}).itemId == 16207, 'at 285 and above the Arcanite Rod')
+  assert(not rod(0, {}), 'no Enchanting: nothing')
+  assert(defaults('Enchanting - Runed Rod').enabled == false, 'off by default for one who is no enchanter')
 end
 -- Fishing lures: tiers by the Fishing skill, only while you have a pole with you.
 do
@@ -2831,7 +2851,7 @@ do
         -- Trap, or a profession's.
         local CLASS = {Mage = 'MAGE', Priest = 'PRIEST', Rogue = 'ROGUE', Warrior = 'WARRIOR', Warlock = 'WARLOCK', Hunter = 'HUNTER', Druid = 'DRUID', Paladin = 'PALADIN', Shaman = 'SHAMAN'}
         local RACE = {Undead = 'Scourge', Troll = 'Troll', Tauren = 'Tauren', Dwarf = 'Dwarf', Gnome = 'Gnome', ['Night Elf'] = 'NightElf', Human = 'Human', Orc = 'Orc'}
-        local PROFESSION = {Engineering = true, Mining = true, Herbalism = true, Skinning = true, Blacksmithing = true, Fishing = true}
+        local PROFESSION = {Engineering = true, Mining = true, Herbalism = true, Skinning = true, Blacksmithing = true, Fishing = true, Enchanting = true}
         local kind = d.id:match('^(.-) %- %S')
         assert(kind == 'General' or kind == 'Trap' or PROFESSION[kind] or CLASS[kind] or RACE[kind],
           d.id .. ': name must start with a class, a race, "General - ", a profession, or "Trap - "')

@@ -18,6 +18,8 @@ return function(allstates)
         ["Engineering - Arclight Spanner"] = { skill = 202, ids = { 6219 }, town = true },
         ["Engineering - Gyromatic Micro-Adjustor"] = { skill = 202, ids = { 10498 }, town = true },
         ["Rogue - Thieves' Tools"] = { ids = { 5060 }, use = "pick locks" },
+        -- Runed Copper, Silver, Golden, Truesilver and Arcanite Rods; each enchant names its own.
+        ["Enchanting - Runed Rod"] = { skill = 333, ids = { 6218, 6339, 11130, 11145, 16207 }, from = { 1, 100, 150, 200, 285 }, use = "enchant" },
     }
     local stock, tool = require("stock"), TOOLS[aura_env.id]
     local skills = require("skills")
@@ -41,8 +43,20 @@ return function(allstates)
             true, name, icon, { itemId = id, note = "Only used in town: bank it or sell it." })
     end
 
+    local ids = tool.ids
+
+    -- A tool with tiers (`from`: the skill each is made at) is the best of them your rank needs.
+    if tool.from then
+        for i = #tool.from, 1, -1 do
+            if rank >= tool.from[i] then
+                ids = { tool.ids[i] }
+                break
+            end
+        end
+    end
+
     local th = stock.read({ enabled = enabled, rate = 1, urgent = 0, supply = 0 })
-    local count, name, icon, id = stock.items(tool.ids)
+    local count, name, icon, id = stock.items(ids)
 
     local note = count == 0 and ("Carry one out of town: you need it to " .. tool.use .. ".") or "One is enough."
 

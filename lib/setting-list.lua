@@ -866,6 +866,7 @@ Gotta scrollmax.
 
             return knows("Engineering")(who)
         end })
+        reminder("Enchanting", "Runed Rod", "stock.runedRod", "Enchanting - Runed Rod", { only = true, enabled = knows("Enchanting") })
         reminder("Fishing", "Fishing Pole", "stock.fishingPole", "Fishing - Fishing Pole", { only = true, enabled = const(false) })
         -- Lures only show while you carry a fishing pole, so they can start on for everyone with Fishing.
         reminder("Fishing", "Lures", "stock.fishingLures", "Fishing - Lures", { enabled = knows("Fishing"), rate = 3, urgent = 0, supply = 4, grace = 40, graceMax = 100, tier = 1 })
@@ -1411,7 +1412,7 @@ Gotta scrollmax.
                        Mage = "Classes", Priest = "Classes", Rogue = "Classes", Warlock = "Classes", Druid = "Classes",
                        Paladin = "Classes", Shaman = "Classes", Hunter = "Classes", Warrior = "Classes",
                        Undead = "Races", Troll = "Races", Tauren = "Races", Orc = "Races", Dwarf = "Races", Gnome = "Races",
-                       Human = "Races", ["Night Elf"] = "Races", Skinning = "Professions", Blacksmithing = "Professions", Fishing = "Professions", Engineering = "Professions", Mining = "Professions", Herbalism = "Professions",
+                       Human = "Races", ["Night Elf"] = "Races", Skinning = "Professions", Blacksmithing = "Professions", Fishing = "Professions", Engineering = "Professions", Mining = "Professions", Herbalism = "Professions", Enchanting = "Professions",
                        Shenanigans = "Odds & Ends", ["Fiddly Bits"] = "Odds & Ends" }
 
         return list
