@@ -1,8 +1,10 @@
--- A list beside the mailbox: what the low-item reminders say you are short of that is sitting in your
--- mail (auction purchases arrive there), with how many are in the mail and how many you are short.
+-- A list beside the mailbox: what the low-item reminders say you are below a number of that is sitting
+-- in your mail (auction purchases arrive there), with how many are in the mail and how many more
+-- reach each number: the out-of-town minimum ("To min out"), the in-town minimum ("To min town") and
+-- the maximum ("To max"), a dash where you are already there.
 --
--- Click a line to take that item out of the mail: its stacks, one at a time, until you are no longer
--- short of it (a stack cannot be split, so the last one may take you over). "Take all" does the same
+-- Click a line to take that item out of the mail: its stacks, one at a time, until you are at the
+-- maximum (a stack cannot be split, so the last one may take you over). "Take all" does the same
 -- for every line. Mail that asks for payment (cash on delivery) is never counted or opened.
 --
 -- Under them is one button: collect the gold from every "auction successful" mail (the mails the
@@ -10,33 +12,42 @@
 -- no mail subject is read). It takes the money of one such mail, waits a moment, and goes on to the
 -- next until none is left or the mailbox closes. Nothing else is taken or deleted.
 --
--- The reminders put what they are short of in the shared table TrapAurasShort (see stock.update); this
--- aura only shows it. The aura's own icon is never visible: the panel below is the display. The mail
+-- The reminders put how far each is below its numbers in the shared table TrapAurasShort (see
+-- stock.update); this aura only shows it. The aura's own icon is never visible: the panel below is the display. The mail
 -- window itself is not available to aura code (ForeverAuras blocks it), so the panel follows the inbox
 -- frame inside it and goes by the game's "mail opened" and "mail closed" events.
 --
 -- The list was seen working in the client (2026-12-05). Taking items and collecting gold are NOT
 -- VERIFIED IN THE CLIENT.
 local ui = require("item-panel")
-local ROW, NAME, NUMBER = 18, 190, 70
+local ROW, NAME, NUMBER = 18, 140, 66
 local PAD = ui.pad
-local WIDTH = 2 * PAD + ROW + NAME + 2 * NUMBER
+local WIDTH = 2 * PAD + ROW + NAME + 4 * NUMBER
+-- The numbers right to left: the key (the field of a line), the heading.
+local COLUMNS = { { "max", "To max" }, { "town", "To min town" }, { "out", "To min out" }, { "mail", "in mail" } }
 local panel = TrapAurasMailList or CreateFrame("Frame", "TrapAurasMailList", UIParent)
 
 local label = ui.label
 
-if panel.built ~= 2 then
-    panel.built = 2
+if panel.built ~= 3 then
+    panel.built = 3
 
     for _, old in ipairs(panel.rows or {}) do
+        old:Hide()
+    end
+
+    for _, old in ipairs({ panel.headMail, panel.headShort }) do
         old:Hide()
     end
 
     panel.rows = {}
     ui.base(panel, WIDTH)
 
-    panel.headMail = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD - NUMBER, -PAD, "in mail")
-    panel.headShort = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD, -PAD, "short of")
+    panel.heads = {}
+
+    for i, column in ipairs(COLUMNS) do
+        panel.heads[column[1]] = label(panel, "GameFontDisableSmall", "TOPRIGHT", -PAD - (i - 1) * NUMBER, -PAD, column[2])
+    end
 
     panel.sales = CreateFrame("Button", nil, panel)
     panel.sales:SetSize(WIDTH - 2 * PAD, ROW)
@@ -86,8 +97,9 @@ local function row(index)
             end
         end)
 
-        line.mail = label(line, "GameFontHighlightSmall", "RIGHT", -NUMBER, 0)
-        line.short = label(line, "GameFontHighlightSmall", "RIGHT", 0, 0)
+        for i, column in ipairs(COLUMNS) do
+            line[column[1]] = label(line, "GameFontHighlightSmall", "RIGHT", -(i - 1) * NUMBER, 0)
+        end
     end
 
     return line
@@ -135,11 +147,11 @@ local function refresh()
         local wanted = {}
 
         for _, entry in pairs(TrapAurasShort or {}) do
-            wanted[entry.id] = entry.need
+            wanted[entry.id] = entry
         end
 
         for id, count in pairs(inMail(wanted)) do
-            list[#list + 1] = { id = id, mail = count, short = wanted[id] }
+            list[#list + 1] = { id = id, mail = count, out = wanted[id].out, town = wanted[id].town, max = wanted[id].need }
         end
     end
 
@@ -157,20 +169,20 @@ local function refresh()
 
     ui.sort(list)
     ui.show(panel, list, row, function(line, entry)
-        line.item, line.need = entry.id, entry.short
-        line.mail:SetText(entry.mail .. "x")
-        line.short:SetText(entry.short .. "x")
+        line.item, line.need = entry.id, entry.max
+
+        for _, column in ipairs(COLUMNS) do
+            local count = entry[column[1]]
+
+            line[column[1]]:SetText(count > 0 and (count .. "x") or "|cff808080-|r")
+        end
     end)
 
     -- The headings only when there are item lines; the button for the sales under them.
     local lines = #list > 0 and #list + 1 or 0
 
-    if #list > 0 then
-        panel.headMail:Show()
-        panel.headShort:Show()
-    else
-        panel.headMail:Hide()
-        panel.headShort:Hide()
+    for _, head in pairs(panel.heads) do
+        head:SetShown(#list > 0)
     end
 
     -- "Take all" when there is more than one line to take.
@@ -224,7 +236,7 @@ local function collect()
     C_Timer.After(0.5, collect)
 end
 
--- Take wanted items out of the mail. `short` maps an item id to how many you are short of it. One
+-- Take wanted items out of the mail. `short` maps an item id to how many more reach the maximum. One
 -- attachment (a whole stack) per step, from the last mail back, until each item's shortfall is covered,
 -- none is left, the mailbox closes, or nothing moves after a few tries (full bags, or the game did not
 -- let us). How much came out is read from the mail itself, not assumed.

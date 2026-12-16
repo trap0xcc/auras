@@ -288,12 +288,8 @@ return {
             local want = th.max == math.huge and th.town or th.max
             local need = math.max(0, want - count)
 
-            -- `least` is what it takes for the reminder to go away where you are (up to the in-town
-            -- minimum in town, to the out-of-town minimum elsewhere): nothing while it is not showing.
-            -- `need` is up to the maximum, which the lists offer either way, so a vendor or the
-            -- auction house tops up what is not yet low enough to remind about.
-            local least = show and math.max(1, (resting and th.town or th.critical) - count) or 0
-
+            -- `need` is up to the maximum, which the lists offer whether or not the reminder shows, so a
+            -- vendor or the auction house tops up what is not yet low enough to remind about.
             -- The shopping and mail lists count items. A reminder that counts charges (`extra.stack`
             -- says how many one item has: a weapon oil's five) is short of that many fewer items.
             -- Neither list takes what you make yourself (conjured food and water): that is not bought,
@@ -311,9 +307,9 @@ return {
             })
 
             -- `out`, `town` and `need`: how many more reach the out-of-town minimum, the in-town
-            -- minimum and the maximum (0 where already there).
+            -- minimum and the maximum (0 where already there), the lists' three columns.
             list("TrapAurasShort", allstates, need > 0 and not extra.made and {
-                id = itemId, need = math.ceil(need / per), least = math.ceil(math.min(least, need) / per), banked = banked,
+                id = itemId, need = math.ceil(need / per), banked = banked,
                 out = math.ceil(math.min(math.max(0, th.critical - count), need) / per),
                 town = math.ceil(math.min(math.max(0, th.town - count), need) / per),
             } or nil)

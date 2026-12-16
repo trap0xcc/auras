@@ -1,5 +1,5 @@
 -- At the dungeon door: on entering a dungeon or raid, one chat line with what the reminders
--- ask for at their out-of-town minimum (`least` in TrapAurasShort, see stock.update; not the
+-- ask for at their out-of-town minimum (`out` in TrapAurasShort, see stock.update; not the
 -- town stock, which you are no longer in) and whether the Hearthstone is still cooling down, or that
 -- all is ready. A moment after the loading screen, so the reminders have counted.
 local settings, player = require("settings"), require("player-state")
@@ -15,8 +15,8 @@ local function check()
     local short = {}
 
     for _, entry in pairs(TrapAurasShort or {}) do
-        if entry.id and (entry.least or 0) > 0 then
-            short[#short + 1] = (C_Item.GetItemNameByID(entry.id) or ("item " .. entry.id)) .. " (" .. entry.least .. ")"
+        if entry.id and (entry.out or 0) > 0 then
+            short[#short + 1] = (C_Item.GetItemNameByID(entry.id) or ("item " .. entry.id)) .. " (" .. entry.out .. ")"
         end
     end
 

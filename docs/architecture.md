@@ -1115,27 +1115,28 @@ area (Gadgetzan). A watcher shared by the pack sends `TRAP_SHOPPING` the moment
 such a window shows or hides (it hooks their OnShow and OnHide, and looks again
 on the next frame after a hide: while Esc closes the mail window, which aura
 code cannot hook, the Inbox still says it is visible), and every reminder
-listens for it, so the lists below see what you are short of in town.
+listens for it, so the lists below see what the reminders are below in town.
 
 The auction window covers the reminders, so `General - Shopping List` (in
-`Controls`) shows what they are short of beside it. Each reminder, while it is
-showing and short, puts `{ id, need, least }` in the shared table
-`TrapAurasShort` (in `stock.update`, keyed by its state table with a weak key,
-and taken back when it hides): `need` is a full stock, `least` what makes the
-reminder go away where you are. The aura's init code builds a plain frame,
+`Controls`) shows what they are below beside it. Each reminder that is below its
+maximum puts `{ id, out, town, need }` in the shared table `TrapAurasShort` (in
+`stock.update`, keyed by its state table with a weak key, and taken back when it
+hides): how many more reach the out-of-town minimum, the in-town minimum and the
+maximum (`need`), in whole items. The aura's init code builds a plain frame,
 `TrapAurasShoppingList`, docked to the right of the auction window while that is
-open: one line per entry with the two amounts and what each costs at the auction
-price, the two totals, and the gold you have. A click on an amount (or on the
-name, for the smaller amount) searches for that item with that amount, and a
-click on a total searches for every item at once with that column's amounts
-(`restock-tip.searchAll`): through Auctionator if installed (which fills its
-Quantity box with the amount; seen in the client), else the game's browse box by
-name. The game's own buy screen is never driven from addon code: that was tried,
-and the game then refuses the purchase as tainted. It listens for
-`AUCTION_HOUSE_SHOW`, `AUCTION_HOUSE_CLOSED`, `BAG_UPDATE_DELAYED` and
-`PLAYER_MONEY` and looks on the next frame, after the reminders have recounted.
-The aura's own icon is never visible (alpha 0). Reminders work without it, and
-it shows nothing without them.
+open: one line per entry with the three amounts ("To min out", "To min town",
+"To max"; a dash where you are already there, and a column that no line needs is
+left out) and what each costs at the auction price, the totals, and the gold you
+have. A click on an amount (or on the name, for the smallest amount there is)
+searches for that item with that amount, and a click on a total searches for
+every item at once with that column's amounts (`restock-tip.searchAll`): through
+Auctionator if installed (which fills its Quantity box with the amount; seen in
+the client), else the game's browse box by name. The game's own buy screen is
+never driven from addon code: that was tried, and the game then refuses the
+purchase as tainted. It listens for `AUCTION_HOUSE_SHOW`,
+`AUCTION_HOUSE_CLOSED`, `BAG_UPDATE_DELAYED` and `PLAYER_MONEY` and looks on the
+next frame, after the reminders have recounted. The aura's own icon is never
+visible (alpha 0). Reminders work without it, and it shows nothing without them.
 
 **At a vendor** the same panel sits beside the merchant window (`MERCHANT_SHOW`,
 `MERCHANT_CLOSED`, `MERCHANT_UPDATE`). It keeps only the entries the vendor
@@ -1150,62 +1151,62 @@ runes means a portal spell is trained. Seen in the client (2026-12-06).
 `General - Mail List` (in `Controls`) is the same idea at the mailbox, where
 auction purchases arrive: a panel, `TrapAurasMailList`, listing each item in
 `TrapAurasShort` that is attached to mail in your inbox, with how many are there
-and how many you are short. It reads the inbox with `GetInboxNumItems`,
-`GetInboxHeaderInfo` and `GetInboxItem`, and never counts or opens mail that
-asks for payment. The mail window itself is blocked for aura code, so the panel
-is a child of `InboxFrame`, placed beside it, so it hides in the same frame as
-the inbox (seen in the client: the half-second look alone left it up to half a
-second after Esc), and it hooks the inbox's `OnShow` to come back at once on the
-Inbox tab; it listens for `MAIL_SHOW`, `MAIL_CLOSED` and `MAIL_INBOX_UPDATE`,
-and a watcher frame of its own looks twice a second, because closing the mailbox
-and switching between its tabs were seen not to send an event that can be relied
-on. The list was seen working in the client.
+and how many more reach each of the three numbers ("To min out", "To min town",
+"To max"). It reads the inbox with `GetInboxNumItems`, `GetInboxHeaderInfo` and
+`GetInboxItem`, and never counts or opens mail that asks for payment. The mail
+window itself is blocked for aura code, so the panel is a child of `InboxFrame`,
+placed beside it, so it hides in the same frame as the inbox (seen in the
+client: the half-second look alone left it up to half a second after Esc), and
+it hooks the inbox's `OnShow` to come back at once on the Inbox tab; it listens
+for `MAIL_SHOW`, `MAIL_CLOSED` and `MAIL_INBOX_UPDATE`, and a watcher frame of
+its own looks twice a second, because closing the mailbox and switching between
+its tabs were seen not to send an event that can be relied on. The list was seen
+working in the client.
 
 A click on a line takes that item out of the mail: one attachment (a whole
-stack) per step with `TakeInboxItem`, from the last mail back, until the
-shortfall is covered; "Take all of these" does every line. One more button
-collects the gold of every "auction successful" mail: those are the mails with a
-seller's invoice (`GetInboxInvoiceInfo`) that still hold money, taken one at a
-time from the last (`TakeInboxMoney`). Both look again half a second after each
-step, read what is left from the mail itself, and stop when there is nothing
-more to take, the mailbox closes, or nothing moves after a few tries (full bags,
-or the game refusing). Nothing is deleted. Taking and collecting are not
-verified in the client.
+stack) per step with `TakeInboxItem`, from the last mail back, until the maximum
+is reached; "Take all of these" does every line. One more button collects the
+gold of every "auction successful" mail: those are the mails with a seller's
+invoice (`GetInboxInvoiceInfo`) that still hold money, taken one at a time from
+the last (`TakeInboxMoney`). Both look again half a second after each step, read
+what is left from the mail itself, and stop when there is nothing more to take,
+the mailbox closes, or nothing moves after a few tries (full bags, or the game
+refusing). Nothing is deleted. Taking and collecting are not verified in the
+client.
 
 ## Bank list
 
 `General - Bank List` (in `Controls`) is the same idea at the bank: a panel,
 `TrapAurasBankList`, listing each item in `TrapAurasShort` that your bank holds,
-with the two amounts of the shopping list (the least that makes the reminder go
-away, and a full stock), each no more than the bank has. A click on an amount
-takes that many into your bags (the name takes the smaller), and a button under
-each column takes the whole column ("Clear", "Stock up"). Items move one stack
-per step: a whole stack goes to an empty bag slot, part of one is split off into
-one, and the next step waits until the bags show the last. It stops when
-everything asked for is in the bags, the bank closes, the bags are full, or
-nothing moves after a few tries. Seen in the client (2026-12-08): taking items
-out from aura code. The bank is the client's character bank tabs
-(`Enum.BagIndex.CharacterBankTab_1` on, bags 6 to 14; seen 2026-12-10), where it
-names them; there `-1` is the Keyring. Neither way uses a profession bag or the
-reagent bag.
+with the three amounts of the shopping list ("To min out", "To min town", "To
+max"), each no more than the bank has. A click on an amount takes that many into
+your bags (the name takes the smallest there is), and a button of the same name
+under each column takes the whole column. Items move one stack per step: a whole
+stack goes to an empty bag slot, part of one is split off into one, and the next
+step waits until the bags show the last. It stops when everything asked for is
+in the bags, the bank closes, the bags are full, or nothing moves after a few
+tries. Seen in the client (2026-12-08): taking items out from aura code. The
+bank is the client's character bank tabs (`Enum.BagIndex.CharacterBankTab_1` on,
+bags 6 to 14; seen 2026-12-10), where it names them; there `-1` is the Keyring.
+Neither way uses a profession bag or the reagent bag.
 
-The other way, a "to bank" column lists what `TrapAurasSurplus` says you carry
-too many of, in whole items (an item with charges is left to the surplus mail),
-and puts that many into the bank's empty slots the same way, with "Bank all"
-under it. Columns with nothing in them are left out.
+The other way, a "surplus" column lists what `TrapAurasSurplus` says you carry
+over the maximum, in whole items (an item with charges is left to the surplus
+mail), and puts that many into the bank's empty slots the same way, with "Bank
+all" under it. Columns with nothing in them are left out.
 
 ## Surplus mail
 
-`General - Surplus Mail` (in `Controls`) is for sending what you carry too much
-of to a bank alt. Each reminder that is over its maximum (red, in town) puts
-`{ id, extra, per }` in the shared table `TrapAurasSurplus` (in `stock.update`;
-never what you make yourself): `extra` is how far over it is in its own count,
-and `per` how many of that count one item is (a weapon oil's five charges, else
-1). On the mailbox's Send Mail tab (while `SendMailFrame` is visible; a watcher
-looks twice a second, since the tab has no event, and the frame's `OnShow` is
-hooked so the list comes at once) a panel, a child of `SendMailFrame` so it
-hides with it, lists them, and one button puts them into the mail being written,
-one thing per step:
+`General - Surplus Mail` (in `Controls`) is for sending what you carry over the
+maximum to a bank alt. Each reminder that is over its maximum (red, in town)
+puts `{ id, extra, per }` in the shared table `TrapAurasSurplus` (in
+`stock.update`; never what you make yourself): `extra` is how far over it is in
+its own count, and `per` how many of that count one item is (a weapon oil's five
+charges, else 1). On the mailbox's Send Mail tab (while `SendMailFrame` is
+visible; a watcher looks twice a second, since the tab has no event, and the
+frame's `OnShow` is hooked so the list comes at once) a panel, a child of
+`SendMailFrame` so it hides with it, lists them, and one button puts them into
+the mail being written, one thing per step:
 
 - A stack that is all surplus is picked up and dropped on the next free
   attachment slot (`ClickSendMailItemButton`).

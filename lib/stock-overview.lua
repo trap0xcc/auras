@@ -37,14 +37,14 @@ return {
             return e.town > 0 and e.count < e.town
         end
 
-        local function offMax(e)
-            return e.max ~= math.huge and e.count ~= e.max
+        local function overMax(e)
+            return e.max ~= math.huge and e.count > e.max
         end
 
-        -- The row's group: 1 below the out-of-town minimum, 2 below the in-town minimum, 3 not at the maximum (over it, or
-        -- short of it above the in-town minimum), 4 the rest.
+        -- The row's group: 1 below the out-of-town minimum, 2 below the in-town minimum, 3 over the
+        -- maximum, 4 the rest.
         local function group(e)
-            return belowOut(e) and 1 or belowTown(e) and 2 or offMax(e) and 3 or 4
+            return belowOut(e) and 1 or belowTown(e) and 2 or overMax(e) and 3 or 4
         end
 
         local function entries()

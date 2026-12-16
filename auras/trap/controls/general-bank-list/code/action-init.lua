@@ -1,11 +1,12 @@
--- A list beside the bank: what the low-item reminders say you are short of that is in your bank, with
--- two amounts, as on the shopping list: the least that makes the reminder go away, and a full stock,
--- each no more than the bank holds. Click an amount to take that many into your bags (clicking the
--- name takes the smaller one). Under each column a button takes the whole column: "Clear" and
--- "Stock up". The "for town" column is left out when nothing listed has an amount there.
+-- A list beside the bank: what the low-item reminders say you are below a number of that is in your
+-- bank, with three amounts, as on the shopping list: how many more reach the out-of-town minimum
+-- ("To min out"), the in-town minimum ("To min town") and the maximum ("To max"), each no more than
+-- the bank holds. Click an amount to take that many into your bags (clicking the name takes the
+-- smallest there is). Under each column a button of the same name takes the whole column. A column
+-- with nothing in it on any line is left out.
 --
--- The other way, a "to bank" column: what the reminders have too many of (TrapAurasSurplus, the red
--- icons, and a tool used only in town carried out of it), to put in the bank, with "Bank all"
+-- The other way, a "surplus" column: what the reminders have over the maximum (TrapAurasSurplus, the
+-- red icons, and a tool used only in town carried out of it), to put in the bank, with "Bank all"
 -- under it. Items with charges (a weapon oil) are left to the surplus mail, which counts copies.
 --
 -- Items move one stack per step: a whole stack is picked up and put in an empty bag slot; part of a
@@ -13,21 +14,30 @@
 -- until the bags show the last one. It stops when everything asked for is in the bags, the bank
 -- closes, the bags have no empty slot, or nothing moves after a few tries.
 --
--- The reminders put what they are short of in the shared table TrapAurasShort (see stock.update); this
--- aura only shows it. The aura's own icon is never visible: the panel below is the display.
+-- The reminders put how far each is below its numbers in the shared table TrapAurasShort (see
+-- stock.update); this aura only shows it. The aura's own icon is never visible: the panel below is the display.
 --
 -- Seen in the client (2026-12-08): taking items out of the bank from aura code, both buttons. Which bags
 -- are the bank: see bankBags (2026-12-10).
 local ui = require("item-panel")
 local PAD = ui.pad
-local ROW, NAME, AMOUNT = 18, 100, 70
+local ROW, NAME, AMOUNT = 18, 100, 72
+-- The columns, right to left as they are laid out: the key (the field of a line), its heading, and the
+-- word on the button under it.
+local COLUMNS = {
+    { "put", "surplus", "Bank all" },
+    { "max", "To max", "To max" },
+    { "town", "To min town", "To min town" },
+    { "out", "To min out", "To min out" },
+}
+local WIDTH = 2 * PAD + ROW + NAME + 4 * AMOUNT
 local panel = TrapAurasBankList or CreateFrame("Frame", "TrapAurasBankList", UIParent)
 
 local label = ui.label
 
--- Built once (version 4: a third column, what goes into the bank).
-if panel.built ~= 4 then
-    panel.built = 4
+-- Built once (version 5: three amounts).
+if panel.built ~= 5 then
+    panel.built = 5
 
     for _, old in ipairs(panel.rows or {}) do
         old:Hide()
@@ -38,20 +48,25 @@ if panel.built ~= 4 then
         old:Hide()
     end
 
+    for _, group in ipairs({ panel.heads or {}, panel.takes or {} }) do
+        for _, old in pairs(group) do
+            old:Hide()
+        end
+    end
+
     panel.rows = {}
-    ui.base(panel, 2 * PAD + ROW + NAME + 3 * AMOUNT)
+    ui.base(panel, WIDTH)
+    panel.heads, panel.takes = {}, {}
 
-    panel.headLeast = label(panel, "GameFontDisableSmall", "TOPRIGHT", 0, 0, "for town")
-    panel.headFull = label(panel, "GameFontDisableSmall", "TOPRIGHT", 0, 0, "full stock")
-    panel.headPut = label(panel, "GameFontDisableSmall", "TOPRIGHT", 0, 0, "to bank")
+    for _, column in ipairs(COLUMNS) do
+        panel.heads[column[1]] = label(panel, "GameFontDisableSmall", "TOPRIGHT", 0, 0, column[2])
 
-    -- A button under each column that moves all of it, in the yellow of a clickable word.
-    for _, name in ipairs({ "takeLeast", "takeFull", "takePut" }) do
+        -- A button under each column that moves all of it, in the yellow of a clickable word.
         local button = CreateFrame("Button", nil, panel)
 
         button:SetSize(AMOUNT, ROW)
         button.text = label(button, "GameFontNormalSmall", "TOPRIGHT", 0, 0)
-        panel[name] = button
+        panel.takes[column[1]] = button
     end
 end
 
@@ -247,15 +262,15 @@ local function amount(line, put)
 end
 
 local function row(index)
-    local line, new = ui.row(panel, index, "Button", 2 * PAD + ROW + NAME + 3 * AMOUNT, ROW)
+    local line, new = ui.row(panel, index, "Button", WIDTH, ROW)
 
     if new then
-        line.least = amount(line)
-        line.full = amount(line)
+        line.out = amount(line)
+        line.town = amount(line)
+        line.max = amount(line)
         line.put = amount(line, true)
 
-        -- The name: the smaller amount (the full stock when there is nothing to clear), or what
-        -- goes into the bank.
+        -- The name: the smallest amount there is, or what goes into the bank.
         line:SetScript("OnClick", function(self)
             --@debug@
             require("log").print("bank-list", "click", "name", tostring(self.item))
@@ -265,7 +280,7 @@ local function row(index)
                 return panel.put({ [self.item] = self.put.count })
             end
 
-            local count = self.least.count > 0 and self.least.count or self.full.count
+            local count = self.out.count > 0 and self.out.count or self.town.count > 0 and self.town.count or self.max.count
 
             if self.item and count > 0 then
                 panel.take({ [self.item] = count })
@@ -296,17 +311,18 @@ local function refresh()
         for _, entry in pairs(TrapAurasShort or {}) do
             if held[entry.id] then
                 list[#list + 1] = {
-                    id = entry.id, least = math.min(entry.least, held[entry.id]), full = math.min(entry.need, held[entry.id]), put = 0,
+                    id = entry.id, out = math.min(entry.out, held[entry.id]), town = math.min(entry.town, held[entry.id]),
+                    max = math.min(entry.need, held[entry.id]), put = 0,
                 }
             end
         end
 
-        -- Too many, in whole items you carry (not charges: see the top).
+        -- Over the maximum, in whole items you carry (not charges: see the top).
         for _, entry in pairs(TrapAurasSurplus or {}) do
             local count = (entry.per or 1) == 1 and math.min(entry.extra, C_Item.GetItemCount(entry.id) or 0) or 0
 
             if count > 0 then
-                list[#list + 1] = { id = entry.id, least = 0, full = 0, put = count }
+                list[#list + 1] = { id = entry.id, out = 0, town = 0, max = 0, put = count }
             end
         end
     end
@@ -319,27 +335,29 @@ local function refresh()
 
     ui.sort(list)
 
-    -- The columns with something in them, right to left: to bank, full stock, for town.
+    -- The columns with something in them, right to left.
     local has = {}
 
     for _, entry in ipairs(list) do
-        for _, key in ipairs({ "least", "full", "put" }) do
-            has[key] = has[key] or entry[key] > 0
+        for _, column in ipairs(COLUMNS) do
+            has[column[1]] = has[column[1]] or entry[column[1]] > 0
         end
     end
 
     local columns, offset = {}, 0
 
-    for _, key in ipairs({ "put", "full", "least" }) do
-        if has[key] then
-            columns[key], offset = -offset, offset + AMOUNT
+    for _, column in ipairs(COLUMNS) do
+        if has[column[1]] then
+            columns[column[1]], offset = -offset, offset + AMOUNT
         end
     end
 
     ui.show(panel, list, row, function(line, entry)
         line.item = entry.id
 
-        for _, key in ipairs({ "least", "full", "put" }) do
+        for _, column in ipairs(COLUMNS) do
+            local key = column[1]
+
             set(line[key], entry[key])
             line[key]:SetShown(columns[key] ~= nil)
             line[key]:ClearAllPoints()
@@ -353,9 +371,9 @@ local function refresh()
     -- Over each column its word, under it a button that moves all of it.
     local y = -PAD - (#list + 1) * ROW
 
-    for _, b in ipairs({ { panel.headLeast, panel.takeLeast, "least", "Clear" }, { panel.headFull, panel.takeFull, "full", "Stock up" },
-                         { panel.headPut, panel.takePut, "put", "Bank all" } }) do
-        local head, button, x = b[1], b[2], columns[b[3]]
+    for _, column in ipairs(COLUMNS) do
+        local key = column[1]
+        local head, button, x = panel.heads[key], panel.takes[key], columns[key]
 
         head:SetShown(x ~= nil)
         button:SetShown(x ~= nil)
@@ -363,10 +381,10 @@ local function refresh()
         if x then
             head:ClearAllPoints()
             head:SetPoint("TOPRIGHT", panel, "TOPRIGHT", x - PAD, -PAD)
-            button.column = b[3]
+            button.column = key
             button:ClearAllPoints()
             button:SetPoint("TOPRIGHT", panel, "TOPRIGHT", x - PAD, y)
-            button.text:SetText(panel.taking and "Moving..." or b[4])
+            button.text:SetText(panel.taking and "Moving..." or column[3])
         end
     end
 
@@ -380,7 +398,7 @@ end
 
 panel.refresh = refresh
 
-for _, button in ipairs({ panel.takeLeast, panel.takeFull, panel.takePut }) do
+for _, button in pairs(panel.takes) do
     button:SetScript("OnClick", function(self)
         --@debug@
         require("log").print("bank-list", "click", "column", self.column)

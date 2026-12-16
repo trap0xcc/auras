@@ -146,11 +146,11 @@ do -- -1 hours turns a warning off, 0 warns only when you have none
   S.update(states, S.read({rate = 2, urgent = 1, supply = -1}), 0, false, 'x', 1, {itemId = 1})
   assert(states[''].show and states[''].need == 0 and _G.TrapAurasShort[states] == nil, 'no town stock: nothing to buy')
 end
-do -- warned out of town at more than the town stock: the lists still ask for the town stock only
+do -- below an out-of-town minimum above the in-town minimum: the lists never ask for more than the maximum
   local states = {}
-  S.update(states, S.read({rate = 2, urgent = 4, supply = 1}), 1, false, 'x', 1, {itemId = 1})   -- warns at 8, stocks 2
+  S.update(states, S.read({rate = 2, urgent = 4, supply = 1}), 1, false, 'x', 1, {itemId = 1})   -- the out-of-town minimum is 8, the maximum 2
   local entry = _G.TrapAurasShort[states]
-  assert(states[''].show and entry.need == 1 and entry.least == 1, 'never more than a full stock: ' .. tostring(entry and entry.least))
+  assert(states[''].show and entry.need == 1 and entry.out == 1 and entry.town == 1, 'never more than the maximum: ' .. tostring(entry and entry.out))
 end
 do -- a reminder for fixed items starts at the very level it is for
   local level = 12
@@ -1912,7 +1912,7 @@ do
     aura_env = {id = 'General - Dungeon Readiness'},
   }, {__index = _G}))
   env._G = env
-  env.TrapAurasShort = {[{}] = {id = 118, need = 6, least = 2}, [{}] = {id = 858, need = 3, least = 0}}
+  env.TrapAurasShort = {[{}] = {id = 118, need = 6, out = 2, town = 0}, [{}] = {id = 858, need = 3, out = 0, town = 0}}
   setfenv(data.compile(def.actions.init.custom, 'init'), env)()
   local onEvent = env.TrapAurasReadinessWatcher.scripts.OnEvent
   local function zone(i, k) inside, kind = i, k; onEvent(nil, 'PLAYER_ENTERING_WORLD'); local run = later; later = {}; for _, fn in ipairs(run) do fn() end end
@@ -3373,19 +3373,19 @@ do
   S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 3, true, 'Pot', 1, {itemId = 929})
   S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 0, true, 'Oil', 1, {itemId = 20750})
   assert(_G.TrapAurasShort[a].id == 929 and _G.TrapAurasShort[a].need == 7 and _G.TrapAurasShort[b].need == 10)
-  assert(_G.TrapAurasShort[a].least == 5 and _G.TrapAurasShort[b].least == 8, 'in town the reminder goes away at the town stock of 8')
+  assert(_G.TrapAurasShort[a].town == 5 and _G.TrapAurasShort[b].town == 8, 'the amounts to the in-town minimum of 8')
   S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 9, true, 'Pot', 1, {itemId = 929})
   assert(not (a[''] and a[''].show), 'above the town stock: no reminder')
-  assert(_G.TrapAurasShort[a].need == 1 and _G.TrapAurasShort[a].least == 0, 'but still 1 short of a full stock, with nothing to clear')
+  assert(_G.TrapAurasShort[a].need == 1 and _G.TrapAurasShort[a].town == 0 and _G.TrapAurasShort[a].out == 0, 'but still 1 below the maximum, with nothing more to reach the minimums')
   S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 10, true, 'Pot', 1, {itemId = 929})
   assert(_G.TrapAurasShort[a] == nil, 'stocked up: off the list')
   S.hide(b); assert(_G.TrapAurasShort[b] == nil, 'a hidden reminder is off the list')
   do   -- a reminder that counts charges is short of whole items on the lists: 8 charges of a 5-charge oil is 2 oils
     local o = {}
     S.update(o, {critical = 4, town = 8, max = 10, grace = 6}, 2, true, 'Wizard Oil', 1, {itemId = 20750, stack = 5})
-    assert(o[''].need == 8 and _G.TrapAurasShort[o].need == 2 and _G.TrapAurasShort[o].least == 2, 'short of 8 charges (6 to clear): 2 oils either way')
+    assert(o[''].need == 8 and _G.TrapAurasShort[o].need == 2 and _G.TrapAurasShort[o].town == 2 and _G.TrapAurasShort[o].out == 1, 'below the maximum by 8 charges (6 to the in-town minimum, 2 to the out-of-town one): 2 oils, 2, 1')
     S.update(o, {critical = 4, town = 8, max = 10, grace = 6}, 6, true, 'Wizard Oil', 1, {itemId = 20750, stack = 5})
-    assert(_G.TrapAurasShort[o].need == 1 and _G.TrapAurasShort[o].least == 1, 'short of 4 charges (2 to clear): 1 oil')
+    assert(_G.TrapAurasShort[o].need == 1 and _G.TrapAurasShort[o].town == 1 and _G.TrapAurasShort[o].out == 0, 'below the maximum by 4 charges (2 to the in-town minimum): 1 oil')
     S.hide(o)
   end
   do   -- what you make yourself is never on the list
@@ -3397,7 +3397,6 @@ do
     end
   end
   S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 3, false, 'Pot', 1, {itemId = 929})
-  assert(_G.TrapAurasShort[a].least == 1, 'out of town it goes away once at the out-of-town minimum of 4')
   assert(_G.TrapAurasShort[a].out == 1 and _G.TrapAurasShort[a].town == 5 and _G.TrapAurasShort[a].need == 7, 'the amounts to the out-of-town minimum (4), the in-town minimum (8) and the maximum (10)')
   S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 6, false, 'Pot', 1, {itemId = 929})
   assert(_G.TrapAurasShort[a].out == 0 and _G.TrapAurasShort[a].town == 2 and _G.TrapAurasShort[a].need == 4, 'a dash for an amount already reached')
@@ -3457,42 +3456,63 @@ do
   assert(panel.shown and #panel.rows == 2, 'two things short: two lines')
   local potion, oil = panel.rows[1], panel.rows[2]
   assert(potion.item == 929 and potion.text.text == 'Healing Potion' and oil.item == 20750 and oil.text.text == 'Wizard Oil')
-  assert(potion.least.count == 5 and potion.least.qty.text == '5x' and potion.least.text.text:find('^5|T') and potion.full.qty.text == '7x' and potion.full.text.text:find('^7|T'),
-    'two amounts, each a count and a cost in columns of their own: the least that clears the reminder, and a full stock: ' .. tostring(potion.least.text.text))
-  assert(oil.least.qty.text == '2x' and oil.least.text.text:find('no price', 1, true) and oil.full.qty.text == '4x', 'no price known: the counts, and "no price"')
-  assert(not potion.full.text.red and not panel.sumFull.text.red, 'affordable sums are white')
-  assert(panel.sumLeast.text.text:find('^5|T') and panel.sumFull.text.text:find('^7|T') and panel.gold.text:find('^4|T'), 'the two totals, and the gold you have (4g 38s 39c)')
+  local DASH = '|cff808080-|r'
+  assert(potion.out.count == 1 and potion.town.count == 5 and potion.town.qty.text == '5x' and potion.town.text.text:find('^5|T') and potion.max.qty.text == '7x' and potion.max.text.text:find('^7|T'),
+    'three amounts, each a count and a cost in columns of their own: to the out-of-town minimum, the in-town minimum and the maximum: ' .. tostring(potion.town.text.text))
+  assert(oil.out.qty.text == DASH and oil.town.qty.text == '2x' and oil.town.text.text:find('no price', 1, true) and oil.max.qty.text == '4x', 'a dash where already there; no price known: the counts, and "no price"')
+  assert(panel.heads.out.text == 'To min out' and panel.heads.town.text == 'To min town' and panel.heads.max.text == 'To max', 'the headings')
+  assert(not potion.max.text.red and not panel.sums.max.text.red, 'affordable sums are white')
+  assert(panel.sums.out.text.text:find('^1|T') and panel.sums.town.text.text:find('^5|T') and panel.sums.max.text.text:find('^7|T') and panel.gold.text:find('^4|T'), 'the three totals, and the gold you have (4g 38s 39c)')
   assert(panel.point[2] == window and panel.point[3] == 'TOPRIGHT', 'docked to the right of the auction window')
-  -- the name column takes the longest name (Healing Potion, 14 x 6 = 84 here, less than the least of
-  -- 100), and the panel is no wider than that and the two amounts: 2 x 10 + 18 + 2 + 100 + 2 x 125
-  assert(panel.width == 390 and potion.width == 370, 'as narrow as the names allow: ' .. tostring(panel.width))
-  potion.full.scripts.OnClick(potion.full); assert(searched == 'Healing Potion x7 exact', 'the full amount: ' .. tostring(searched))
-  potion.least.scripts.OnClick(potion.least); assert(searched == 'Healing Potion x7 exact', 'a second click within two seconds starts no second search')
+  -- the name column takes the longest name (Healing Potion, 14 x 6 = 84 here, less than the narrowest of
+  -- 100), and the panel is no wider than that and the three amounts: 2 x 10 + 18 + 2 + 100 + 3 x 108
+  assert(panel.width == 464 and potion.width == 444, 'as narrow as the names allow: ' .. tostring(panel.width))
+  potion.max.scripts.OnClick(potion.max); assert(searched == 'Healing Potion x7 exact', 'the amount to the maximum: ' .. tostring(searched))
+  potion.town.scripts.OnClick(potion.town); assert(searched == 'Healing Potion x7 exact', 'a second click within two seconds starts no second search')
   shopClock = shopClock + 3
-  potion.least.scripts.OnClick(potion.least); assert(searched == 'Healing Potion x5 exact', 'the least amount: ' .. tostring(searched))
-  -- a click on the name is the smaller amount; a click on a total searches for everything in that column
+  potion.town.scripts.OnClick(potion.town); assert(searched == 'Healing Potion x5 exact', 'the amount to the in-town minimum: ' .. tostring(searched))
+  -- a click on the name is the smallest amount there is; a click on a total searches for everything in that column
   shopClock = shopClock + 3; searched = nil
-  potion.scripts.OnClick(potion); assert(searched == 'Healing Potion x5 exact', 'the name: the least amount')
+  potion.scripts.OnClick(potion); assert(searched == 'Healing Potion x1 exact', 'the name: the amount to the out-of-town minimum')
   shopClock = shopClock + 3
-  panel.sumFull.scripts.OnClick(panel.sumFull); assert(searched == 'Healing Potion x7 exact, Wizard Oil x4 exact', 'the full-stock total: every item, full amounts: ' .. tostring(searched))
+  oil.scripts.OnClick(oil); assert(searched == 'Wizard Oil x2 exact', 'no amount to the out-of-town minimum: the one to the in-town minimum')
   shopClock = shopClock + 3
-  panel.sumLeast.scripts.OnClick(panel.sumLeast); assert(searched == 'Healing Potion x5 exact, Wizard Oil x2 exact', 'the to-clear total: every item, least amounts')
+  panel.sums.max.scripts.OnClick(panel.sums.max); assert(searched == 'Healing Potion x7 exact, Wizard Oil x4 exact', 'the total to the maximum: every item: ' .. tostring(searched))
+  shopClock = shopClock + 3
+  panel.sums.town.scripts.OnClick(panel.sums.town); assert(searched == 'Healing Potion x5 exact, Wizard Oil x2 exact', 'the total to the in-town minimum: every item')
+  shopClock = shopClock + 3
+  panel.sums.out.scripts.OnClick(panel.sums.out); assert(searched == 'Healing Potion x1 exact', 'the total to the out-of-town minimum: what is below it')
+  -- with Shift, a tooltip line for each amount, by its full name
+  do
+    local lines = {}
+    local tip = env.GameTooltip
+    local was = tip.AddDoubleLine
+    tip.AddDoubleLine = function(_, left) lines[#lines + 1] = left end
+    env.IsShiftKeyDown = function() return true end
+    local describe = potion.scripts.OnEnter
+    if describe then pcall(describe, potion) end
+    tip.AddDoubleLine, env.IsShiftKeyDown = was, nil
+    do
+      assert(#lines == 3, 'a line for each amount: ' .. #lines)
+      assert(lines[1]:find('^To the out%-of%-town minimum') and lines[2]:find('^To the in%-town minimum') and lines[3]:find('^To the maximum'), 'the tooltip names each amount: ' .. table.concat(lines, ' | '))
+    end
+  end
   -- a right-click ignores an item: last, no amounts, out of the totals and the clicks, kept in aura_env.saved
   potion.scripts.OnClick(potion, 'RightButton')
   assert(env.aura_env.saved.ignored[929] and panel.rows[2].item == 929 and panel.rows[1].item == 20750, 'ignored: moved last')
   local ignored = panel.rows[2]   -- rows are kept by position: the potion is now the second
-  assert(ignored.least.qty.text == '' and ignored.full.qty.text == '' and not panel.sumFull.text.text:find('^7|T'), 'no amounts, and not in the totals')
+  assert(ignored.town.qty.text == '' and ignored.max.qty.text == '' and not panel.sums.max.text.text:find('^7|T'), 'no amounts, and not in the totals')
   shopClock = shopClock + 3; searched = nil
   ignored.scripts.OnClick(ignored, 'LeftButton'); assert(searched == nil, 'a click on an ignored line does nothing')
-  panel.sumFull.scripts.OnClick(panel.sumFull); assert(searched == 'Wizard Oil x4 exact', 'the totals leave it out: ' .. tostring(searched))
+  panel.sums.max.scripts.OnClick(panel.sums.max); assert(searched == 'Wizard Oil x4 exact', 'the totals leave it out: ' .. tostring(searched))
   ignored.scripts.OnClick(ignored, 'RightButton')
-  assert(env.aura_env.saved.ignored[929] == nil and panel.rows[1].item == 929 and potion.full.qty.text == '7x', 'a second right-click tracks it again')
+  assert(env.aura_env.saved.ignored[929] == nil and panel.rows[1].item == 929 and potion.max.qty.text == '7x', 'a second right-click tracks it again')
   -- what is in the bank is left out: fewer to buy, and none at all once the bank covers it
   local potionEntry
   for _, entry in pairs(_G.TrapAurasShort) do if entry.id == 929 then potionEntry = entry end end
   potionEntry.banked = 3
   panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
-  assert(panel.rows[1].item == 929 and panel.rows[1].full.qty.text == '4x' and panel.rows[1].least.qty.text == '2x', 'three banked: 4 and 2 to buy: ' .. tostring(panel.rows[1].full.qty.text))
+  assert(panel.rows[1].item == 929 and panel.rows[1].max.qty.text == '4x' and panel.rows[1].town.qty.text == '2x' and panel.rows[1].out.qty.text == DASH, 'three banked: 4 and 2 to buy: ' .. tostring(panel.rows[1].max.qty.text))
   potionEntry.banked = 7
   panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
   assert(panel.rows[1].item == 20750 and not panel.rows[2].shown, 'the bank covers it: off the list')
@@ -3502,7 +3522,7 @@ do
   -- a sum that is more than the gold you have is red, totals included
   env.GetMoney = function() return 600 end
   panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
-  assert(not potion.least.text.red and potion.full.text.red and not panel.sumLeast.text.red and panel.sumFull.text.red, '5s is affordable with 6s, 7s is not')
+  assert(not potion.town.text.red and potion.max.text.red and not panel.sums.town.text.red and panel.sums.max.text.red, '5s is affordable with 6s, 7s is not')
   env.GetMoney = function() return 43839 end
   S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 10, true, 'Oil', 1, {itemId = 20750})
   panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
@@ -3510,14 +3530,14 @@ do
   -- a price nobody knows: "no price", and the column's total says it is missing one
   S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 6, true, 'Oil', 1, {itemId = 20750})
   panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
-  assert(panel.sumFull.text.text:find('+ ?', 1, true), 'a total missing a price says so: ' .. tostring(panel.sumFull.text.text))
-  -- nothing to clear anywhere (both above the town stock, short of a full one): no "to clear" column
-  assert(panel.headLeast.shown and panel.rows[1].least.shown, 'something to clear: the column is there')
+  assert(panel.sums.max.text.text:find('+ ?', 1, true), 'a total missing a price says so: ' .. tostring(panel.sums.max.text.text))
+  -- nothing to reach in the minimums anywhere (both above them, below the maximum): only the maximum column
+  assert(panel.heads.out.shown and panel.rows[1].out.shown and panel.heads.town.shown, 'something to reach: the columns are there')
   S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 9, true, 'Pot', 1, {itemId = 929})
   S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 9, true, 'Oil', 1, {itemId = 20750})
   panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end; later = {}
-  assert(panel.shown and panel.rows[1].shown and panel.rows[2].shown, 'both still listed, a full stock away')
-  assert(not panel.headLeast.shown and not panel.sumLeast.shown and not panel.rows[1].least.shown, 'and no "to clear" column')
+  assert(panel.shown and panel.rows[1].shown and panel.rows[2].shown, 'both still listed, a maximum away')
+  assert(not panel.heads.out.shown and not panel.sums.out.shown and not panel.rows[1].out.shown and not panel.heads.town.shown and panel.heads.max.shown, 'and only the maximum column')
   S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 10, true, 'Oil', 1, {itemId = 20750})
   window.shown = false
   panel.scripts.OnEvent(); for _, fn in ipairs(later) do fn() end
@@ -3543,18 +3563,18 @@ do
     assert(panel.shown and #shownRows == 2 and panel.point[2] == shop, 'beside the vendor window: the rune and the water it sells, not the potion it does not: ' .. #shownRows)
     local byItem = {}
     for _, r in ipairs(shownRows) do byItem[r.item] = r end
-    assert(byItem[17031].full.count == 27 and byItem[17031].least.count == 5 and byItem[17031].full.text.text:find('^2|T'), 'the vendor price: 27 runes at 10s are 2g 70s: ' .. tostring(byItem[17031].full.text.text))
+    assert(byItem[17031].max.count == 27 and byItem[17031].town.count == 5 and byItem[17031].max.text.text:find('^2|T'), 'the vendor price: 27 runes at 10s are 2g 70s: ' .. tostring(byItem[17031].max.text.text))
     shopClock = shopClock + 3
-    byItem[17031].full.scripts.OnClick(byItem[17031].full)
+    byItem[17031].max.scripts.OnClick(byItem[17031].max)
     assert(table.concat(bought, ' ') == '1x20 1x7', 'a click buys the amount, a stack at a time: ' .. table.concat(bought, ' '))
     bought = {}; shopClock = shopClock + 1
-    byItem[17031].full.scripts.OnClick(byItem[17031].full); assert(#bought == 0, 'a second click straight after buys nothing')
+    byItem[17031].max.scripts.OnClick(byItem[17031].max); assert(#bought == 0, 'a second click straight after buys nothing')
     shopClock = shopClock + 3
-    byItem[159].least.scripts.OnClick(byItem[159].least)
+    byItem[159].town.scripts.OnClick(byItem[159].town)
     assert(table.concat(bought, ' ') == '2x1', 'sold five at a time: 5 waters are one purchase: ' .. table.concat(bought, ' '))
     bought = {}; shopClock = shopClock + 3
-    panel.sumLeast.scripts.OnClick(panel.sumLeast)
-    table.sort(bought); assert(table.concat(bought, ' ') == '1x5 2x1', 'a total buys the column')
+    panel.sums.town.scripts.OnClick(panel.sums.town)
+    table.sort(bought); assert(table.concat(bought, ' ') == '1x5 2x1', 'a total buys the column (to the in-town minimum)')
     shop.shown = false
     panel.scripts.OnEvent(nil, 'MERCHANT_CLOSED'); for _, fn in ipairs(later) do fn() end
     assert(not panel.shown)
@@ -3643,7 +3663,7 @@ do
   }, {__index = _G}))
   env._G = env
   local a = {}
-  _G.TrapAurasShort = setmetatable({[a] = {id = 929, need = 7, least = 5}}, {__mode = 'k'})
+  _G.TrapAurasShort = setmetatable({[a] = {id = 929, need = 7, out = 1, town = 5}}, {__mode = 'k'})
   _G.TrapAurasBankList = nil
   setfenv(data.compile(def.actions.init.custom, 'init'), env)()
   local panel = _G.TrapAurasBankList
@@ -3652,10 +3672,11 @@ do
   bank.visible = true
   panel.scripts.OnEvent(panel, 'BANKFRAME_OPENED'); settle()
   local line = panel.rows[1]
-  assert(panel.shown and line.item == 929 and line.least.text.text == '5x' and line.full.text.text == '7x', 'short of 7 (5 to clear), and the bank holds 23')
-  assert(panel.takeLeast.shown and panel.takeFull.shown and panel.takeLeast.text.text == 'Clear' and panel.takeFull.text.text == 'Stock up', 'a button under each column')
-  -- a full stock: 7 split off the bank's stack of 20 into an empty bag slot
-  line.full.scripts.OnClick(line.full); settle()
+  assert(panel.shown and line.item == 929 and line.out.text.text == '1x' and line.town.text.text == '5x' and line.max.text.text == '7x', 'below the maximum by 7 (1 and 5 to the minimums), and the bank holds 23')
+  assert(panel.takes.out.shown and panel.takes.town.shown and panel.takes.max.shown and panel.takes.out.text.text == 'To min out'
+    and panel.takes.town.text.text == 'To min town' and panel.takes.max.text.text == 'To max' and panel.heads.max.text == 'To max', 'a button under each column')
+  -- to the maximum: 7 split off the bank's stack of 20 into an empty bag slot
+  line.max.scripts.OnClick(line.max); settle()
   assert(table.concat(moves, ', ') == 'split 7, put 0:2' and bags[0][2][2] == 7 and bags[-1][1][2] == 13, table.concat(moves, ', '))
   -- what is wanted is in the bags: nothing to take, the panel goes
   _G.TrapAurasShort = setmetatable({}, {__mode = 'k'})
@@ -3663,27 +3684,27 @@ do
   assert(not panel.shown, 'nothing short: no panel')
   -- 25 wanted: the stack of 20 (now 13) and the 3 go whole, one per step, until the bags are full
   moves = {}
-  _G.TrapAurasShort = setmetatable({[a] = {id = 929, need = 25, least = 0}}, {__mode = 'k'})
+  _G.TrapAurasShort = setmetatable({[a] = {id = 929, need = 25, out = 0, town = 0}}, {__mode = 'k'})
   panel.scripts.OnEvent(panel, 'BAG_UPDATE_DELAYED'); settle()
-  assert(not panel.takeLeast.shown and not panel.headLeast.shown and panel.rows[1].full.text.text == '16x', 'nothing to clear: that column and its button go; the bank holds 16')
-  panel.takeFull.scripts.OnClick(panel.takeFull); settle()
+  assert(not panel.takes.out.shown and not panel.heads.out.shown and not panel.takes.town.shown and panel.rows[1].max.text.text == '16x', 'nothing to reach in the minimums: those columns and their buttons go; the bank holds 16')
+  panel.takes.max.scripts.OnClick(panel.takes.max); settle()
   assert(table.concat(moves, ', ') == 'pick -1:1, put 0:3', 'one whole stack, then no empty slot left: it stops: ' .. table.concat(moves, ', '))
-  -- too many: 8 to put in the bank, a "to bank" column alone; they go a stack at a time into the
+  -- over the maximum: 8 to put in the bank, a "surplus" column alone; they go a stack at a time into the
   -- bank's empty slots, until it has none
   moves = {}
   _G.TrapAurasShort = setmetatable({}, {__mode = 'k'})
   _G.TrapAurasSurplus = setmetatable({[a] = {id = 929, extra = 8, per = 1}}, {__mode = 'k'})
   panel.scripts.OnEvent(panel, 'BAG_UPDATE_DELAYED'); settle()
   line = panel.rows[1]
-  assert(panel.shown and line.put.text.text == '8x' and panel.headPut.shown and not panel.headFull.shown and panel.takePut.text.text == 'Bank all', 'to bank: 8')
-  panel.takePut.scripts.OnClick(panel.takePut); settle()
+  assert(panel.shown and line.put.text.text == '8x' and panel.heads.put.shown and panel.heads.put.text == 'surplus' and not panel.heads.max.shown and panel.takes.put.text.text == 'Bank all', 'surplus: 8')
+  panel.takes.put.scripts.OnClick(panel.takes.put); settle()
   assert(table.concat(moves, ', ') == 'pick 0:1, put -1:1', 'the bags\' first stack (1), then the bank is full: ' .. table.concat(moves, ', '))
   -- a free slot in a profession bag (a reagent bag) is not one: nothing more moves
   moves = {}
   bags[-1][1] = false
   env.C_Container.GetContainerNumFreeSlots = function(bag) return 1, bag == -1 and 1024 or 0 end
   panel.scripts.OnEvent(panel, 'BAG_UPDATE_DELAYED'); settle()
-  panel.takePut.scripts.OnClick(panel.takePut); settle()
+  panel.takes.put.scripts.OnClick(panel.takes.put); settle()
   assert(#moves == 0, 'the only free slot is in a reagent bag: ' .. table.concat(moves, ', '))
   env.C_Container.GetContainerNumFreeSlots = nil
   -- a client that names its bags: the bank is its character bank tabs (6 on), not -1 (the Keyring);
@@ -3694,7 +3715,7 @@ do
   bags[-1] = {false, false}                                               -- an empty keyring
   bags[6] = {false}                                                       -- the bank, one free slot
   panel.scripts.OnEvent(panel, 'BAG_UPDATE_DELAYED'); settle()
-  panel.takePut.scripts.OnClick(panel.takePut); settle()
+  panel.takes.put.scripts.OnClick(panel.takes.put); settle()
   assert(moves[2] == 'put 6:1', 'into the bank tab, not the keyring: ' .. table.concat(moves, ', '))
   env.Enum, bags[-1], bags[6] = nil, kept, nil
   -- an item with charges is left to the surplus mail
@@ -3756,7 +3777,7 @@ do
   }, {__index = _G}))
   env._G = env
   local a, b = {}, {}
-  _G.TrapAurasShort = setmetatable({[a] = {id = 929, need = 7, least = 5}, [b] = {id = 20750, need = 4, least = 2}}, {__mode = 'k'})
+  _G.TrapAurasShort = setmetatable({[a] = {id = 929, need = 7, out = 1, town = 5}, [b] = {id = 20750, need = 4, out = 0, town = 2}}, {__mode = 'k'})
   _G.TrapAurasMailList = nil
   setfenv(data.compile(code, 'init'), env)()
   local panel = _G.TrapAurasMailList
@@ -3766,8 +3787,9 @@ do
   inbox.visible = true
   fire('MAIL_SHOW')
   assert(panel.shown and #panel.rows == 2 and panel.point[2] == inbox, 'two wanted items are in the mail; beside the inbox')
-  assert(panel.rows[1].text.text == 'Healing Potion' and panel.rows[1].mail.text == '8x' and panel.rows[1].short.text == '7x', 'eight in free mail (the cash-on-delivery stack is not counted), short of seven: ' .. tostring(panel.rows[1].mail.text))
-  assert(panel.rows[2].text.text == 'Wizard Oil' and panel.rows[2].mail.text == '1x' and panel.rows[2].short.text == '4x')
+  assert(panel.rows[1].text.text == 'Healing Potion' and panel.rows[1].mail.text == '8x' and panel.rows[1].out.text == '1x' and panel.rows[1].town.text == '5x' and panel.rows[1].max.text == '7x', 'eight in free mail (the cash-on-delivery stack is not counted), seven to the maximum: ' .. tostring(panel.rows[1].mail.text))
+  assert(panel.rows[2].text.text == 'Wizard Oil' and panel.rows[2].mail.text == '1x' and panel.rows[2].out.text == '|cff808080-|r' and panel.rows[2].max.text == '4x', 'a dash where already there')
+  assert(panel.heads.out.text == 'To min out' and panel.heads.town.text == 'To min town' and panel.heads.max.text == 'To max' and panel.heads.mail.text == 'in mail', 'the headings')
   -- Taking: a click on a line takes that item's stacks until the shortfall is covered; never the
   -- cash-on-delivery stack; "take all" does every line.
   local function settle() for _ = 1, 100 do local run = later; later = {}; for _, fn in ipairs(run) do fn() end end end
