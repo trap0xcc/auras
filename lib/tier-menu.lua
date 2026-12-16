@@ -14,6 +14,10 @@
 -- rest), and the window's Icons Turned Off list has it back. A Buffs icon's button casts on a
 -- left-click only, and hands a right-click to `trapRightClick` (secure-button).
 --
+-- Every combat bar menu (an action, a trinket, a swap offer) ends with "Turn the combat bar off"
+-- (combat.enabled; the window turns it back on), and the bar's empty field has a menu of that one
+-- line (attachField).
+--
 -- Every one of these menus has "Hide until level..." too (below the top level): a second menu of
 -- levels (the next, two and five on, ten on, the next round ten), and the one picked hides the
 -- icon on this character until it gets there (settings.hideUntil; the window's Fiddly Bits lists
@@ -107,7 +111,7 @@ return {
         end
 
         -- The menu's lines: the choices, then the hiding lines (for aura `id`, when it is one), then
-        -- `off` (a line, or nothing), with a divider between groups that have lines.
+        -- `off` (a list of lines, maybe none), with a divider between groups that have lines.
         local function lines(choices, id, off)
             local hiding, out = {}, {}
 
@@ -121,7 +125,7 @@ return {
                 hiding[#hiding + 1] = UNTIL
             end
 
-            for _, group in ipairs({ choices, hiding, { off } }) do
+            for _, group in ipairs({ choices, hiding, off }) do
                 if #out > 0 and #group > 0 then
                     out[#out + 1] = require("settings-window").RULE
                 end
@@ -136,6 +140,10 @@ return {
 
         -- What a Buffs or CDs icon is called in its menu and tooltip.
         local WORD = { Buffs = "buff", CDs = "cooldown", Combat = "combat action" }
+
+        -- The last line of every combat bar menu (an action, a trinket, a swap offer, the empty
+        -- field): turns the whole bar off (combat.enabled); the window turns it back on.
+        local BAR_OFF, BAR_KEY = "Turn the combat bar off", "combat.enabled"
 
         -- The "Tier to stock" setting of each aura that has one, the first other choice of each (its
         -- kind: what to stock of it), and each item reminder's Enabled setting.
@@ -164,6 +172,10 @@ return {
             if settings.get(s.key) ~= value then
                 settings.set(s.key, value, where)
             end
+        end
+
+        local function turnBarOff()
+            keep({ key = BAR_KEY }, false)
         end
 
         -- A menu at the mouse of `s`'s choices (none without `s`), the one in use in green, `note(i)`
@@ -195,7 +207,7 @@ return {
 
             local using = current and of[current]
 
-            require("settings-window").choose("cursor", lines(names, id, off and OFF), function(name)
+            require("settings-window").choose("cursor", lines(names, id, { off and OFF }), function(name)
                 if name == HIDE then
                     return hideNow(id)
                 end
@@ -240,9 +252,14 @@ return {
             return tonumber(t.spellName)
         end
 
+        -- A menu at the mouse of just "Turn the combat bar off", for the bar's empty field.
+        local function fieldMenu()
+            require("settings-window").choose("cursor", { BAR_OFF }, turnBarOff, false)
+        end
+
         -- A menu at the mouse with "Turn this buff off" (or cooldown, by its `bar`) for icon `id`.
         local function iconMenu(id, bar)
-            local names, swap = {}, {}
+            local names, swap, off = {}, {}, {}
 
             -- A buff with a choice of which (the mage's armor): each other one first, "Use Mage
             -- Armor instead", by the part of its name before any ":" (the rest describes it).
@@ -260,7 +277,20 @@ return {
                 end
             end
 
-            require("settings-window").choose("cursor", lines(names, id, "Turn this " .. WORD[bar] .. " off"), function(name)
+            -- The icon's own line (a trinket has none), then the whole bar's on the Combat bar.
+            if WORD[bar] then
+                off[#off + 1] = "Turn this " .. WORD[bar] .. " off"
+            end
+
+            if own.combatBar[bar] then
+                off[#off + 1] = BAR_OFF
+            end
+
+            require("settings-window").choose("cursor", lines(names, id, off), function(name)
+                if name == BAR_OFF then
+                    return turnBarOff()
+                end
+
                 if swap[name] then
                     return keep(kind, swap[name])
                 end
@@ -274,6 +304,11 @@ return {
                 end
 
                 local key = own.offKey(id)
+
+                if not key then
+                    return
+                end
+
                 local list, from = settings.get(key)
                 local where = from == "default" and "character" or from
                 local copy = { id }
@@ -294,7 +329,7 @@ return {
         function M.attach(id)
             local s, off = byAura[id], offs[id]
             local bar = not (s or off) and own.isIcon(id) and own.bar(id)
-            local icon = WORD[bar] ~= nil
+            local icon = WORD[bar] ~= nil or own.combatBar[bar] == true
             local region = (s or off or icon) and _G.TrapAurasIcons and _G.TrapAurasIcons[id]
 
             if not region or region.trapTierMenu then
@@ -343,7 +378,7 @@ return {
                     end
 
                     if not _G.TrapAurasHinted then
-                        GameTooltip:AddLine("Right-click: turn this " .. WORD[bar] .. " off", 0.3, 0.75, 1)
+                        GameTooltip:AddLine("Right-click: " .. (WORD[bar] and ("turn this " .. WORD[bar] .. " off") or "turn the combat bar off"), 0.3, 0.75, 1)
 
                         if canHide() then
                             GameTooltip:AddLine("Ctrl+Shift+click: hide for a while", 0.3, 0.75, 1)
@@ -416,6 +451,28 @@ return {
                     end
                 end)
             end
+        end
+
+        -- Gives the region of a combat bar backdrop (the field behind the places) a right-click that
+        -- opens the one-line menu "Turn the combat bar off", once. The backdrop is a plain region
+        -- (no secure frame, not a child of any, so ForeverAuras still moves and hides it in
+        -- combat): it takes the mouse, but icons and their buttons sit above it (their frame levels
+        -- are higher), so a click on an icon never reaches it. Not in a fight.
+        function M.attachField(region)
+            if region.trapTierMenu or not region.EnableMouse then
+                return
+            end
+
+            region.trapTierMenu = true
+            region:EnableMouse(true)
+            region:SetScript("OnMouseUp", function(_, button)
+                --@debug@
+                require("log").print("tier-menu", "click", "field", tostring(button))
+                --@end-debug@
+                if button == "RightButton" and not InCombatLockdown() then
+                    fieldMenu()
+                end
+            end)
         end
 
         return M

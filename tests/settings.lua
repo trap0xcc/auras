@@ -575,6 +575,44 @@ do
   assert(not backdrop.trapRightClick and own(env).bar('General - Combat Backdrop') == 'Combat' and not own(env).isIcon('General - Combat Backdrop'),
     'still in its bar (hidden with it), but not an icon')
   for _, id in ipairs(S.list.offerIcons('Combat')) do assert(id ~= 'General - Combat Backdrop', 'not in Never show') end
+  -- the combat bar's own right-click: the empty field (the backdrop takes the click itself), and
+  -- every icon of the bar has "Turn the combat bar off" last; choosing it keeps combat.enabled false
+  do
+    local field, sets, mouse = {}, {}, nil
+    function field:EnableMouse(on) mouse = on end
+    function field:SetScript(k, fn) sets[k] = fn end
+    menu.attachField(field)
+    menu.attachField(field)
+    assert(mouse == true and sets.OnMouseUp and field.trapTierMenu, 'the field takes the mouse, once')
+    shown, picked = nil, nil
+    sets.OnMouseUp(field, 'LeftButton')
+    assert(shown == nil, 'a left-click on it is no menu')
+    rawset(env, 'InCombatLockdown', function() return true end)
+    sets.OnMouseUp(field, 'RightButton')
+    assert(shown == nil, 'nor in a fight')
+    rawset(env, 'InCombatLockdown', function() return false end)
+    sets.OnMouseUp(field, 'RightButton')
+    assert(table.concat(shown, '|') == 'Turn the combat bar off', 'just the one line: ' .. table.concat(shown or {}, '|'))
+    picked('Turn the combat bar off')
+    assert(S.get('combat.enabled') == false and select(2, S.get('combat.enabled')) == 'character', 'kept for this character')
+    S.clear('combat.enabled', 'character')
+    assert(S.get('combat.enabled') == true)
+    -- an action: its own line, then the bar's; a trinket and a swap offer: the bar's alone
+    local parents = {['Mage - Use Ice Block'] = 'Combat', ['General - Use Trinket 1'] = 'Trinket Bar', ['General - Swap Trinket 1'] = 'Trinkets'}
+    local was = env.ForeverAuras.GetData
+    env.ForeverAuras.GetData = function(id) return parents[id] and {parent = parents[id]} or was(id) end
+    for id, expect in pairs({['Mage - Use Ice Block'] = 'Hide until level...|-|Turn this combat action off|Turn the combat bar off',
+        ['General - Use Trinket 1'] = 'Hide until level...|-|Turn the combat bar off', ['General - Swap Trinket 1'] = 'Hide until level...|-|Turn the combat bar off'}) do
+      local icon = {EnableMouse = function() end, SetScript = function() end}
+      env.TrapAurasIcons[id] = icon
+      menu.attach(id)
+      icon.trapRightClick(icon)
+      assert(table.concat(shown, '|') == expect, id .. ': ' .. table.concat(shown, '|'))
+      picked('Turn the combat bar off')
+      assert(S.get('combat.enabled') == false, id .. ': turned the bar off')
+      S.clear('combat.enabled', 'character')
+    end
+  end
   -- a buff with a choice of which (the armor): the others first, and a pick keeps it
   local armor = {EnableMouse = function() end, SetScript = function() end}
   env.TrapAurasIcons['Mage - Armor'] = armor

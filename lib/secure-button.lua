@@ -242,7 +242,7 @@ return {
             btn:SetAttribute("ctrl-shift-type*", "away")
             btn:SetAttribute("shift-type*", "link")
 
-            -- On a Buffs, Combat or Items icon a right-click opens the icon's own menu (tier-menu) and
+            -- On a Buffs, Combat, Trinket Bar, Trinkets or Items icon a right-click opens the icon's own menu (tier-menu) and
             -- casts nothing: "menu" is no action type either. Elsewhere (the bars' controls) both
             -- clicks run the action. The group comes from ForeverAuras while the aura runs; unknown,
             -- both clicks run it.
@@ -250,7 +250,7 @@ return {
             local data = fa and fa.GetData and type(region.id) == "string" and fa.GetData(region.id)
             local parent = type(data) == "table" and data.parent
 
-            btn.trapMenuRight = parent == "Buffs" or parent == "Combat" or parent == "Items"
+            btn.trapMenuRight = parent == "Buffs" or parent == "Combat" or parent == "Items" or parent == "Trinket Bar" or parent == "Trinkets"
             btn:SetAttribute("type2", btn.trapMenuRight and "menu" or nil)
 
             if opts.macro then
@@ -307,12 +307,13 @@ return {
 
                     -- What the right-click menu turns off (see tier-menu).
                     local hinted = _G.TrapAurasHinted
-                    local what = self.trapMenuRight
+                    local what = self.trapMenuRight and (icon.trapIconOff == "Trinket Bar" or icon.trapIconOff == "Trinkets") and "combat bar"
+                        or self.trapMenuRight
                         and (({ Buffs = "buff", CDs = "cooldown", Combat = "combat action" })[icon.trapIconOff or ""]
                             or icon.trapTurnOff and "item reminder")
 
                     if what and not hinted then
-                        GameTooltip:AddLine("Right-click: turn this " .. what .. " off", 0.3, 0.75, 1)
+                        GameTooltip:AddLine("Right-click: turn " .. (what == "combat bar" and "the " or "this ") .. what .. " off", 0.3, 0.75, 1)
                     end
 
                     if _G.TrapAurasSwitch and not hinted then

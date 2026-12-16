@@ -179,7 +179,7 @@ do
   click(btn, 'LeftButton', true)
   assert(pressed == 1 and menus == 1, 'a left-click is the action')
   -- the same on the Combat bar and an item reminder; not on a control
-  for parent, menu in pairs({Combat = true, Items = true, Controls = false}) do
+  for parent, menu in pairs({Combat = true, Items = true, ['Trinket Bar'] = true, Trinkets = true, Controls = false}) do
     env.ForeverAuras = {GetData = function() return {parent = parent} end}
     local r2 = region(); r2.id = 'Some ' .. parent
     local b = M.attach(r2, nil, {macro = '/cast X'})

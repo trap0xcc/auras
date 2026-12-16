@@ -3,8 +3,10 @@
 -- and not as a blank panel. How many columns and rows: the Combat bar's settings for its backdrop
 -- (combat-bar; it then grows or shrinks to them, its top edge staying put), else as many places as
 -- the aura's size holds, with
--- 4 to spare across and down (2 a side). Plain textures on this aura's own region: nothing to click,
--- and nothing changes while you play.
+-- 4 to spare across and down (2 a side). Plain textures on this aura's own region, and nothing
+-- changes while you play. On the Combat and Trinket backdrops the region takes a right-click: the
+-- one-line menu "Turn the combat bar off" (tier-menu's attachField), so the field with no action
+-- offered still has a way to turn the bar off. Icons and their buttons sit above it.
 --
 -- The wells fill their places and are parted by hairlines that are darker still. Lines lighter than
 -- the wells (the bare panel showing between them) were tried first: around a dim, see-through icon
@@ -115,6 +117,10 @@ if region and region.CreateTexture then
 
     -- Drawn again when the bar changes: combat-bar calls it as it moves the backdrop.
     region.trapRedraw = draw
+
+    if combat or trinkets then
+        require("tier-menu").attachField(region)
+    end
 end
 
 -- The panel itself, rounded (see rounded-panel), 2 larger than the places on every side: the least that keeps a square icon's corner

@@ -31,6 +31,8 @@ return {
         -- The groups the combat bar is drawn in, all of them gone with combat.enabled off.
         local COMBAT_BAR = { Combat = true, ["Trinket Bar"] = true, Trinkets = true }
 
+        M.combatBar = COMBAT_BAR
+
         -- The group (bar) an aura is in: Items, Buffs, Combat or CDs; nil while not known. None for
         -- a Combat or Trinket Bar icon's grey placeholder, which goes with its icon (combat-bar): it
         -- has no menu and is not offered to turn off. `cached` only answers what was found already

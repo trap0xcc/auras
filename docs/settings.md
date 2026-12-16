@@ -396,6 +396,14 @@ character's):
   asks; the CDs icons come back, as with the bar's Show). "Show" turns off the
   Combat bar alone. It takes effect and is undone at once, without a reload, as
   any setting does (`TRAP_LIBRARY`). The window is where it is turned on again.
+  Every right-click menu on the bar (an action, a trinket, a swap offer) ends
+  with "Turn the combat bar off", after "Turn this combat action off" where
+  there is one. The field behind the places takes a right-click of its own
+  (`tier-menu.attachField`, from `shared:bar-backdrop`): a menu of that one
+  line. The backdrop is a plain region, not a secure frame, and the icons and
+  their buttons sit above it, so only a click on the bare field reaches it; it
+  does take the mouse over the field, like the icons, so a left-click there no
+  longer reaches the world. In a fight it opens nothing.
 - **Hiding from the menu and the tooltips** (decided 2026-12-10): every
   right-click menu has "Hide for a while", which does what Ctrl+Shift+click
   does, and every icon's tooltip names Ctrl+Shift+click.
