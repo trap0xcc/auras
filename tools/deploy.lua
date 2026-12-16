@@ -61,7 +61,7 @@ function M.uids(source)
 end
 
 -- `settings`: config.local.lua's, already read (M.settings); false for none.
--- `reload`: RELOAD=1, tells AuraSync to /reload by itself once it has applied changes.
+-- `reload`: RELOAD=1, tells AuraSync to ask to reload once it has applied changes.
 function M.build(source, modules, installed, version, internal, debug, reset, settings, reload)
   if settings == nil then settings = M.settings(source, modules) end
   local reserved, ids, writes = {}, {}, {}
@@ -148,7 +148,7 @@ function M.install(source, modules, savedPath, faPath, destination, mode, debug,
   end
   if mode == 'check' then return end -- read-only first-install check before the destination exists
   io.stderr:write('Debug logging in auras: ' .. (debug and 'on' or 'off') .. '\n')
-  io.stderr:write('AuraSync reloads by itself after applying: ' .. (reload and 'yes' or 'no') .. '\n')
+  io.stderr:write('AuraSync asks to reload after applying: ' .. (reload and 'yes' or 'no') .. '\n')
   io.stderr:write('Settings and config values set in the game: ' .. (reset and 'reset to the defaults' or 'kept') .. '\n')
   if deployment.settings then
     local _, n = M.settings(source, modules)
@@ -170,7 +170,7 @@ function M.install(source, modules, savedPath, faPath, destination, mode, debug,
   -- made in /fa since the last /reload are not seen here).
   local changes = #plan.deletes > 0
   for _, n in ipairs(plan.order) do changes = changes or reconcile.changed(plan, n) end
-  io.stderr:write(changes and (reload and 'In the game: /reload to apply it; AuraSync then reloads again to save.\n'
+  io.stderr:write(changes and (reload and 'In the game: /reload to apply it, then click Reload to save.\n'
       or 'In the game: /reload to apply it, then /reload again to save.\n')
     or 'No aura changes: nothing to /reload for (one /reload only updates the AuraSync corner line).\n')
 end

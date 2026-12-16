@@ -55,22 +55,32 @@ local function checkClient()
   return fa, db.displays
 end
 
-local frame
--- make install RELOAD=1: once changes are applied, /reload by itself, which saves them. Once per
--- deployment (the marker is saved by the reload itself, so a failure cannot loop), after a short pause
--- so the change can be seen, and not in combat. ReloadUI is what /reload runs; if this client lacks
--- it or the timer, nothing happens and /reload by hand as before.
-local RELOAD_DELAY = 2
-local function reloadNow()
-  if InCombatLockdown() then frame:RegisterEvent('PLAYER_REGEN_ENABLED'); return end
-  ReloadUI()
-end
-local function reloadSoon(deployment, saved)
-  if deployment.reload ~= true or saved.reloadedDeployment == deployment.id then return end
-  if type(ReloadUI) ~= 'function' or type(C_Timer) ~= 'table' then return end
-  saved.reloadedDeployment = deployment.id
-  show(done('applied, |cffffd000reloading...|r'))
-  C_Timer.After(RELOAD_DELAY, reloadNow)
+-- make install RELOAD=1: once changes are applied, a small window in the middle of the screen with a
+-- Reload button, so the second /reload is one click, and a close button to leave it for later. The
+-- game blocks ReloadUI from a timer (ADDON_ACTION_BLOCKED, "tried to call the protected function
+-- 'Reload()'", seen in the client); a click is a hardware event.
+local reloadPrompt
+local function offerReload(deployment)
+  if deployment.reload ~= true or reloadPrompt or type(ReloadUI) ~= 'function' then return end
+  local panel = CreateFrame('Frame', nil, UIParent)
+  panel:SetSize(260, 90)
+  panel:SetPoint('CENTER')
+  panel:SetFrameStrata('DIALOG')
+  local background = panel:CreateTexture(nil, 'BACKGROUND')
+  background:SetAllPoints()
+  background:SetColorTexture(0, 0, 0, 0.85)
+  local text = panel:CreateFontString(nil, 'OVERLAY', 'GameFontNormal')
+  text:SetPoint('TOP', panel, 'TOP', 0, -16)
+  text:SetText('AuraSync applied changes: reload to save them.')
+  local reload = CreateFrame('Button', nil, panel, 'UIPanelButtonTemplate')
+  reload:SetSize(120, 22)
+  reload:SetPoint('BOTTOM', panel, 'BOTTOM', 0, 14)
+  reload:SetText('Reload')
+  reload:SetScript('OnClick', function() ReloadUI() end)
+  local close = CreateFrame('Button', nil, panel, 'UIPanelCloseButton')
+  close:SetPoint('TOPRIGHT', panel, 'TOPRIGHT', 2, 2)
+  close:SetScript('OnClick', function() panel:Hide() end)
+  reloadPrompt = {panel = panel, reload = reload, close = close}
 end
 
 local function attempt()
@@ -123,7 +133,7 @@ local function attempt()
   say(saved.lastResult)
   -- Nothing changed: there is nothing for another /reload to save.
   show(done(unchanged and '|cff40ff40up to date|r' or 'applied, |cffffd000/reload to save|r'))
-  if not unchanged then reloadSoon(deployment, saved) end
+  if not unchanged then offerReload(deployment) end
   return saved.lastResult
 end
 
@@ -159,14 +169,9 @@ local function luaErrors()
   if type(SetCVar) == 'function' then SetCVar('scriptErrors', '1') end
 end
 
-frame = CreateFrame('Frame')
+local frame = CreateFrame('Frame')
 frame:RegisterEvent('PLAYER_LOGIN')
 frame:SetScript('OnEvent', function(self, event)
-  if event == 'PLAYER_REGEN_ENABLED' then
-    self:UnregisterEvent(event)
-    reloadNow()
-    return
-  end
   self:UnregisterEvent('PLAYER_LOGIN')
   debugWindow()
   luaErrors()

@@ -39,7 +39,7 @@ help:
 	  'make config                     Write the settings the game saved to build/config.lua (to diff with config.local.lua)' \
 	  'make import [AURA=UID]          Discover and enroll persisted game auras' \
 	  'make pull                       Update enrolled source from persisted game auras' \
-	  'make install [DRY_RUN=1] [DEBUG=0] [RESET_CONFIG=1] [RELOAD=1]  Stage complete source (debug on unless DEBUG=0; RELOAD=1: AuraSync does the second /reload)' \
+	  'make install [DRY_RUN=1] [DEBUG=0] [RESET_CONFIG=1] [RELOAD=1]  Stage complete source (debug on unless DEBUG=0; RELOAD=1: AuraSync asks to do the second /reload)' \
 	  'make uninstall [DRY_RUN=1] [RESET_CONFIG=0]  Stage an empty set: AuraSync deletes every aura it manages (and resets settings)' \
 	  'make export [AURA=path] [PICK=1] [STDOUT=1]  Export everything (or AURA, or pick from a list) to build/exports' \
 	  'make validate                   Validate source definitions and dependencies' \
