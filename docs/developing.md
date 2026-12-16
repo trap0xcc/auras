@@ -275,6 +275,10 @@ What keeps it fast:
   checked, 0.35 s); a test that only reads the shipped auras requires it, so a
   process scans once. `tests/stock.lua` compares it with a fresh scan at the
   end, so nothing may change it.
+- `tests/test.lua` also builds each shipped aura once for each way of building
+  it (`bundle.build` on an entry of `tests/shipped.lua`) and hands every later
+  caller a copy. Entries of fixtures in temporary directories are built every
+  time, as tests change them between builds.
 - `tests/sandbox.lua` builds and compiles the Trap - Library init once and gives
   the compiled function to each environment (the smoke test makes thousands, and
   compiling 236 KB for each was most of its time). Do not compile it again in a

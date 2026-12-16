@@ -38,6 +38,27 @@ do
   end
 end
 
+-- A build of a shipped aura (tests/shipped.lua) is made once for each way of building it, and every
+-- later ask gets a copy: the same files and modules always build the same. Fixtures in temporary
+-- directories are built every time, as tests change them between builds.
+do
+  local bundle, data = require('tools.bundle'), require('tools.data')
+  local build, kept, ours = bundle.build, {}, nil
+  bundle.build = function(entry, modules, debug, clean)
+    if not ours then
+      ours = {}
+      for _, e in ipairs(require('tests.shipped').entries) do ours[e] = true end
+    end
+    if not ours[entry] then return build(entry, modules, debug, clean) end
+    local byModules = kept[modules] or {}
+    kept[modules] = byModules
+    local key = tostring(debug) .. tostring(clean)
+    byModules[entry] = byModules[entry] or {}
+    byModules[entry][key] = byModules[entry][key] or build(entry, modules, debug, clean)
+    return data.copy(byModules[entry][key])
+  end
+end
+
 -- The test files, each run in a Lua process of its own, all at once (in the order given here, the
 -- slowest first). The smoke test is cut into eight shares of the auras, run as TEST_SHARD=i/n.
 local parts = {}
