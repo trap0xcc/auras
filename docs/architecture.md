@@ -389,13 +389,15 @@ button), each beside its part with a gold outline round it, with Back, Next
 timer: it felt like forever) when the settings' `welcomed` flag is not set, once
 per session, and sets the flag only when it is finished: Done on the last step,
 or Skip. Escape, a fight or any other close leaves it unset, so it opens again
-at the next login; an install from before the tour set the same flag with a chat
-line, and does not see it. In a fight at that moment it waits for the next
-login, and a fight closes it. The "not played with" notice (`untested`) appears
-at the same moment: while it is up the tour waits (`untested.whenTold`) and
-opens right after its OK. A notice closed by a click elsewhere, which the window
-does not report, keeps the tour waiting until the next login. The Tour button in
-the settings window opens it any time, and finishing it there sets the flag too.
+at the next login, on the step last shown (kept in the settings' saved table as
+`tour.step`, so a /reload mid-tour goes on where it was); an install from before
+the tour set the same flag with a chat line, and does not see it. In a fight at
+that moment it waits for the next login, and a fight closes it. The "not played
+with" notice (`untested`) appears at the same moment: while it is up the tour
+waits (`untested.whenTold`) and opens right after its OK. A notice closed by a
+click elsewhere, which the window does not report, keeps the tour waiting until
+the next login. The Tour button in the settings window opens it any time, from
+the first step, and finishing it there sets the flag too.
 
 Where each part is:
 

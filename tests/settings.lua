@@ -1855,6 +1855,17 @@ do
   assert(T.shown() and not S.welcomed(), 'the last step is not Done yet')
   frame.next.scripts.OnClick(frame.next)
   assert(not T.shown() and S.welcomed(), 'Done sets it')
+  assert(S.place('tour').step == nil, 'finished: no step kept')
+  -- unfinished, the next login (or /reload) goes on from the step last shown; the Tour button
+  -- starts from the first
+  env.TrapAurasLibraryEnv.saved.welcomed = nil
+  T.open()
+  for _ = 1, 3 do frame.next.scripts.OnClick(frame.next) end
+  T.close(); T.install(); timers[#timers]()
+  assert(T.shown() and frame.step == 4 and frame.title.text:find('4 / 5'), 'a reload resumes at step 4')
+  T.close(); T.open()
+  assert(frame.step == 1, 'the Tour button: from the first')
+  frame.skip.scripts.OnClick(frame.skip)
   -- an account welcomed before the tour (the chat line) does not see it
   local S2, env2 = game('Trap')
   env2.TrapAurasLibraryEnv.saved.welcomed = true

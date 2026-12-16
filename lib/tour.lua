@@ -4,7 +4,9 @@
 -- until it is finished: Done on the last step or Skip sets the settings'
 -- `welcomed`, nothing else does. The Tour button in the settings window shows it again, and
 -- finishing it there sets the flag too. Back, Next (Done on the last) and Skip step through it;
--- Escape closes it, and so does a fight, leaving it for the next login.
+-- Escape closes it, and so does a fight, leaving it for the next login. The step shown is kept
+-- (the settings' saved table, `tour`), so the next login or /reload goes on from it; the Tour
+-- button starts again from the first.
 --
 -- Where each part is (see docs/architecture.md, "First-run tour"): a bar is the box round its icons
 -- that show now (TrapAurasIcons, by their group); with none showing, one icon where its group's
@@ -213,6 +215,7 @@ return {
             local place, found = M.where(step)
 
             frame.step = i
+            settings.place("tour").step = i
             frame.title:SetText(step.title .. "  |cff9d9d9d" .. i .. " / " .. #M.steps .. "|r")
             frame.text:SetText(step.text .. (not found and step.missing and (" " .. step.missing) or ""))
             frame:SetHeight(2 * panel.pad + 20 + frame.text:GetStringHeight() + GAP + ROW)
@@ -242,8 +245,8 @@ return {
             frame.fill:Show()
         end
 
-        -- From the first step; not in a fight. True when it opened.
-        function M.open()
+        -- From step `from` (the first when left out); not in a fight. True when it opened.
+        function M.open(from)
             if InCombatLockdown() then
                 return false
             end
@@ -261,7 +264,7 @@ return {
                 build()
             end
 
-            M.show(1)
+            M.show(M.steps[from] and from or 1)
 
             return true
         end
@@ -275,6 +278,7 @@ return {
         -- Done or Skip: closed, and this account has been shown round.
         function M.finish()
             settings.welcomed(true)
+            settings.place("tour").step = nil
             M.close()
         end
 
@@ -285,6 +289,7 @@ return {
         -- At each login until the tour is finished, on the frame after the library starts (a timer
         -- felt like forever); once per session, and not in a fight, where it waits for the next
         -- login. The "not played with" notice appears at the same moment: the tour waits for its OK.
+        -- It opens on the step last shown.
         function M.install()
             C_Timer.After(0, function()
                 local other = _G.TrapAurasTour
@@ -294,10 +299,14 @@ return {
                     return
                 end
 
+                local function resume()
+                    return M.open(settings.place("tour").step)
+                end
+
                 if require("untested").pending() then
-                    require("untested").whenTold(M.open)
+                    require("untested").whenTold(resume)
                 else
-                    M.open()
+                    resume()
                 end
             end)
         end
