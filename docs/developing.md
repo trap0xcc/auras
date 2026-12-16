@@ -239,6 +239,19 @@ On the host, `dvm use` runs the command in `DEVVM_USE_CMD` once it has switched
 to a branch. The committed `.envrc` sets it to
 `make install RESET_CONFIG=1 RELOAD=1`.
 
+## Test speed
+
+`make test` is quiet when it passes. To see where the time goes, ask for the
+timing report; it lists each test file and each "tests passed" section with the
+seconds it took, and the total:
+
+```sh
+TEST_TIMING=1 make test
+```
+
+The numbers are CPU time of the Lua process (`os.clock`), so another job running
+on the machine does not disturb them much.
+
 ## Disposable-client smoke test
 
 1. Use a separate compatible client and account. Create a static group with a

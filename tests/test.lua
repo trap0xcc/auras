@@ -1,3 +1,26 @@
+-- TEST_TIMING=1 make test: where the time goes. Each "... tests passed" line closes a section, and
+-- each test file is timed on its own; lines start with "timing:" and come after the run. Nothing
+-- changes when it is not set.
+local timing = os.getenv('TEST_TIMING') and os.getenv('TEST_TIMING') ~= ''
+local report = {}
+if timing then
+  local clock, from, plain, load = os.clock, os.clock(), print, require
+  _G.print = function(...)
+    local text = table.concat({...}, ' ')
+    if text:find(' passed') then
+      report[#report + 1] = ('timing: %6.2fs  section %s'):format(clock() - from, text)
+      from = clock()
+    end
+    return plain(...)
+  end
+  _G.require = function(name)
+    if package.loaded[name] then return load(name) end
+    local start = clock()
+    local value = load(name)
+    if name:find('^tests%.') then report[#report + 1] = ('timing: %6.2fs  file %s'):format(clock() - start, name) end
+    return value
+  end
+end
 -- No modifier key is held in any test unless it says so (click buttons ask on every click).
 IsControlKeyDown, IsShiftKeyDown, IsAltKeyDown = function() return false end, function() return false end, function() return false end
 local d = require('tools.data')
@@ -146,3 +169,7 @@ require('tests.settings')
 require('tests.export')
 require('tests.smoke')
 require('tests.size')
+if timing then
+  report[#report + 1] = ('timing: %6.2fs  total'):format(os.clock())
+  print(table.concat(report, '\n'))
+end
