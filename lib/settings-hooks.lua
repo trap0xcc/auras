@@ -103,6 +103,34 @@ return {
                         return out
                     end
                     s.put = bar.put
+
+                    -- The Place lists: what this character knows and can use now, then the rest of
+                    -- its class's and race's (a spell not trained, a potion not carried), then
+                    -- everyone else's, a divider between; all but the first dimmed.
+                    local order = s.order
+
+                    s.order = function(who)
+                        local names, count = order(who)
+                        local out, later = { names[1] }, {}
+
+                        for i = 2, count do
+                            table.insert(bar.known(names[i]) and out or later, names[i])
+                        end
+
+                        local lit = #out
+
+                        for _, group in ipairs({ later, { unpack(names, count + 1) } }) do
+                            if #group > 0 then
+                                out[#out + 1] = window.RULE
+
+                                for _, name in ipairs(group) do
+                                    out[#out + 1] = name
+                                end
+                            end
+                        end
+
+                        return out, lit
+                    end
                 elseif s.pair then
                     -- A stock threshold in hours and in items: of the two one counts, and the one that does
                     -- not shows dimmed. An items box left at -1 shows the items its hours come to

@@ -313,6 +313,11 @@ character's):
   action picked leaves the place it had (it becomes None). Reset (in place of
   Clear) goes back to the defaults; Move takes the whole set. To turn an action
   off wherever it would go, use "Never show" (right-click it on the bar).
+- **A Place list in three parts** (decided 2026-12-16): what you know and can
+  use now (spells trained, items, potions carried); a divider; the rest of your
+  class's and race's (a spell not trained yet, a potion not carried); a divider;
+  every other class's and race's. Only the first part is lit; the others can
+  still be picked.
 - **Search** (decided 2026-12-10): a box with Clear in the title row lists every
   setting whose name, description, group or section contains its text, under
   "Section - Group" headings, in place of a section. Opening a section, or

@@ -71,6 +71,8 @@ return {
             return not spell or not IsSpellKnown or IsSpellKnown(spell)
         end
 
+        M.known = known
+
         local byAura = {}
 
         for name, id in pairs(M.actions) do

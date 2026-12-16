@@ -2025,3 +2025,26 @@ do
   assert(saved.characters.Trap.profile == 'Standard' and saved.profiles.Raiding == nil and saved.profiles.Standard.pet.name == 'Quest Pet',
     'moved, and Standard keeps what it set')
 end
+
+-- The Combat bar's Place lists in the window: known and usable now, a divider, the rest of the
+-- class's and race's (a spell not trained, a potion not carried), a divider, everyone else's;
+-- only the first lit.
+do
+  local S, env = game()
+  rawset(env, 'UnitRace', function() return 'Undead', 'Scourge' end)
+  S.relearn()
+  rawset(env, 'IsSpellKnown', function(id) return id ~= 7744 end)  -- Will of the Forsaken not learned
+  local s
+  for _, x in ipairs(S.list) do if x.key == 'combat.places' then s = x end end
+  local names, lit = s.order({class = 'MAGE', race = 'Scourge', professions = {}})
+  local at, rules = {}, {}
+  for i, name in ipairs(names) do
+    if name == '-' then rules[#rules + 1] = i else assert(not at[name], name .. ' twice'); at[name] = i end
+  end
+  assert(names[1] == 'None' and #rules == 2 and lit == rules[1] - 1, 'lit up to the first divider')
+  assert(at.Evocation < rules[1] and at.Bandage < rules[1], 'known spells and items first')
+  assert(at['Will of the Forsaken'] > rules[1] and at['Will of the Forsaken'] < rules[2], 'untrained: the middle')
+  assert(at['Free Action Potion'] > rules[1] and at['Free Action Potion'] < rules[2], 'not carried: the middle')
+  assert(at.Evasion > rules[2] and at['Shield Wall'] > rules[2], 'another class\'s last')
+  assert(#names - 2 == #s.choices(), 'every action, once')
+end
