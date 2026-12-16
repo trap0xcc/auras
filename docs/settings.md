@@ -379,7 +379,10 @@ character's):
 - **Right-click turns any item reminder off** (decided 2026-12-10): "Turn this
   item reminder off" is the last line of the tier menu, or the only one on a
   reminder without tiers. It is kept like a tier pick; the reminder's Enabled
-  setting in the window turns it back on.
+  setting in the window turns it back on. Every Items icon has an Enabled
+  setting for this, the mana gem, Comprehend Scrolls and Flint and Tinder too
+  (no stock to keep: Enabled is all they have); off, the icon does not show
+  whatever its code (`aura-settings` shown).
 - **Right-click turns a Buffs, CDs or Combat icon off** (decided 2026-12-10; a
   Buffs, Combat or item reminder button casts on a left-click only): "Turn this
   cooldown off" (or "buff") adds it to a list that shows it first, for ticking

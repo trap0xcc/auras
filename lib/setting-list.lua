@@ -631,6 +631,7 @@ Gotta scrollmax.
               default = const(false), desc = "On: the Sleeping Bag icon shows only with a campfire nearby." })
         reminder("Camping", "Sleeping Bag", "stock.sleepingBag", "General - No Sleeping Bag", { only = true })
         reminder("Camping", "Campfire Kits", "stock.campfireKits", "General - Campfire Kits", { profiles = CAMP, rate = 2, urgent = 1, supply = 4, grace = 40, graceMax = 100, tier = 2 })
+        reminder("Camping", "Flint and Tinder", "stock.flintAndTinder", "General - Flint and Tinder", { only = true })
 
         -- Regen: eating, drinking and bandages
         reminder("Regen", "Food", "stock.food", "General - Food", { profiles = LIFE, rate = 10, urgent = 1, supply = 4, grace = 6, tier = 1 })
@@ -765,6 +766,8 @@ Gotta scrollmax.
         reminder("Mage", "Portal Runes", "stock.portalRunes", "Mage - Portal Runes", { rate = 1, urgent = 1, supply = 4 })
         reminder("Mage", "Teleport Runes", "stock.teleportRunes", "Mage - Teleport Runes", { rate = 1, urgent = 1, supply = 4 })
         reminder("Mage", "Arcane Powder", "stock.arcanePowder", "Mage - Arcane Powder", { rate = 2, urgent = 1, supply = 4 })
+        reminder("Mage", "Mana Gems", "stock.manaGems", "Mage - Mana Gems", { only = true })
+        reminder("Mage", "Comprehend Scrolls", "stock.comprehendScrolls", "Mage - Comprehend Scrolls", { only = true })
 
         -- The other classes' reagents and tools: each reminder loads once the spell that needs it is known.
         reminder("Priest", "Candles", "stock.candles", "Priest - Candles", { rate = 2, urgent = 1, supply = 4 })

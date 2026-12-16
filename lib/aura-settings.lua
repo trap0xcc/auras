@@ -161,6 +161,14 @@ return {
                 return false
             end
 
+            -- An item reminder turned off (its Enabled, setting-list's `reminder`): its code need
+            -- not ask (the mana gem's and Flint and Tinder's do not).
+            local enabled = byAura[id] and byAura[id].enabled
+
+            if enabled and settings.get(enabled.key) == false then
+                return false
+            end
+
             local off = M.offKey(id)
 
             for _, other in ipairs(off and settings.get(off) or {}) do

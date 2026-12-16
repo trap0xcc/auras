@@ -6,9 +6,9 @@
 -- anyway (the default, say) removes the value instead, so it follows the default again. Not in a
 -- fight.
 --
--- Every item reminder (one with a stock Enabled setting) takes a right-click too: "Turn this
--- reminder off", the last line of the tier menu, or the only one where there are no tiers. It is
--- kept the same way; the settings window turns it back on.
+-- Every item reminder (every Items icon: each has a stock Enabled setting, the mana gem too) takes
+-- a right-click too: "Turn this reminder off", the last line of the tier menu, or the only one where
+-- there are no tiers. It is kept the same way; the settings window turns it back on.
 --
 -- A Buffs or CDs icon takes it as well: "Turn this buff off" ("cooldown" on CDs) adds it to buffs.off or cds.off (kept like the
 -- rest), and the window's Icons Turned Off list has it back. A Buffs icon's button casts on a

@@ -527,6 +527,32 @@ do
   assert(not hooked and type(tipped.trapRightClick) == 'function')
 end
 
+-- Every Items icon has the right-click menu, ending with "Turn this item reminder off" (the mana
+-- gem had none: it keeps no stock); turned off, it does not show, whatever its code.
+do
+  local _, env = game()
+  local menu, window = env.TrapAurasLibrary.require('tier-menu'), env.TrapAurasLibrary.require('settings-window')
+  rawset(env, 'InCombatLockdown', function() return false end)
+  rawset(env, 'ForeverAuras', {GetData = function() return {parent = 'Items', regionType = 'icon'} end})
+  local shown, picked
+  window.choose = function(_, names, pick) shown = names; picked = pick end
+  local icons, seen = {}, 0
+  rawset(env, 'TrapAurasIcons', icons)
+  for _, e in ipairs(require('tools.repo').scan('auras').entries) do
+    if not e.ref and e.parent and e.parent.data.id == 'Items' then
+      local id, region = e.data.id, {EnableMouse = function() end, SetScript = function() end}
+      seen, icons[id], shown = seen + 1, region, nil
+      menu.attach(id)
+      assert(type(region.trapRightClick) == 'function', id .. ': no right-click menu')
+      region.trapRightClick(region)
+      assert(shown and shown[#shown] == 'Turn this item reminder off', id .. ': no off line')
+      picked('Turn this item reminder off')
+      assert(not own(env).shown(id), id .. ': still shown when turned off')
+    end
+  end
+  assert(seen > 50, 'the Items icons: ' .. seen)
+end
+
 -- Right-click on a Buffs or CDs icon: "Turn this cooldown off", which keeps it in
 -- cds.off (buffs.off for a buff); the window offers it back, turned off first.
 do

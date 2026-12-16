@@ -2658,6 +2658,7 @@ do
   end)(), modules, false).triggers[#anyData.triggers].trigger.custom, 'reader'), env)()
   local all = {}
   local library = env.TrapAurasLibrary
+  library.require('settings').set('stock.bombs.enabled', true, 'character')  -- shown by its settings (an engineer's)
   env.TrapAurasLibrary = nil
   assert(reader() == false, 'no Trap - Library (yet): nothing shows, not even an icon whose code waits for it')
   env.TrapAurasLibrary = library
