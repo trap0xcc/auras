@@ -566,8 +566,12 @@ read in combat are unverified in the client; its grey placeholder shows a plain
 scroll picture, as the item's own is not known here. The mage's in-fight Blink
 is `Mage - Use Combat Blink`, since `Mage - Use Blink` is the Buffs bar's, shown
 out of combat. `Warrior - Use Shield Bash` also hides, grey, while no shield is
-worn in the off hand (its fourth trigger reads the item there). Only the mage's
-are played; every other class is unverified in the client.
+worn in the off hand (its fourth trigger reads the item there).
+`General - Use Healthstone` is an item action for any class, since warlocks hand
+the stones out: the best stone carried (`healthstones`), lit at 50% health like
+the Health Potion, grey with none carried, in no default place. Its cooldown is
+its own, not the potions', and it has no CDs icon yet. Only the mage's are
+played; every other class is unverified in the client.
 
 `General - Combat Backdrop` is a rounded, half-transparent dark panel behind the
 Combat places, with darker wells on them so they read as one set; it takes the

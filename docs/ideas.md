@@ -137,9 +137,9 @@ The ones most likely to bring players in, best value first.
     with the price addon, so the numbers would move on their own.
 - **Quiet until you have carried it.** A reminder stays silent until the item
   has been in your bags once, so a fresh character is not shown a dozen icons.
-- **A healthstone or tuber icon.** The second health and mana cooldown
-  (healthstones, mana gems, Whipper Root Tuber, Night Dragon's Breath, Tea with
-  Sugar) is used on Combat only for the mage's gem.
+- **A tuber icon.** The second health and mana cooldown (mana gems,
+  healthstones, Whipper Root Tuber, Night Dragon's Breath, Tea with Sugar) is
+  used on Combat only for the mage's gem and the Healthstone.
 - **More consumables:** Zanza, the Blasted Lands buffs, Rumsey Rum, Winterfall
   Firewater, elixirs that mix two stats. They fit the elixir table.
 - **Key bindings** for the click icons.

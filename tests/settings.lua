@@ -1452,10 +1452,11 @@ do
   assert(B.shown('Mage - Blink') == true, 'no Combat action for Blink: its CDs icon stays')
   -- every Combat action with a cooldown has its CDs icon, named as combat-bar derives it (the owner
   -- and the action's name without a bracket); these have no cooldown of their own, and the
-  -- Evocation Scroll's is not known (its Combat placeholder still draws whatever it has)
+  -- Evocation Scroll's is not known (its Combat placeholder still draws whatever it has); the
+  -- Healthstone has no CDs icon yet
   do
     local cds, none = {}, {['Mage - Use Mana Shield'] = true, ['Priest - Use Power Word: Shield'] = true, ['Warlock - Use Life Tap'] = true,
-      ['Mage - Use Evocation Scroll'] = true}
+      ['Mage - Use Evocation Scroll'] = true, ['General - Use Healthstone'] = true}
     for _, e in ipairs(require('tests.shipped').entries) do
       if e.data and e.path:find('^auras/trap/cds/') then cds[e.data.id] = true end
     end

@@ -951,6 +951,7 @@ Gotta scrollmax.
             { "Free Action Potion", "General - Use Free Action Potion" },
             { "Limited Invulnerability Potion", "General - Use Limited Invulnerability Potion" },
             { "Swiftness Potion", "General - Use Swiftness Potion" },
+            { "Healthstone", "General - Use Healthstone" },
             { "Bandage", "General - Use Bandage" }, { "Cannibalize", "Undead - Use Cannibalize", 20577 },
             { "Berserking", "Troll - Use Berserking", 20554 }, { "Rapid Regeneration", "Troll - Use Rapid Regeneration", 1260270 },
             { "Will of the Forsaken", "Undead - Use Will of the Forsaken", 7744 }, { "Blood Fury", "Orc - Use Blood Fury", 20572 },

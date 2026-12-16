@@ -1379,7 +1379,8 @@ do
   local items = {['General - Use Health Potion'] = 3928, ['General - Use Mana Potion'] = 3928,
     ['General - Use Free Action Potion'] = 3928, ['General - Use Limited Invulnerability Potion'] = 3928,
     ['General - Use Swiftness Potion'] = 3928,
-    ['General - Use Bandage'] = true, ['Mage - Use Mana Gem'] = 5514, ['Mage - Use Evocation Scroll'] = 213564}
+    ['General - Use Bandage'] = true, ['Mage - Use Mana Gem'] = 5514, ['Mage - Use Evocation Scroll'] = 213564,
+    ['General - Use Healthstone'] = 5512}
   -- No condition reads a cooldown (onCooldown compares the timer, a secret value in combat:
   -- "Condition Custom Test" errors on every icon, seen in the client), nor anything but the line.
   local function reads(check, variable)
@@ -1636,6 +1637,11 @@ do
   assert(st and st.itemId == 213564 and st.stacks == 2 and macro == '/use [@player] item:213564', 'carried: shown, a click reads it')
   st = run('Mage - Use Evocation Scroll', function() known[10138] = true; counts[213564] = 1 end)
   assert(st, 'Conjured Mineral Water known: still offered')
+  -- the Healthstone: the best carried, any class, whatever rank its warlock knew (the talent's too)
+  st, macro = run('General - Use Healthstone', function() end)
+  assert(not st and macro == nil, 'no stone: hidden, no click')
+  st, macro = run('General - Use Healthstone', function() counts[5512], counts[19009] = 1, 1 end)
+  assert(st and st.itemId == 19009 and macro == '/use [@player] item:19009', 'the improved Healthstone over the Minor one')
   -- Trinkets: whatever is worn in slot 13 or 14, if it has a use; without one hidden.
   local function wear(g, slot, id, enable)
     g.GetInventoryItemID = function(_, s) return s == slot and id or nil end
@@ -3505,6 +3511,7 @@ do
   local KNOWN = {
     ['General - Use Health Potion'] = icons(T.lines.healing), ['General - Use Mana Potion'] = icons(T.lines.mana),
     ['Mage - Use Mana Gem'] = icons(load('mage-spells', env).gems),
+    ['General - Use Healthstone'] = {[load('healthstones', env).icon] = true},
     ['General - Use Bandage'] = {[select(2, built('General - Bandages')).displayIcon] = true},
     ['Mage - Use Ice Block'] = {[ICE_BLOCK] = true},
   }
