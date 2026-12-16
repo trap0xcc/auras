@@ -1,10 +1,10 @@
 -- A profession's tool is missing from your bags (left in the bank, or sold): one is enough, so the
--- reminder counts as in town everywhere with a stock of one, and only shows for someone with the
+-- reminder counts as in town everywhere with one as the number to carry, and only shows for someone with the
 -- profession. Which tool and profession come from the aura's name; any of the listed items counts
 -- (a better tool does the same job).
 --
 -- A tool used only in town (`town`: at the anvil or the workbench) is the other way round: outside
--- town it shows while you carry it, red as too many, since there it only takes a bag slot; in town,
+-- town it shows while you carry it, red as over the maximum, since there it only takes a bag slot; in town,
 -- where you craft with it, it never shows. `also`: a second profession that uses it (engineers use
 -- the blacksmith hammer too, seen in the client).
 return function(allstates)
@@ -32,7 +32,7 @@ return function(allstates)
             return stock.hide(allstates)
         end
 
-        -- None wanted: any you carry is one too many (the town rule, applied outside town).
+        -- None wanted: any you carry is over the maximum (the in-town rule, applied outside town).
         return stock.update(allstates, { off = enabled == false, critical = 0, town = 0, max = 0 }, count,
             true, name, icon, { itemId = id, note = "Only used in town: bank it or sell it." })
     end

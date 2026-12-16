@@ -41,7 +41,7 @@ return {
   cooldownSwipe = true,
   cooldownTextDisabled = true,
   desaturate = false,
-  desc = "Leaving town, says in chat what the reminders were still asking for.",
+  desc = "Leaving town, says in chat what is below the out-of-town minimum.",
   displayIcon = 133682,
   frameStrata = 1,
   height = 1,

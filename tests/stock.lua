@@ -1848,7 +1848,7 @@ do
   assert(#ours == 2 and ours[1]:find('ForeverAuras 1.4.0', 1, true) and ours[2]:find('Missing: ', 1, true), 'a click prints both lines')
 end
 
--- Leaving town: one chat line with what the reminders asked for in town, said once, on the way out.
+-- Leaving town: one chat line with what is below the out-of-town minimum, said once, on the way out.
 do
   local def = built('General - Leaving Town')
   local said, resting, frames, later = {}, true, {}, {}
@@ -1870,13 +1870,13 @@ do
     aura_env = {id = 'General - Leaving Town'},
   }, {__index = _G}))
   env._G = env
-  env.TrapAurasShort = {[{}] = {id = 118, need = 6, least = 4}, [{}] = {id = 858, need = 2, least = 0}}
+  env.TrapAurasShort = {[{}] = {id = 118, need = 6, out = 4, town = 5}, [{}] = {id = 858, need = 2, out = 0, town = 2}}
   setfenv(data.compile(def.actions.init.custom, 'init'), env)()
   local function flush() local run = later; later = {}; for _, fn in ipairs(run) do fn() end end
   local onEvent = env.TrapAurasLeavingWatcher.scripts.OnEvent
   flush()                                                     -- in town: what the reminders say is kept
   resting = false; onEvent(nil, 'PLAYER_UPDATE_RESTING')
-  assert(#said == 1 and said[1]:find('leaving town short of Item 118 %(4%)$'), 'out of town: one line, only what a reminder asked for: ' .. tostring(said[1]))
+  assert(#said == 1 and said[1]:find('leaving town below the out%-of%-town minimum: Item 118 %(4%)$'), 'out of town: one line, only what is below the out-of-town minimum: ' .. tostring(said[1]))
   onEvent(nil, 'BAG_UPDATE_DELAYED')
   assert(#said == 1, 'said once, not again out of town')
   resting = true; onEvent(nil, 'PLAYER_UPDATE_RESTING')
@@ -1884,12 +1884,12 @@ do
   resting = false; onEvent(nil, 'PLAYER_UPDATE_RESTING')
   assert(#said == 1, 'nothing short: nothing said')
   resting = true; onEvent(nil, 'PLAYER_UPDATE_RESTING')
-  env.TrapAurasShort = {[{}] = {id = 118, need = 6, least = 4}}; flush()
+  env.TrapAurasShort = {[{}] = {id = 118, need = 6, out = 4, town = 5}}; flush()
   env.TrapAurasLibrary.require('settings').set('leaving.summary', false, 'account')
   resting = false; onEvent(nil, 'PLAYER_UPDATE_RESTING')
   assert(#said == 1, 'turned off: nothing said')
 end
--- Dungeon readiness: entering a dungeon or raid, one line with what is below its out-of-town warning level and the Hearthstone.
+-- Dungeon readiness: entering a dungeon or raid, one line with what is below its out-of-town minimum and the Hearthstone.
 do
   local def = built('General - Dungeon Readiness')
   local said, later, inside, kind, hearth, cooling = {}, {}, false, 'none', 1, false
@@ -1921,21 +1921,21 @@ do
   zone(true, 'pvp')
   assert(#said == 0, 'a battleground is not a dungeon')
   zone(true, 'party')
-  assert(said[1] and said[1]:find('short of Item 118 %(2%)$'), 'a dungeon: what is below its warning level, not the full stock: ' .. tostring(said[1]))
+  assert(said[1] and said[1]:find('short of Item 118 %(2%)$'), 'a dungeon: what is below its out-of-town minimum, not the full stock: ' .. tostring(said[1]))
   cooling = true; zone(true, 'raid')
   assert(said[2]:find('short of Item 118 %(2%), Hearthstone on cooldown$'), 'a raid, and the Hearthstone: ' .. tostring(said[2]))
   env.TrapAurasShort, cooling = {}, false; zone(true, 'party')
-  assert(said[3]:find('ready, nothing below its warning level$'), 'all ready: ' .. tostring(said[3]))
+  assert(said[3]:find('ready, nothing below its out%-of%-town minimum$'), 'all ready: ' .. tostring(said[3]))
   env.TrapAurasLibrary.require('settings').set('readiness.summary', false, 'account')
   zone(true, 'party')
   assert(#said == 3, 'turned off: nothing said')
 end
--- "In-town minimum, times": one factor on every reminder's town stock; the warning is left alone.
+-- "In-town minimum, times": one factor on every reminder's in-town minimum; the out-of-town minimum is left alone.
 do
   local S = load('stock')
   local one, two = S.read({rate = 3, urgent = 1, supply = 4}), S.read({rate = 3, urgent = 1, supply = 4, scale = 2})
-  assert(one.town == 12 and two.town == 24, 'twice the town stock: ' .. two.town)
-  assert(one.critical == two.critical, 'the warning is not scaled')
+  assert(one.town == 12 and two.town == 24, 'twice the in-town minimum: ' .. two.town)
+  assert(one.critical == two.critical, 'the out-of-town minimum is not scaled')
   assert(S.read({rate = 3, supply = 4, scale = 0.25}).town == 3 and S.read({rate = 3, supply = -1, scale = 2}).town == 0, 'a quarter; and off stays off')
   assert(defaults('General - Pots').scale == 1 and defaults('General - Weapon Oils').scale == 1, 'every reminder with stock numbers reads it')
   assert(defaults('Mining - Mining Picks').scale == nil, 'not one whose numbers are fixed (a single pick)')
@@ -2038,14 +2038,14 @@ do
   e.Auctionator = {API = {v1 = {GetAuctionPriceByItemID = function() return 100 end}}}   -- an auction price, to be totalled
   local first = panel.rows[1].cells
   first[2].scripts.OnEnter(first[2])
-  assert(tip[1]:find('item:118', 1, true) and tip[2] == '1 more to clear the warning' and totals == nil, 'Warn: 1 of 2, so 1 more; no prices without Shift: ' .. tostring(tip[2]))
+  assert(tip[1]:find('item:118', 1, true) and tip[2] == '1 more to reach the out-of-town minimum' and totals == nil, 'Min out: 1 of 2, so 1 more; no prices without Shift: ' .. tostring(tip[2]))
   shift = true; first[3].scripts.OnEnter(first[3])
-  assert(tip[2] == '7 more for the town stock' and totals == 'Auctionx7', 'Town, with Shift: the price of 7: ' .. tostring(totals))
+  assert(tip[2] == '7 more to reach the in-town minimum' and totals == 'Auctionx7', 'Min town, with Shift: the price of 7: ' .. tostring(totals))
   first[4].scripts.OnEnter(first[4])
-  assert(tip[2] == '9 to the max' and totals == 'Auctionx9', 'Max: 9 to fill it')
+  assert(tip[2] == '9 to the maximum' and totals == 'Auctionx9', 'Max: 9 to fill it')
   local over = panel.rows[3].cells
   totals = nil; over[4].scripts.OnEnter(over[4])
-  assert(tip[2] == '5 too many' and totals == nil, 'over the max: how many too many, nothing to buy')
+  assert(tip[2] == '5 over the maximum' and totals == nil, 'over the maximum: how many over, nothing to buy')
   assert(first[1].scripts.OnEnter == nil, 'Have takes no hover of its own')
   -- the filter: any part of the name, any case; nothing matching says so
   panel.search:SetText('ITEM 15'); panel.search.scripts.OnTextChanged(panel.search)
@@ -3397,7 +3397,11 @@ do
     end
   end
   S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 3, false, 'Pot', 1, {itemId = 929})
-  assert(_G.TrapAurasShort[a].least == 1, 'out of town it goes away once at the warning level of 4')
+  assert(_G.TrapAurasShort[a].least == 1, 'out of town it goes away once at the out-of-town minimum of 4')
+  assert(_G.TrapAurasShort[a].out == 1 and _G.TrapAurasShort[a].town == 5 and _G.TrapAurasShort[a].need == 7, 'the amounts to the out-of-town minimum (4), the in-town minimum (8) and the maximum (10)')
+  S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 6, false, 'Pot', 1, {itemId = 929})
+  assert(_G.TrapAurasShort[a].out == 0 and _G.TrapAurasShort[a].town == 2 and _G.TrapAurasShort[a].need == 4, 'a dash for an amount already reached')
+  S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 3, false, 'Pot', 1, {itemId = 929})
   S.update(a, {critical = 4, town = 8, max = 10, grace = 6}, 3, true, 'Pot', 1, {itemId = 929})
   S.update(b, {critical = 4, town = 8, max = 10, grace = 6}, 6, true, 'Oil', 1, {itemId = 20750})
   -- the panel

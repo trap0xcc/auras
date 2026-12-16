@@ -1,5 +1,5 @@
 -- Surplus mail: on the mailbox's Send Mail tab, a panel listing what the low-item reminders say you
--- carry too much of (a reminder that is red in town), and one button that puts it into the mail you
+-- carry above the maximum (a reminder that is red in town), and one button that puts it into the mail you
 -- are writing: the surplus of each item is attached (a stack is split when only part of it is
 -- surplus; an item with charges, like a weapon oil, goes as whole items whose charges add up to it).
 -- You type who it goes to and press Send yourself: nothing is written into the "To" or subject

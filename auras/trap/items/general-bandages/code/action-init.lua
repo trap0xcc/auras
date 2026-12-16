@@ -51,7 +51,7 @@ if region then
         end
 
         -- How many to make is worked out by the trigger (it has the thresholds and the count): the number
-        -- that fills you up to the maximum while you are below the town stock, else nothing.
+        -- that fills you up to the maximum while you are below the in-town minimum, else nothing.
         local needed = env.bandageNeed or 0
 
         if not env.bandageSpellID or needed <= 0 then

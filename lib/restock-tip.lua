@@ -1,6 +1,6 @@
 -- A reminder's tooltip also lists every tier of its line, each with its auction price when a price
--- addon knows it. Holding Shift multiplies the price lines by the number you are short of a full
--- stock (the aura's maximum, else its town stock: what topping off takes), the way Shift multiplies
+-- addon knows it. Holding Shift multiplies the price lines by the number you are below the maximum
+-- by (the aura's maximum, else its in-town minimum: what topping off takes), the way Shift multiplies
 -- by the stack size on an item in your bags: a price addon's "Vendor x1" and "Auction x1" lines
 -- become "Vendor x10" and "Auction x10" with the totals (a line with no price yet, "unknown", just
 -- gets the new multiplier). If no such lines are there, lines of our own are added.
@@ -292,8 +292,9 @@ return {
 
             -- Every tier of the line, always (not only with Shift): one line each, with the auction
             -- price of one beside it when a price addon knows it. With Shift the price is for as many
-            -- as you are short of your town stock (a full stock when you are short of none), so the
-            -- tiers can be compared by what stocking them would cost.
+            -- as you are below the maximum by (the maximum is the in-town minimum when none is set; with
+            -- none to buy, the whole maximum), so the tiers can be compared by what stocking them would
+            -- cost.
             if state.note then
                 local shift = IsShiftKeyDown()
                 -- (in whole items: a reminder that counts charges says how many one item has)

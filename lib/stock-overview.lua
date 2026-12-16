@@ -2,13 +2,13 @@
 -- so you can see where you stand in town and out of it without going there. Each row is an item
 -- (the best of its line) with how many you carry and the three lines its reminder compares that
 -- with (stock.read):
---   Warn   out of town the icon shows below this (red while it does)
---   Town   in town the icon shows below this (yellow while it does)
---   Max    the most to carry (light blue while you have less, red while you have more)
+--   Min out   the out-of-town minimum: out of town the icon shows below this (red while it does)
+--   Min town  the in-town minimum: in town the icon shows below this (yellow while it does)
+--   Max       the maximum: the most to carry (light blue while you have less, red while you have more)
 -- Off where a line is turned off. A box beside the title filters the rows by item name (any part of
 -- it, any case). Hovering a line's number shows the item and how many it takes to
 -- reach that line; with Shift, what that many cost (restock-tip.totals), as a reminder's tooltip
--- does. The rows go in four groups: the warning firing, then short of town, then off the maximum,
+-- does. The rows go in four groups: below the out-of-town minimum, then below the in-town minimum, then over the maximum,
 -- then the rest, each by item name. They come from what the reminders recorded at their last update
 -- (TrapAurasStock, see stock.update); a reminder that is off or has no item yet has no row.
 return {
@@ -22,18 +22,18 @@ return {
         -- search box. The name gets what is left (NAME), reaching into the Have column, whose
         -- numbers (three digits at most) sit at its right; a longer one is cut short with "..."
         -- rather than widening the panel.
-        local WIDTH, HEIGHT, COLUMN, GAP = 350, 18, 40, 6
+        local WIDTH, HEIGHT, COLUMN, GAP = 392, 18, 50, 6
         -- The rows' version (stock.lua's TrapAurasStockVersion) last drawn.
         local drawn
         local NAME = WIDTH - 2 * ui.pad - (HEIGHT + 2) - 4 * COLUMN + 16
         local RED, YELLOW, BLUE = "|cffff4040", "|cffffd000", "|cff80c0ff"
         local panel
 
-        local function warns(e)
+        local function belowOut(e)
             return e.critical > 0 and e.count < e.critical
         end
 
-        local function short(e)
+        local function belowTown(e)
             return e.town > 0 and e.count < e.town
         end
 
@@ -41,9 +41,10 @@ return {
             return e.max ~= math.huge and e.count ~= e.max
         end
 
-        -- The row's group: 1 the warning fires, 2 short of town, 3 off the maximum, 4 the rest.
+        -- The row's group: 1 below the out-of-town minimum, 2 below the in-town minimum, 3 not at the maximum (over it, or
+        -- short of it above the in-town minimum), 4 the rest.
         local function group(e)
-            return warns(e) and 1 or short(e) and 2 or offMax(e) and 3 or 4
+            return belowOut(e) and 1 or belowTown(e) and 2 or offMax(e) and 3 or 4
         end
 
         local function entries()
@@ -78,9 +79,9 @@ return {
         -- How many it takes to reach each line from what you carry (negative: that many over), and
         -- what the tooltip says about it.
         local REACH = {
-            function(e) return e.critical - e.count, "more to clear the warning" end,
-            function(e) return e.town - e.count, "more for the town stock" end,
-            function(e) return e.max - e.count, "to the max", "too many" end,
+            function(e) return e.critical - e.count, "more to reach the out-of-town minimum" end,
+            function(e) return e.town - e.count, "more to reach the in-town minimum" end,
+            function(e) return e.max - e.count, "to the maximum", "over the maximum" end,
         }
 
         -- The item's tooltip, then how many it takes to reach line `i`, and with Shift what that costs.
@@ -166,8 +167,8 @@ return {
                 or tostring(e.max)
 
             set(c[1], e, e.count)
-            set(c[2], e, e.critical <= 0 and "off" or warns(e) and (RED .. e.critical .. "|r") or tostring(e.critical))
-            set(c[3], e, e.town <= 0 and "off" or short(e) and (YELLOW .. e.town .. "|r") or tostring(e.town))
+            set(c[2], e, e.critical <= 0 and "off" or belowOut(e) and (RED .. e.critical .. "|r") or tostring(e.critical))
+            set(c[3], e, e.town <= 0 and "off" or belowTown(e) and (YELLOW .. e.town .. "|r") or tostring(e.town))
             set(c[4], e, maxText)
         end
 
@@ -241,7 +242,7 @@ return {
             end)
             panel.clear = clear
 
-            for i, name in ipairs({ "Have", "Warn", "Town", "Max" }) do
+            for i, name in ipairs({ "Have", "Min out", "Min town", "Max" }) do
                 ui.label(panel, "GameFontDisableSmall", "TOPRIGHT", -ui.pad - (4 - i) * COLUMN, -ui.pad - GAP - HEIGHT, name)
             end
 

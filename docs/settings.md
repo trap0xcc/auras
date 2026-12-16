@@ -91,11 +91,11 @@ that layer.
   may answer for it. So a shipped profile changes only defaults: anything you
   set, in the profile or for a character, still wins. Their changes are in
   `lib/setting-list.lua`, beside `PROFILES`. The rule for them (2026-12-10): no
-  profile stocks more than 4 hours of play in town, since anyone is back in a
-  town within that time; a profile changes how early a reminder warns, how fast
-  something is used, or whether it reminds at all. A test holds every profile to
-  it. Each bar's Show, each buff's Offer and each reminder's Enabled are
-  settings of their own, so a player can undo any one of these.
+  profile has an in-town minimum above 4 hours of play, since anyone is back in
+  a town within that time; a profile changes how early a reminder shows, how
+  fast something is used, or whether it reminds at all. A test holds every
+  profile to it. Each bar's Show, each buff's Offer and each reminder's Enabled
+  are settings of their own, so a player can undo any one of these.
 
   A shipped profile cannot be deleted: its button says Reset, which empties it
   back to its defaults.

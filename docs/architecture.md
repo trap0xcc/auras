@@ -722,33 +722,40 @@ secret numbers.
 
 The Items auras ("low on X") all work the same way, through `lib/stock.lua`.
 
-**Thresholds.** A reminder's settings hold hours, not item counts. From those
-the library derives three counts: `critical` (show anywhere below it), `town`
-(in town, show below it) and `max` (in town, show in red above it). Nothing else
-repeats a threshold, so nothing can drift.
+**The three numbers.** A reminder's settings hold hours, not item counts. From
+those the library derives three counts: `critical`, the out-of-town minimum (out
+of town, show below it); `town`, the in-town minimum (in town, show below it);
+and `max`, the maximum (in town, show in red above it; the amount above it is
+the surplus). Nothing else repeats a number, so nothing can drift. A mailbox,
+vendor, auction house or bank window that is open counts as being in town. The
+names, in a player's words: out-of-town minimum (short form "Min out"), in-town
+minimum ("Min town"), maximum ("Max"), and "the minimums" for the first two. The
+word "minimum" is never used alone.
 
-**Hours, not counts.** The options are `rate` (uses per hour), `urgent` (hours
-left that warn anywhere; 0 warns only when you have none, -1 turns it off) and
-`supply` (hours to hold in town; same 0 and -1). Then critical = rate x urgent
-and town = rate x supply, each rounded up and at least 1 (0 when turned off),
-and the red maximum is the town stock rounded up to whole stacks of the item.
-Both alerts are the same form: the icon shows below the count, so the count is
-also the number to reach to be quiet. There is no red maximum while the in-town
-warning is off.
+**Hours, not counts.** The options are `rate` (uses per hour), `urgent` (the
+out-of-town minimum in hours; 0 means only when you have none, -1 means never)
+and `supply` (the in-town minimum in hours; same 0 and -1). Then critical = rate
+x urgent and town = rate x supply, each rounded up and at least 1 (0 when turned
+off). The two alerts are the same form: the icon shows below the count, so the
+count is also the number to reach to be quiet. Unset, the maximum is the in-town
+minimum rounded up to whole stacks of the item.
 
 **The maximum** has a setting of its own, `maximum` (hours of play, like the
-others). The default is -1, which means "follow the in-town minimum": the
-behaviour above, scaled by `stock.scale`. Set, the maximum is rate x maximum
-rounded up to whole stacks, never below `town`, and `stock.scale` does not touch
-it; it also stands with the in-town warning off. A default cannot ask the game
-for the count, so the settings window shows the hours it follows (`supply` x
-scale) dimmed, and the count is worked out in `stock.read`.
+minimums). The default is -1, which means "follow the in-town minimum": the
+behaviour above, scaled by `stock.scale` ("In-town minimum, times"). Set, the
+maximum is rate x maximum rounded up to whole stacks, never below `town`, and
+`stock.scale` does not touch it; it also stands with the in-town minimum turned
+off. A default cannot ask the game for the count, so the settings window shows
+the hours it follows (`supply` x scale) dimmed, and the count is worked out in
+`stock.read`.
 
 **One trigger.** A single custom trigger counts the items and keeps one state
 with `stacks`, `over`, `icon`, `name` and `range`. A condition on `over` colours
-the icon red, and `%range` in the aura's text shows `(town-max)` in town or
-`(critical-max)` out of it. There is no custom text function, which would be one
-more code field carrying the libraries.
+the icon red, and `%range` in the aura's text shows `(low-max)`: low is the
+number to reach to be quiet where you are, the in-town minimum in town and the
+out-of-town minimum out of it, and max the maximum (`(low+)` when there is none,
+`(n)` when both are the same). There is no custom text function, which would be
+one more code field carrying the libraries.
 
 **When it stays hidden.** A reminder hides rather than nags when you cannot use
 the item: no tier of it is open at your level, you lack the profession (or
@@ -910,10 +917,11 @@ data by `tools/gamedata/consumable-lines.lua`.
 reminders for elixirs and scrolls alike, and `General - Flasks` is the flask's.
 Each follows one line, picked from a dropdown; "None" turns it off. The number
 of reminders is not a game limit, only how many things can be kept in stock at
-once. They warn only in town by default, since these are optional. Each also has
-**Tier to stock**: the reminder names and counts that tier, a better one you
-carry counts too, and lower ones count by the usual grace. Lower tiers give most
-of the bonus for far less gold, which is why the default is below the best.
+once. They show only in town by default (their out-of-town minimum is off),
+since these are optional. Each also has **Tier to stock**: the reminder names
+and counts that tier, a better one you carry counts too, and lower ones count by
+the usual grace. Lower tiers give most of the bonus for far less gold, which is
+why the default is below the best.
 
 **Buff icons (Buffs).** `General - Elixir 1` to `4` and `General - Scroll 1` to
 `4` have no options and offer whatever you carry: for every line whose bonus is

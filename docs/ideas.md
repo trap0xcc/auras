@@ -91,8 +91,8 @@ The ones most likely to bring players in, best value first.
   now train and the consumable tiers that just opened. A trainer trip is easy to
   forget, and an untrained rank is lost power.
 - **A sound for the last one.** Out of town, a short sound when a life-saving
-  reminder (healing potions, bandages, mana potions) reaches its warning level.
-  An option on each reminder, off elsewhere.
+  reminder (healing potions, bandages, mana potions) goes below its out-of-town
+  minimum. An option on each reminder, off elsewhere.
 - **A close-call report.** After a fight in which you fell low, one chat line:
   what you used and what was ready but unused. Health is secret in combat, so
   "fell low" may only be readable from the game's own low-health trigger.
@@ -125,13 +125,13 @@ The ones most likely to bring players in, best value first.
   like the right-click "Tier to stock" menu); how what is moved or bought counts
   toward the reminder, which counts only the tiers in reach (see `tiers`); and
   how not to fill bags with a tier that is about to be replaced.
-- **Stock that respects bags and gold** (the user, 2026-12-10). A full town
-  stock of every reminder can take many bag slots and much gold, especially with
-  small bags. Three ways, simplest first:
-  - Show the cost: a footer on the stock overview such as "Full town stock: 14
+- **Stock that respects bags and gold** (the user, 2026-12-10). Every reminder
+  at its maximum can take many bag slots and much gold, especially with small
+  bags. Three ways, simplest first:
+  - Show the cost: a footer on the stock overview such as "At the maximums: 14
     of 64 bag slots, about 23g", from each maximum, stack sizes, the bags and
     auction prices; the player tunes with "In-town minimum, times".
-  - A bag budget: "stock at most 25% of my bag slots", every town stock and
+  - A bag budget: "stock at most 25% of my bag slots", every in-town minimum and
     maximum shrinking in proportion when the whole would not fit.
   - Gold-aware stocking: less of expensive items. Auction prices come and go
     with the price addon, so the numbers would move on their own.

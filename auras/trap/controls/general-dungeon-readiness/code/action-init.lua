@@ -1,5 +1,5 @@
 -- At the dungeon door: on entering a dungeon or raid, one chat line with what the reminders
--- ask for at their out-of-town warning level (`least` in TrapAurasShort, see stock.update; not the
+-- ask for at their out-of-town minimum (`least` in TrapAurasShort, see stock.update; not the
 -- town stock, which you are no longer in) and whether the Hearthstone is still cooling down, or that
 -- all is ready. A moment after the loading screen, so the reminders have counted.
 local settings, player = require("settings"), require("player-state")
@@ -26,7 +26,7 @@ local function check()
         short[#short + 1] = "Hearthstone on cooldown"
     end
 
-    print("|cff69ccf0TrapAuras|r: " .. (#short > 0 and ("short of " .. table.concat(short, ", ")) or "ready, nothing below its warning level"))
+    print("|cff69ccf0TrapAuras|r: " .. (#short > 0 and ("short of " .. table.concat(short, ", ")) or "ready, nothing below its out-of-town minimum"))
 end
 
 local watcher = TrapAurasReadinessWatcher or CreateFrame("Frame", "TrapAurasReadinessWatcher")

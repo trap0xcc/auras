@@ -52,7 +52,7 @@ return function(allstates, event)
     -- The thresholds are final once the update knows the item's stack (the maximum is whole stacks).
     local changed = stock.update(allstates, th, count, stock.inTown(), name, icon, { itemId = id, note = note })
 
-    -- Crafting (the best learned recipe) is offered only below the town stock and outside combat; a
+    -- Crafting (the best learned recipe) is offered only below the in-town minimum and outside combat; a
     -- click makes enough to reach the maximum (the click handler in the init action reads this).
     local craftable = aura_env.bandageID ~= nil
 

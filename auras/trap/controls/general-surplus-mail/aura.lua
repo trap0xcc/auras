@@ -41,7 +41,7 @@ return {
   cooldownSwipe = true,
   cooldownTextDisabled = true,
   desaturate = false,
-  desc = "Puts what you carry too much of into a mail.",
+  desc = "Puts what you carry above the maximum into a mail.",
   displayIcon = 133468,
   frameStrata = 1,
   height = 1,

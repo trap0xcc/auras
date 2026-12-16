@@ -3,16 +3,17 @@
 -- hours of play, from how many you use in an hour, and in whole stacks:
 --
 --   rate      how many you use in an hour of play
---   urgent    out of town, show the icon when you have less than this many hours of supply (0: only when you have none, -1: never)
---   supply    in town (resting), show it when you have less than this many hours of supply (0: only when you have none, -1: never)
---   maximum   hours of supply above which the icon turns red in town (-1: follow the in-town stock, see below)
+--   urgent    the out-of-town minimum: out of town, show the icon when you have less than this many hours of supply (0: only when you have none, -1: never)
+--   supply    the in-town minimum: in town (resting, or at a mailbox, vendor, auction house or bank), show it when you have less than this many hours of supply (same 0 and -1)
+--   maximum   hours of supply above which the icon turns red in town (-1: follow the in-town minimum, see below)
 --   grace     levels (or skill points) the previous tier still counts (see tiers); true with "Always count lower tiers"
 --
--- From these: `critical` (items, show below), `town` (items, show below) and `max`, the town
--- stock rounded up to whole stacks of the item shown, above which the icon turns red. A `maximum`
--- the player set is rate x maximum hours instead (not scaled by "In-town minimum, times"), never
--- below the town count, still rounded up to whole stacks. (There is no red maximum while the in-town
--- warning is off, unless a maximum is set.)
+-- From these: `critical` (items, the out-of-town minimum: show below it), `town` (items, the in-town
+-- minimum: show below it) and `max` (the maximum), the in-town minimum rounded up to whole stacks of
+-- the item shown, above which the icon turns red and the extra is the surplus. A `maximum` the
+-- player set is rate x maximum hours instead (not scaled by "In-town minimum, times"), never below
+-- the in-town minimum, still rounded up to whole stacks. (There is no red maximum while the in-town
+-- minimum is off, unless a maximum is set.)
 return {
     name = "stock",
     dependencies = { "item-info", "player-state", "restock-tip", "single-state", "tiers" },
@@ -22,9 +23,9 @@ return {
         local tip = require("restock-tip")
         local M = {}
 
-        -- `max`: the town stock, or the maximum the player set (never below the town stock), in
-        -- whole stacks of the item (a stack of 1 until the game has told us the size). Off with the
-        -- in-town warning, unless a maximum is set.
+        -- `max`: the in-town minimum, or the maximum the player set (never below it), in whole
+        -- stacks of the item (a stack of 1 until the game has told us the size). Off with the
+        -- in-town minimum, unless a maximum is set.
         local function fit(th)
             if not th.rate then
                 return
@@ -50,7 +51,7 @@ return {
             th.rate = tonumber(config.rate) or 2
             th.urgent = tonumber(config.urgent) or 1
             th.supply = tonumber(config.supply) or 4
-            -- Below 0 (the default, -1): the maximum follows the town stock.
+            -- Below 0 (the default, -1): the maximum follows the in-town minimum.
             th.maximum = tonumber(config.maximum) or -1
             th.grace = tonumber(config.grace) or 6
             -- "Tier to stock", on the reminders that have it (see tiers.stocked); nil elsewhere.
@@ -61,10 +62,10 @@ return {
                 th.grace = true
             end
 
-            -- 0 hours warns only when you have none; below 0 (-1) turns that warning off. Nothing is
-            -- ever at or below -1, or below 0.
-            -- "In-town minimum, times" scales the town stock of every reminder at once (1: as set), and
-            -- so the maximum that follows it, but not a maximum the player set.
+            -- 0 hours gives a count of one (the icon shows only when you have none); below 0 (-1)
+            -- turns it off, and nothing is ever below 0.
+            -- "In-town minimum, times" scales the in-town minimum of every reminder at once (1: as
+            -- set), and so the maximum that follows it, but not a maximum the player set.
             th.critical = th.urgent < 0 and 0 or math.max(1, math.ceil(th.rate * th.urgent))
             th.town = th.supply < 0 and 0 or math.max(1, math.ceil(th.rate * th.supply * (tonumber(config.scale) or 1)))
             fit(th)
@@ -84,7 +85,7 @@ return {
             return total, items.name(ids[1]), items.icon(ids[1]), ids[1]
         end
 
-        -- Whether to show the icon, and whether you have too many (it turns red).
+        -- Whether to show the icon, and whether you are over the maximum (it turns red).
         function M.evaluate(th, count, resting)
             local show = count < th.critical
                 or (resting and (count < th.town or count > th.max))
@@ -129,9 +130,9 @@ return {
             return false
         end
 
-        -- Keep reminder `allstates`'s entry in the shared table `global`: what the reminders are short
-        -- of, for the shopping list beside the auction window (General - Shopping List, in
-        -- TrapAurasShort); what they have too many of (red, in town), for the surplus mail (General -
+        -- Keep reminder `allstates`'s entry in the shared table `global`: what the reminders are below
+        -- their numbers by, for the shopping list beside the auction window (General - Shopping List, in
+        -- TrapAurasShort); what is over the maximum (red, in town), for the surplus mail (General -
         -- Surplus Mail, in TrapAurasSurplus); and each one's row of the stock overview
         -- (TrapAurasStock). One entry per reminder, keyed by its state table (a weak key, so a
         -- reminder that goes away takes its entry with it).
@@ -287,10 +288,10 @@ return {
             local want = th.max == math.huge and th.town or th.max
             local need = math.max(0, want - count)
 
-            -- `least` is what it takes for the reminder to go away where you are (up to the town stock
-            -- in town, past the warning level elsewhere): nothing while it is not showing. `need` is a
-            -- full stock, which the lists offer either way, so a vendor or the auction house tops up
-            -- what is not yet low enough to remind about.
+            -- `least` is what it takes for the reminder to go away where you are (up to the in-town
+            -- minimum in town, to the out-of-town minimum elsewhere): nothing while it is not showing.
+            -- `need` is up to the maximum, which the lists offer either way, so a vendor or the
+            -- auction house tops up what is not yet low enough to remind about.
             local least = show and math.max(1, (resting and th.town or th.critical) - count) or 0
 
             -- The shopping and mail lists count items. A reminder that counts charges (`extra.stack`
@@ -309,8 +310,12 @@ return {
                 id = itemId, count = count, critical = th.critical, town = th.town, max = th.max, per = per,
             })
 
+            -- `out`, `town` and `need`: how many more reach the out-of-town minimum, the in-town
+            -- minimum and the maximum (0 where already there).
             list("TrapAurasShort", allstates, need > 0 and not extra.made and {
                 id = itemId, need = math.ceil(need / per), least = math.ceil(math.min(least, need) / per), banked = banked,
+                out = math.ceil(math.min(math.max(0, th.critical - count), need) / per),
+                town = math.ceil(math.min(math.max(0, th.town - count), need) / per),
             } or nil)
 
             if not show then
@@ -340,7 +345,7 @@ return {
                 need = need, banked = banked,
                 -- how many of the count one item is (a weapon oil's five charges), for prices
                 per = per,
-                -- what a full town stock is, for pricing a tier you have not started on
+                -- what the maximum is, for pricing a tier you have not started on
                 want = want,
             })
         end

@@ -41,7 +41,7 @@ return {
   cooldownSwipe = true,
   cooldownTextDisabled = true,
   desaturate = false,
-  desc = "Entering a dungeon or raid, says in chat what you are short of a full stock and whether your Hearthstone is ready.",
+  desc = "Entering a dungeon or raid, says in chat what is below the maximum and whether your Hearthstone is ready.",
   displayIcon = 133682,
   frameStrata = 1,
   height = 1,

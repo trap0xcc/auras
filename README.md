@@ -69,12 +69,14 @@ window rather than in `/fa`.
 Everything sits in one group, `Trap`, in four main parts:
 
 - **Items**: reminders that you are running low on a consumable (potions,
-  bandages, food, reagents, elixirs, scrolls, bombs and so on). Stock is counted
-  in hours of play rather than item counts. Out of town a reminder shows when
-  you are nearly out; in town (or at a mailbox, vendor or auction house) it
-  shows when you are below a full stock, and turns red when you carry more than
-  you need. The tooltip lists the tiers of the item (its better and weaker
-  versions, which open as you level) and their auction price.
+  bandages, food, reagents, elixirs, scrolls, bombs and so on). Amounts are
+  counted in hours of play rather than item counts. Each reminder has an
+  out-of-town minimum, an in-town minimum and a maximum: out of town it shows
+  when you are below the out-of-town minimum; in town (or at a mailbox, vendor,
+  auction house or bank) when you are below the in-town minimum, and it turns
+  red when you carry more than the maximum (the surplus mail sends that away).
+  The tooltip lists the tiers of the item (its better and weaker versions, which
+  open as you level) and their auction price.
 - **Buffs**: an icon for each buff you could have and do not (your class's own,
   such as armor, intellect, an aspect, a blessing or a weapon imbue; food,
   weapon oil, elixirs, scrolls, a flask, a pet, a camp item, a sleeping bag).
@@ -166,7 +168,7 @@ you find helps (see "Something wrong, or an idea?" below).
   memory small. Turning off or deleting the other auras you don't want is fine.
   If the library is missing or out of date, the pack stays quiet and says so
   once in chat. Nothing depends on the developer tooling.
-- **Settings, not editing.** What you would want to change (how much to stock,
+- **Settings, not editing.** What you would want to change (how much to carry,
   which elixir, which armor) is a setting, in one window opened by the Trap
   button on the minimap: for every character or just one, with defaults that fit
   your class, race and professions, and profiles (Standard, Hardcore, Roleplay,
@@ -180,9 +182,9 @@ you find helps (see "Something wrong, or an idea?" below).
 - **Reliable in a fight.** The game restricts what addons may do during combat.
   The icons you click mid-fight are built to keep working under those rules, and
   the pack works with the restrictions rather than around them.
-- **Before, not after.** The pack warns you before you run out, not when you
-  already have, and its default stock levels are generous. The Hardcore profile
-  goes further, for a character where a death is for good.
+- **Before, not after.** The pack shows you before you run out, not when you
+  already have, and its default minimums are generous. The Hardcore profile goes
+  further, for a character where a death is for good.
 
 ## Something wrong, or an idea?
 

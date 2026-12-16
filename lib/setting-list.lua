@@ -133,13 +133,13 @@ return {
 
         -- What the shipped profiles change on a stock reminder, by kind of reminder (`d.profiles`
         -- in `reminder` below). A field is one of the reminder's settings (`enabled`, `rate`,
-        -- `urgent`, `supply`).
-        -- The rule (the user, 2026-12-10): no profile stocks more than 4 hours of play in town, since
-        -- anyone is back in a town within that time to restock. A profile changes how early a
-        -- reminder warns, how fast something is used, or whether it reminds at all; never a deeper
-        -- town stock.
-        --   Hardcore: a death is for good, so what keeps you alive is warned of sooner (2 hours'
-        --     worth left), with the same town stock.
+        -- `urgent`, `supply`: the out-of-town and in-town minimums).
+        -- The rule (the user, 2026-12-10): no profile has an in-town minimum above 4 hours of play,
+        -- since anyone is back in a town within that time to restock. A profile changes how early a
+        -- reminder shows, how fast something is used, or whether it reminds at all; never a deeper
+        -- in-town minimum.
+        --   Hardcore: a death is for good, so what keeps you alive shows sooner (the out-of-town
+        --     minimum is 2 hours' worth), with the same in-town minimum.
         --   Roleplay and Farming: no flasks, elixirs or emergency potions.
         local LIFE = { Hardcore = { urgent = 2 } }
         local DRINK = { Hardcore = { urgent = 2 } }
@@ -525,8 +525,8 @@ Gotta scrollmax.
             list[#list + 1] = entry
         end
 
-        -- A stock reminder's settings, under `prefix`: how many you use in an hour of play, when to warn
-        -- anywhere and when in town, and where the reminder has them, the grace of lower tiers, counting
+        -- A stock reminder's settings, under `prefix`: how many you use in an hour of play, the
+        -- out-of-town minimum, the in-town minimum and the maximum, and where the reminder has them, the grace of lower tiers, counting
         -- every lower tier, which tier to stock, and when a conjured rank is worth casting. `d` holds the
         -- defaults (`graceMax`, the largest grace).
         -- The reminders that keep a stock, for "In-town minimum, times" (added after them all).
@@ -553,13 +553,13 @@ Gotta scrollmax.
 
             add({ key = prefix .. ".rate", leaf = "rate", auras = auras, section = section, group = group,
                   name = "Uses per hour", type = "number", min = 0.5, max = 1000, default = by(const(d.rate), d.profiles, "rate"),
-                  desc = "How many you use in an hour of play. The warnings are counted in hours of this." })
+                  desc = "How many you use in an hour of play. The minimums and the maximum are counted in hours of this." })
             add({ key = prefix .. ".urgent", leaf = "urgent", auras = auras, section = section, group = group,
-                  name = "Warn at (hours left)", type = "number", min = -1, max = 24, default = by(const(d.urgent), d.profiles, "urgent"),
-                  desc = "Show the icon anywhere when you have less than this many hours of supply. 0 warns only when you have none; -1 turns this warning off." })
+                  name = "Out-of-town minimum (hours)", type = "number", min = -1, max = 24, default = by(const(d.urgent), d.profiles, "urgent"),
+                  desc = "Out of town, show the icon when you have less than this many hours of supply. 0: only when you have none; -1: never." })
             add({ key = prefix .. ".supply", leaf = "supply", auras = auras, section = section, group = group,
-                  name = "Stock in town (hours)", type = "number", min = -1, max = 100, default = by(const(d.supply), d.profiles, "supply"),
-                  desc = "In town (resting), show the icon when you have under this many hours of supply. 0 warns only when you have none; -1 turns this warning off." })
+                  name = "In-town minimum (hours)", type = "number", min = -1, max = 100, default = by(const(d.supply), d.profiles, "supply"),
+                  desc = "In town (resting, or at a mailbox, vendor, auction house or bank), show the icon when you have less than this many hours of supply. 0: only when you have none; -1: never." })
             -- Unset (-1) it follows the in-town minimum: the window shows that, dimmed (`follows`).
             add({ key = prefix .. ".maximum", leaf = "maximum", auras = auras, section = section, group = group,
                   name = "Maximum (hours)", type = "number", min = -1, max = 100, default = const(-1), follows = prefix .. ".supply",
@@ -1140,11 +1140,11 @@ Gotta scrollmax.
 
         -- Leaving town
         add({ key = "leaving.summary", section = "Fiddly Bits", group = "Leaving Town", name = "Say what is short", type = "toggle",
-              default = by(const(true), QUIET, "say"), desc = "On: walking out of town, one chat line lists what the reminders were still asking for." })
+              default = by(const(true), QUIET, "say"), desc = "On: walking out of town, one chat line lists what you are below the out-of-town minimum of." })
 
         -- At the dungeon door
         add({ key = "readiness.summary", section = "Fiddly Bits", group = "Dungeon Door", name = "Say what is short", type = "toggle",
-              default = by(const(true), QUIET, "say"), desc = "On: entering a dungeon or raid, one chat line says what is below its out-of-town warning level, and whether your Hearthstone is ready." })
+              default = by(const(true), QUIET, "say"), desc = "On: entering a dungeon or raid, one chat line says what is below its out-of-town minimum, and whether your Hearthstone is ready." })
 
         -- Fiddly bits
         add({ key = "temporary.minutes", section = "Fiddly Bits", group = "Profile for a While", name = "Minutes", type = "number",
@@ -1167,10 +1167,10 @@ Gotta scrollmax.
 
         -- The sections the window lists under a heading after General: the items you carry, those
         -- for one class, race or profession, and last the least important.
-        -- Every reminder's town stock at once, read by each as `scale` (see stock.read).
+        -- Every reminder's in-town minimum at once, read by each as `scale` (see stock.read).
         add({ key = "stock.scale", leaf = "scale", auras = stocked, section = "Stock", group = "Every Reminder",
               name = "In-town minimum, times", type = "number", min = 0.25, max = 4, default = const(1),
-              desc = "Scales every reminder's stock in town at once: 2 keeps twice as much, 0.5 half. Each reminder's own hours stay as set, and the warning when nearly out does not change." })
+              desc = "Scales every reminder's in-town minimum at once, and so a maximum that follows it: 2 keeps twice as much, 0.5 half. Each reminder's own hours stay as set; the out-of-town minimum and a maximum you set do not change." })
 
         list.profiles = PROFILES
         list.renamed = RENAMED
