@@ -15,11 +15,12 @@
 --           a time, and one you put on for a reason is not nagged about)
 --   weapon  the buff is the main hand's imbue: wanted while the weapon has none
 --   self    the macro casts on yourself
+--   setting a toggle (setting-list) that must be on for the buff to be offered at all
 return {
     name = "class-buffs",
-    dependencies = { "player-state" },
+    dependencies = { "player-state", "settings" },
     init = function(require)
-        local player = require("player-state")
+        local player, settings = require("player-state"), require("settings")
         local M = {}
 
         M.buffs = {
@@ -45,6 +46,8 @@ return {
             ["Priest - Shadowform"] = { { "Shadowform", 15473 } },
             ["Priest - Touch of Weakness"] = { { "Touch of Weakness", 2652 } },
             ["Priest - Shadowguard"] = { { "Shadowguard", 18137 } },
+            -- a tanking buff (more threat): only for a paladin who tanks, by a setting
+            ["Paladin - Righteous Fury"] = { setting = "righteousFury.offer", { "Righteous Fury", 25780 } },
         }
 
         local function up(name)
@@ -55,6 +58,10 @@ return {
         -- up (and not running out) or you know no spell to cast. `choice` is the aura's setting.
         function M.wanted(id, choice)
             local list, pick = M.buffs[id], nil
+
+            if list.setting and not settings.get(list.setting) then
+                return nil
+            end
 
             if list.choose then
                 pick = list[tonumber(choice) or 1] or list[1]

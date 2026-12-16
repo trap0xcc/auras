@@ -1314,7 +1314,7 @@ do
     g.C_Spell = {GetSpellTexture = function(sid) return 'tex' .. sid end}
     g.GetWeaponEnchantInfo = function() return enchanted end
     known, buffs, enchanted, macro = {}, {}, false, 'unset'
-    setup()
+    setup(g)
     local states = {}
     setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), g)()(states)
     return states[''] and states[''].show and states[''] or nil
@@ -1336,6 +1336,11 @@ do
   assert(not go('Warlock - Demon Armor', nil, function() known[687], known[706] = true, true; buffs['Demon Armor'] = true end))
   assert(go('Priest - Shadowform', nil, function() known[15473] = true end).spellId == 15473 and macro == '/cast Shadowform')
   assert(not go('Priest - Shadowguard', nil, function() known[18137] = true; buffs.Shadowguard = true end))
+  -- Righteous Fury only for a paladin who tanks, by a setting that is off by default.
+  local function tanks(g) g.TrapAurasLibrary.require('settings').set('righteousFury.offer', true, 'character') end
+  assert(not go('Paladin - Righteous Fury', nil, function() known[25780] = true end) and macro == nil, 'off by default: nothing to cast')
+  assert(go('Paladin - Righteous Fury', nil, function(g) tanks(g); known[25780] = true end).spellId == 25780 and macro == '/cast Righteous Fury', 'on: offered')
+  assert(not go('Paladin - Righteous Fury', nil, function(g) tanks(g); known[25780] = true; buffs['Righteous Fury'] = true end), 'on and up')
 end
 
 -- A debug build of Camp Item says why it is hidden (make logs), once per change.
@@ -2676,7 +2681,7 @@ do
     'Mage - Arcane Intellect', 'Mage - Armor', 'General - Flask', 'General - Elixir 1', 'General - Elixir 2',
     'General - Elixir 3', 'General - Elixir 4', 'General - Scroll 1', 'General - Scroll 2', 'General - Scroll 3',
     'General - Scroll 4', 'Hunter - Aspect', 'Paladin - Blessing', 'Paladin - Aura', 'Druid - Omen of Clarity',
-    'Priest - Shadowform', 'Priest - Touch of Weakness', 'Priest - Shadowguard'}
+    'Priest - Shadowform', 'Priest - Touch of Weakness', 'Priest - Shadowguard', 'Paladin - Righteous Fury'}
   local expect, found = {}, {}
   for _, id in ipairs(early) do expect[id] = true end
   local P = worldGame({}).TrapAurasLibrary.require('buff-wanted')

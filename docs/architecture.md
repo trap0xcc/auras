@@ -915,7 +915,10 @@ once in `lib/class-buffs.lua` by aura:
   10, Monkey before), offered while you have no aspect on.
 - Paladin: Blessing, a chosen blessing on yourself (`blessing.kind`, Might; a
   Greater Blessing of it counts); Aura, a chosen aura (`paladinAura.kind`,
-  Devotion), offered while you have no aura on.
+  Devotion), offered while you have no aura on. Righteous Fury, only with
+  `righteousFury.offer` on (Paladin settings, off by default): it is a tanking
+  buff, and nothing in the pack knows whether a paladin tanks, while a default
+  may call no game function (a shield worn) to guess.
 - Shaman: Lightning Shield; Weapon Imbue, a chosen imbue (`weaponImbue.kind`:
   Windfury from level 30, Rockbiter before), offered while the main hand has
   none (`GetWeaponEnchantInfo`).
@@ -932,10 +935,10 @@ Left out on purpose:
 - Rogue: poisons have their own icons; there is no spell buff to keep up.
 - The races: no racial is a buff kept up (each is a cooldown, on the Combat or
   CDs bar), apart from the priest ones above.
-- Situational or utility buffs: Shadow Protection, Righteous Fury, Detect
-  Invisibility, Dampen and Amplify Magic, Shadow and Fire Ward, Soul Link (it
-  needs a pet out first), Elune's Grace and Fear Ward (cooldowns), druid forms
-  and paladin seals (used in a fight).
+- Situational or utility buffs: Shadow Protection, Detect Invisibility, Dampen
+  and Amplify Magic, Shadow and Fire Ward, Soul Link (it needs a pet out first),
+  Elune's Grace and Fear Ward (cooldowns), druid forms and paladin seals (used
+  in a fight).
 
 An aspect and a paladin aura are stances: one at a time, so any of them on you
 counts, and one put on for a reason (Cheetah to travel) is not nagged about.
@@ -947,10 +950,10 @@ classic game data, not checked in WoW Forever: Aspect of the Hawk 13165, Monkey
 Devotion Aura 465, Retribution 7294, Concentration 19746, Sanctity 20218, Shadow
 Resistance 19876, Frost Resistance 19888, Fire Resistance 19891; Rockbiter
 Weapon 8017, Flametongue 8024, Frostbrand 8033, Windfury 8232; Demon Skin 687;
-Omen of Clarity 16864; Shadowform 15473; Touch of Weakness 2652; Shadowguard
-18137. So are the icons' own `displayIcon` file ids (the icon shown is the
-       spell's, from `C_Spell.GetSpellTexture`), and that a shaman's imbue is
-       cast straight onto the main hand by `/cast`.
+Omen of Clarity 16864; Righteous Fury 25780; Shadowform 15473; Touch of Weakness
+2652; Shadowguard 18137. So are the icons' own `displayIcon` file ids (the icon
+shown is the spell's, from `C_Spell.GetSpellTexture`), and that a shaman's imbue
+is cast straight onto the main hand by `/cast`.
 
 ## Buffs running out
 
@@ -971,9 +974,9 @@ What reminds early:
 
 - The class buffs on yourself: Arcane Intellect, the mage armors, Power Word:
   Fortitude, Inner Fire, Mark of the Wild, Thorns, Lightning Shield, Demon Skin
-  and Armor, Omen of Clarity, Touch of Weakness, Shadowguard and a paladin's
-  blessing; Trueshot Aura, the aspects, the paladin auras and Shadowform have no
-  duration, so they are not expected to show early.
+  and Armor, Omen of Clarity, Touch of Weakness, Shadowguard, Righteous Fury and
+  a paladin's blessing; Trueshot Aura, the aspects, the paladin auras and
+  Shadowform have no duration, so they are not expected to show early.
 - Stat food (Well Fed).
 - The Elixir, Scroll and Flask icons: an item's buff that is running out no
   longer counts as its line's bonus (`consumable-lines.bonusUp`), so the next

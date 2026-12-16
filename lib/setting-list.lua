@@ -806,6 +806,9 @@ Gotta scrollmax.
         add({ key = "paladinAura.kind", leaf = "choice", auras = { "Paladin - Aura" }, section = "Paladin", group = "Aura",
               name = "Aura", type = "choice", values = PALADIN_AURAS, default = const(PALADIN_AURAS[1]),
               desc = "Which aura the Aura icon offers while you have none on." })
+        -- Off by default: nothing in the pack knows whether a paladin tanks (no game call in a default).
+        add({ key = "righteousFury.offer", section = "Paladin", group = "Righteous Fury", name = "Offer Righteous Fury", type = "toggle",
+              default = const(false), desc = "On, for a paladin who tanks: the Righteous Fury icon shows while it is off you or running out. Off: it never shows." })
         add({ key = "weaponImbue.kind", leaf = "choice", auras = { "Shaman - Weapon Imbue" }, section = "Shaman", group = "Weapon Imbue",
               name = "Weapon imbue", type = "choice", values = WEAPON_IMBUES, default = fromLevel({ WEAPON_IMBUES[4], WEAPON_IMBUES[1] }, 30),
               desc = "Which imbue the Weapon Imbue icon offers while your main hand has none." })
