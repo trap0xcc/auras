@@ -439,6 +439,18 @@ do
   region.state = {tierLine = line, tierValue = 225, tierTop = 300}
   scripts.OnMouseUp(region, 'RightButton')
   assert(shown.show('Lowest') == 'Lowest:  |T4777763:0|t Fish Bowl (skill 20): +8% all stats' and shown.show('Best I can use'):find('Fishing Rack (skill 140)', 1, true), shown.show('Lowest'))
+  -- with Auctionator, each tier's auction price after it (restock-tip's); none where it has none
+  local asked = {}
+  rawset(env, 'Auctionator', {API = {v1 = {GetAuctionPriceByItemID = function(who, id)
+    asked[#asked + 1] = who
+    return id == line[1].ids[1] and 12345 or nil
+  end}}})
+  scripts.OnMouseUp(region, 'RightButton')
+  local coins = env.TrapAurasLibrary.require('restock-tip').money(12345)
+  assert(coins:find('^1|T') and shown.show('Lowest') == 'Lowest:  |T4777763:0|t Fish Bowl (skill 20): +8% all stats  ' .. coins, shown.show('Lowest'))
+  assert(not shown.show('Best I can use'):find('Icon', 1, true) and asked[1] == 'TrapAuras', 'no price: just the item, ' .. shown.show('Best I can use'))
+  rawset(env, 'Auctionator', nil); scripts.OnMouseUp(region, 'RightButton')
+  assert(shown.show('Lowest') == 'Lowest:  |T4777763:0|t Fish Bowl (skill 20): +8% all stats', 'without Auctionator: no price')
   assert(table.concat(shown.names, ',') == 'Best I can use,One tier lower,-,Hide until level...,-,Turn this item reminder off', 'two tiers open: a choice for each, the rest come to the same: ' .. table.concat(shown.names, ','))
   region.state = {tierLine = line, tierValue = 20, tierTop = 300}
   scripts.OnMouseUp(region, 'RightButton')

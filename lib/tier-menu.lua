@@ -1,5 +1,6 @@
 -- Right-click on a reminder icon with a "Tier to stock" setting: a small menu of its choices (Best I
--- can use, One tier lower, ... Lowest), the one in use in green. The choice is kept where the value
+-- can use, One tier lower, ... Lowest), the one in use in green, each with the item it comes to
+-- and that item's auction price when a price addon knows it (restock-tip's). The choice is kept where the value
 -- comes from now (the active profile, this character or every character), and for this character
 -- when it is still the default, so it always takes effect; picking what that place would give
 -- anyway (the default, say) removes the value instead, so it follows the default again. Not in a
@@ -31,7 +32,7 @@
 -- until then, a handler of its own that does only that. Ctrl+Shift+click still hides it.
 return {
     name = "tier-menu",
-    dependencies = { "aura-settings", "log", "settings", "settings-window", "tiers" },
+    dependencies = { "aura-settings", "log", "restock-tip", "settings", "settings-window", "tiers" },
     init = function(require)
         local settings, own = require("settings"), require("aura-settings")
         local M = {}
@@ -388,13 +389,18 @@ return {
                     return menu(kind)
                 end
 
-                -- What each tier means now, from the reminder's state (see stock.update).
-                local st, tiers = self.state, require("tiers")
+                -- What each tier means now, from the reminder's state (see stock.update), and what
+                -- one of its item costs at the auction house (nothing without a price).
+                local st, tiers, tip = self.state, require("tiers"), require("restock-tip")
 
                 local known = type(st) == "table" and st.tierLine
 
                 menu(s, function(i)
-                    return known and tiers.choiceText(st.tierLine, st.tierValue, st.tierTop or nil, i)
+                    local text = known and tiers.choiceText(st.tierLine, st.tierValue, st.tierTop or nil, i)
+                    local tier = text and st.tierLine[tiers.choiceTier(st.tierLine, st.tierValue, i)]
+                    local price = tier and tip.price(tier.ids[1])
+
+                    return price and price > 0 and (text .. "  " .. tip.money(price)) or text
                 end, off, known and function(i)
                     return tiers.choiceTier(st.tierLine, st.tierValue, i)
                 end or nil, id)

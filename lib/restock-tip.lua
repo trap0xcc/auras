@@ -155,8 +155,9 @@ return {
             tooltip:Show()
         end
 
-        -- For the shopping list (General - Shopping List): a price addon's price of one item, or nil;
-        -- and coins as text, the one way the pack writes money (the mail list's auction sales too).
+        -- For the shopping list (General - Shopping List) and the tier menu: a price addon's price of
+        -- one item, or nil; and coins as text, the one way the pack writes money (the mail list's
+        -- auction sales too).
         M.price, M.money = auctionPrice, coins
 
         -- Whether the auction house window is open, in either of the forms the game has had.
