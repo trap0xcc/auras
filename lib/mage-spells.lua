@@ -15,9 +15,8 @@
 -- as in drinks and foods). See conjured.
 return {
     name = "mage-spells",
-    dependencies = { "item-info" },
-    init = function(require)
-        local items = require("item-info")
+    dependencies = {},
+    init = function()
         local M = {}
 
         M.food = {
@@ -100,12 +99,14 @@ return {
             return M.armors[tonumber(choice) or 1] or M.armors[1]
         end
 
-        -- Mana gems, worst to best. `cast` is the spell's name for a macro.
+        -- Mana gems, worst to best. `cast` is the spell's name for a macro; `level` the level its
+        -- spell is learned at (the Classic trainer's; not yet checked against SpellLevels), which
+        -- the "Tier to stock" menu shows.
         M.gems = {
-            { name = "Mana Agate", spells = { 759 }, item = 5514, icon = 134104, cast = "Conjure Mana Agate" },
-            { name = "Mana Jade", spells = { 3552 }, item = 5513, icon = 134105, cast = "Conjure Mana Jade" },
-            { name = "Mana Citrine", spells = { 10053 }, item = 8007, icon = 134116, cast = "Conjure Mana Citrine" },
-            { name = "Mana Ruby", spells = { 10054 }, item = 8008, icon = 134128, cast = "Conjure Mana Ruby" },
+            { name = "Mana Agate", spells = { 759 }, item = 5514, icon = 134104, cast = "Conjure Mana Agate", level = 28 },
+            { name = "Mana Jade", spells = { 3552 }, item = 5513, icon = 134105, cast = "Conjure Mana Jade", level = 38 },
+            { name = "Mana Citrine", spells = { 10053 }, item = 8007, icon = 134116, cast = "Conjure Mana Citrine", level = 48 },
+            { name = "Mana Ruby", spells = { 10054 }, item = 8008, icon = 134128, cast = "Conjure Mana Ruby", level = 58 },
         }
 
         -- Rune of Teleportation (17031) and Rune of Portals (17032) spells.
@@ -129,6 +130,40 @@ return {
             return false
         end
 
+        -- The ranks of `ranks` you know, up to position `upTo` (every one when left out), worst first,
+        -- as a line of tiers for a "Tier to stock" setting (see tiers.choiceTier): each { name, level,
+        -- ids, icon } and `rank`, its position in `ranks`. The same table for the same ranks, so a
+        -- reminder's state that holds it does not change on every update.
+        local lines = {}
+
+        function M.line(ranks, upTo)
+            local at = {}
+
+            for i = 1, upTo or #ranks do
+                if M.knowsAny(ranks[i].spells) then
+                    at[#at + 1] = i
+                end
+            end
+
+            local key = table.concat(at, " ")
+
+            lines[ranks] = lines[ranks] or {}
+
+            if not lines[ranks][key] then
+                local out = {}
+
+                for n, i in ipairs(at) do
+                    local rank = ranks[i]
+
+                    out[n] = { name = rank.name, level = rank.level, ids = { rank.item }, icon = rank.icon, rank = i }
+                end
+
+                lines[ranks][key] = out
+            end
+
+            return lines[ranks][key]
+        end
+
         -- Position of the best rank you know in `ranks`, or 0.
         function M.best(ranks)
             for i = #ranks, 1, -1 do
@@ -138,21 +173,6 @@ return {
             end
 
             return 0
-        end
-
-        -- Your best rank's item: count, name, icon (the rank's own if the game has not loaded it) and the
-        -- rank. Count is 0 and the rank 0 when you know none.
-        function M.count(ranks)
-            local best = M.best(ranks)
-
-            if best == 0 then
-                return 0, nil, nil, 0, nil
-            end
-
-            local item = ranks[best].item
-            local icon = items.icon(item, ranks[best].icon)
-
-            return C_Item.GetItemCount(item) or 0, ranks[best].name, icon, best, item
         end
 
         -- Evocation gives +1,500% mana regeneration for 8 seconds: 15 times `regen` (a second's

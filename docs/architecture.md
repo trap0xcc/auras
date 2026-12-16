@@ -809,11 +809,11 @@ does the previous one for a [grace] period that falls to nothing at level 60 (or
 rank 300). The **Always count lower tiers** option counts every tier you can
 use. Every reminder with tiers has a **Tier to stock** setting (camp items,
 food, water, buff food, potions, oils, imbue and familiar scrolls, bombs, target
-dummies: the best by default; elixirs, scrolls and Campfire Kits: one lower by
-default), relative to the best you can use so it follows you as you level
-(2026-12-09: a fixed item would go stale; one kept out of the way in the
-settings is still open). The choice is stored by its name and read as its
-position in the list ([docs/settings.md]).
+dummies, and the mage's conjured food, water and mana gem: the best by default;
+elixirs, scrolls and Campfire Kits: one lower by default), relative to the best
+you can use so it follows you as you level (2026-12-09: a fixed item would go
+stale; one kept out of the way in the settings is still open). The choice is
+stored by its name and read as its position in the list ([docs/settings.md]).
 
 The item lists live in small libraries, each with its provenance in its header,
 all from WoW Forever 1.60.1.71139 item data:
@@ -830,7 +830,11 @@ all from WoW Forever 1.60.1.71139 item data:
 - `consumable-lines`: Elixirs, scrolls and flasks (see their own section).
 - `conjured`: which rank of Conjure Water or Food to cast: the best one whose
   cast makes at least "Switch rank at" (a new rank makes 2, and 2 more a level).
-  For a friendly player you target, the best one you know that they can use.
+  "Tier to stock" steps down from that rank through the ranks you know
+  (`mage-spells.line`), for the reminder, its button and the conjure macro; the
+  Mana Gems reminder steps down from the best gem you know the same way, and
+  counts the chosen gem or a better one you carry. For a friendly player you
+  target, the best one you know that they can use.
 - `macro-item`: a hidden named button that uses one item (or, with
   `macro-item.button`, casts a spell), for a `/click` line of a macro the user
   made.

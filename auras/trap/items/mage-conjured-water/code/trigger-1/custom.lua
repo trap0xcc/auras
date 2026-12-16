@@ -2,7 +2,9 @@ return function(allstates)
     local config = require("aura-settings").config(aura_env.id)
     local stock, conjured = require("stock"), require("conjured")
     local level = UnitLevel("player")
-    local plan = conjured.plan("water", conjured.wanted("water"), level)
+    -- The rank "Switch rank at" picks, or one below it that "Tier to stock" asks for (see conjured).
+    local least, tier = conjured.wanted("water")
+    local plan = conjured.plan("water", least, level, nil, tier)
     local button = aura_env.button
 
     if not plan then

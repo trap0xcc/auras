@@ -2,7 +2,8 @@
 -- two a cast and gains two with every level until it makes twenty, so for a few levels the rank
 -- before it fills your bags much faster. The rank to conjure is therefore the best one you know
 -- whose cast makes at least `least` (the "Switch rank at" setting, 8 when unset); while none does,
--- the one that makes the most.
+-- the one that makes the most. "Tier to stock" (the reminder's too) can ask for a rank below that:
+-- one, two or three ranks you know lower, or the lowest you know.
 --
 -- What a cast makes comes from the game data (see mage-spells): `base` at the level the rank is
 -- learned, `per` more for each level after it, up to the level `top`. Worked out from the tables,
@@ -62,36 +63,47 @@ return {
             return at
         end
 
-        -- The "Switch rank at" setting for `kind`, which the conjure macro follows as its reminder does
-        -- (the setting is the reminder's, Mage - Conjured Water or Food).
+        -- The "Switch rank at" and "Tier to stock" settings for `kind`, which the conjure macro follows
+        -- as its reminder does (the settings are the reminder's, Mage - Conjured Water or Food).
         function M.wanted(kind)
-            return require("aura-settings").config(M.kinds[kind].reminder).least
+            local config = require("aura-settings").config(M.kinds[kind].reminder)
+
+            return config.least, config.tier
         end
 
         -- What to conjure for `kind` ("water" or "food"): nil when you know no rank, else
         --   rank, item, name, icon   the rank to conjure
         --   spell                    its name for a cast, "Conjure Water(Rank 5)"
         --   makes                    how many a cast makes
-        -- With `target` (a level) it is for someone else: the best rank you know they can use, so
-        -- "Switch rank at" does not count; as for you when they can use none you know.
-        function M.plan(kind, least, level, target)
+        --   line                     the ranks a "Tier to stock" choice picks from (mage-spells.line)
+        -- `choice` is that setting's (nil or 1: the rank "Switch rank at" picks; 2, one rank you know
+        -- below it; and so on). With `target` (a level) it is for someone else: the best rank you
+        -- know they can use, so neither setting counts; as for you when they can use none you know.
+        function M.plan(kind, least, level, target, choice)
             local line = M.kinds[kind]
             local at = target and M.forLevel(line.ranks, target) or 0
+            local known = {}
 
             if at == 0 then
                 at = M.rank(line.ranks, tonumber(least) or M.least, level)
+                known = spells.line(line.ranks, at)
+
+                local pick = known[tiers.choiceTier(known, level, tonumber(choice) or 1) or 0]
+
+                at = pick and pick.rank or at
             end
 
             local rank = line.ranks[at]
 
             return rank and {
                 rank = at, item = rank.item, name = rank.name, icon = items.icon(rank.item, rank.icon),
-                spell = line.spell .. "(Rank " .. at .. ")", makes = M.makes(rank, level),
+                spell = line.spell .. "(Rank " .. at .. ")", makes = M.makes(rank, level), line = known,
             }
         end
 
         -- For a reminder: how many you carry of the plan's rank and of better ones, and the tiers for
-        -- its tooltip.
+        -- its tooltip. The plan's `line` is left for the reminder's state (tiers.last, see
+        -- stock.update), so its right-click menu names the rank each choice comes to.
         function M.stock(kind, plan, level)
             local list, counted, count = {}, {}, 0
 
@@ -108,6 +120,8 @@ return {
                     count = count + (C_Item.GetItemCount(rank.item) or 0)
                 end
             end
+
+            tiers.last = { tiers = plan.line or {}, value = level, top = 60 }
 
             return count, tiers.describe(list, level, nil, 60, list[plan.rank], counted)
         end

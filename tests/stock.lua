@@ -590,6 +590,24 @@ do
   assert(attrs.macrotext == '/cast Conjure Water(Rank 5)', '"Switch rank at" 1: always the newest')
   shows('Mage - Conjured Water', function() known[5504] = true; level = 4 end)
   assert(attrs.macrotext == '/cast Conjure Water(Rank 1)', 'nothing makes 8 yet: the one that makes the most')
+  -- "Tier to stock": the rank "Switch rank at" picks is the best; a lower choice is a rank you know
+  -- below it (level 47 knows ranks 1 to 5, Mineral Water the best; Sparkling Water is for level 50).
+  local function upTo5() for _, s in ipairs({5504, 5505, 5506, 6127, 10138}) do known[s] = true end; level = 47 end
+  st = shows('Mage - Conjured Water', function(c) upTo5(); counts[3772], counts[8077], counts[8078] = 1, 2, 4; assert(set(c, 'tier', 2)) end)
+  assert(attrs.macrotext == '/cast Conjure Water(Rank 4)' and st.itemId == 3772, 'one tier lower: Spring Water: ' .. tostring(attrs.macrotext))
+  assert(st.stacks == 3, 'the rank asked for and the better ones count, not Sparkling Water before 50: ' .. st.stacks)
+  assert(st.note:find('> Conjured Spring Water', 1, true), st.note)
+  assert(type(st.tierLine) == 'table' and #st.tierLine == 5 and st.tierLine[5].name == 'Conjured Mineral Water' and st.tierValue == 47,
+    'its line in the state, for the right-click menu: the ranks you know up to the best')
+  local TT = load('tiers', env)
+  assert(TT.choiceTier(st.tierLine, st.tierValue, 1) == 5 and TT.choiceTier(st.tierLine, st.tierValue, 5) == 1, 'the menu names Mineral Water best, Conjured Water lowest')
+  shows('Mage - Conjured Water', function(c) upTo5(); assert(set(c, 'tier', 5)) end)
+  assert(attrs.macrotext == '/cast Conjure Water(Rank 1)', 'lowest: the first rank you know')
+  shows('Mage - Conjured Water', function(c) upTo5(); assert(set(c, 'tier', 1)) end)
+  assert(attrs.macrotext == '/cast Conjure Water(Rank 5)', 'best: as before')
+  shows('Mage - Conjured Food', function(c) known[990], known[6129], known[10144] = true, true, true; level = 47; assert(set(c, 'tier', 3)) end)
+  assert(attrs.macrotext == '/cast Conjure Food(Rank 3)', 'two tiers lower, of the food ranks you know: Rye: ' .. tostring(attrs.macrotext))
+  assert(defaults('Mage - Conjured Water').tier == 1 and defaults('Mage - Conjured Food').tier == 1 and defaults('Mage - Mana Gems').tier == 1, 'the best by default')
   st = shows('Mage - Conjured Food', function() known[10145], known[10144] = true, true; level = 54 end)
   assert(attrs.macrotext == '/cast Conjure Food(Rank 5)' and st.itemId == 8075, 'Sweet Roll makes 6 at 54 (2.25 a level): Sourdough still')
   local M = load('conjured', env)
@@ -879,7 +897,7 @@ do
   g.aura_env.button = {SetAttribute = function(_, k, v) if k == 'macrotext' then macro = v end end}
   local run = setfenv(data.compile('return ' .. def.triggers[1].trigger.custom, 'trigger'), g)()
   local states = {}
-  counts, known = {}, {}
+  counts, known, level = {}, {}, 60
   run(states)
   assert(states[''] == nil and macro == nil, 'no gem spell learned: nothing')
   known[759], known[3552] = true, true
@@ -889,6 +907,16 @@ do
   known[10053] = true                                   -- learn Citrine; the Jade in the bag no longer matters
   counts[5513] = 0
   assert(run(states) == true and states[''].itemId == 8007 and macro == '/cast Conjure Mana Citrine')
+  -- "Tier to stock": one lower asks for the Jade; the Citrine you carry, better, still does
+  g.aura_env.config = {tier = 2}
+  level = 48
+  assert(run(states) == true and states[''].itemId == 5513 and macro == '/cast Conjure Mana Jade', 'one lower: Jade: ' .. tostring(macro))
+  assert(type(states[''].tierLine) == 'table' and #states[''].tierLine == 3 and states[''].tierValue == 48, 'its line in the state, for the right-click menu')
+  g.aura_env.config = {tier = 5}
+  assert(run(states) == true and macro == '/cast Conjure Mana Agate', 'lowest: Agate')
+  counts[8007] = 1
+  assert(run(states) == true and states[''].show == false and macro == nil, 'a better gem carried will do')
+  level = 60
 end
 
 -- Imbue: the scroll of the imbue you prefer (chosen on the Imbue Scroll reminder) unless the main hand already

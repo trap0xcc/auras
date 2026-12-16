@@ -544,8 +544,21 @@ Gotta scrollmax.
                   name = "Enabled", type = "toggle", default = by(d.enabled or const(true), d.profiles, "enabled"),
                   desc = "Off: this reminder never shows, and adds nothing to the shopping, mail and bank lists." })
 
-            -- A reminder whose numbers are fixed (one mining pick) has only that.
+            -- "Tier to stock": by the item's strength, or for a mage's conjured food, water or gem
+            -- (`ranks`) by the rank of the spell, worst to best of those you know.
+            local function tier()
+                add({ key = prefix .. ".tier", leaf = "tier", auras = auras, section = section, group = group,
+                      name = "Tier to stock", type = "choice", values = TIERS, default = const(TIERS[d.tier]),
+                      desc = d.ranks and "Which rank to conjure and keep. The best is the rank \"Switch rank at\" picks (the gem: the best you know); a lower one is a rank you know below it. Anything better that you carry still counts."
+                          or "Which strength to keep in stock. The best you can use costs the most; a tier or two lower is usually most of the bonus for far less. Anything better that you carry still counts, and the buff icons always use the best you have." })
+            end
+
+            -- A reminder whose numbers are fixed (one mining pick) has only that, and its tiers.
             if d.only then
+                if d.tier then
+                    tier()
+                end
+
                 return
             end
 
@@ -584,9 +597,7 @@ Gotta scrollmax.
                   desc = "Above this many the icon turns red in town and the extra goes to the surplus mail, not rounded to stacks and never below the in-town minimum. Unset (-1) it is worked out from the hours above (shown dimmed, before rounding to stacks); set, the hours are not used, and setting the hours unsets this." })
 
             if d.tier then
-                add({ key = prefix .. ".tier", leaf = "tier", auras = auras, section = section, group = group,
-                      name = "Tier to stock", type = "choice", values = TIERS, default = const(TIERS[d.tier]),
-                      desc = "Which strength to keep in stock. The best you can use costs the most; a tier or two lower is usually most of the bonus for far less. Anything better that you carry still counts, and the buff icons always use the best you have." })
+                tier()
             end
 
             if d.grace then
@@ -749,8 +760,8 @@ Gotta scrollmax.
         reminder("Reagents", "Light Feathers", "stock.lightFeathers", "Mage - Light Feathers", { rate = 3, urgent = 1, supply = 4 })
 
         -- Mage
-        reminder("Mage", "Conjured Food", "stock.conjuredFood", "Mage - Conjured Food", { rate = 8, urgent = 1, supply = 4, least = 8 })
-        reminder("Mage", "Conjured Water", "stock.conjuredWater", "Mage - Conjured Water", { rate = 15, urgent = 1, supply = 4, least = 8 })
+        reminder("Mage", "Conjured Food", "stock.conjuredFood", "Mage - Conjured Food", { rate = 8, urgent = 1, supply = 4, least = 8, tier = 1, ranks = true })
+        reminder("Mage", "Conjured Water", "stock.conjuredWater", "Mage - Conjured Water", { rate = 15, urgent = 1, supply = 4, least = 8, tier = 1, ranks = true })
         add({ key = "armor.kind", leaf = "armor", auras = { "Mage - Armor" }, section = "Mage", group = "Armor",
               name = "Armor", type = "choice", values = ARMORS, default = const(ARMORS[1]),
               desc = "Which armor spell to keep up and cast. It casts the highest rank you have learned." })
@@ -766,7 +777,7 @@ Gotta scrollmax.
         reminder("Mage", "Portal Runes", "stock.portalRunes", "Mage - Portal Runes", { rate = 1, urgent = 1, supply = 4 })
         reminder("Mage", "Teleport Runes", "stock.teleportRunes", "Mage - Teleport Runes", { rate = 1, urgent = 1, supply = 4 })
         reminder("Mage", "Arcane Powder", "stock.arcanePowder", "Mage - Arcane Powder", { rate = 2, urgent = 1, supply = 4 })
-        reminder("Mage", "Mana Gems", "stock.manaGems", "Mage - Mana Gems", { only = true })
+        reminder("Mage", "Mana Gems", "stock.manaGems", "Mage - Mana Gems", { only = true, tier = 1, ranks = true })
         reminder("Mage", "Comprehend Scrolls", "stock.comprehendScrolls", "Mage - Comprehend Scrolls", { only = true })
 
         -- The other classes' reagents and tools: each reminder loads once the spell that needs it is known.
