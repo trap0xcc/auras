@@ -128,130 +128,130 @@ return {
         -- Columns, rows, and the place of each aura that has one (its number, 1 at the top left,
         -- row by row). An action named twice keeps its first place.
         --
-        -- The defaults are laid out first, on their own: each place takes the next default action
-        -- that is known (a spell not yet trained is left out), so a new character's bar has no
-        -- gaps and each spell takes the next place once trained (seen in the client: a level 2
-        -- priest's bar was mostly holes). A place set by the player then holds its action, None
-        -- included, in place of its default, and an action it names leaves its default place
-        -- empty. So setting a place changes that place only: an action cleared stays off the bar
-        -- and the others keep their places (seen in the client: a mage's Mana Gem set to None came
-        -- back in another place, and an action set by hand pushed the defaults after it along).
+        -- The places are one setting, `combat.places`: a list of the 15 places' actions. Not set
+        -- anywhere, the bar follows the defaults, laid out each time: each place takes the next
+        -- default action that is known (a spell not yet trained is left out), so a new character's
+        -- bar has no gaps and each spell takes the next place once trained (seen in the client: a
+        -- level 2 priest's bar was mostly holes). Once set (the first change in the window copies
+        -- the whole set the bar shows, see `put`), the list is the bar as it stands: nothing is
+        -- packed or moved by what is known or by the level (seen in the client: picking one place
+        -- by hand while the others followed the defaults moved them about).
         --
         -- With neither size set anywhere, the bar fits the places in use: as many as the last one
         -- with an action (setting-list's combatSize), so filling or emptying a place resizes it.
         -- The defaults are laid out on the size that fits them; should the places in use need
-        -- another, each place keeps its number.
-        function M.layout()
+        -- another, each place keeps its number. `defaults`: as if no set were kept.
+        function M.layout(defaults)
             local count = M.MAX_COLUMNS * M.MAX_ROWS
-            local hand, placed = {}, {}
+            local set, from = settings.get("combat.places")
 
-            for i = 1, count do
-                local name, from = settings.get("combat.place" .. i)
-
-                if from ~= "default" then
-                    name = M.actions[name] and name or nil
-                    hand[i] = name or false
-
-                    if name then
-                        placed[name] = true
-                    end
-                end
+            if defaults then
+                from = "default"
             end
 
-            -- The class's two default rows (setting-list's combatRows), each its actions known;
-            -- an action not known gives way to its stand-in (combatFallback: Mana Shield for Ice
-            -- Barrier).
-            local fallback, taken = settings.list.combatFallback or {}, {}
-
-            local function knownOf(list)
-                local out = {}
-
-                for _, name in ipairs(list) do
-                    if not known(name) then
-                        name = fallback[name]
-                    end
-
-                    if name and M.actions[name] and known(name) and not taken[name] then
-                        taken[name] = true
-                        out[#out + 1] = name
-                    end
-                end
-
-                return out
-            end
-
-            local top, bottom = settings.list.combatRows(settings.who())
-
-            top, bottom = knownOf(top), knownOf(bottom)
-
-            -- The size: set, else what fits the defaults (to lay them out), then what fits the
-            -- places in use.
+            -- The size: set, else what fits the places in use (the defaults: what fits them, to
+            -- lay them out).
             local columns, fromC = settings.get("combat.columns")
             local rows, fromR = settings.get("combat.rows")
             local fits = fromC == "default" and fromR == "default"
+            local named = {}
 
-            if fits then
-                columns, rows = settings.list.combatSize(#top + #bottom)
-
-                -- Two rows as wide as the longer of the default rows, so the bottom one starts the
-                -- second row: Health Potion under Mana Potion (the player asked for it; seen in the
-                -- client: a level-1 warlock's Health Potion sat beside its Mana Potion).
-                if rows == 2 and #top > 0 then
-                    columns = math.max(columns, math.min(M.MAX_COLUMNS, math.max(#top, #bottom)))
-                end
+            local function sized()
+                columns = math.max(1, math.min(M.MAX_COLUMNS, tonumber(columns) or 4))
+                rows = math.max(1, math.min(M.MAX_ROWS, tonumber(rows) or 2))
             end
 
-            columns = math.max(1, math.min(M.MAX_COLUMNS, tonumber(columns) or 4))
-            rows = math.max(1, math.min(M.MAX_ROWS, tonumber(rows) or 2))
+            if from ~= "default" then
+                for i = 1, count do
+                    local name = type(set) == "table" and set[i]
 
-            -- The defaults: the top row's actions from the first place, the bottom's from the
-            -- second row's first (so Health Potion leads it however wide the bar is), and whatever
-            -- did not fit after (seen in the client: a four-place bar had Health Potion second).
-            -- A short top row leaves the rest of the first row empty, as long as the bottom row
-            -- fits the second; else (a size set by hand too narrow for it) the bottom's follow
-            -- straight on, so none goes past the end of the bar (seen in the client: a level-1
-            -- troll rogue's fourth action went past the end of a 2 by 2 bar, with an empty place
-            -- before it).
-            local named, full = {}, #top >= columns or #bottom <= columns
+                    named[i] = M.actions[name] and name or nil
+                end
+            else
+                -- The class's two default rows (setting-list's combatRows), each its actions
+                -- known; an action not known gives way to its stand-in (combatFallback: Mana
+                -- Shield for Ice Barrier, the Evocation Scroll for Evocation).
+                local fallback, taken = settings.list.combatFallback or {}, {}
 
-            local function fill(queue, from)
-                for i = from, count do
-                    if #queue == 0 then
-                        return
+                local function knownOf(list)
+                    local out = {}
+
+                    for _, name in ipairs(list) do
+                        if not known(name) then
+                            name = fallback[name]
+                        end
+
+                        if name and M.actions[name] and known(name) and not taken[name] then
+                            taken[name] = true
+                            out[#out + 1] = name
+                        end
                     end
 
-                    if not named[i] then
-                        named[i] = table.remove(queue, 1)
+                    return out
+                end
+
+                local top, bottom = settings.list.combatRows(settings.who())
+
+                top, bottom = knownOf(top), knownOf(bottom)
+
+                if fits then
+                    columns, rows = settings.list.combatSize(#top + #bottom)
+
+                    -- Two rows as wide as the longer of the default rows, so the bottom one starts
+                    -- the second row: Health Potion under Mana Potion (the player asked for it;
+                    -- seen in the client: a level-1 warlock's Health Potion sat beside its Mana
+                    -- Potion).
+                    if rows == 2 and #top > 0 then
+                        columns = math.max(columns, math.min(M.MAX_COLUMNS, math.max(#top, #bottom)))
                     end
                 end
+
+                sized()
+
+                -- The top row's actions from the first place, the bottom's from the second row's
+                -- first (so Health Potion leads it however wide the bar is), and whatever did not
+                -- fit after (seen in the client: a four-place bar had Health Potion second). A
+                -- short top row leaves the rest of the first row empty, as long as the bottom row
+                -- fits the second; else (a size set by hand too narrow for it) the bottom's follow
+                -- straight on, so none goes past the end of the bar (seen in the client: a level-1
+                -- troll rogue's fourth action went past the end of a 2 by 2 bar, with an empty
+                -- place before it).
+                local full = #top >= columns or #bottom <= columns
+
+                local function fill(queue, at)
+                    for i = at, count do
+                        if #queue == 0 then
+                            return
+                        end
+
+                        if not named[i] then
+                            named[i] = table.remove(queue, 1)
+                        end
+                    end
+                end
+
+                for i = 1, math.min(columns, #top) do
+                    named[i] = table.remove(top, 1)
+                end
+
+                fill(bottom, rows > 1 and full and columns + 1 or 1)
+                fill(top, 1)
             end
 
-            for i = 1, math.min(columns, #top) do
-                named[i] = table.remove(top, 1)
-            end
-
-            fill(bottom, rows > 1 and full and columns + 1 or 1)
-            fill(top, 1)
-
-            -- Then the places set by hand, each action they name taken from its default place.
             local last = 0
 
             for i = 1, count do
-                if hand[i] ~= nil then
-                    named[i] = hand[i] or nil
-                elseif named[i] and placed[named[i]] then
-                    named[i] = nil
-                end
-
                 if named[i] then
                     last = i
                 end
             end
 
-            -- With places set by hand, what fits them; with none, the defaults' size stands.
-            if fits and next(hand) ~= nil then
+            -- A saved set: what fits its places; the defaults' size stands as laid out.
+            if fits and from ~= "default" then
                 columns, rows = settings.list.combatSize(last)
             end
+
+            sized()
 
             local places = {}
 
@@ -270,10 +270,37 @@ return {
 
         -- What the bar uses now, for the settings window to show in place of a default: the size,
         -- and the action in each place (nil for none), after packing by what is known.
-        function M.effective()
-            local columns, rows = M.layout()
+        -- `defaults`: what the defaults alone give, whatever set is kept.
+        function M.effective(defaults)
+            local columns, rows = M.layout(defaults)
 
             return columns, rows, M.named
+        end
+
+        -- Puts action `name` ("None": nothing) in place `i` of the set kept at layer `where`
+        -- (`owner` as for settings.set). With no set there yet, the set this layer falls back to
+        -- is copied whole first: a lower layer's, else the defaults as the bar shows them now. The
+        -- action leaves any other place it had (that one becomes None); nothing else moves. The
+        -- whole list is kept as one value.
+        function M.put(i, name, where, owner)
+            local count = M.MAX_COLUMNS * M.MAX_ROWS
+            local set = settings.stored("combat.places", where, owner)
+            local list = {}
+
+            if set == nil then
+                local under, from = settings.under("combat.places", where, owner)
+
+                set = from == "default" and select(3, M.effective(true)) or under
+            end
+
+            for j = 1, count do
+                local was = set[j]
+
+                list[j] = (M.actions[was] and not (name ~= "None" and was == name)) and was or "None"
+            end
+
+            list[i] = M.actions[name] and name or "None"
+            settings.set("combat.places", list, where, owner)
         end
 
         -- The trinket slots that hold something, in order (13, then 14).

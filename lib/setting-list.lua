@@ -1078,13 +1078,23 @@ Gotta scrollmax.
               default = const(0),
               desc = "Moves them up (or down, below 0), in pixels from where they start, just below your character." })
 
-        for i = 1, 15 do
-            add({ key = "combat.place" .. i, section = "Combat Bar", group = "Places", name = "Place " .. i, type = "choice",
-                  values = ACTIONS, order = combatOrder, default = function(who)
-                      return places(who)[i] or "None", "your class and race"
-                  end,
-                  desc = "What sits in this place, counting across each row from the top left. None leaves it empty; an action picked here leaves the place it had by default empty. The others keep their places. Places past the bar's size are not used." })
-        end
+        -- Every place's action, one list of 15 (None: empty), kept whole: not set, the bar follows
+        -- the defaults (combat-bar packs them by what is known); the first change in the window
+        -- copies the set the bar shows and changes that place, and from then on the set is the
+        -- player's (combat-bar's put). Reset takes it away, back to the defaults.
+        add({ key = "combat.places", section = "Combat Bar", group = "Places", name = "Places", type = "list", size = 15, places = "Place",
+              choices = function()
+                  return ACTIONS
+              end, order = combatOrder, default = function(who)
+                  local out = places(who)
+
+                  for i = 1, 15 do
+                      out[i] = out[i] or "None"
+                  end
+
+                  return out, "your class, race and level"
+              end,
+              desc = "What sits in each place, counting across each row from the top left. Not set, the places follow your class, race and level. Changing one keeps the whole set as it is then, so nothing moves by itself; an action picked leaves the place it had empty. Reset goes back to the defaults. Places past the bar's size are not used." })
 
         -- Combat actions turned off one by one, the same way, all in one list (the bar is small).
         add({ key = "combat.off", section = "Combat Bar", group = "Actions Turned Off", name = "Never show", type = "choices",
@@ -1154,6 +1164,55 @@ Gotta scrollmax.
 
         list.profiles = PROFILES
         list.combat = COMBAT
+
+        -- The Combat places were once a setting each (combat.place1 to combat.place15), an action
+        -- set in one leaving its default place empty. A layer that has any is folded, once, into
+        -- the one list combat.places at that layer: this character's defaults with those places
+        -- put in (an action they name taken from its default place), and the old ones removed. A
+        -- layer that already has the list only loses the old ones. (TrapKit's migrate, at attach.)
+        function list.migrate(t, settings)
+            local combat = type(t) == "table" and t.combat
+
+            if type(combat) ~= "table" then
+                return
+            end
+
+            local hand, placed, any = {}, {}, false
+
+            for i = 1, 15 do
+                local name = combat["place" .. i]
+
+                if type(name) == "string" then
+                    hand[i], placed[name], any = name, true, true
+                end
+
+                combat["place" .. i] = nil
+            end
+
+            if not any or combat.places ~= nil then
+                return
+            end
+
+            local default
+
+            for _, s in ipairs(list) do
+                if s.key == "combat.places" then
+                    default = s.default
+                end
+            end
+
+            local out = default(settings.who())
+
+            for i = 1, 15 do
+                if hand[i] then
+                    out[i] = hand[i]
+                elseif placed[out[i]] then
+                    out[i] = "None"
+                end
+            end
+
+            combat.places = out
+        end
         -- A default place's stand-in while its own action is not known (combat-bar): a mage
         -- without the Ice Barrier talent gets Mana Shield there, and nothing without either; one
         -- from level 20 not yet trained in Evocation keeps the Evocation Scroll there.

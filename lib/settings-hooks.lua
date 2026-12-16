@@ -78,18 +78,23 @@ return {
             end)
 
             -- The Combat bar's places and size at their defaults show what the bar uses now (the
-            -- defaults are packed by the spells known, which a default cannot ask); its Position is
+            -- defaults are packed by the spells known, which a default cannot ask), and a pick in the
+            -- places is kept by the bar (combat-bar's put); its Position is
             -- a small screen with the bars on it where they are, their edges counting the swap
             -- offers' column beside them.
             for _, s in ipairs(settings.list) do
-                local n = s.key:match("^combat%.place(%d+)$")
-
-                if n then
+                if s.key == "combat.places" then
                     s.effective = function()
-                        local _, _, named = bar.effective()
+                        local _, _, named = bar.effective(true)
+                        local out = {}
 
-                        return named[tonumber(n)] or "None"
+                        for i = 1, s.size do
+                            out[i] = named[i] or "None"
+                        end
+
+                        return out
                     end
+                    s.put = bar.put
                 elseif s.key == "combat.columns" then
                     s.effective = function()
                         local columns, rows = bar.effective()

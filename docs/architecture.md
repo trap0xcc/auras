@@ -444,29 +444,43 @@ The button covers the icon, so it shows the item's or spell's tooltip itself.
 
 **The places.** The Combat bar is a grid of places, 1 to 5 across and 1 to 3
 down (Bars, Combat Bar: Columns and Rows; 4 by 2 by default), numbered across
-each row from the top left. Each place holds one action, a choice setting (Place
-1 to Place 15) whose default follows the class and race; an action with no place
-hides. `lib/combat-bar.lua` works out where each place is: every Combat icon's
+each row from the top left. Each place holds one action; the places are one
+setting, `combat.places`, a list of 15 action names (None for an empty place)
+whose default follows the class, race and level; an action with no place hides.
+`lib/combat-bar.lua` works out where each place is: every Combat icon's
 definition puts it at the top-left place of a 4-wide bar, and the shared "not
 chilling" trigger (through `TrapAurasShown`) moves it to its place by a relative
 offset, out of combat only, since a click button follows its icon only then. The
 bar's top edge stays put; more rows grow it downward.
 
-**Defaults, then places set by hand.** The places left at their default are laid
-out first, on their own: the class's top row from place 1, its bottom row from
-the second row's first place, each packed with the actions that are known (a
-spell not yet trained leaves no gap; Mana Shield stands in for Ice Barrier, the
-Evocation Scroll for Evocation). A place set by hand then replaces its default,
-None included, and an action it names leaves its default place empty. Setting
-one place therefore changes that place only: an action cleared stays off the bar
-and the others keep their places. (Before, the defaults were packed around the
-places set by hand, so a default action cleared to None came back in the next
-free place, and an action set by hand pushed the defaults after it along.) A
-place set to None is tied to its number, not to the action it showed: a spell
-trained later repacks the defaults, and the one that lands there is hidden
-instead. "Never show" (right click) turns off an action itself. With no size
-set, the bar fits the last place in use; should that differ from the size the
-defaults alone fit, each place keeps its number and the rows reflow.
+**Defaults, or a set of the player's.** Unset, the places follow the defaults,
+laid out each time: the class's top row from place 1, its bottom row from the
+second row's first place, each packed with the actions that are known (a spell
+not yet trained leaves no gap; Mana Shield stands in for Ice Barrier, the
+Evocation Scroll for Evocation). The first change in the window copies the whole
+set the bar shows (at the level the window edits: a lower level's set if it has
+one, else the defaults as packed now), changes that one place and keeps the list
+as one value (`combat-bar.put`). From then on the set is the bar as it stands:
+nothing packs, moves or stands in by what is known or by the level, and an
+untrained spell's place stays empty until it is learned. An action picked leaves
+the place it had (that one becomes None); no other place changes. Reset (the
+window's Clear for this setting) takes the set away, back to the defaults.
+(Before, each place was a setting of its own over the defaults, which kept
+repacking around the places set by hand; seen in the client, picking one place
+made the others move.) "Never show" (right click) turns off an action itself.
+With no size set, the bar fits the last place in use; should that differ from
+the size the defaults alone fit, each place keeps its number and the rows
+reflow.
+
+Places kept the old way (`combat.place1` to `combat.place15`) are folded once,
+when the library attaches its saved data, into `combat.places` at the same layer
+(every character, a character, a profile): this character's defaults with those
+places put in, an action they name taken from its default place, and the old
+keys removed. The defaults used are the list before packing by what is known
+(settings cannot ask the game which spells are known when it attaches), and for
+another character's layer or a profile they are this character's; a layer that
+already has `combat.places` only loses the old keys. Unverified on a real saved
+file in the client.
 
 **Racials.** Each class's row marks one place for its race; the race's combat
 actions fill it, the more useful in a fight first (`RACIAL` in

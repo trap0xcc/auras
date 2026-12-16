@@ -137,8 +137,8 @@ end
   (decided 2026-12-12): a mage's Evocation place holds the Evocation Scroll
   (Minor Evocation, read from level 1) before level 20, Evocation from then on
   once trained (until then the scroll stands in, like Mana Shield for Ice
-  Barrier). Either can be put in any place by hand; the scroll stays on offer
-  after Conjured Mineral Water, when its reminder stops.
+  Barrier). Either can be put in any place in the window; the scroll stays on
+  offer after Conjured Mineral Water, when its reminder stops.
 
 ## How it is kept and read
 
@@ -272,12 +272,15 @@ character's):
   bars follow as you drag (the setting is written up to twenty times a second,
   and cleared again if you end where you began). No number boxes: offsets are
   not typed. Clear and Move take both.
-- **A Combat place set by hand changes that place only** (decided 2026-12-11,
-  after a mage's Mana Gem set to None came back in another place): None leaves
-  the place empty, and an action picked leaves the place it had by default
-  empty; no other place moves. A place at its default shows, dimmed, the action
-  the bar gives it now. To turn an action off wherever it would go, use "Never
-  show" (right-click it on the bar).
+- **The Combat places are one set** (decided 2026-12-12, after places set one by
+  one over the defaults kept moving as the defaults repacked): Combat Bar >
+  Places shows a dropdown for each of the 15 places. Unset, they show, dimmed,
+  what the defaults give the bar now, and follow the class, race and level. The
+  first pick copies the whole set shown and changes that place, kept as one
+  value at the level being edited; from then on nothing moves by itself. An
+  action picked leaves the place it had (it becomes None). Reset (in place of
+  Clear) goes back to the defaults; Move takes the whole set. To turn an action
+  off wherever it would go, use "Never show" (right-click it on the bar).
 - **Search** (decided 2026-12-10): a box with Clear in the title row lists every
   setting whose name, description, group or section contains its text, under
   "Section - Group" headings, in place of a section. Opening a section, or

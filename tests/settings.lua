@@ -126,7 +126,8 @@ do
   -- the Combat places and size at their defaults, and the position's boxes (the swap column bounds)
   local by = {}
   for _, s in ipairs(S.list) do by[s.key] = s end
-  assert(type(by['combat.place1'].effective()) == 'string' and type(by['combat.columns'].effective()) == 'number')
+  assert(type(by['combat.places'].effective()) == 'table' and #by['combat.places'].effective() == 15
+    and by['combat.places'].put and type(by['combat.columns'].effective()) == 'number')
   rawset(env, 'GetInventoryItemID', function() end)   -- no trinkets worn, no swap offers
   L('trinket-swap').current = function() return {offers = {}} end
   local boxes = by['combat.x'].preview()
@@ -772,14 +773,14 @@ end
 -- The Combat bar's Place lists: what this character can use first, the rest after (dimmed).
 do
   local list = tools.list(modules)
-  local order = list['combat.place1'].order
+  local order = list['combat.places'].order
   local names, count = order({class = 'MAGE', race = 'Scourge', professions = {}})
   local first = {}
   for i = 1, count do first[names[i]] = true end
   assert(first.None and first['Health Potion'] and first.Evocation and first.Cannibalize, 'general, class and race first')
   assert(not first.Evasion and not first['Shield Wall'], 'another class\'s after')
   for i = count + 1, #names do assert(not first[names[i]]) end
-  assert(#names == #list['combat.place1'].values, 'every action, once')
+  assert(#names == #list['combat.places'].choices(), 'every action, once')
 end
 
 -- A character on the Hardcore ruleset starts on Hardcore; anyone else on Questing.
@@ -1341,9 +1342,9 @@ do
     local offered = table.concat(S.list.offerIcons('Combat'), '|')
     assert(offered:find('Mage - Use Ice Block', 1, true) and not offered:find('Placeholder', 1, true), offered)
   end
-  S.set('combat.place9', "Nature's Swiftness (Druid)", 'account')
+  B.put(9, "Nature's Swiftness (Druid)", 'account')
   assert(B.shown("Druid - Nature's Swiftness") == false, "Nature's Swiftness (Druid) on the bar: the CDs aura has no class in its name")
-  S.clear('combat.place9', 'account')
+  S.clear('combat.places', 'account')
   worn = {[14] = 2}
   assert(B.shown('General - Trinket 1') == true and B.shown('General - Trinket 2') == false, 'nothing worn in slot 13: its CDs icon is back')
   worn = {[13] = 1, [14] = 2}
@@ -1356,12 +1357,12 @@ do
   -- the defaults follow the class: a warrior has no mana places, its top row the rage and the
   -- offensive cooldowns (a human's Perception takes the race's)
   local list = tools.list(modules)
-  local function default(i, class) return (setfenv(list['combat.place' .. i].default, {})({class = class, race = 'Human', professions = {}})) end
+  local function default(i, class) return (setfenv(list['combat.places'].default, {})({class = class, race = 'Human', professions = {}}))[i] end
   assert(default(1, 'WARRIOR') == 'Bloodrage' and default(4, 'WARRIOR') == 'Perception' and default(5, 'WARRIOR') == 'Health Potion'
     and default(6, 'WARRIOR') == 'Shield Wall' and default(1, 'ROGUE') == 'Adrenaline Rush' and default(2, 'MAGE') == 'Evocation' and default(3, 'MAGE') == 'Perception' and default(4, 'MAGE') == 'Mana Gem'
     and default(6, 'PRIEST') == 'Power Word: Shield' and default(3, 'DRUID') == "Nature's Swiftness (Druid)" and default(9, 'MAGE') == 'None', 'by class')
   -- a mage's Evocation place: the Evocation Scroll before level 20, when Evocation cannot be known
-  local function mage(i, level) return (setfenv(list['combat.place' .. i].default, {})({class = 'MAGE', race = 'Human', level = level, professions = {}})) end
+  local function mage(i, level) return (setfenv(list['combat.places'].default, {})({class = 'MAGE', race = 'Human', level = level, professions = {}}))[i] end
   assert(mage(2, 1) == 'Evocation Scroll' and mage(2, 19) == 'Evocation Scroll' and mage(2, 20) == 'Evocation'
     and mage(1, 19) == 'Mana Potion' and mage(4, 19) == 'Mana Gem', 'the scroll until level 20, the rest as ever')
   -- unset, the size fits the places in use
@@ -1372,15 +1373,17 @@ do
     assert(c .. 'x' .. r == size, n .. ': ' .. c .. 'x' .. r)
   end
   S.clear('combat.columns', 'account'); S.clear('combat.rows', 'account')
-  for i = 1, 15 do S.set('combat.place' .. i, i <= 3 and 'Health Potion' or 'None', 'account') end
-  S.set('combat.place2', 'Mana Potion', 'account'); S.set('combat.place3', 'Bandage', 'account')
+  local set = {}
+  for i = 1, 15 do set[i] = 'None' end
+  set[1], set[2], set[3] = 'Health Potion', 'Mana Potion', 'Bandage'
+  S.set('combat.places', set, 'account')
   assert(select(1, B.layout()) == 2 and select(2, B.layout()) == 2, 'three places in use: 2 by 2')
-  S.set('combat.place5', 'Evocation', 'account')
+  B.put(5, 'Evocation', 'account')
   assert(select(1, B.layout()) == 3, 'the last one with an action counts: five, 3 by 2')
   S.set('combat.columns', 1, 'account')
   assert(select(1, B.layout()) == 1, 'a size set wins')
   -- all places at their defaults and a spell not trained (its aura not loaded): the rest pack up
-  for i = 1, 15 do S.clear('combat.place' .. i, 'account') end
+  S.clear('combat.places', 'account')
   S.clear('combat.columns', 'account'); S.clear('combat.rows', 'account')
   unknown[20577] = true
   local _, _, places = B.layout()
@@ -1410,13 +1413,14 @@ do
   local columns = B.layout()
   assert(columns == 4 and select(3, B.layout())['Mage - Use Mana Shield'] == nil, 'neither: nothing, and the bar fits seven')
   unknown[11426], unknown[1463] = nil, nil
-  S.set('combat.place1', 'Mana Potion', 'account')
+  B.put(1, 'Mana Potion', 'account')
   unknown[20577] = true
   _, _, places = B.layout()
-  assert(places['General - Use Mana Potion'] == 1 and places['Mage - Use Mana Gem'] == 3, 'one place set by hand: the default ones still fill from what is known')
+  assert(places['General - Use Mana Potion'] == 1 and places['Undead - Use Cannibalize'] == 3 and places['Mage - Use Mana Gem'] == 4,
+    'a set kept: nothing packs or moves by what is known')
   unknown[20577] = nil
   -- the default rows stay rows: Mana Potion at place 1 and Health Potion under it, however wide
-  for i = 1, 15 do S.clear('combat.place' .. i, 'account') end
+  S.clear('combat.places', 'account')
   S.clear('combat.columns', 'account'); S.clear('combat.rows', 'account')
   for _, id in ipairs({20577, 759, 11958, 11426, 1463}) do unknown[id] = true end   -- Cannibalize, Mana Gem, Ice Block, the shields
   local c4, r4, at4 = B.layout()
@@ -1448,11 +1452,13 @@ do
   -- every place None: no Combat bar at all, the Trinket Bar alone in the middle
   S.clear('combat.columns', 'account')
   worn, fight = {[13] = 1, [14] = 2}, false
-  for i = 1, 15 do S.set('combat.place' .. i, 'None', 'account') end
+  local none = {}
+  for i = 1, 15 do none[i] = 'None' end
+  S.set('combat.places', none, 'account')
   assert(at('General - Combat Backdrop') == false, 'nothing on the bar: no backdrop')
   assert(select(2, at('General - Trinket Backdrop')) == 0, 'the Trinket Bar centred alone')
   -- a race's own actions in the race's place, the more useful first
-  local function at3(class, race, i) return (setfenv(list['combat.place' .. i].default, {})({class = class, race = race, professions = {}})) end
+  local function at3(class, race, i) return (setfenv(list['combat.places'].default, {})({class = class, race = race, professions = {}}))[i] end
   local RACES = {Scourge = {'Cannibalize', 'Will of the Forsaken'}, Troll = {'Berserking', 'Rapid Regeneration'},
     Orc = {'Blood Fury'}, Tauren = {'War Stomp'}, Dwarf = {'Stoneform'}, Gnome = {'Escape Artist'},
     NightElf = {'Shadowmeld'}, Human = {'Perception'}}
@@ -1477,7 +1483,7 @@ do
     for race in pairs(RACES) do
       local seenEmpty = false
       for i = 1, 15 do
-        local action = (setfenv(list['combat.place' .. i].default, {})({class = class, race = race, professions = {}}))
+        local action = (setfenv(list['combat.places'].default, {})({class = class, race = race, professions = {}}))[i]
         assert(not (seenEmpty and action ~= 'None'), class .. ' ' .. race .. ': a gap before place ' .. i)
         -- and each default is the character's own: General, its class's or its race's
         local owner = action ~= 'None' and assert(combat[action], action):match('^(.-) %- ')
@@ -1489,11 +1495,13 @@ do
   end
 end
 
--- A place set by hand changes that place only: an action cleared (None) stays off the bar and is
--- not packed into another place, and an action put in one does not move the rest (seen in the
--- client: an undead mage's Mana Gem set to None came back in another place).
+-- The places are one set: unset, it follows the defaults (the level included); the first change
+-- keeps the whole set the bar shows, and from then on nothing moves by itself (seen in the client:
+-- with places set one by one, picking one moved the defaults about). An action picked leaves the
+-- place it had; Reset (clearing it) goes back to the defaults.
 do
-  local S, env = game()
+  local level = 60
+  local S, env = game('Trap', {UnitLevel = function() return level end})
   rawset(env, 'UnitRace', function() return 'Undead', 'Scourge' end)
   S.relearn()
   local B = env.TrapAurasLibrary.require('combat-bar')
@@ -1505,46 +1513,83 @@ do
     for id, i in pairs(places) do at[i] = id end
     return columns .. 'x' .. rows, at
   end
+  -- unset: the defaults, which follow the level
+  level = 19; unknown[12051] = true; S.relearn()
   local size, before = where()
-  assert(size == '4x2' and before[4] == 'Mage - Use Mana Gem' and before[7] == 'Mage - Use Ice Block', size)
-  S.set('combat.place4', 'None', 'account')
+  assert(size == '4x2' and before[2] == 'Mage - Use Evocation Scroll' and before[4] == 'Mage - Use Mana Gem', size)
+  level = 20; unknown[12051] = nil; S.relearn()
+  size, before = where()
+  assert(size == '4x2' and before[2] == 'Mage - Apply Evocate' and before[7] == 'Mage - Use Ice Block', 'level 20: Evocation')
+  -- the first change keeps the whole set as the bar showed it, at the level the window edits
+  level = 19; unknown[12051] = true; S.relearn()
+  size, before = where()
+  assert(size == '4x2', size)
+  B.put(4, 'None', 'character')
+  local set = S.stored('combat.places', 'character')
+  assert(type(set) == 'table' and #set == 15 and S.stored('combat.places', 'account') == nil, 'one value, all 15 places')
+  assert(set[1] == 'Mana Potion' and set[2] == 'Evocation Scroll' and set[3] == 'Cannibalize' and set[4] == 'None'
+    and set[5] == 'Health Potion' and set[9] == 'None', 'copied from what the bar showed')
   local size2, at = where()
   for i = 1, 8 do
     assert(at[i] == (i ~= 4 and before[i] or nil), 'Mana Gem cleared: place ' .. i .. ' holds ' .. tostring(at[i]))
   end
   assert(size2 == '4x2', 'the bar keeps its size: ' .. size2)
   assert(select(3, B.effective())[4] == nil, 'the window shows place 4 empty')
-  S.clear('combat.place4', 'account')
-  -- likewise without the two talents (Ice Block, Ice Barrier): seven places, Mana Shield last,
-  -- and the gem cleared does not come back in the eighth
-  unknown[11958], unknown[11426] = true, true
-  size, before = where()
-  assert(size == '4x2' and before[7] == 'Mage - Use Mana Shield' and before[8] == nil, size)
-  S.set('combat.place4', 'None', 'account')
-  size2, at = where()
+  -- the level and the spells change: the set kept does not
+  level = 20; unknown[12051] = nil; S.relearn()
+  local _, now = where()
+  assert(now[2] == 'Mage - Use Evocation Scroll' and now[4] == nil and select(3, B.effective(true))[2] == 'Evocation',
+    'level 20 and Evocation trained: the set still has the scroll; the defaults alone would not')
+  -- an action picked leaves the place it had, nothing else moves
+  B.put(2, 'Ice Block', 'character')
+  _, at = where()
   for i = 1, 8 do
-    assert(at[i] == (i ~= 4 and before[i] or nil), 'no talents, Mana Gem cleared: place ' .. i .. ' holds ' .. tostring(at[i]))
-  end
-  assert(size2 == size, size2)
-  S.clear('combat.place4', 'account')
-  unknown[11958], unknown[11426] = nil, nil
-  size, before = where()
-  assert(size == '4x2', size)
-  -- an action put in a place by hand: it replaces that place's default, leaves its own empty
-  S.set('combat.place2', 'Ice Block', 'account')
-  size2, at = where()
-  for i = 1, 8 do
-    local want = i == 2 and 'Mage - Use Ice Block' or i ~= 7 and before[i] or nil
+    local want = i == 2 and 'Mage - Use Ice Block' or i ~= 7 and i ~= 4 and before[i] or nil
     assert(at[i] == want, 'Ice Block at 2: place ' .. i .. ' holds ' .. tostring(at[i]))
   end
-  assert(size2 == '4x2', size2)
-  S.clear('combat.place2', 'account')
-  -- the value a place shows by default, picked by hand: nothing moves
-  S.set('combat.place3', 'Cannibalize', 'account')
-  size2, at = where()
-  for i = 1, 8 do assert(at[i] == before[i], 'Cannibalize kept at 3: place ' .. i) end
-  assert(size2 == size, size2)
-  S.clear('combat.place3', 'account')
+  assert(S.stored('combat.places', 'character')[7] == 'None')
+  -- a later change starts from the set kept, not the defaults
+  B.put(4, 'Evocation', 'character')
+  _, at = where()
+  assert(at[4] == 'Mage - Apply Evocate' and at[2] == 'Mage - Use Ice Block' and at[7] == nil, 'the rest as kept')
+  -- another level's first change copies the one it falls back to
+  B.put(9, 'Bandage', 'account')
+  assert(S.stored('combat.places', 'account')[9] == 'Bandage' and S.stored('combat.places', 'account')[2] == 'Evocation',
+    'every character: the defaults with Bandage at 9 taken from its place')
+  assert(S.stored('combat.places', 'account')[6] == 'None', 'Bandage left its default place')
+  -- Reset: the set goes, the defaults are back
+  S.clear('combat.places', 'character'); S.clear('combat.places', 'account')
+  _, at = where()
+  assert(at[2] == 'Mage - Apply Evocate' and at[4] == 'Mage - Use Mana Gem' and at[7] == 'Mage - Use Ice Block', 'defaults again')
+end
+
+-- Places kept one by one (combat.place1 to 15, before combat.places) are folded once into one set
+-- at their layer: the defaults with those places put in, the actions they name taken from their
+-- default places; a layer that has the set already only loses them.
+do
+  local frame = setmetatable({}, {__index = function() return function() end end})
+  local S = game('Trap', {CreateFrame = function() return frame end})
+  local saved = {
+    account = {combat = {place4 = 'None', place9 = 'Bandage', columns = 5}},
+    characters = {Trap = {profile = 'Questing', combat = {place2 = 'Ice Block'}}, Alt = {pet = {name = 'Rex'}}},
+    profiles = {Raiding = {combat = {place1 = 'Health Potion', places = {'Mana Potion'}}}},
+  }
+  S.attach(saved)
+  local a, c = saved.account.combat, saved.characters.Trap.combat
+  for i = 1, 15 do
+    assert(a['place' .. i] == nil and c['place' .. i] == nil and saved.profiles.Raiding.combat['place' .. i] == nil, 'the old ones gone')
+  end
+  assert(#a.places == 15 and a.places[1] == 'Mana Potion' and a.places[4] == 'None' and a.places[9] == 'Bandage'
+    and a.places[7] == 'None' and a.places[8] == 'Ice Block' and a.columns == 5, 'every character: the defaults with its places, Bandage out of place 7')
+  -- (the defaults as listed, before packing by what is known: an undead mage's has Will of the Forsaken at 4)
+  assert(c.places[2] == 'Ice Block' and c.places[8] == 'None' and c.places[5] == 'Mana Gem', 'a character: Ice Block from 8 to 2')
+  assert(#saved.profiles.Raiding.combat.places == 1, 'a set already kept stays as it is')
+  assert(saved.characters.Alt.combat == nil and saved.characters.Trap.profile == 'Questing', 'nothing else touched')
+  assert(S.get('combat.places')[2] == 'Ice Block' and select(2, S.get('combat.places')) == 'character', 'read as any setting')
+  -- once only: attached again, nothing changes
+  local copy = S.stored('combat.places', 'character')[2]
+  S.attach(saved)
+  assert(S.stored('combat.places', 'character')[2] == copy and #a.places == 15)
 end
 
 -- The first-run tour (lib/tour.lua): once per account, from the first step; Back, Next, Skip and Done
