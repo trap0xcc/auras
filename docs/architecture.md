@@ -517,21 +517,26 @@ the best potion of their line you carry; `General - Use Free Action Potion`,
 `General - Use Limited Invulnerability Potion` and
 `General - Use Swiftness Potion` the one potion of that name
 (`potion-tiers.fixed`, which their reminders read too). All are lit fully below
-a health or mana line, hide with none carried (their grey placeholder shows) and
-share the potion cooldown (`General - Potion`). The one-tier potions end every
-class's default bottom row but count as known only while one is in the bags, so
-a character without them has no place for them; the bags are asked out of combat
-only, so a place never comes or goes in a fight (the last one drunk leaves its
-grey placeholder until the fight ends). A bottom row too long for one row goes
-on to a third, the bar as wide as the top row. In a set of the player's their
-place stays, grey with none carried, like the other potions.
+a health or mana line (Swiftness while you move, below), hide with none carried
+(their grey placeholder shows) and share the potion cooldown
+(`General - Potion`). The one-tier potions end every class's default bottom row
+but count as known only while one is in the bags, so a character without them
+has no place for them; the bags are asked out of combat only, so a place never
+comes or goes in a fight (the last one drunk leaves its grey placeholder until
+the fight ends). A bottom row too long for one row goes on to a third, the bar
+as wide as the top row. In a set of the player's their place stays, grey with
+none carried, like the other potions.
 
 The Swiftness place drinks the Swim Speed Potion while you swim (`IsSwimming`,
 told by `FA_SWIMMING_CHANGED` from `General - Swiftness Pot`'s ticker, as the
 Buffs bar's Swiftness and Swim Speed icons are) and is there while either potion
 is carried. The choice is made out of combat only (`potion-tiers.forPlace`): the
 click button cannot change in a fight, so the icon keeps what a click does until
-the fight ends.
+the fight ends. It is lit fully while you move instead: its trigger 4 listens
+for `PLAYER_STARTED_MOVING` and `PLAYER_STOPPED_MOVING`, and on any other event
+asks `IsPlayerMoving()` where the game has it (missing, or a secret answer,
+counts as standing, so the icon stays dimmed). Neither the events nor the
+function is verified on WoW Forever.
 
 **Racials.** Each class's row marks one place for its race; the race's combat
 actions fill it, the more useful in a fight first (`RACIAL` in

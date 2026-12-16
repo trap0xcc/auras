@@ -43,10 +43,9 @@ return {
         },
       },
       check = {
-        op = "<=",
-        trigger = 1,
-        value = "50",
-        variable = "percenthealth",
+        trigger = 4,
+        value = 1,
+        variable = "moving",
       },
     },
   },
@@ -180,6 +179,18 @@ return {
       untrigger = {},
     },
     [4] = {
+      trigger = {
+        custom = source("code/trigger-4/custom.lua", "function+libs"),
+        customVariables = "{ moving = \"bool\" }",
+        custom_type = "stateupdate",
+        debuffType = "HELPFUL",
+        events = "PLAYER_STARTED_MOVING PLAYER_STOPPED_MOVING PLAYER_ENTERING_WORLD TRAP_LIBRARY",
+        type = "custom",
+        unit = "player",
+      },
+      untrigger = {},
+    },
+    [5] = {
       trigger = {
         check = "event",
         custom = source("shared:not-chilling.lua", "function"),

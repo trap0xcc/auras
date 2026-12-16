@@ -1387,7 +1387,13 @@ do
         and c.changes[1].property == 'alpha' and c.changes[1].value == 1, id .. ': condition ' .. i .. ' only lights it')
     end
     local l = def.conditions[1].check
-    assert(not l.checks and l.trigger == 1 and l.variable == (low == 'Health' and 'percenthealth' or 'percentpower') and l.op == '<=', id .. ': low: fully lit')
+    -- The Swiftness Potion is for running: fully lit while you move (its trigger 4), not when low.
+    if id == 'General - Use Swiftness Potion' then
+      assert(not l.checks and l.trigger == 4 and l.variable == 'moving' and l.value == 1, id .. ': moving: fully lit')
+      assert(t[4].trigger.customVariables and t[4].trigger.events:find('PLAYER_STARTED_MOVING PLAYER_STOPPED_MOVING', 1, true), id .. ': the moving trigger')
+    else
+      assert(not l.checks and l.trigger == 1 and l.variable == (low == 'Health' and 'percenthealth' or 'percentpower') and l.op == '<=', id .. ': low: fully lit')
+    end
     assert(not trinket or (def.conditions[2].check.trigger == 3 and def.conditions[2].check.variable == 'always'
       and def.conditions[2].check.value == 1 and l.value == '50'), id .. ': always lit, or below half health')
     -- The placeholder: the same place, size and loading; grey, in the strata below the icon's
@@ -1481,6 +1487,27 @@ do
   -- In water the Swiftness place drinks the Swim Speed Potion (IsSwimming, as the Buffs bar's
   -- Swiftness and Swim Speed icons tell them apart), decided out of combat only: the button cannot
   -- change in a fight, so the icon keeps what the button does.
+  do -- lit while moving: the game's PLAYER_STARTED_MOVING and PLAYER_STOPPED_MOVING, else IsPlayerMoving where there is one
+    local def = built('General - Use Swiftness Potion')
+    local g = worldGame({}); g.aura_env.id = def.id
+    local moving = function() return true end
+    g.IsPlayerMoving = function() return moving() end
+    local trigger = setfenv(data.compile('return ' .. def.triggers[4].trigger.custom, 'trigger'), g)()
+    local states = {}
+    trigger(states, 'PLAYER_ENTERING_WORLD')
+    assert(states[''].show and states[''].moving == true, 'moving at login: lit')
+    trigger(states, 'PLAYER_STOPPED_MOVING')
+    assert(states[''].show and states[''].moving == false, 'standing: dimmed, still shown')
+    trigger(states, 'PLAYER_STARTED_MOVING')
+    assert(states[''].moving == true, 'moving again: lit')
+    g.IsPlayerMoving = nil
+    trigger(states, 'TRAP_LIBRARY')
+    assert(states[''].show and states[''].moving == false, 'no IsPlayerMoving: dimmed, nothing breaks')
+    g.IsPlayerMoving, moving = function() return moving() end, function() return 'secret' end
+    g.issecretvalue = function(v) return v == 'secret' end
+    trigger(states, 'TRAP_LIBRARY')
+    assert(states[''].moving == false, 'a secret answer: dimmed')
+  end
   st, macro = run('General - Use Swiftness Potion', function(g) g.IsSwimming = function() return 1 end; counts[2459], counts[6372] = 1, 1 end)
   assert(st and st.itemId == 6372 and macro == '/use [@player] item:6372', 'swimming: the Swim Speed Potion')
   st, macro = run('General - Use Swiftness Potion', function(g) g.IsSwimming = function() return nil end; counts[6372] = 1 end)
