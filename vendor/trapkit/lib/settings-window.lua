@@ -249,9 +249,11 @@ return {
                     line:SetWidth(200)
                     line.rule = line:CreateTexture(nil, "ARTWORK")
                     line.rule:SetColorTexture(0.6, 0.6, 0.6, 0.5)
+                    -- At a whole offset from the line's top: centred in the gap (9 high) it fell on a
+                    -- half unit, and two rules in one menu came out of different thickness.
                     line.rule:SetHeight(1)
-                    line.rule:SetPoint("LEFT", line, "LEFT", 4, 0)
-                    line.rule:SetPoint("RIGHT", line, "RIGHT", -4, 0)
+                    line.rule:SetPoint("TOPLEFT", line, "TOPLEFT", 4, -4)
+                    line.rule:SetPoint("TOPRIGHT", line, "TOPRIGHT", -4, -4)
                     line:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
                     line:SetScript("OnClick", function(self)
                         --@debug@

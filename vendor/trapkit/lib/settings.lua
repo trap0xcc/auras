@@ -168,10 +168,10 @@ return {
         end
 
         -- Whether this account has been welcomed yet (the first-run line above, or the project's own
-        -- way: a tour); `done` notes that it has.
+        -- way: a tour); `done` notes that it has (true) or clears the note (false); nil only reads.
         function M.welcomed(done)
-            if done then
-                store.welcomed = true
+            if done ~= nil then
+                store.welcomed = done and true or nil
             end
 
             return store.welcomed == true
@@ -576,7 +576,8 @@ return {
         end
 
         -- Settings from an installer (TrapAuras' make install, from config.local.lua: shaped like the
-        -- store, with `id` and `reset`), applied once per install: `reset` empties every layer first.
+        -- store, with `id` and `reset`), applied once per install: `reset` empties every layer first and clears
+        -- the welcomed note, a clean start.
         -- Only keys of known settings are taken.
         function M.apply(given)
             if type(given) ~= "table" or given.id == nil or given.id == store.applied then
@@ -585,6 +586,7 @@ return {
 
             if given.reset then
                 store.account, store.characters, store.profiles, store.borrowed = {}, {}, {}, {}
+                store.welcomed = nil
             end
 
             local function take(into, from)

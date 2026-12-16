@@ -46,7 +46,8 @@ One table, the project's saved variable (or an aura's saved data), handed to
 
 `welcomed` is noted when the brand's `welcome` line has been said. A project
 with no such line welcomes its own way (a tour) and reads or sets the flag with
-`welcomed(done)`.
+`welcomed(done)`: true notes it, false clears it, and nil only reads. Either way
+it returns whether the flag is set.
 
 A layer is shaped by the dotted keys: `ui.scale` is `ui = { scale = ... }`.
 `place(name)` gives a table of its own in it for where something is (the window,
@@ -184,5 +185,6 @@ per-aura configs).
 
 `attach(saved, given)` takes what an installer hands over (TrapAuras' make
 install, from `config.local.lua`): shaped like the saved data with an `id`,
-applied once per id, known keys only; `reset` empties every layer first, and
-`window` and `minimap` places are taken as given.
+applied once per id, known keys only; `reset` empties every layer first (and
+clears `welcomed`, so the welcome comes again), and `window` and `minimap`
+places are taken as given.
